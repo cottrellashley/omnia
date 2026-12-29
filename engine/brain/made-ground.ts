@@ -1,10 +1,10 @@
 import { directionOf } from '../../contract/directions.ts';
 import type { TileEntry } from '../../contract/directory.ts';
 import { HEIGHTS } from '../../contract/heights.ts';
-import type { Heights, StaysPage } from '../../contract/lives.ts';
-import { type GroundToMake, type HereMade, nameOfMade, PARTS_ACROSS } from '../../contract/made.ts';
+import { firstStepFrom, type Heights, type StaysPage, sizeOfStep, stepOfSize } from '../../contract/lives.ts';
+import { CELL, type GroundToMake, type HereMade, nameOfMade, PARTS_ACROSS } from '../../contract/made.ts';
 import type { GroundOutside, LayerOutside, Outside } from '../../contract/outside.ts';
-import type { PageName, TypicalHeader } from '../../contract/pages.ts';
+import type { PageName, TypicalHeader, TypicalSet } from '../../contract/pages.ts';
 import { type Carrier, NO_PLATE, type Pair } from '../../contract/places.ts';
 import { pairOf } from '../../contract/plane.ts';
 import type { Tile } from '../../contract/tiles.ts';
@@ -14,16 +14,17 @@ import type { View, Window } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import type { Need, RestsOn } from '../plan/plan.ts';
-import type { Directory, Said } from './entries.ts';
-import { countsAs, paceOf } from './flow.ts';
+import { COMES_OUT } from './coming.ts';
+import { type Directory, overAt, type Said } from './entries.ts';
+import { dateToMakeFor } from './flow.ts';
 import type { BallSeen } from './globe.ts';
 import type { GroundOnBall } from './land.ts';
 import { axesOfPlate, pictureOn } from './layers.ts';
 import { type PiecesHere, piecesHere } from './made-here.ts';
 import { pagesOfPlates, plateNear } from './plate.ts';
+import { reachedBy } from './reach.ts';
 import { halvesOf } from './shares.ts';
 import { plateOfPair } from './stand.ts';
-import { between, reachedBy } from './standing.ts';
 import type { Sight } from './tiles.ts';
 import { wayTo } from './tree.ts';
 import { into, lengthOf, times } from './vectors.ts';
@@ -44,6 +45,8 @@ export interface MadeGround {
   readonly rules: TypicalHeader;
   /** The dates that a page of it serves. Whatever changes on it gets a page of another name. */
   readonly dates: Stretch;
+  /** The heights of all of it, in metres. */
+  readonly heights: Heights;
   /** The page with one sort of what is made for a tile. Nothing, while it is not known what is there. */
   pageFor(sort: SortOfMade, tile: Tile): PageName | undefined;
   /** The page that the picture before this one showed for a tile. It stands in for one that is not made yet. */
@@ -81,7 +84,7 @@ export function madeGroundsOn(
   balls: readonly BallSeen[],
   described: readonly GroundOnBall[],
 ): MadeGrounds {
-  const asked = new Asked(known);
+  const asked = new Asked();
   const halves = halvesOf(window);
   const grounds = balls.flatMap((ball): GroundOnBall[] => {
     const { outside, metre, wide } = ball;
@@ -100,7 +103,7 @@ export function madeGroundsOn(
       climate: itsClimate,
       pages: { rules: typical.page, ...(climate !== undefined && { climate }) },
       plate,
-      date: countsAs(known, view.date, paceOf(known, view)),
+      date: dateToMakeFor(known, view),
     };
     const pieces = piecesHere(known, by, sightOf(ball, rules, plate, halves, view.date));
     asked.also(pieces);
@@ -113,8 +116,6 @@ export function madeGroundsOn(
 class Asked {
   readonly needs: Need[] = [];
   readonly restsOn = { directory: [] as RestsOn['directory'][number][], pages: [] as PageName[] };
-
-  constructor(readonly known: Known) {}
 
   /** What a page says, which the picture then rests on. Or it asks for the page. */
   of<Held>(held: Held | undefined, page: PageName, need: Need): Held | undefined {
@@ -157,7 +158,7 @@ function plateUnder(known: Known, view: View, ball: BallSeen, asked: Asked): Car
   if (outlines.includes(undefined)) return undefined;
   const middle = pairOf(into(axes, times(-1 / lengthOf(at), at)));
   const degrees = ((NEAR_LAND * metre) / radius) * (180 / Math.PI);
-  return plateNear(outside, middle, date, (page) => known.outlines(page) ?? [], degrees) ?? NO_PLATE;
+  return plateNear(outside, middle, degrees, date, (page) => known.outlines(page) ?? []) ?? NO_PLATE;
 }
 
 /** Off a coast the sea goes with the land for so many metres. So nothing on a coast moves as the eye passes over it. */
@@ -174,14 +175,19 @@ function isAnyMapThere({ maps, life }: Outside, { layers }: TypicalHeader, date:
 /** What of the ball a picture may show anything of, along the axes of what carries the ground. */
 function sightOf(
   { outside, axes, at, radius, perspective, metre }: BallSeen,
-  { heights: { lowest, highest }, levels: { covers, crowds } }: TypicalHeader,
+  rules: TypicalHeader,
   plate: Carrier,
   halves: Sight['halves'],
   date: ExactDate,
 ): Sight {
   const sight = { axes: axesOfPlate(plate, outside, axes, date), at, radius, halves, perspective };
-  const reach = Math.max(0, ...[...covers, ...crowds].map(({ reach }) => reach));
-  return reachedBy({ heights: [Math.floor(lowest), Math.ceil(highest)], reach }, sight, metre, 1);
+  const reach = Math.max(0, ...Object.values(rules.levels).flatMap((sets) => sets.map(({ reach }) => reach)));
+  return reachedBy({ heights: heightsOf(rules), reach }, sight, metre, 1);
+}
+
+/** Between which heights all ground lies that the rules make, in whole metres. */
+function heightsOf({ heights: { lowest, highest } }: TypicalHeader): Heights {
+  return [Math.floor(lowest), Math.ceil(highest)];
 }
 
 /** What one made ground is worked out from. */
@@ -214,6 +220,7 @@ function groundOn(known: Known, ball: BallSeen, { rules, page, plate, pieces, da
     made: {
       rules,
       dates: { from: rules.since, to: addSpan(known.release.present, A_NANOSECOND) },
+      heights: heightsOf(rules),
       pageFor(sort, tile) {
         const here = pieces.over(tile);
         return here && namedOn(here, { holds: sort, of, rules: page, plate, tile });
@@ -331,39 +338,106 @@ export function directoryOfMade(known: Known, made: MadeGround): Directory {
 }
 
 /** A page with what lies on a made ground or stands on it, and which of the two it is. */
-export interface StaysMade extends StaysPage {
+export interface StaysOnMade extends StaysPage {
   readonly sort: 'covers' | 'crowds';
 }
 
-/** Something is out in full where it is so many times as large as what begins to come out. */
-const OUT = 2;
-
 /**
  * The pages with what lies and stands on a made ground, for the tiles that `tilesOf` finds of each level, where whatever is
- * `least` metres large begins to come out.
+ * `seenFrom` metres large begins to come out.
  *
  * All that covers the ground is told anew on every level, and a finer one hides the coarser ones under it. So beside those
- * that are still coming out a picture takes the finest that is out in full, and the next coarser one, which stands in for it.
+ * that are still coming out a picture takes the finest that is out in full, and the next coarser one. That is there already
+ * on the way out, and it lies under the finer one until all of that has come.
  */
 export function pagesOfMade(
-  { rules, dates, pageFor, before }: MadeGround,
-  least: number,
-  tilesOf: (level: number, reach: number) => readonly Tile[],
-): readonly StaysMade[] {
+  known: Known,
+  { rules, pageFor, before, ...made }: MadeGround,
+  seenFrom: number,
+  tilesOf: (level: number, heights: Heights, reach: number) => readonly Tile[],
+): readonly StaysOnMade[] {
   const { covers, crowds } = rules.levels;
-  const heights: Heights = [Math.floor(rules.heights.lowest), Math.ceil(rules.heights.highest)];
-  const out = covers.findLastIndex(({ largest }) => largest >= OUT * least);
+  const least = sizeOfStep(firstStepFrom(seenFrom));
+  const out = covers.findLastIndex(({ largest }) => isOutFrom(largest, seenFrom));
   const all = [
     ...covers.slice(Math.max(0, out - 1)).map((set) => ({ sort: 'covers', ...set }) as const),
     ...crowds.map((set) => ({ sort: 'crowds', ...set }) as const),
   ];
-  return all.flatMap(({ sort, level, largest, reach }) => {
-    if (largest < least) return [];
-    return tilesOf(level, reach).flatMap((tile): StaysMade[] => {
-      const page = pageFor(sort, tile) ?? before(sort, tile);
-      return page === undefined
-        ? []
-        : [{ sort, page, bytes: 0, tile, heights, dates, largest, reach, models: [] }];
+  return all.flatMap(({ sort, ...set }) => {
+    if (set.largest < least) return [];
+    return tilesOf(set.level, made.heights, set.reach).flatMap((tile) => {
+      // Until it is known what is there now, the picture shows what the one before it did.
+      const page = pageFor(sort, tile) ?? heldOf(known, before(sort, tile));
+      return page === undefined ? [] : [staysOf(made, sort, set, tile, page)];
     });
   });
+}
+
+/** Whether something so large is out in full, where whatever is `seenFrom` large begins to come out. It is told in steps. */
+function isOutFrom(largest: number, seenFrom: number): boolean {
+  return sizeOfStep(stepOfSize(largest)) >= 2 * seenFrom;
+}
+
+function heldOf(known: Known, page: PageName | undefined): PageName | undefined {
+  return page !== undefined && known.stays(page) ? page : undefined;
+}
+
+function staysOf(
+  { heights, dates }: Pick<MadeGround, 'heights' | 'dates'>,
+  sort: StaysOnMade['sort'],
+  { largest, reach }: TypicalSet,
+  tile: Tile,
+  page: PageName,
+): StaysOnMade {
+  return { sort, page, bytes: 0, tile, heights, dates, largest, reach, models: [] };
+}
+
+/** What is drawn on a made ground until a page of it has come out. */
+export interface InPlaceOfMade {
+  readonly page: StaysOnMade;
+  /** A page of covers lies right beneath the others of its level, and one of a crowd in the place of another page. */
+  readonly how: { readonly isBeneath: true } | { readonly instead: readonly PageName[] };
+}
+
+/**
+ * What a picture draws in the place of a page of a made ground, or under it: what the picture before showed there. A crowd
+ * gives way to the next one as soon as that is here, because most who stand in the one stand in the other as well. A page of
+ * covers comes out over the one before, and that stays until then. Where there was none, the finest coarser one that is
+ * here takes its place, and lies under it all the same.
+ */
+export function inPlaceOfMade(
+  known: Known,
+  { rules, pageFor, before, shows, ...made }: MadeGround,
+  wanted: StaysOnMade,
+): InPlaceOfMade | undefined {
+  const { sort, page, tile } = wanted;
+  const set = rules.levels[sort].find(({ level }) => level === tile.level) as TypicalSet;
+  const isHere = known.stays(page) !== undefined;
+  if (isHere && (sort === 'crowds' || !isStillComing(known, page))) {
+    shows(sort, tile, page);
+    return undefined;
+  }
+  const other = heldOf(known, before(sort, tile));
+  if (other !== undefined && other !== page) {
+    shows(sort, tile, other);
+    const how = sort === 'crowds' ? { instead: [page] } : ({ isBeneath: true } as const);
+    return { page: staysOf(made, sort, set, tile, other), how };
+  }
+  if (isHere) shows(sort, tile, page);
+  if (sort === 'crowds') return undefined;
+  for (const coarser of rules.levels.covers.toReversed()) {
+    if (coarser.level >= tile.level) continue;
+    const over = overAt(tile, coarser.level);
+    const all = [pageFor(sort, over), before(sort, over)].flatMap((name) => heldOf(known, name) ?? []);
+    const found = all.find((name) => !isStillComing(known, name));
+    if (found === undefined) continue;
+    shows(sort, over, found);
+    return { page: staysOf(made, sort, coarser, over, found), how: { isBeneath: true } };
+  }
+  return undefined;
+}
+
+/** Whether a page has come so lately that what is on it is not out in full. */
+function isStillComing(known: Known, page: PageName): boolean {
+  return (known.late?.get(page) ?? Number.POSITIVE_INFINITY) < COMES_OUT;
 }

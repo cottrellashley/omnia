@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import type { TileSeen } from '../../engine/plan/plan.ts';
+import type { ThingSeen, TileSeen } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import {
@@ -44,6 +44,12 @@ const striped: MadeUpGround = ([, y]) => {
 /** A land as dark as coal, all round the globe. */
 const COAL: MadeUpGround = () => ({ colour: [40, 40, 40], shore: 1, river: 1, road: 1, lean: [0, 0] });
 
+/** A land that goes slowly from one colour to another on the way round the globe, and that no two sides of it share. */
+const coloured: MadeUpGround = ([x, y, z]) => {
+  const colour = [130 + 90 * x, 120 + 70 * y, 110 - 80 * z] as const;
+  return { colour, shore: 1, river: 1, road: 1, lean: [0, 0] };
+};
+
 type Plan = Parameters<DrawnWorld['draw']>[0];
 type Recipe = ReturnType<typeof pictureRecipe>;
 type Colour = readonly [red: number, green: number, blue: number];
@@ -51,25 +57,27 @@ type Colour = readonly [red: number, green: number, blue: number];
 type ColourAt = (right: number, up: number) => Colour;
 
 let browser: PinnedBrowser;
-let [pictured, bare, stripes, coal]: (DrawnWorld | undefined)[] = [];
+let [pictured, bare, stripes, coal, many]: (DrawnWorld | undefined)[] = [];
 beforeAll(async () => {
   browser = await startBrowser(resolve(import.meta.dirname, '../..'));
   const folder = ownFolder();
   const small = { path: `${folder}/world.yaml`, text: SMALL };
   const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4 };
   const recipe = pictureRecipe(folder, map, drawSheets(folder, ground, FACES_WHOLE));
-  const [inStripes, inCoal] = [['stripes', striped] as const, ['coal', COAL] as const].map(([name, made]) => {
+  const grounds = { stripes: striped, coal: COAL, many: coloured };
+  const [inStripes, inCoal, inMany] = Object.entries(grounds).map(([name, made]) => {
     const sheets = drawSheets(`${folder}/${name}`, made, FACES_WHOLE).map((sheet) => {
       return { ...sheet, colour: `${name}/${sheet.colour}`, ground: `${name}/${sheet.ground}` };
     });
     return pictureRecipe(folder, map, sheets);
-  }) as [Recipe, Recipe];
+  }) as [Recipe, Recipe, Recipe];
   const icy = { ...small, text: SMALL.replace('look: sea', 'look: ice') };
   const window = { width: ACROSS, height: DOWN };
   pictured = await openDrawing(browser, await cooked(worldIn([small, recipe])), window);
   bare = await openDrawing(browser, await cooked(worldIn([small])), window);
   stripes = await openDrawing(browser, await cooked(worldIn([small, inStripes])), window);
   coal = await openDrawing(browser, await cooked(worldIn([icy, inCoal])), window);
+  many = await openDrawing(browser, await cooked(worldIn([icy, inMany])), window);
 }, PATIENCE);
 afterAll(() => browser?.close());
 
@@ -91,6 +99,33 @@ async function drawn(
     const at = 4 * (row * ACROSS + column);
     return [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0];
   };
+}
+
+/** The same plan as if nothing but the look of the globe were here: no tile of its picture, and no coarse one. */
+function withoutCoarse({ things, ...plan }: Plan): Plan {
+  const without = ({ ball, ...thing }: ThingSeen): ThingSeen => {
+    if (!ball) return thing;
+    const { coarse, ...rest } = ball;
+    return { ...thing, ball: rest };
+  };
+  return { ...plan, things: things.map(without) };
+}
+
+/** The same plan with its coarse picture come in so far by the date. */
+function withCoarse({ things, ...plan }: Plan, come: number): Plan {
+  const partly = ({ ball, ...thing }: ThingSeen): ThingSeen => {
+    if (!ball?.coarse) return { ...thing, ...(ball && { ball }) };
+    return { ...thing, ball: { ...ball, coarse: { ...ball.coarse, come } } };
+  };
+  return { ...plan, things: things.map(partly) };
+}
+
+/** The same plan while no tile of the picture is here. */
+function withoutTiles({ globes, ...plan }: Plan): Plan {
+  const late = globes.map(({ picture, ...globe }) => {
+    return { ...globe, ...(picture && { picture: { ...picture, tiles: [] } }) };
+  });
+  return { ...plan, globes: late };
 }
 
 describe('a globe with a picture of its ground', { timeout: PATIENCE }, () => {
@@ -153,7 +188,7 @@ describe('a globe with a picture of its ground', { timeout: PATIENCE }, () => {
     const tones: number[] = [];
     for (const out of steps) {
       const own = await drawn(coal, width, 0, (plan) => ({
-        ...plan,
+        ...withoutCoarse(plan),
         lamps: [sun],
         globes: plan.globes.map((globe) => ({ ...globe, pictured: out })),
       }));
@@ -173,5 +208,70 @@ describe('a globe with a picture of its ground', { timeout: PATIENCE }, () => {
     const middling = column.reduce((sum, tone) => sum + tone, 0) / column.length;
     expect(Math.max(...steps)).toBeLessThan(0.15 * middling);
     expect(middling).toBeGreaterThan(30);
+  });
+});
+
+describe('a globe whose parent holds a coarse picture of it', { timeout: PATIENCE }, () => {
+  const sun = lampAt('sun', [300, 200, 900], 5);
+
+  /** All the pixels of a plan of that globe, four numbers for each. */
+  async function pixelsOf(changes: Parameters<DrawnWorld['planOf']>[0], changed: (plan: Plan) => Plan) {
+    if (!many) throw new Error('The world is not open.');
+    await many.draw({ ...changed(many.planOf(changes)), lamps: [sun] });
+    const { data } = PNG.sync.read(await many.page.screenshot());
+    expect(many.faults).toEqual([]);
+    return data;
+  }
+
+  /** How many of the pixels lie more than so many steps outside of what lies between two other pictures. */
+  function astray(middle: Buffer, [one, other]: readonly [Buffer, Buffer], steps: number): number {
+    return middle.filter((tone, at) => {
+      const ends = [one[at] ?? 0, other[at] ?? 0];
+      return tone < Math.min(...ends) - steps || tone > Math.max(...ends) + steps;
+    }).length;
+  }
+
+  test('has nearly the same colours from every side before any tile is here', async () => {
+    const sides = [
+      [0, 0],
+      [90, 0],
+      [180, 0],
+      [-90, 0],
+      [0, 90],
+      [0, -90],
+      [40, 35],
+    ] as const;
+    for (const ground of sides) {
+      const view = { angles: { stars: [0, 0], ground }, width: 3 * RADIUS } as const;
+      const [late, whole] = [await pixelsOf(view, withoutTiles), await pixelsOf(view, (plan) => plan)];
+      expect(astray(late, [whole, whole], 6), `${ground}`).toBe(0);
+      // Without it the globe is a ball of ice.
+      const icy = await pixelsOf(view, (plan) => withoutCoarse(withoutTiles(plan)));
+      expect(astray(icy, [whole, whole], 40), `${ground}`).toBeGreaterThan(5000);
+    }
+  });
+
+  test('changes where it is as its tiles come out, and nothing on it slides', async () => {
+    // So close by, the ice has cracks finer than either picture. They begin at another size on each.
+    const view = { angles: { stars: [0, 0], ground: [0, 0] }, width: 0.4 * RADIUS } as const;
+    const out = (pictured: number) => {
+      return pixelsOf(view, (plan) => ({
+        ...plan,
+        globes: plan.globes.map((globe) => ({ ...globe, pictured })),
+      }));
+    };
+    const [first, half, last] = [await out(0), await out(0.5), await out(1)];
+    expect(astray(first, [last, last], 4)).toBeGreaterThan(5000);
+    expect(astray(half, [first, last], 2)).toBeLessThan(200);
+  });
+
+  test('comes in over the look of the globe as far as its date says', async () => {
+    const view = { angles: { stars: [0, 0], ground: [0, 0] }, width: 3 * RADIUS } as const;
+    const come = (share: number) => pixelsOf(view, (plan) => withCoarse(withoutTiles(plan), share));
+    const icy = await pixelsOf(view, (plan) => withoutCoarse(withoutTiles(plan)));
+    const [first, half, last] = [await come(0.001), await come(0.5), await come(1)];
+    expect(astray(first, [icy, icy], 3)).toBeLessThan(20);
+    expect(astray(half, [icy, last], 4)).toBeLessThan(300);
+    expect(Math.min(astray(half, [icy, icy], 10), astray(half, [last, last], 10))).toBeGreaterThan(5000);
   });
 });

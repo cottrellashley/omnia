@@ -38,13 +38,13 @@ export interface Outlook {
 
 export function outlookOf(known: Known, view: View, window: Window): Outlook {
   const scene = sceneOf(known, view, window);
-  const { balls = [], grounds = [], looks: { now, besides } = NO_LOOKS } = scene ?? {};
+  const { balls = [], grounds = [], made, looks: { now, besides } = NO_LOOKS } = scene ?? {};
   const needs = needsOfThings(pagesOfThings(known, view), scene);
   const matter = scene ? matterRead(known, view, window, { ...scene, lamps: () => [] }) : NO_MATTER;
   return {
     balls,
     grounds,
-    needs: [...needs, ...needsOfLooks(known, now), ...matter.needs],
+    needs: [...needs, ...needsOfLooks(known, now), ...(made?.needs ?? []), ...matter.needs],
     besides: [...[...new Set(besides)].map((page) => ({ looks: page })), ...matter.besides],
   };
 }
@@ -73,7 +73,7 @@ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): re
 export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
-  const { stand, here, lights, pages, closest, balls, grounds, looks } = scene;
+  const { stand, here, lights, pages, closest, balls, grounds, made, looks } = scene;
   const { width } = stand;
   const lamps = () => lightIn(here, width, () => false).lamps;
   const matter = matterRead(known, view, window, { ...scene, lamps });
@@ -83,6 +83,8 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const read = globesRead(known, view, window, balls);
   const land = landsRead(known, view, window, grounds);
   const standing = staysRead(known, view.date, scene.standing());
+  // Which pages of a made ground a picture shows is known once all of it has been asked for.
+  const shown = new Map(grounds.flatMap(({ made }) => [...(made?.shown ?? [])]));
   const pace = inSeconds(paceOf(known, view));
   const allSeen = signsBeside(matter, thingsSeen(known, here, stand, view, halves, read));
   const extent = { width: 1, perspective: stand.perspective };
@@ -115,6 +117,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
       directory: [
         ...asked.held,
         ...read.restsOn.directory,
+        ...made.restsOn.directory,
         ...land.restsOn.directory,
         ...standing.restsOn.directory,
         ...matter.restsOn.directory,
@@ -125,16 +128,19 @@ export function planOf(known: Known, view: View, window: Window): Plan {
           ...pages.filter(({ isHeld }) => isHeld).map(({ page }) => page),
           ...things.flatMap(({ ball }) => (ball ? pagesOfLooks(ball) : [])),
           ...read.restsOn.pages,
+          ...made.restsOn.pages,
           ...land.restsOn.pages,
           ...standing.restsOn.pages,
           ...matter.restsOn.pages,
         ]),
       ],
+      ...(shown.size > 0 && { made: shown }),
     },
     needs: [
       ...needsOfThings(asked, scene),
       ...needsOfLooks(known, looks.now),
       ...read.needs,
+      ...made.needs,
       ...land.needs,
       ...standing.needs,
       ...matter.needs,
@@ -206,9 +212,10 @@ function planWithin(
   };
 }
 
-/** The pages that the coarse looks of a ball are read from. */
-function pagesOfLooks({ layers }: Ball): readonly PageName[] {
-  return layers.flatMap(({ faces }) => faces.flatMap((shown) => [...pagesOf(shown)]));
+/** The pages that the coarse looks of a ball are read from, and its coarse picture. */
+function pagesOfLooks({ layers, coarse }: Ball): readonly PageName[] {
+  const pages = layers.flatMap(({ faces }) => faces.flatMap((shown) => [...pagesOf(shown)]));
+  return coarse ? [...pages, coarse.page] : pages;
 }
 
 /** The plan while it is not known where the chosen thing is, or where the release holds no such thing. */

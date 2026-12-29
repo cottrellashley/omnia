@@ -1,16 +1,19 @@
+import { acrossGrid, asDifferences, LOOK_PIXELS } from '../../contract/grids.ts';
 import type { EarlierLooks } from '../../contract/looks.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Child, Outside } from '../../contract/outside.ts';
+import type { Child, CoarseEntry, Outside } from '../../contract/outside.ts';
 import { VERSION } from '../../contract/pages.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { contentPage, type PageFile } from '../page.ts';
 import { inKiB } from '../words.ts';
+import type { CoarseToHold } from './coarse-picture.ts';
 import { counted, emptyGrids, type Looks } from './looks.ts';
 
-/** A child as its parent is to hold it: its outside, and of each map on its ground the coarse look. */
+/** A child as its parent is to hold it: its outside, and of each map on its ground the coarse look and the coarse picture. */
 export interface ChildToHold {
   readonly outside: Outside;
   readonly looks: readonly Looks[];
+  readonly pictures: readonly CoarseToHold[];
   /** Where the looks of its maps on earlier dates stand. */
   readonly earlier: readonly EarlierLooks[];
 }
@@ -18,10 +21,14 @@ export interface ChildToHold {
 /** The page with all that lies directly in a thing, as it is seen from outside. */
 export function pageOfChildren(of: Id, children: readonly ChildToHold[]): Promise<PageFile> {
   const grids = emptyGrids();
-  const entries = children.map(({ outside, looks, earlier }): Child => {
+  const entries = children.map(({ outside, looks, pictures, earlier }): Child => {
+    const told = pictures.map(({ map, grid, tone }): CoarseEntry => {
+      return { map, grid: grids.add(asDifferences(grid, acrossGrid(LOOK_PIXELS))), tone };
+    });
     return {
       outside,
       looks: looks.flatMap(({ entries, grids: all }) => entries.map((entry) => counted(entry, all, grids))),
+      ...(told.length > 0 && { pictures: told }),
       ...(earlier.length > 0 && { earlier }),
     };
   });

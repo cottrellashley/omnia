@@ -101,7 +101,8 @@ const STEPS = new WeakMap<
 function stepsOf(rules: TypicalHeader, climate: ClimateHeld | undefined): readonly ExactDate[] {
   const known = STEPS.get(rules);
   if (known && known.climate === climate) return known.steps;
-  const all = [...rules.steps, ...(climate?.dates ?? [])].sort(compareDates);
+  // The first map of a climate may have no date. It goes for all that comes before the second.
+  const all = [...rules.steps, ...(climate?.dates ?? [])].flatMap((date) => date ?? []).sort(compareDates);
   const steps = all.filter((date, at) => at === 0 || compareDates(date, all[at - 1] as ExactDate) !== 0);
   STEPS.set(rules, { climate, steps });
   return steps;

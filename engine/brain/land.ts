@@ -22,7 +22,7 @@ import { aliveAt, type Here } from './round.ts';
 import type { Rounds } from './rounds.ts';
 import { halvesOf } from './shares.ts';
 import { pixelOn } from './sharpness.ts';
-import { between } from './standing.ts';
+import { between } from './reach.ts';
 import { isTileSeen, placeIn, type Sight, tilesUpTo, tileUnder } from './tiles.ts';
 import { lengthOf, outOf, plain, plus, times, type Vector } from './vectors.ts';
 import { coveredAt, risenAt } from './widths.ts';
@@ -191,7 +191,7 @@ export function heightsUnder(known: Known, on: GroundOnBall, date: ExactDate): H
 
 /** What says where the heights of a ground are found. */
 function directoryUnder(known: Known, { outside, ground, made }: GroundOnBall, date: ExactDate): Directory {
-  return made ? directoryOfMade(made) : directoryOf(known, outside.id, mapOf(outside, ground), date);
+  return made ? directoryOfMade(known, made) : directoryOf(known, outside.id, mapOf(outside, ground), date);
 }
 
 /** The map that lists the heights of a ground with the tiles of its cover. It has the name of the ground. */
