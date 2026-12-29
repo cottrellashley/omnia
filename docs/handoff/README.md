@@ -161,40 +161,54 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 
 ## What was on its way
 
-The pull requests that were open at 06:25 UTC on 29 December 2026, and all of them were waiting for their checks. [GitHub has them as they are now.](https://github.com/cottrellashley/omnia/pulls) One that is still open when you read this was not finished by its agent. Join it with `main`, run its checks, and bring it in.
+The pull requests that were open at 06:50 UTC on 29 December 2026, and all of them were waiting for their checks. [GitHub has them as they are now.](https://github.com/cottrellashley/omnia/pulls) One that is still open when you read this was not finished by its agent. Join it with `main`, run its checks, and bring it in.
 
 | Number | What it brings | What to know |
 |---|---|---|
 | 214 | The past of New York seen from afar | The pack of New York rests on it |
-| 195 | Roofs from a plane, seasons in the city, streets that go dark with the past | It holds 208 |
+| 195 | Roofs from a plane, gables where the city is old, seasons in it, and streets that go dark with the past | |
+| 215 | Fifteen natural grounds with something new at every zoom | They become the looks of the ground that 221 makes |
+| 228 | What the ground is made of close by: blades of grass, stones in the tar, gravel on the roofs | It holds 195 and 215 |
 | 197, then 216 | Every material down to its atoms, and a way in at every place on every ball. No pause above a street | 216 holds 197 |
 | 204 | The glow of the young universe leads down into what it is made of. The first towns by name | |
 | 213 | The real Earth through all the ice ages, and a sea that tells its depth | |
-| 217 | The Earth has its lands from the first picture on | |
-| 220 | Old lands have the colours of their climate | It goes in before 221 |
-| 221 | Ground for every place on Earth at every date, made on the visitor's own machine | 218 is in `main` already, and it needs that |
-| 215 | Fifteen natural grounds with something new at every zoom | They become the looks of the ground that 221 makes |
-| 222, 223, 226, 227 | Pages for whoever goes on, old coasts with bays and capes, and the real stars of our night sky | |
+| 220, then 221 | Old lands with the colours of their climate. Then ground for every place on Earth at every date, made on the visitor's own machine | After them come the plants of every age, typical towns, and fields. Each has a page |
+| 229 | The plants of every age | It goes in after 195 and 220 |
+| 222, 223, 225, 226, 227 | Pages for whoever goes on, old coasts with bays and capes, and the real stars of our night sky | |
 
 ## The pages beside this one
 
-They come in one by one. A page without a link was still in a pull request when this table was last mended, so look into this folder too. Whoever writes a page adds its line here.
+Each is by the agent that worked on its topic. They come in one by one. A page without a link was still in the pull request that is named beside it when this table was last mended, so look into this folder too. Whoever writes a page adds its line here.
 
 | Page | Topic |
 |---|---|
+| **The whole** | |
 | This page | Where to begin |
 | [joins.md](joins.md) | How each scale and each moment gives way to the next: how to look, where each join is set, what usually is the cause of a fault, what is open |
-| `deep-space`, with 226 | All that lies beyond the planets, from the Big Bang to today: the web, the galaxies and stars with names, our galaxy, and the rocks and comets round the Sun. Where each piece is, and what comes next |
-| `time-and-the-old-earth`, with 220 | What there is to see at each age from the Big Bang to 1624, what is unfinished with its facts and sources, and what is still to come over from the owner's earlier repository |
-| `moving-and-time`, with 227 | Whatever moves the view, flights and time: the way from the Big Bang to now, and from the whole universe down to the satellite view. With a tool that plays on the page like a visitor |
-| `new-york`, with 195 or 208 | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip |
-| `look-of-new-york`, with 195 | How New York is drawn: houses, blocks, streets, light, themes and the year, from the satellite view down to a wall |
-| `new-york-pack`, with 214 | The pack with all five boroughs since 1624: how it is made, put up and changed, and where its recipe came from |
-| `the-core-and-made-ground`, with 221 | The brain and the plan of the engine, the proof of a zoom, and ground that the visitor's own machine makes |
-| `typical-ground`, with 223 | How any place on any date gets its ground, and in which order that work goes on |
-| [the-past.md](the-past.md) | The past of the Earth and of New York: how it is made, run and checked, and where its data came from. The scripts lie in `docs/handoff/lab` |
-| [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule. Not finished, with the list of what is missing. The code lies on the branch `claude/project-thread-2k6fq1`, and the copy of this page there is the newer one |
-| [how-little-data.md](how-little-data.md) | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated |
-| `into-matter`, with 197 | The ways from a surface down to its atoms: how to look at one and check it, how to make a new one, and which come next |
+| `the-core-and-made-ground`, 221 | The brain and the plan of the engine, the proof of a zoom, and ground that the visitor's own machine makes |
+| `moving-and-time`, 227 | Whatever moves the view, flights and time, with a tool that uses the page as a hand would |
+| `the-format`, 204 | The format in which worlds are described |
 | `speed`, right after 216 | How fast Omnia is, what is open with the worst first, how it is measured, and what was tried in vain |
-| `details`, with 222 | What is wrong or dull in Omnia, found by going through all of it, and how to look for more |
+| `lighter-shaders`, 225 | How the shaders and the checks were made lighter |
+| `main-and-the-site`, 225 | How `main` and the public page are kept whole |
+| `details`, 222 | What is wrong or dull in Omnia, found by going through all of it, and how to look for more |
+| **Space** | |
+| `deep-space`, 226 | All that lies beyond the planets, from the Big Bang to today: the web, the galaxies and stars with names, our galaxy, and the rocks and comets round the Sun |
+| [planets.md](planets.md) | How the Sun, the planets and their moons look |
+| **The Earth** | |
+| `time-and-the-old-earth`, 220 | What there is to see at each age from the Big Bang to 1624, what is unfinished with its facts and sources, and what is still to come over from the owner's earlier repository |
+| `the-real-earth`, 213 | The Earth of today and of the ice ages from above, made from real maps |
+| [the-past.md](the-past.md) | The past of the Earth and of New York: how it is made, run and checked, and where its data came from. The scripts lie in `docs/handoff/lab` |
+| [how-little-data.md](how-little-data.md) | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated |
+| **Ground at any place and any date** | |
+| `typical-ground`, 223 | How any place on any date gets its ground, and in which order that work goes on |
+| `adding-to-made-ground`, 221 | How to add fields, towns and anything else to it |
+| `near-ground`, 215 | Ice, sand, stone, sea, woods and the other natural grounds from close by |
+| `plants-and-crowds`, 229 | Trees and all other plants, cars, carts, boats, lamps and people, and the ways into a leaf, cloth, skin, hair, leather and rubber |
+| [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule. Not finished, with the list of what is missing. The code lies on the branch `claude/project-thread-2k6fq1`, and the copy of this page there is the newer one |
+| `typical-towns`, on the branch `claude/project-thread-vizxk8` | A typical town at any place and any date, with its streets and houses |
+| **New York and matter** | |
+| [new-york.md](new-york.md) | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip |
+| `look-of-new-york`, 195 | How New York is drawn: houses, blocks, streets, light, themes and the year |
+| `new-york-pack`, 214 | The pack with all five boroughs since 1624: how it is made, put up and changed, and where its recipe came from |
+| `into-matter`, 197 | The ways from a surface down to its atoms: how to look at one and check it, how to make a new one, and which come next |
