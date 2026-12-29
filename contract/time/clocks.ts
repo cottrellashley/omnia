@@ -1,5 +1,5 @@
 import { type Checked, shown } from '../checked.ts';
-import { addSpan, NANOSECONDS_A_SECOND, spanOf } from './dates.ts';
+import { addSpan, inSteps, NANOSECONDS_A_SECOND, STEPS_A_NANOSECOND, spanOfSteps } from './dates.ts';
 import type { DateWithDoubt } from './given.ts';
 
 /**
@@ -16,7 +16,7 @@ export interface Clock {
 
 /** Where a tick of a clock falls on the main line. */
 export interface DateOfTick extends DateWithDoubt {
-  /** Whether the tick falls exactly on this date. Where it does not, it falls within the nanosecond that begins here. */
+  /** Whether the tick falls exactly on this date. Where it does not, it falls less than a nanosecond after it. */
   readonly exact: boolean;
 }
 
@@ -24,11 +24,12 @@ export interface DateOfTick extends DateWithDoubt {
 export function dateOfTick({ tick, zero }: Clock, number: bigint): DateOfTick {
   const { value: length, fault } = readTick(tick);
   if (fault !== undefined) throw new RangeError(fault);
-  const nanoseconds = number * length.over * BigInt(NANOSECONDS_A_SECOND);
+  const steps = number * length.over * BigInt(NANOSECONDS_A_SECOND) * STEPS_A_NANOSECOND;
+  const since = spanOfSteps(steps, length.under);
   return {
-    date: addSpan(zero.date, spanOf(nanoseconds, length.under)),
+    date: addSpan(zero.date, since),
     doubt: zero.doubt,
-    exact: nanoseconds % length.under === 0n,
+    exact: inSteps(since) * length.under === steps,
   };
 }
 

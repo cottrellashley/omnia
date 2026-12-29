@@ -17,7 +17,7 @@ import {
 import type { Terms } from './release.ts';
 import { radiusOf, type Spread, spread } from './spreads.ts';
 import { inSeconds, type Span } from './time/dates.ts';
-import { type Dating, duration } from './time/life.ts';
+import { type Dating, onceRound } from './time/life.ts';
 
 /**
  * A great many things of one sort in space, such as stars, galaxies or rubble. None of them has a recipe of its own.
@@ -185,7 +185,7 @@ const member = andThen(
 function rounds(dating: Dating): Reader<Rounds> {
   const fields = record<Rounds>({
     way: oneOf('as one piece', 'at one speed', 'as planets do'),
-    period: duration(dating),
+    period: onceRound(dating),
     radius: optional(metres),
   });
   return andThen(fields, (rounds, given) => {

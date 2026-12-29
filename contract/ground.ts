@@ -1,4 +1,5 @@
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+import { type Bridge, bridge } from './bridges.ts';
 import { type Building, building, type Style, styles, withStyles } from './buildings.ts';
 import { withCommas } from './checked.ts';
 import { type Sureness, sureness } from './evidence.ts';
@@ -25,7 +26,7 @@ import {
 import type { Terms } from './release.ts';
 import { compareDates } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
-import { type Life, life } from './time/life.ts';
+import { type Life, lifeOnGround } from './time/life.ts';
 
 /*
  * A piece of ground, as it is seen from close by: how high it lies, what covers it, and what is built on it.
@@ -51,6 +52,8 @@ export interface Ground extends OfAnyKind<'ground'> {
   readonly parts: readonly PartMadeOf[];
   /** Without this, every building comes out by itself, and a picture of a whole city shows only the large ones. */
   readonly clusters?: Clusters;
+  /** The ways that go over it, on a deck of their own. */
+  readonly bridges: readonly Bridge[];
   /** What is there by the many: its trees, its cars, its boats and its people. */
   readonly crowds: readonly GroundCrowd[];
 }
@@ -141,7 +144,7 @@ const patch = andThen(list(offset, 3), (outline, given) => {
 export function groundShape(terms: Terms): Reader<GroundShape> {
   const lasting = {
     bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
-    life: optional(life(terms)),
+    life: optional(lifeOnGround(terms)),
     state: optional(name),
     sure: optional(sureness),
   };
@@ -165,7 +168,7 @@ export function ground(terms: Terms): Reader<Ground> {
     shapes: optional(list(groundShape(terms)), []),
   });
   const fields = record<Ground>({
-    ...ofAnyKind('ground', terms, 'heights', 'layers', 'buildings', 'crowds'),
+    ...ofAnyKind('ground', terms, 'heights', 'layers', 'buildings', 'bridges', 'crowds'),
     name: (given) => {
       if (given.value === undefined) return 'ground';
       return say(given, 'A thing has one ground, so it goes by no name of its own. Leave the "name" out.');
@@ -192,6 +195,7 @@ export function ground(terms: Terms): Reader<Ground> {
       [],
     ),
     clusters: optional(record<Clusters>({ gaps: metres, upTo: metres, size: metres })),
+    bridges: optional(eachNamed(bridge(terms), 0), []),
     crowds: optional(eachNamed(groundCrowd(terms), 0), []),
   });
   return andThen(fields, (ground, given) => {
@@ -330,6 +334,7 @@ function overAllOfIt({ across, heights }: Ground, given: Given): void {
 interface OnGround {
   readonly layers: readonly Pick<GroundLayer, 'shapes'>[];
   readonly buildings: readonly Building[];
+  readonly bridges: readonly Bridge[];
   readonly crowds: readonly Pick<GroundCrowd, 'groups'>[];
 }
 
@@ -337,6 +342,7 @@ interface OnGround {
 function* placesIn({
   layers,
   buildings,
+  bridges,
   crowds,
 }: OnGround): Generator<{ readonly at: Offset; readonly path: Path }> {
   for (const [l, { shapes }] of layers.entries()) {
@@ -348,6 +354,9 @@ function* placesIn({
   }
   for (const [b, { outline }] of buildings.entries()) {
     for (const [p, at] of outline.entries()) yield { at, path: ['buildings', b, 'outline', p] };
+  }
+  for (const [b, { along }] of bridges.entries()) {
+    for (const [p, { at }] of along.entries()) yield { at, path: ['bridges', b, 'along', p, 'at'] };
   }
   for (const [c, { groups }] of crowds.entries()) {
     for (const [g, group] of groups.entries()) {

@@ -2,6 +2,8 @@ import { sineAndCosine } from '../../../contract/angles.ts';
 import { ROOFS } from '../../../contract/buildings.ts';
 import { NO_MODEL, STAY_BYTES, STEPS_ACROSS, STEPS_ROUND, type Stays } from '../../../contract/lives.ts';
 import type { Facing } from '../../../contract/tilt.ts';
+import { bridgeAt } from '../bridge/packed.ts';
+import type { StretchOfBridge } from '../bridge/stretch.ts';
 import { shapeAt } from '../cover/packed.ts';
 import { BYTES_A_FACE, facesForChip, type OnPage } from './chip.ts';
 import { solidAt } from './packed.ts';
@@ -9,9 +11,9 @@ import { areaOf, linesOf, STEP } from './polygon.ts';
 import type { Corner, Solid } from './solid.ts';
 
 /*
- * What the chip gets for the buildings of a page: their faces, and beside the table of the page a second one with a row
- * for each stay. That one says of a building what its faces share. A row takes 16 bytes, the lowest byte of every number
- * first, and `faces.wgsl` reads it on the chip:
+ * What the chip gets for the buildings and bridges of a page: their faces, and beside the table of the page a second one
+ * with a row for each stay. That one says of a building what its faces share. A row takes 16 bytes, the lowest byte of every
+ * number first, and `faces.wgsl` reads it on the chip:
  *
  *   2 bytes   how high a floor is and how wide a bay, in steps of 1/32 m
  *   1 byte    its chance
@@ -20,6 +22,9 @@ import type { Corner, Solid } from './solid.ts';
  *   4 bytes   the way of the longest edge of its plan, to the east and to the north, each from -32,767 to 32,767
  *   2 bytes   how large its plan is, in square metres
  *   2 bytes   how high its roof rises over the walls, in steps of 1/32 m
+ *
+ * Of a stretch of a bridge it tells the way that this runs. All else is the same for every stretch of one bridge, so that
+ * nothing which follows from it changes where two of them meet.
  */
 export const BYTES_A_SOLID = 16;
 
@@ -33,16 +38,20 @@ export interface BuildingsForChip {
   readonly solids: Uint8Array<ArrayBuffer>;
 }
 
-/** Makes all that the chip needs to draw the buildings of a page, for an eye that sees them from one side for ever. */
+/** Makes all that the chip needs to draw the buildings and bridges of a page, for an eye that sees them from one side for ever. */
 export function buildingsForChip(
   { table, shapes }: Pick<Stays, 'table' | 'shapes'>,
   facing: Facing,
 ): BuildingsForChip {
-  const buildings = [...buildingsIn(table, shapes)];
+  const all = [...builtOn(table, shapes)];
   const solids = new Uint8Array((table.length / STAY_BYTES) * BYTES_A_SOLID);
   const into = new DataView(solids.buffer);
-  for (const { solid, row } of buildings) writeSolid(into, row * BYTES_A_SOLID, solid);
-  const { bytes, seen, onlyShadows } = facesForChip(buildings, facing);
+  for (const one of all) {
+    const at = one.row * BYTES_A_SOLID;
+    if ('bridge' in one) writeStretch(into, at, one.bridge);
+    else writeSolid(into, at, one.solid);
+  }
+  const { bytes, seen, onlyShadows } = facesForChip(all, facing);
   return { faces: bytes, many: seen + onlyShadows, seen, high: highestIn(bytes, table), solids };
 }
 
@@ -61,19 +70,24 @@ function highestIn(faces: Uint8Array<ArrayBuffer>, table: Uint8Array<ArrayBuffer
 
 /**
  * The shapes of a page follow each other in the order of its table. What is a copy of a model has none there. Some of them
- * are no buildings, but pieces of the cover of the ground.
+ * are not built, but pieces of the cover of the ground, or crowds.
  */
-function* buildingsIn(table: Uint8Array<ArrayBuffer>, shapes: Uint8Array): Generator<OnPage> {
+function* builtOn(table: Uint8Array<ArrayBuffer>, shapes: Uint8Array): Generator<OnPage> {
   const told = new DataView(table.buffer, table.byteOffset, table.byteLength);
   let at = 0;
   for (let row = 0; row * STAY_BYTES < table.length; row += 1) {
     if (table[row * STAY_BYTES + 7] !== NO_MODEL) continue;
     const from = at;
-    const { isCover, isCrowd, next } = shapeAt(shapes, from);
+    const { isCover, isCrowd, isBridge, next } = shapeAt(shapes, from);
     at = next;
     if (isCover || isCrowd) continue;
+    const place = placeOf(told, row * STAY_BYTES);
+    if (isBridge) {
+      yield { bridge: bridgeAt(shapes, from), row, place };
+      continue;
+    }
     const { solid, sight } = solidAt(shapes, from);
-    yield { solid, sight, row, place: placeOf(told, row * STAY_BYTES) };
+    yield { solid, sight, row, place };
   }
 }
 
@@ -107,6 +121,16 @@ function writeSolid(
   into.setInt16(at + 10, Math.round(north * 32_767), true);
   into.setUint16(at + 12, Math.min(65_535, Math.round(Math.abs(area))), true);
   into.setUint16(at + 14, steps(roof.height), true);
+}
+
+function writeStretch(into: DataView, at: number, { corners, own, width, chance }: StretchOfBridge): void {
+  const [from = [0, 0], to = [0, 0]] = own.map((which) => corners[which]?.at);
+  const [x, y] = [to[0] - from[0], to[1] - from[1]];
+  const long = Math.sqrt(x * x + y * y) || 1;
+  into.setUint8(at + 2, chance);
+  into.setInt16(at + 8, Math.round((x / long) * 32_767), true);
+  into.setInt16(at + 10, Math.round((y / long) * 32_767), true);
+  into.setUint16(at + 12, Math.min(65_535, Math.round(width / STEP)), true);
 }
 
 /** The way of the longest edge of an outline, with the length 1. */

@@ -1,0 +1,638 @@
+# The quarters and the landmarks of New York, so that a visitor can find them by name and fly there. Each lies in the
+# smallest place here that holds it. A building lies at its foot, and reaches so far that a flight to it shows all of it. A
+# bridge lies midway between its towers. A quarter is a circle by eye, for nobody has drawn its border here.
+
+thing: block:new-york/financial-district
+names: [{ name: The Financial District, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.009500, 40.709700], plate: none }
+reach: 600
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/tribeca
+names: [{ name: Tribeca, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.008800, 40.718700], plate: none }
+reach: 390
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/chinatown
+names: [{ name: Chinatown, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.997500, 40.715500], plate: none }
+reach: 380
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/lower-east-side
+names: [{ name: The Lower East Side, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.985500, 40.716500], plate: none }
+reach: 480
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/soho
+names: [{ name: SoHo, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.001200, 40.723300], plate: none }
+reach: 370
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/greenwich-village
+names: [{ name: Greenwich Village, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.999500, 40.730800], plate: none }
+reach: 430
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/west-village
+names: [{ name: The West Village, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.006500, 40.734500], plate: none }
+reach: 280
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/east-village
+names: [{ name: The East Village, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.983500, 40.727000], plate: none }
+reach: 480
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/chelsea
+names: [{ name: Chelsea, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.001400, 40.746500], plate: none }
+reach: 520
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/flatiron-district
+names: [{ name: The Flatiron District, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.990000, 40.740500], plate: none }
+reach: 320
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/midtown
+names: [{ name: Midtown, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.980000, 40.756000], plate: none }
+reach: 1150
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/hells-kitchen
+names: [{ name: Hell’s Kitchen, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.995000, 40.764500], plate: none }
+reach: 400
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/central-park
+names: [{ name: Central Park, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.975000, 40.770000], plate: none }
+reach: 400
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/brooklyn-heights
+names: [{ name: Brooklyn Heights, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.995000, 40.696000], plate: none }
+reach: 370
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/dumbo
+names: [{ name: Dumbo, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.988500, 40.703300], plate: none }
+reach: 260
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/downtown-brooklyn
+names: [{ name: Downtown Brooklyn, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.987000, 40.692500], plate: none }
+reach: 400
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/williamsburg
+names: [{ name: Williamsburg, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.957000, 40.714000], plate: none }
+reach: 800
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/greenpoint
+names: [{ name: Greenpoint, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.954000, 40.729000], plate: none }
+reach: 700
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/red-hook
+names: [{ name: Red Hook, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.010000, 40.675000], plate: none }
+reach: 600
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/park-slope
+names: [{ name: Park Slope, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.979000, 40.671500], plate: none }
+reach: 650
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/long-island-city
+names: [{ name: Long Island City, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.948000, 40.747000], plate: none }
+reach: 600
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/jersey-city
+names: [{ name: Jersey City, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.040000, 40.719500], plate: none }
+reach: 650
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/hoboken
+names: [{ name: Hoboken, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.031000, 40.744000], plate: none }
+reach: 700
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/governors-island
+names: [{ name: Governors Island, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.016800, 40.689000], plate: none }
+reach: 500
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/ellis-island
+names: [{ name: Ellis Island, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.039700, 40.699000], plate: none }
+reach: 260
+rank: 50
+evidence:
+  - { source: block:new-york/made-up, sure: untested }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/empire-state-building
+names: [{ name: The Empire State Building, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.985659, 40.748442], plate: none }
+reach: 275
+rank: 56
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/one-world-trade-center
+names: [{ name: One World Trade Center, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.013189, 40.712999], plate: none }
+reach: 335
+rank: 55
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/statue-of-liberty
+names: [{ name: The Statue of Liberty, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.044542, 40.689243], plate: none }
+reach: 80
+rank: 55
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/brooklyn-bridge
+names: [{ name: The Brooklyn Bridge, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.996900, 40.706100], plate: none }
+reach: 320
+rank: 54
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/manhattan-bridge
+names: [{ name: The Manhattan Bridge, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.990417, 40.706979], plate: none }
+reach: 320
+rank: 49
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/williamsburg-bridge
+names: [{ name: The Williamsburg Bridge, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.972048, 40.713583], plate: none }
+reach: 330
+rank: 48
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/queensboro-bridge
+names: [{ name: The Queensboro Bridge, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.954608, 40.756925], plate: none }
+reach: 480
+rank: 48
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/united-nations
+names: [{ name: The United Nations, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.968098, 40.748927], plate: none }
+reach: 100
+rank: 46
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/hudson-yards
+names: [{ name: Hudson Yards, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.000590, 40.753946], plate: none }
+reach: 245
+rank: 47
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/madison-square-garden
+names: [{ name: Madison Square Garden, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.993492, 40.750529], plate: none }
+reach: 95
+rank: 45
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/intrepid
+names: [{ name: The Intrepid, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-74.000881, 40.764773], plate: none }
+reach: 165
+rank: 44
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/barclays-center
+names: [{ name: Barclays Center, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.975302, 40.682638], plate: none }
+reach: 125
+rank: 45
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/chrysler-building
+names: [{ name: The Chrysler Building, language: en }]
+life: { start: 2025 }
+parent: block:new-york/midtown
+place: { ground: [-73.975361, 40.751618], plate: none }
+reach: 198
+rank: 50
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/grand-central-terminal
+names: [{ name: Grand Central Terminal, language: en }]
+life: { start: 2025 }
+parent: block:new-york/midtown
+place: { ground: [-73.977278, 40.752650], plate: none }
+reach: 95
+rank: 49
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/one-vanderbilt
+names: [{ name: One Vanderbilt, language: en }]
+life: { start: 2025 }
+parent: block:new-york/midtown
+place: { ground: [-73.978542, 40.752974], plate: none }
+reach: 246
+rank: 44
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/metlife-building
+names: [{ name: The MetLife Building, language: en }]
+life: { start: 2025 }
+parent: block:new-york/midtown
+place: { ground: [-73.976653, 40.753513], plate: none }
+reach: 153
+rank: 43
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/rockefeller-center
+names: [{ name: Rockefeller Center, language: en }]
+life: { start: 2025 }
+parent: block:new-york/midtown
+place: { ground: [-73.979635, 40.759155], plate: none }
+reach: 161
+rank: 48
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/times-square
+names: [{ name: Times Square, language: en }]
+life: { start: 2025 }
+parent: block:new-york/midtown
+place: { ground: [-73.985500, 40.758000], plate: none }
+reach: 110
+rank: 50
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/432-park-avenue
+names: [{ name: 432 Park Avenue, language: en }]
+life: { start: 2025 }
+parent: block:new-york/midtown
+place: { ground: [-73.971850, 40.761696], plate: none }
+reach: 264
+rank: 42
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/woolworth-building
+names: [{ name: The Woolworth Building, language: en }]
+life: { start: 2025 }
+parent: block:new-york/financial-district
+place: { ground: [-74.008312, 40.712444], plate: none }
+reach: 149
+rank: 48
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/city-hall
+names: [{ name: City Hall, language: en }]
+life: { start: 2025 }
+parent: block:new-york/financial-district
+place: { ground: [-74.005993, 40.712751], plate: none }
+reach: 45
+rank: 46
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/stock-exchange
+names: [{ name: The Stock Exchange, language: en }]
+life: { start: 2025 }
+parent: block:new-york/financial-district
+place: { ground: [-74.011205, 40.707024], plate: none }
+reach: 50
+rank: 47
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/trinity-church
+names: [{ name: Trinity Church, language: en }]
+life: { start: 2025 }
+parent: block:new-york/financial-district
+place: { ground: [-74.012227, 40.708024], plate: none }
+reach: 54
+rank: 46
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/federal-hall
+names: [{ name: Federal Hall, language: en }]
+life: { start: 2025 }
+parent: block:new-york/financial-district
+place: { ground: [-74.010248, 40.707327], plate: none }
+reach: 38
+rank: 44
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/flatiron-building
+names: [{ name: The Flatiron Building, language: en }]
+life: { start: 2025 }
+parent: block:new-york/flatiron-district
+place: { ground: [-73.989653, 40.741002], plate: none }
+reach: 53
+rank: 50
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/washington-square-arch
+names: [{ name: The arch in Washington Square, language: en }]
+life: { start: 2025 }
+parent: block:new-york/greenwich-village
+place: { ground: [-73.997102, 40.731235], plate: none }
+reach: 14
+rank: 46
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/brooklyn-borough-hall
+names: [{ name: Brooklyn Borough Hall, language: en }]
+life: { start: 2025 }
+parent: block:new-york/downtown-brooklyn
+place: { ground: [-73.990305, 40.692770], plate: none }
+reach: 40
+rank: 45
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/house
+names: [{ name: A house in SoHo, language: en }]
+life: { start: 2025 }
+parent: block:new-york/soho
+place: { ground: [-74.003942, 40.722642], plate: none }
+reach: 14
+rank: 46
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }

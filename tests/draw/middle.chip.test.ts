@@ -59,8 +59,10 @@ function under({ grounds, standing }: Scene, date: ExactDate, [right, up]: Offse
   return underMiddle(known, date, [{ ...on, ball }], asked).met;
 }
 
-/** What somebody is made of who stands or goes by the many. A house has other parts. */
-const OF_CROWDS: readonly string[] = NAMES_OF_PARTS.filter((name) => !['rim', 'unit', 'tank'].includes(name));
+/** What somebody is made of who stands or goes by the many. A house and a bridge have other parts. */
+const OF_CROWDS: readonly string[] = NAMES_OF_PARTS.filter(
+  (name) => !['rim', 'unit', 'tank', 'roadway', 'stonework', 'beam'].includes(name),
+);
 
 /**
  * Whether a picture differs from another one at a pixel and at all those round it, or at none of them. Where the ink of an
@@ -140,7 +142,7 @@ describe('what lies under the middle of a picture', { timeout: PATIENCE }, () =>
   });
 
   test.each([
-    ['a cart', [-160, 10], 6, 0.7, 'paint', 30],
+    ['a cart', [119.7, -46.5], 6, 0.7, 'paint', 30],
     ['somebody on foot', [6.73, -100], 2.4, 1.1, 'cloth', 15],
   ] as const)('is what the chip draws there: %s', async (_, place, width, up, part, many) => {
     const noon = town.noonOf(9000, place);
