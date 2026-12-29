@@ -81,6 +81,7 @@ export function viewOfLamp(
   if (!lamp) return undefined;
   const { at, ball, radius } = body;
   const far = length(at);
+  if (far === 0) return undefined;
   const out = scaled(at, -1 / far);
   const toward = scaled(minus(lamp.at, at), 1 / length(minus(lamp.at, at)));
   const rise = dot(out, toward);

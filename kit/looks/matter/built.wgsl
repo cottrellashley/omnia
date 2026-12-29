@@ -159,5 +159,5 @@ fn fired(speck: Speck, plainly: Looked) -> Looked {
     rough = mix(rough, 0.95, share);
     facing = mix(facing, hole.faces + 0.12 * fine.xyz, share);
   }
-  return Looked(max(wash, vec3f(0.002)), saturate(rough), normalize(facing), 0);
+  return Looked(max(wash, vec3f(0.002)), saturate(rough), normalize(facing), 0, 0);
 }

@@ -110,7 +110,7 @@ function globeFound(
     if (tiles.length === 0) return [];
     const said = directories.get(map.name)?.tilesOf(layer.name, plate, nearTo(circle));
     if (!said) return [];
-    const says = isPicture(shown) ? saysOfPicture(said) : said;
+    const says = isPicture(shown) ? saysOfPicture(said, date) : said;
     return [{ shown, says, level, tiles: tiles.map((tile) => ({ tile, said: says.ask(tile) })) }];
   });
   return { ball, layers: found, directories: [...directories.values()] };
@@ -183,9 +183,12 @@ function layerRead(
     hold: (page) => asked.held.add(page),
   };
   const heldOf = heldIn(inTime);
+  const sort = isPicture(shown) ? 'picture' : 'tile';
   /** What the picture asks for, or else what is held of the same tile. */
   const drawn = (said: Said, shown: Shown | undefined) => {
-    return shown && asked.isReady(shown) ? shown : heldOf(said);
+    // At a fast pace the dates on which a tile of a picture shows can be left out. Then what is over it shows.
+    const isThere = shown && !(sort === 'picture' && shown === NOTHING);
+    return isThere && asked.isReady(shown) ? shown : heldOf(said);
   };
   /** What more is read to know what was drawn before something came. It counts only until that is out. */
   const besides = new Set<PageName>();
@@ -204,7 +207,6 @@ function layerRead(
     parents.set(name, known);
     return known;
   };
-  const sort = isPicture(shown) ? 'picture' : 'tile';
   const seen = tiles.flatMap(({ tile, said }): TileSeen[] => {
     // Where a coarser tile stands for this one, it stands for the one over it as well.
     const parent = counts < 1 && !said.from ? quarterOf(tile) : undefined;
@@ -212,7 +214,7 @@ function layerRead(
     const read = (said: Said) => asked.read(sort, said, halved, date);
     const [own, over] = [read(said), behind && read(behind)];
     // The edge of an outline is softer in the tile over it, so it may reach over the side of this one.
-    if (own === NOTHING && (over === undefined || over === NOTHING)) return [];
+    if (own === NOTHING && (over === undefined || over === NOTHING) && sort === 'tile') return [];
     const shown = drawn(said, own);
     const mixed = shown && behind && drawn(behind, over);
     const seen = shown

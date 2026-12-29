@@ -21,8 +21,9 @@ struct Seen {
   // Which of the pictures it is, and whether that is seen from behind. Then the thing that it stands on.
   @location(1) @interpolate(flat) which: vec3u,
   @location(2) @interpolate(flat) colour: vec3f,
-  // How far toward the eye the middle of the crown lies, and half its width, in widths.
-  @location(3) @interpolate(flat) deep: vec2f,
+  // How far toward the eye the middle of the crown lies, and half its width, in widths. Then how many of its leaves are
+  // drawn by themselves, from 0 to 1.
+  @location(3) @interpolate(flat) deep: vec3f,
 }
 
 @vertex
@@ -34,16 +35,20 @@ fn crown(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -
   if !is_drawn(stay, page) { return seen; }
   let grown = grown_of(tree, stay, page);
   let half = grown.half * page.metre;
+  let pixels = 2 * half / pixel_at(grown.middle.z, eye);
   // A crown that is smaller than a pixel is not there.
-  if 2 * half < pixel_at(grown.middle.z, eye) { return seen; }
+  if pixels < 1 { return seen; }
+  // Once its leaves are out the picture stays behind them, a little smaller and deep in the crown.
+  let out = in_leaves(pixels);
   let side = vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1;
   let up = placed(stay, page).axes[2];
   let long = stretched(grown, up.z);
-  seen.at = in_picture(grown.middle + vec3f(side * vec2f(1, long) * half * REACHES, 0), eye);
+  let reach = half * REACHES * (1 - 0.06 * out);
+  seen.at = in_picture(grown.middle + vec3f(side * vec2f(1, long) * reach, 0), eye);
   seen.on_crown = side;
   seen.which = vec3u(picture_of(tree), tree.chance & 1, page.ball);
   seen.colour = colour_of(tree);
-  seen.deep = vec2f(grown.middle.z, half);
+  seen.deep = vec3f(grown.middle.z, half, out);
   return seen;
 }
 
@@ -67,10 +72,11 @@ fn leaf(seen: Seen) -> Drawn {
   let aside = vec2f(mirrored * told.x, told.y);
   let faces = vec3f(aside, sqrt(max(1 - dot(aside, aside), 0.05)));
   let light = skin.x / one.a * 2;
-  let colour = select(seen.colour * light, BARK, light < 0.25);
+  let out = seen.deep.z;
+  let colour = select(seen.colour * light * (1 - 0.35 * out), BARK, light < 0.25);
   let surface = Surface(
     seen.which.z | ON_GROUND | ROUGH,
-    vec2f(skin.y / one.a, edge),
+    vec2f(sky_and_lamp(skin.y / one.a, 1), edge),
     normalize(faces),
     colour,
     0,
@@ -78,16 +84,26 @@ fn leaf(seen: Seen) -> Drawn {
     1,
   );
   let filled = packed(surface);
-  return Drawn(filled.thing, filled.rest, depth_of(seen.deep.x + told.z * REACHES * seen.deep.y, eye));
+  let deep = seen.deep.x + (told.z * REACHES - 0.22 * out) * seen.deep.y;
+  return Drawn(filled.thing, filled.rest, depth_of(deep, eye));
 }
 
 struct Stem {
   @builtin(position) at: vec4f,
   @location(0) @interpolate(flat) thing: u32,
-  @location(1) @interpolate(linear) edges: vec4f,
+  // From side to side, from -1 to 1. Then how far this lies under the middle of its foot, in halves of the width there.
+  @location(1) @interpolate(linear) on_stem: vec2f,
+  // Half as wide as it is here, in pixels.
+  @location(2) @interpolate(linear) wide: f32,
+  // Which way the ground goes toward the eye.
+  @location(3) @interpolate(flat) toward: vec3f,
+  // How high it is over the ground, in metres, and a number by chance.
+  @location(4) high: f32,
+  @location(5) @interpolate(flat) own: vec2f,
 }
 
-// The stem: a strip that gets thinner from the ground up into the crown.
+// The stem: a round pole that gets thinner from the ground up into the crown. It is a strip that looks at the eye, and is
+// lit as if it were round.
 @vertex
 fn stem(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> Stem {
   let page = pages[page_of_piece[at / ROWS_A_PIECE]];
@@ -99,33 +115,51 @@ fn stem(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) ->
   let pixel = pixel_at(grown.foot.z, eye);
   let thick = 0.05 * grown.half * page.metre;
   if 2 * thick < 0.4 * pixel { return seen; }
-  var corners: array<vec2f, 4>;
-  let which = select(corner, 5 - corner, corner > 1);
-  for (var next = 0u; next < 4; next += 1) {
-    let is_right = next == 1 || next == 2;
-    let is_high = next > 1;
-    let half = max(thick * select(1.25, 0.8, is_high), 0.5 * pixel);
-    let place = select(grown.foot, grown.middle, is_high) + vec3f(select(-half, half, is_right), 0, 0);
-    let landed = in_picture(place, eye);
-    corners[next] = in_pixels(landed, eye.pixels);
-    if next == which { seen.at = landed; }
-  }
-  seen.edges = from_edges(corners, which);
+  let up = placed(stay, page).axes[2];
+  let toward = normalize(vec3f(0, 0, 1) - up.z * up + vec3f(0, -0.0001, 0));
+  // At its foot it spreads to its roots.
+  let levels = array<vec2f, 4>(vec2f(0, 1.6), vec2f(0, 1.6), vec2f(0.07, 1.1), vec2f(1, 0.7));
+  let level = levels[corner / 2];
+  let side = select(-1.0, 1.0, (corner & 1) == 1);
+  let half = max(thick * level.y, 0.5 * pixel);
+  // The lowest corners reach as far down as the front of the foot shows.
+  let front = select(0.0, 1.0, corner < 2);
+  let middle = mix(grown.foot, grown.middle, level.x) + front * half * toward;
+  seen.at = in_picture(middle + vec3f(side * half, 0, 0) + half * vec3f(0, 0, 1), eye);
+  seen.on_stem = vec2f(side, front);
+  seen.wide = half / pixel;
+  seen.toward = toward;
+  seen.high = level.x * length(grown.middle - grown.foot) / page.metre;
+  seen.own = vec2f(half / page.metre, f32(tree.chance & 0xffff));
   seen.thing = page.ball | ON_GROUND;
   return seen;
 }
 
 @fragment
 fn bark(seen: Stem) -> Filled {
-  let spot = vec2f(0.6, told_edge(seen.edges, false));
-  return packed(Surface(seen.thing, spot, vec3f(0, -0.5, 0.8660254), BARK, 0, vec3f(0), 1));
+  let across = seen.on_stem.x;
+  let deep = sqrt(max(1 - across * across, 0));
+  // The foot is as round as the pole.
+  if seen.on_stem.y > deep { discard; }
+  let far = vec2f(1 + across, 1 - across) * seen.wide;
+  let edge = told_edge(vec4f(far.x, 1000, far.y, 1000), false);
+  let faces = normalize(across * vec3f(1, 0, 0) + max(deep, 0.05) * seen.toward);
+  let colour = BARK * furrows(asin(clamp(across, -1, 1)) * seen.own.x, seen.high, seen.own.y);
+  return packed(Surface(seen.thing, vec2f(sky_and_lamp(0.6, 1), edge), faces, colour, 0, vec3f(0), 1));
 }
 
-const BARK = vec3f(0.085, 0.068, 0.052);
-const LEAF = vec3f(0.072, 0.102, 0.034);
+// How light bark is beside its middle colour: long ridges with dark furrows between them. `around` and `high` are metres.
+// It fades where a ridge is hardly wider than a pixel.
+fn furrows(around: f32, high: f32, own: f32) -> f32 {
+  let place = vec2f(around / 0.045 + 0.9 * wave(high * 2.3 + own), high / 0.22);
+  let fine = max(length(vec2f(dpdx(place.x), dpdy(place.x))), length(vec2f(dpdx(place.y), dpdy(place.y))));
+  let ridge = wave(place.x + own) * 0.5 + 0.5;
+  let broken = wave(place.y + 7 * floor(place.x + own)) * 0.5 + 0.5;
+  let light = mix(0.55, 1.5, smoothstep(0.15, 0.7, ridge) * mix(0.7, 1, broken));
+  return mix(light, 1.1, smoothstep(0.25, 0.7, fine));
+}
 
-// One tree is lighter than another, and one is a little warmer.
-fn colour_of(tree: Tree) -> vec3f {
-  let warm = 0.22 * (share_of(tree.chance, 2) - 0.5);
-  return LEAF * mix(0.8, 1.25, share_of(tree.chance, 1)) * vec3f(1 + warm, 1, 1 - 0.6 * warm);
+// A line that goes up and down between -1 and 1 without ever doing the same again soon.
+fn wave(at: f32) -> f32 {
+  return 0.6 * sin(at * 6.2831853) + 0.4 * sin(at * 2.6 + 1.3);
 }

@@ -6,6 +6,7 @@ import { heightOfCrowd } from '../../../kit/looks/crowds.ts';
 import { type BuildingsForChip, buildingsForChip } from '../../../kit/templates/building/page.ts';
 import { coverForChip, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
 import { BYTES_A_ROW, type CrowdsOnPage, crowdsForChip } from '../../../kit/templates/crowd/chip.ts';
+import { type Reaches, reachesIn } from '../../../kit/templates/reaches.ts';
 import type { Form } from './fetcher.ts';
 import { PageFailed } from './source.ts';
 
@@ -20,6 +21,8 @@ export interface StaysPage extends Extract<Content, { readonly stays: unknown }>
   readonly cover: readonly LayerOnPage[];
   /** What it holds of trees, cars and all else that is there by the many, and how many rows stand before all of that. */
   readonly crowds: CrowdsOnPage & { readonly behind: number };
+  /** Where its shapes begin and how far they reach, for whoever asks what stands at a place. */
+  readonly reaches: Reaches;
 }
 
 /** A page of the cook, taken apart: what a page of content holds, or what one of the directory says. */
@@ -81,6 +84,7 @@ function withFaces(content: Content): Exclude<CookedPage, { readonly entries: un
     buildings: { ...buildings, faces },
     cover: cover.layers,
     crowds: { ...crowds, behind },
+    reaches: reachesIn(content.stays),
   };
 }
 
@@ -111,8 +115,8 @@ export function forTheChip(
 /** What else of a page is given over whole. A sample of matter goes to the chip later, with the first picture of it. */
 function besidesTheChip(
   content: Exclude<CookedPage, { readonly entries: unknown }>,
-): readonly Uint8Array<ArrayBuffer>[] {
-  if ('stays' in content) return [content.stays.shapes];
+): readonly ArrayBufferView<ArrayBuffer>[] {
+  if ('stays' in content) return [content.stays.shapes, ...Object.values(content.reaches)];
   return 'specimen' in content ? [content.specimen.rows] : [];
 }
 

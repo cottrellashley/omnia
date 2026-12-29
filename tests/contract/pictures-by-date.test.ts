@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { LifeOfSheet } from '../../contract/pictures.ts';
-import { type SheetInTime, tooSoon, turnsOf } from '../../contract/pictures-by-date.ts';
+import { changesOf, type SheetInTime, tooSoon } from '../../contract/pictures-by-date.ts';
 import { compareDates, type ExactDate, type Span } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import { isThere } from '../../contract/time/life.ts';
@@ -24,7 +24,7 @@ describe('the sheets of one tile', () => {
       { life: from(20, 30), takes: days(4) },
       { life: from(30, 40) },
     ];
-    expect(turnsOf(sheets)).toEqual([
+    expect(changesOf(sheets)).toEqual([
       { sheet: 1 },
       { from: day(20), sheet: 2, takes: days(4) },
       { from: day(30), sheet: 3 },
@@ -35,7 +35,7 @@ describe('the sheets of one tile', () => {
   });
 
   test('give the usual look back as slowly as the one that goes had come', () => {
-    expect(turnsOf([{}, { life: from(20, 30), takes: days(4) }])).toEqual([
+    expect(changesOf([{}, { life: from(20, 30), takes: days(4) }])).toEqual([
       { sheet: 0 },
       { from: day(20), sheet: 1, takes: days(4) },
       { from: day(30), sheet: 0, takes: days(4) },
@@ -43,15 +43,15 @@ describe('the sheets of one tile', () => {
   });
 
   test('need no usual look where one follows the other from the beginning on', () => {
-    expect(turnsOf([{ life: from(30) }, { life: until(30) }])).toEqual([
+    expect(changesOf([{ life: from(30) }, { life: until(30) }])).toEqual([
       { sheet: 1 },
       { from: day(30), sheet: 0 },
     ]);
   });
 
   test('say so where nothing shows', () => {
-    expect(turnsOf([{ life: from(30) }])).toEqual([{}, { from: day(30), sheet: 0 }]);
-    expect(turnsOf([{ life: until(20) }, { life: from(30) }]).map(({ sheet }) => sheet)).toEqual([
+    expect(changesOf([{ life: from(30) }])).toEqual([{}, { from: day(30), sheet: 0 }]);
+    expect(changesOf([{ life: until(20) }, { life: from(30) }]).map(({ sheet }) => sheet)).toEqual([
       0,
       undefined,
       1,
@@ -59,7 +59,7 @@ describe('the sheets of one tile', () => {
   });
 
   test('come too soon where the last change is not over', () => {
-    const [long, short] = [10, 9].map((takes) => turnsOf([{}, { life: from(20, 29), takes: days(takes) }]));
+    const [long, short] = [10, 9].map((takes) => changesOf([{}, { life: from(20, 29), takes: days(takes) }]));
     expect(tooSoon(long ?? [])).toEqual({ from: day(29), sheet: 0, takes: days(10) });
     expect(tooSoon(short ?? [])).toBeUndefined();
   });
@@ -78,17 +78,17 @@ test('on any date the sheet shows that is alive then, and else the usual look', 
     if (dated[0]?.life?.end && lots.isSo()) dated[0] = { life: { end: dated[0].life.end } };
     const sheets = lots.isSo() ? [...dated, {}] : [...dated];
     sheets.sort(() => lots.share() - 0.5);
-    const turns = turnsOf(sheets);
+    const changes = changesOf(sheets);
     for (let at = -1; at <= 41; at += 1) {
       const alive = sheets.findIndex(({ life }) => {
         return life && isThere(day(at), { start: known(-99), ...life });
       });
       const usual = sheets.findIndex(({ life }) => !life);
       const wanted = [alive, usual].find((sheet) => sheet >= 0);
-      const shown = turns.findLast(({ from }) => !from || compareDates(from, day(at)) <= 0);
+      const shown = changes.findLast(({ from }) => !from || compareDates(from, day(at)) <= 0);
       expect(shown?.sheet, JSON.stringify([sheets, at])).toBe(wanted);
     }
-    const dates = turns.flatMap(({ from }) => (from ? [from.day] : []));
+    const dates = changes.flatMap(({ from }) => (from ? [from.day] : []));
     expect(dates).toEqual([...new Set(dates)].sort((one, other) => one - other));
   }
 });

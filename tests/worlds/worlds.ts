@@ -9,10 +9,10 @@ export const WORLDS = ['one', 'two'] as const;
 export type TinyWorld = (typeof WORLDS)[number];
 
 /**
- * Two small worlds with samples of matter in them: lumps that float in space, and a place on a ground. The samples are
+ * Small worlds with samples of matter in them: lumps that float in space, a place on a ground, and a street. The samples are
  * those of the block itself.
  */
-export type WorldOfMatter = 'matter' | 'wall';
+export type WorldOfMatter = 'matter' | 'wall' | 'street';
 
 /** The files of a small world, and after them those in the folders that it shares with other worlds. */
 export function filesOf(world: TinyWorld | WorldOfMatter): RecipeFile[] {
@@ -31,6 +31,14 @@ export function tinyWorld(name: TinyWorld): World {
 
 export function worldOfMatter(name: WorldOfMatter): World {
   return worldIn(filesOf(name));
+}
+
+/** The same world with a thing that says how far it reaches, as a town does. A picture so close to it is about it. */
+export function withReach(world: World, id: Id, metres: number): World {
+  const things = world.things.map((thing) => {
+    return thing.id === id ? { ...thing, reach: { sizes: [{ metres }] } } : thing;
+  });
+  return { ...world, things };
 }
 
 /** A file with a record for each material that a small world names, as plain as they can be. */
