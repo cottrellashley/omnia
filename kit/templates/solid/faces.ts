@@ -136,7 +136,8 @@ function squareOn(sides: ArrayLike<number>, at: number, far: number): number[] {
     z * (a as number) - x * (c as number),
     x * (b as number) - y * (a as number),
   ];
-  const long = Math.hypot(...across);
+  // The cook counts these corners too, so this sum has to come out alike on every machine.
+  const long = Math.sqrt(across.reduce((sum, part) => sum + part * part, 0));
   const [ux, uy, uz] = across.map((part) => (part / long) * far) as [number, number, number];
   const [vx, vy, vz] = [y * uz - z * uy, z * ux - x * uz, x * uy - y * ux];
   const [mx, my, mz] = [x * away, y * away, z * away];
