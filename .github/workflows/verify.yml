@@ -15,8 +15,9 @@ concurrency:
   group: verify-${{ github.event.pull_request.number || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Now and then the connection to the repository stands still, and Git would wait 16 minutes for it. With these it gives up
-# after one, and the step that fetches the repository tries again by itself.
+# Now and then the connection to the repository stands still. With these Git gives up after a minute, and the step that
+# fetches the repository tries again by itself. That does not catch every case, so the first try has an end of its own as
+# well: 2 minutes, where most take 10 seconds. After that a second step tries again.
 env:
   GIT_HTTP_LOW_SPEED_LIMIT: 1000
   GIT_HTTP_LOW_SPEED_TIME: 60
@@ -32,9 +33,16 @@ jobs:
       matrix:
         share: [cook, brain, pages, visits, engine, draw-a-to-f, draw-g-to-p, draw, pictures, rest]
     steps:
-      - uses: actions/checkout@v7
+      - id: fetched
+        uses: actions/checkout@v7
+        timeout-minutes: 2
+        continue-on-error: true
         with:
           # The commit that joins a pull request with main, and the two that it joins.
+          fetch-depth: 2
+      - if: steps.fetched.outcome != 'success'
+        uses: actions/checkout@v7
+        with:
           fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
@@ -62,7 +70,14 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - id: fetched
+        uses: actions/checkout@v7
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          fetch-depth: 2
+      - if: steps.fetched.outcome != 'success'
+        uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - uses: actions/setup-node@v7

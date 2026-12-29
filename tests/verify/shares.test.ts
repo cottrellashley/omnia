@@ -56,6 +56,21 @@ test('every machine of GitHub asks first whether its share is left to main', () 
   }
 });
 
+/* The connection to the repository can stand still for good. A share would wait for it until its own time is over. */
+test.for(['verify', 'published'])(
+  'each machine of "%s" fetches the repository a second time if need be',
+  (name) => {
+    const { jobs } = parse(here.text(`.github/workflows/${name}.yml`));
+    for (const { steps } of Object.values<{ steps: Step[] }>(jobs)) {
+      const [first, second] = steps as [Step, Step];
+      expect(first.uses).toMatch(/^actions\/checkout@/);
+      expect(first).toMatchObject({ id: 'fetched', 'timeout-minutes': 2, 'continue-on-error': true });
+      expect(second.if).toBe("steps.fetched.outcome != 'success'");
+      expect([second.uses, second.with]).toEqual([first.uses, first.with]);
+    }
+  },
+);
+
 test('every test that holds the names of pages runs on the other sort of processor as well', () => {
   const { jobs } = parse(here.text('.github/workflows/verify.yml'));
   const [run = ''] = (jobs['cook-elsewhere'].steps as Step[]).flatMap(({ run }) =>
@@ -73,6 +88,7 @@ interface Step {
   readonly id?: string;
   readonly if?: string;
   readonly run?: string;
+  readonly uses?: string;
   readonly with?: Readonly<Record<string, unknown>>;
 }
 
