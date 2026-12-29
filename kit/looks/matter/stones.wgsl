@@ -255,7 +255,7 @@ fn poured(speck: Speck, plainly: Looked) -> Looked {
 
 // One of the broken stones of a road. `inside` is how deep the place lies in it, in thousandths of a metre.
 fn road_stone_at(at: vec3f, wide: f32, bent: vec3f) -> Lying {
-  var ball = packed_at(TURNED * at / wide + 60 + bent, 0.42, 0.90, 0.030);
+  var ball = packed_at(TURNED * at / wide + 60 + bent, 0.24, 0.92, 0.024);
   let flat = with_sides(ball);
   ball.inside = min(flat.inside, ball.inside) * ball.radius * wide;
   ball.out = ball.out * TURNED;
@@ -333,7 +333,7 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
       let here = smoothstep(-0.5 * pixel, max(pixel, 0.10 * size), inside) * tells;
       if (here > 0) {
         let round = ball.out * TURNED / ball.radius;
-        let rubbed = smoothstep(-0.25, 0.35, fine.w + broad.w + 1.4 * (own.y - 0.60)) * smoothstep(0.02, 0.20, inside / size);
+        let rubbed = smoothstep(-0.25, 0.35, fine.w + broad.w + 1.4 * (own.y - 0.42)) * smoothstep(0.02, 0.16, inside / size);
         let clean = mix(stuff.wash * mix(1.1, 2.3, own.x), sand_of(own.zxy), select(0.25, 0.60, layer == 1)) * (1 + 0.25 * fine.w);
         ground = mix(ground, mix(film * (1.35 + 0.8 * fine.w), clean, mix(0.92, 0.80 * rubbed, outer)), here);
         ground_rough = mix(ground_rough, mix(0.40, 0.55, rubbed), here);
@@ -389,7 +389,7 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
     let mean = select(select(vec3f(0.095, 0.099, 0.095), vec3f(0.43, 0.40, 0.36), kind == SPECKLED_GRANITE), vec3f(0.56, 0.52, 0.45), kind == PALE_LIME);
     let tone = stuff.wash * select(select(1.75, 2.5, kind == SPECKLED_GRANITE), 2.9, kind == PALE_LIME) * mix(0.55, 1.30, own.x);
     var bare = tone * mix(vec3f(1), rock.wash / mean, 0.62) * (1 + 0.22 * fine.w + 0.10 * broad.w);
-    let left = smoothstep(0.62, 0.10, top.inside + 0.55 * fine.w + 0.45 * broad.w + 2.6 * (own.z - 0.34));
+    let left = smoothstep(0.75, 0.05, top.inside + 0.60 * fine.w + 0.95 * broad.w + 2.6 * (own.z - 0.36));
     bare = mix(bare, film * (1.6 + 1.2 * fine.w), 0.88 * left);
     let round = normalize(top.out);
     let rim = 1 - smoothstep(0.0, 0.70, top.inside);
@@ -422,6 +422,9 @@ fn hewn(speck: Speck, plainly: Looked) -> Looked {
   let clouds = hills(slanted.yzx / 47 + 5, pixel / 47);
   let whole = stuff.wash * (1 + 0.13 * layers + 0.12 * clouds.w) * mix(vec3f(1.03, 1.0, 0.95), vec3f(0.98, 1.0, 1.02), saturate(0.5 + 0.9 * clouds.x * 0.3 + 0.5 * layers));
 
+  // A pale stone is of what lived in a sea. A dark one is of sand, with rust round its grains.
+  let lived = smoothstep(0.07, 0.26, dot(stuff.wash, vec3f(0.3, 0.6, 0.1)));
+
   // The clear crystals between the grains.
   let facet = mud(slanted / 0.23 + 0.08 * fine.xyz, pixel / 0.23);
   let shows_facet = smoothstep(1.2, 4.0, 0.23 / pixel);
@@ -431,23 +434,23 @@ fn hewn(speck: Speck, plainly: Looked) -> Looked {
   var lean = 0.17 * slant + 0.03 * leans_finely;
   var seam = 1.0;
 
-  let size = 0.92;
+  let size = 0.82;
   let shows = smoothstep(0.9, 3.2, 0.5 * size / pixel);
   if (shows > 0) {
-    let ball = packed_at(slanted / size + 0.030 * fine.xyz, 0.20, 0.86, 0.022);
+    let ball = packed_at(slanted / size + 0.030 * fine.xyz, 0.22, 0.86, 0.034);
     let own = chances(ball.own + 9);
-    let is_round = own.y > 0.36;
+    let is_round = own.y > 1 - 0.64 * lived;
     let far = length(ball.out) / ball.radius;
     var inside = min(ball.inside, 0.92 - far);
     if (!is_round) { inside = min(ball.inside, with_sides(ball).inside); }
     let edge = pixel / (size * ball.radius);
     let here = smoothstep(-0.5 * edge, max(1.2 * edge, 0.09), inside);
-    var tone = mix(0.86, 1.24, own.x) * (1 + 0.16 * fine.w);
+    var tone = mix(vec3f(mix(0.90, 1.19, own.x)), mix(vec3f(0.62, 0.60, 0.60), vec3f(1.62, 1.75, 1.80), own.x * own.x), 1 - lived) * (1 + 0.16 * fine.w);
     if (is_round) {
       // A thin coat of a few shells lies round it.
       let rings = sin(TURN * far * ball.radius * size / 0.040 + 2 * fine.w) * smoothstep(1.5, 4.0, 0.040 / pixel);
       tone *= 1 + smoothstep(0.70, 0.76, far) * (0.10 + 0.10 * rings);
-      if (own.y > 0.74) {
+      if (own.y > 0.80) {
         // A small shell that has grown in a coil, room by room.
         let lies = normalize(own.zxy - 0.5 + vec3f(0.01, 0.02, 0.03));
         let right = normalize(cross(lies, vec3f(0.3, 0.5, 0.8)));
@@ -455,7 +458,7 @@ fn hewn(speck: Speck, plainly: Looked) -> Looked {
         let coil = abs(fract(1.35 * log2(far + 0.06) - angle) - 0.5);
         let rooms = abs(fract(9 * angle + 0.7 * far) - 0.5);
         let walls = max(smoothstep(0.17, 0.07, coil), smoothstep(0.13, 0.05, rooms) * smoothstep(0.12, 0.30, far));
-        tone *= 1.10 - 0.42 * walls * smoothstep(1.0, 3.0, 0.07 / pixel);
+        tone *= 1.10 - 0.36 * walls * smoothstep(1.0, 3.0, 0.07 / pixel);
       }
     }
     let round = ball.out * TURNED / ball.radius;
@@ -463,7 +466,7 @@ fn hewn(speck: Speck, plainly: Looked) -> Looked {
     seam = 1 - here;
     wash = mix(wash, whole * tone, here);
     rough = mix(rough, stuff.rough, here);
-    lean = mix(lean, 0.07 * leans_finely - old * 0.32 * rim * (round - speck.facing * dot(round, speck.facing)) + 0.05 * (2 * own - 1), here);
+    lean = mix(lean, 0.07 * leans_finely - old * 0.22 * rim * (round - speck.facing * dot(round, speck.facing)) + 0.05 * (2 * own - 1), here);
   }
   wash = mix(whole, wash, shows);
   rough = mix(stuff.rough, rough, shows);
@@ -474,7 +477,8 @@ fn hewn(speck: Speck, plainly: Looked) -> Looked {
     let wide = select(5.2, 2.1, layer == 1);
     let tells = smoothstep(0.8, 2.6, 0.10 * wide / pixel);
     if (tells <= 0) { break; }
-    let lies = aslant_at(slanted / wide + 90 * f32(layer + 1) + 0.006 * fine.xyz, 0.95, 0.16, 0.48);
+    if (lived <= 0) { break; }
+    let lies = aslant_at(slanted / wide + 90 * f32(layer + 1) + 0.006 * fine.xyz, 0.95 * lived, 0.16, 0.48);
     if (lies.inside <= 0) { continue; }
     let own = chances(lies.own + 31);
     let axis = normalize(2 * own - 1 + vec3f(0.01, 0.02, 0.03));
@@ -484,7 +488,7 @@ fn hewn(speck: Speck, plainly: Looked) -> Looked {
     let across = length(out - axis * along);
     let kind = fract(own.x * 9.7 + own.y * 4.3);
     var inside = 0.0;
-    var tone = 1.26;
+    var tone = 1.30;
     if (kind < select(0.26, 0.72, layer == 1)) {
       let radius = 0.80 * long;
       inside = min(radius - across, 0.52 * long - abs(along));
@@ -504,7 +508,7 @@ fn hewn(speck: Speck, plainly: Looked) -> Looked {
     rough = mix(rough, 0.42, here);
     lean = mix(lean, 0.13 * (2 * own.yzx - 1) + 0.04 * leans_finely, here);
     let line = smoothstep(-0.12 - pixel, -0.02, inside) * (1 - smoothstep(-0.01, 0.03 + pixel, inside));
-    wash *= 1 - 0.42 * line * tells;
+    wash *= 1 - 0.50 * line * tells;
     seam = max(seam * (1 - here), 0.5 * line);
   }
 
