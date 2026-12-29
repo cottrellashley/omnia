@@ -8,8 +8,8 @@ This page has two topics: the looks of natural ground, such as ice and the floor
 
 | Piece | Where it is | Why it is so |
 |---|---|---|
-| Fifteen natural grounds. Each has something new to show at every width, from 5 km down to a hand | `kit/looks/wilds`, their names in `kit/looks/grounds.ts`, and who lies where in `content/cosmos/typical.yaml`. Pull request 215 brings them | [D-0228](../decisions/0228-natural-ground-is-laid-out-of-prints.md), [look.md](../look.md#natural-ground) |
-| The ice over New York, 24,500 to 21,700 BC, which has the look of natural ice down to its grains of snow | `content/new-york/before/ice.json` | |
+| Fifteen natural grounds. Each has something new to show at every width, from 5 km down to a hand | `kit/looks/wilds`, their names in `kit/looks/grounds.ts`, and who lies where in `content/cosmos/typical.yaml` | [D-0228](../decisions/0228-natural-ground-is-laid-out-of-prints.md), [look.md](../look.md#natural-ground) |
+| The land where New York stands, from 24,500 BC to 1624: ice, then stones, mud and tundra, then woods with their floor. It goes from 6 km down to a fallen leaf and on into the soil | `content/new-york/before` | [How it came about](../log/2026-12-29-old-new-york-in-natural-grounds.md) |
 | Houses with walls, roofs and windows, streets, parks, bridges, shadows and ink | `engine/stages/ground`, `engine/shared`, `kit/templates`, `kit/looks` | [Change 0020](../changes/0020-the-near-ground-drawn.md) names a note for each part |
 | The Statue of Liberty and 14 other landmarks, built by hand out of plain parts | `content/new-york/statue.yaml` and `landmarks.yaml` | [The landmarks](../log/2026-12-29-the-landmarks-of-new-york.md), [the statue](../log/2026-12-29-into-the-copper-of-the-statue.md) |
 
@@ -18,8 +18,7 @@ No laptop has timed any of it.
 ## What comes next, the most important first
 
 1. **Natural ground on the globe.** The pages come from pull request 221, the maker of the ground. Once it is in `main`, go to places and dates that nobody has described and look at each width. The colours on the list in `kit/looks/grounds.ts` are what shows until a shader is built, so a seam there means that a colour is wrong.
-2. **Old grounds round New York in the new looks.** The recipes in `content/new-york/before` still name looks of the town: gravel, soil, scrub, rock, grass and marsh. Name `stones`, `mud`, `tundra`, `bare rock` and `wild grass` there. The ponds and the cracks that `ice.json` draws on the ice can go, because the look of the ice has both. Woods are harder: from 1 km up the floor shows between crowns that are too small to be drawn, and `forest floor` is brown where a wood is green. Let that look go over into the green of crowns from 100 m to 3 km across first.
-3. **The looks that are missing.** Ideas that were thought through, and not built:
+2. **The looks that are missing.** Ideas that were thought through, and not built:
 
 | Look | From afar to close by |
 |---|---|
@@ -30,8 +29,8 @@ No laptop has timed any of it.
 | Lava | Ropes and slabs, black with red in the splits while it is young, with lichen when it is old |
 | Dry shrub | Low bushes in rows along dry beds. The cover `scrub` waits for it |
 
-4. **Boulders and blocks of ice that stand there.** They belong into `CROWDS` in `kit/looks/crowds.ts`, and their faces into `kit/templates/crowd`. That list is full at 32. The branch of the plants, `claude/project-thread-vxcsu1`, makes room for 64, so join that first. In `typical.yaml` they are things of the sort `stone` or `ice block`.
-5. **The cost of the floors of a wood.** They are the heaviest looks, by the estimate in D-0228. A reading of plates that no pixel sees could be left out.
+3. **Boulders and blocks of ice that stand there.** They belong into `CROWDS` in `kit/looks/crowds.ts`, and their faces into `kit/templates/crowd`. That list is full at 32. The branch of the plants, `claude/project-thread-vxcsu1`, makes room for 64, so join that first. In `typical.yaml` they are things of the sort `stone` or `ice block`.
+4. **The cost of the floors of a wood.** They are the heaviest looks, by the estimate in D-0228. A reading of plates that no pixel sees could be left out.
 
 For the city: a view of a town in the rig, and a test on the software chip that reads ground, shadows and lines back, are still owed to change 0020. Seen and not mended: at the Brooklyn end of Brooklyn Bridge the map's own ramps of stone are flat white shapes. Small bridges and viaducts have no deck of their own yet. Some houses have a loud red or blue from the map. `tools/gather/calm.py` softens such colours in finished files, and no step calls it.
 
@@ -57,6 +56,8 @@ For the city: a view of a town in the rig, and a test on the software chip that 
 - **All pieces of a shader share their names.** A look and `kit/shaders/drawn.wgsl` may not both have a `SNOW`. The engine builds the two apart and says nothing, and the test in the kit fails.
 - WGSL keeps the words `of`, `from` and `shared` for itself.
 
+- **What lies under trees shows their crowns from afar.** A tree is drawn from about three pixels on. Before that only the ground is there, and a brown wood would turn green at once. `crowns_over` in `forest-floor.wgsl` does it. It takes seven halvings of the view, because the test allows ten steps of colour to each.
+
 ## What did not work
 
 - **All looks in one shader.** It took 28 s to build on the software chip. Now each has its own.
@@ -67,6 +68,8 @@ For the city: a view of a town in the rig, and a test on the software chip that 
 
 ## Good to know
 
+- The recipes in `content/new-york/before` are made by `near.py` and `ice.py` in `docs/handoff/time/new-york-before`. These two still give the ground the looks of a town. Run [natural.py](time/new-york-before/natural.py) after them: it names the natural grounds.
+- To look at a place in the days of the ice by daylight, try several hours. The clock of the deep past does not keep to ours: at noon in New York by today's clock it was night in 21,000 BC.
 - The tests that draw need the machine for themselves. With anything beside them they run out of time.
 - At a jump of the date a chosen ball may come to be all at once, and then a view a few radii wide jumps by hundreds of pixels ([D-0090](../decisions/0090-space-is-seen-in-perspective.md)). It was found by chance in the tiny worlds and is not mended.
 - The bare ground of New York without its houses and woods came from the 3D Elevation Program of the U.S. Geological Survey, tiles n41w074 and n41w075 at a third of an arc second. It is in the public domain. `tools/gather/bare.py` says in which form it takes the heights, as whole tenths of a metre in one grid.

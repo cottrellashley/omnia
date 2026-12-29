@@ -14,6 +14,8 @@ const PALE_MOSS = vec3f(0.205, 0.22, 0.1);
 const FERN = vec3f(0.1, 0.15, 0.06);
 const OLD_FERN = vec3f(0.215, 0.148, 0.09);
 const BARK = vec3f(0.112, 0.092, 0.077);
+// The crowns above it, as light as they are together with the shade between them.
+const CROWNS = select(select(vec3f(0.066, 0.088, 0.036), vec3f(0.05, 0.071, 0.04), FALLS == NEEDLES), vec3f(0.072, 0.098, 0.042), FALLS == FRONDS);
 
 // Lays fallen leaves over what is there, `half` as long as they are, on so many of the plates.
 fn leaves_on(under: Bed, at: vec2f, turn: vec2f, half: f32, share: f32, pixel: f32) -> Bed {
@@ -129,8 +131,10 @@ fn cones_on(under: Bed, at: vec2f, pixel: f32) -> Bed {
   return laid_on(under, colour, leans, is_there * saturate(0.5 + from_rim / pixel), is_there * smoothstep(-0.016, 0, from_rim), 0);
 }
 
-// Something round and long, such as a twig or a trunk, `thick` metres on each side of its middle.
-fn wood_on(under: Bed, one: Strewn, thick: f32, share: f32, mossy: f32, pixel: f32) -> Bed {
+// Something round and long, such as a twig or a trunk, `middle` metres thick on each side of its middle. Toward one end it gets
+// thinner by the part `runs_out`.
+fn wood_on(under: Bed, one: Strewn, middle: f32, runs_out: f32, share: f32, mossy: f32, pixel: f32) -> Bed {
+  let thick = middle * (1 - runs_out * clamp(one.along, -1, 1));
   let is_there = step(one.dice.y, share);
   let from_rim = min(thick - abs(one.across), (1 - abs(one.along)) * one.long);
   let much = is_there * saturate(0.5 + from_rim / pixel) * min(1, 2 * thick / pixel);
@@ -140,6 +144,42 @@ fn wood_on(under: Bed, one: Strewn, thick: f32, share: f32, mossy: f32, pixel: f
   colour = mix(colour, WOOD_MOSS * 1.1, mossy * smoothstep(0.75, 0.2, abs(round_it + 0.2)));
   let line = 0.5 * is_there * band(from_rim, -0.4 * pixel, 0.9 * pixel, pixel) * smoothstep(3, 9, thick / pixel);
   return laid_on(under, colour, -1.1 * round_it * one.aside, much, hides, line);
+}
+
+// How high a spot lies on the crowns of a wood in the mean, from the gaps between them to their tops.
+const HALF_UP = 0.6;
+
+// One crown of many from above, `turn` prints of 16 beside each other in 6,144 m. How it leans, how high the spot lies on it, and
+// numbers by chance.
+fn crown_at(at: vec2f, turn: vec2f, pixel: f32) -> Cushion {
+  let size = WIDE / (16 * length(turn));
+  let seen = smoothstep(0.5, 0.15, pixel / size);
+  let one = middle_at(at, WIDE, turn);
+  let dice = dice_of(one.z);
+  let inward = one.xy / (size * (0.48 + 0.24 * dice.z));
+  let far = min(dot(inward, inward), 1);
+  return Cushion(seen * 0.6 * inward * step(far, 0.999), mix(HALF_UP, 1 - far, seen), mix(vec3f(0.5), dice, seen));
+}
+
+// Trees that are too small to be drawn one by one leave the ground to this. From afar a wood is its crowns, one beside the
+// other with dark gaps between them. Coming closer one sees more and more of its floor. That takes seven halvings of the view,
+// so no step of a zoom shows it. `broad`: how the land itself leans. `stand`: how light the trees are there, and how warm.
+fn crowns_over(floor: Bed, at: vec2f, broad: vec2f, stand: vec2f, pixel: f32) -> Bed {
+  let much = saturate(log2(pixel / 0.05) / 7);
+  if much <= 0 { return floor; }
+  // Great ones, and others that fill the gaps.
+  var one = crown_at(at, vec2f(-23, 58), pixel);
+  let great = crown_at(at, vec2f(37, 11), pixel);
+  if great.high > 0.55 * one.high { one = great; }
+  // Closer by only their green is left, and no shape.
+  let shape = saturate(log2(pixel / 0.15) / 3.5);
+  let light = 0.25 + 1.25 * mix(HALF_UP, one.high * (0.75 + 0.5 * one.dice.x), shape);
+  let warm = stand.y + 0.35 * shape * (one.dice.y - 0.5);
+  let colour = CROWNS * stand.x * light * vec3f(1 + warm, 1, 1 - warm);
+  let leans = broad + mix(floor.leans - broad, shape * one.leans, much);
+  // An eye sees about the root of how bright something is. So by their roots each step of a zoom looks the same.
+  let between = mix(sqrt(floor.colour), sqrt(colour), much);
+  return Bed(between * between, leans, floor.ink * (1 - much));
 }
 
 fn wild(spot: Spot) -> Ground {
@@ -216,21 +256,23 @@ fn wild(spot: Spot) -> Ground {
   // Twigs, branches, and here and there a trunk that a storm has thrown down long ago.
   if pixel < 0.03 {
     let twig = lying_at(spot.close + 0.02 * finest.zw, NEAR, vec2f(12, 5), 0.23);
-    bed = wood_on(bed, twig, 0.0025 + 0.004 * twig.dice.x * (1 - 0.5 * twig.along), 0.6, 0, pixel);
+    bed = wood_on(bed, twig, 0.0025 + 0.004 * twig.dice.x, 0.35, 0.6, 0, pixel);
   }
   if pixel < 0.3 {
     let branch = lying_at(spot.close + 0.05 * finest.zw, NEAR, vec2f(3, -1), 0.95);
-    bed = wood_on(bed, branch, 0.012 + 0.022 * branch.dice.x * (1 - 0.6 * branch.along), 0.4, 0.3 * damp, pixel);
+    bed = wood_on(bed, branch, 0.012 + 0.022 * branch.dice.x, 0.4, 0.4, 0.3 * damp, pixel);
   }
   if pixel < 1.5 {
     let trunk = lying_at(spot.at + 0.04 * finest.zw, WIDE, vec2f(23, 8), 6.5);
     let bark = finest.w * smoothstep(0.1, 0.03, pixel);
-    bed = wood_on(bed, trunk, (0.16 + 0.17 * trunk.dice.x) * (1 - 0.35 * trunk.along) + 0.012 * bark, 0.34, saturate(0.3 + damp + bark), pixel);
+    bed = wood_on(bed, trunk, 0.16 + 0.17 * trunk.dice.x + 0.012 * bark, 0.35, 0.34, saturate(0.3 + damp + bark), pixel);
   }
   if pixel < 0.25 {
     bed = fern_on(bed, spot.close + 0.1 * finest.zw, vec2f(3, 1), 0.85, 0.95 * light, pixel);
     bed = fern_on(bed, spot.close + 0.1 * finest.wz, vec2f(-3, 2), 0.7, 0.9 * light, pixel);
     bed = fern_on(bed, spot.close - 0.1 * finest.zw, vec2f(1, -4), 0.6, 0.85 * light, pixel);
   }
+  let stand = vec2f(1 + 0.3 * wide.w + 0.3 * vast.w + 0.25 * fine.w, 0.2 * wide.z + 0.12 * fine.z);
+  bed = crowns_over(bed, spot.at, 12 * vast.xy + 5 * wide.xy, stand, pixel);
   return Ground(bed.colour, 0, 1, bed.leans, bed.ink);
 }
