@@ -27,6 +27,8 @@ struct Speck {
   sides: vec2u,
   middle: vec3f,
   radius: f32,
+  // Whether it lies on the surface that a block was cut from. That goes on past the sides of the block, and has no edges.
+  goes_on: bool,
 }
 
 // What a speck looks like: the colour that it gives back in white light, how rough it is, which way it faces with all its

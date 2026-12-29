@@ -4,6 +4,7 @@
 
 // Which way a solid with flat sides faces where its edges have been worn round, over so wide a strip.
 fn worn_facing(speck: Speck, wide: f32) -> vec3f {
+  if (speck.goes_on) { return speck.facing; }
   let start = speck.place - speck.middle;
   var sum = vec3f(0);
   for (var side = 0u; side < speck.sides.y; side += 1) {

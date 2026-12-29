@@ -199,7 +199,7 @@ In another picture it is the same share of the short side. So in a small picture
 | A tile that was not here in time | Begins to come out 0.1 s after it is here, together with whatever has come by then. Comes out over 0.5 s, over what was drawn in its place until then |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
-| A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |
+| A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, or of 18 times where it was cut out of a surface as one block. It hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |
 | What lies under the middle of a picture, to go into it | It is asked for from a width of 20 m. So its first sample has a reach of 0.44 m or less. Whoever crosses more than a 50th of the picture in the shortest time for which anything still shows is passed by |
 | The loop that samples of matter and strokes on water move on | 12 s from one beat to the next. Water takes 12 steps in each second |
 | What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |

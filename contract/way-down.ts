@@ -52,6 +52,8 @@ export interface StepDown extends PageLink {
   readonly reach: number;
   /** How far above its middle the surface lies that it is cut from, in metres. Without this it is not cut from any. */
   readonly top?: number;
+  /** Whether it is one block that was cut out of that surface. Then the surface looks round it as the block does. */
+  readonly isBlock?: true;
   /** Where the middle of the next step lies, in metres from the middle of this one. The last step has none. */
   readonly next?: Point;
   /** How much true time goes by in it from one beat to the next, in seconds. */
