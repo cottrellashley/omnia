@@ -113,7 +113,8 @@ describe('the outside of 1,000 random buildings', () => {
 
   test('has a low rim painted along all edges of a flat roof, and no faces for it', () => {
     let count = 0;
-    for (const solid of solids) {
+    // One roof in seven is flat, and few of those have a low rim. So this takes more of them than the others do.
+    for (const solid of randomSolids(29n, 2000)) {
       const faces = facesOf(solid);
       const painted = faces.filter(({ rim }) => rim !== undefined);
       if (painted.length === 0) continue;
@@ -178,8 +179,11 @@ describe('a roof', () => {
     [-10, 4],
   ]) as Plan;
   const under = (shape: Solid['roof']['shape'], along = 90): Solid => {
-    const roof = { shape, height: shape === 'flat' ? 0 : 3, along, rim: 0, lifts: 0, plant: 0, tanks: 0 };
-    return { plan: box, from: 0, foot: 1, height: 6, roof, floor: 3, bay: 3, chance: 7 };
+    const none = { rim: 0, lifts: 0, plant: 0, tanks: 0 };
+    const isCut = shape === 'cut';
+    const roof = { shape, height: shape === 'flat' ? 0 : 3, along, ...none };
+    const cut = { top: isCut ? 0.5 : 0, leans: isCut ? ([2, -1] as const) : ([0, 0] as const) };
+    return { plan: box, from: 0, foot: 1, height: 6, roof: { ...roof, ...cut }, floor: 3, bay: 3, chance: 7 };
   };
   const holds = (solid: Solid) => volumeOver(facesOf(solid), -1);
   // Under the walls lie 160 square metres, 7 metres high from the foot.
@@ -215,6 +219,36 @@ describe('a roof', () => {
 
   test('that comes to a point holds a third of the box', () => {
     expect(holds(under('pyramid'))).toBeCloseTo(walls + (160 * 3) / 3, 6);
+  });
+
+  test('that is cut off holds what a whole pyramid does without its upper part, wherever its top leans', () => {
+    // Half as wide and half as long, and cut off half way up: a pyramid 6 m high without one 3 m high.
+    expect(holds(under('cut'))).toBeCloseTo(walls + (160 * 6) / 3 - (40 * 3) / 3, 6);
+    const [top] = facesOf(under('cut')).slice(-1);
+    expect(top?.corners).toEqual([
+      [-3, -3, 9],
+      [7, -3, 9],
+      [7, 1, 9],
+      [-3, 1, 9],
+    ]);
+  });
+
+  test('that is cut off over a yard rises from every wall by one slope, and ends level', () => {
+    const plan = planOf(box.outline, [
+      [
+        [-2, -1],
+        [2, -1],
+        [2, 1],
+        [-2, 1],
+      ],
+    ]) as Plan;
+    const solid = { ...under('cut'), plan };
+    const roof = facesOf(solid).filter(({ sort }) => sort === 'slope');
+    const heights = roof.flatMap(({ corners }) => corners.map(([, , up]) => up));
+    expect(Math.max(...heights)).toBeCloseTo(9, 6);
+    const level = roof.filter((face) => normalOf(face)[2] > 0.999);
+    // The slopes end 2 m in from each side of a box of 20 by 8, and the yard of 4 by 2 stays open.
+    expect(level.reduce((sum, face) => sum + spread(face), 0)).toBeCloseTo(16 * 4 - 4 * 2, 6);
   });
 
   test('that is round holds more than that and less than all of the box', () => {
