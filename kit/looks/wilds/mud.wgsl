@@ -30,7 +30,7 @@ fn cake_on(plate: Plate, size: f32, crack: f32, curls: f32, pixel: f32) -> Cake 
     seen * curls * rim * plate.way,
     seen * rim,
     dice_of(plate.own),
-    seen * band(from_rim, 0, 1.2 * pixel, pixel) * smoothstep(9, 24, size / pixel),
+    seen * band(from_rim, 0, 1.2 * pixel, pixel) * smoothstep(10, 60, size / pixel),
   );
 }
 
@@ -54,6 +54,10 @@ fn wild(spot: Spot) -> Ground {
 
   var colour = mix(mix(WARM_MUD, PALE_MUD, smoothstep(-0.3, 0.5, fine.z + 0.4 * wide.w)), WET_MUD, wet);
   colour *= 1 + 0.14 * finer.z;
+  // From afar its cracks are too fine to be seen, and make it darker. Each size of them takes about a tenth of the ground.
+  let unseen = 0.12 * vec4f(6, 0.95, 0.165, 0.026);
+  let hidden = dot(smoothstep(unseen, 2.9 * unseen, vec4f(pixel)), vec4f(0.07, 0.1, 0.12, 0.09));
+  colour *= 1.16 * (1 - 0.8 * dry * hidden);
   // The banks go down to the water.
   var leans = 5 * vast.xy + (2 + 5 * sign(wide.z) * by_middle) * wide.xy + (0.5 + 0.8 * sign(fine.z) * wet) * fine.xy;
   var ink = 0.0;

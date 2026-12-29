@@ -62,6 +62,8 @@ fn wild(spot: Spot) -> Ground {
   under.colour = mix(GRIT, WASHED, washed * (1 - 0.55 * bar)) * (1 + 0.16 * fine.z + 0.14 * finer.z + 0.1 * finest.z);
   under.colour = mix(under.colour, 1.15 * DARK_SKIN, (0.5 * old + 0.12 * crowd) * smoothstep(0.02, 1.2, pixel));
   under.leans = 15 * vast.xy + 6 * wide.xy + 1.6 * fine.xy + 0.2 * finer.xy + 0.012 * finest.xy - 3 * washed * bed.xy;
+  // The stones throw shade on what lies between them, and the more of them one sees, the more shade there is.
+  under.colour *= 1 + 0.12 * smoothstep(0.045, 0.02, pixel);
   let left = 1 - 0.75 * washed * (1 - bar);
   // From the smallest to the largest, each over what lies there.
   if pixel < 0.0028 {

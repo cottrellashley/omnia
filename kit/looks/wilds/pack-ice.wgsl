@@ -130,9 +130,9 @@ fn wild(spot: Spot) -> Ground {
 
   // The water between them. On quiet days it freezes again: first to a grey skin, then to round cakes with a raised rim.
   let quiet = smoothstep(0.05, 0.5, fine.w + 0.6 * wide.w + 0.2 * finer.z) * (1 - 0.6 * LOOSE);
-  let veil = (1 - told_apart) * 0.55 * few;
+  let veil = (1 - told_apart) * 0.36 * few;
   var sea = Bed(mix(mix(BLACK_WATER, NEW_ICE, 0.55 * quiet), VEIL, veil), vec2f(0), 0);
-  var gloss = (0.85 - 0.6 * quiet) * (1 - 0.8 * veil);
+  var gloss = (0.85 - 0.6 * quiet) * (1 - 1.4 * veil);
   if pixel < 0.5 {
     let near = smoothstep(0.5, 0.18, pixel) * smoothstep(0.45, 0.75, quiet);
     let at = spot.close + 0.06 * finest.zw;
@@ -144,6 +144,19 @@ fn wild(spot: Spot) -> Ground {
     let cake = near * saturate(0.5 + to_rim / pixel);
     sea = laid_on(sea, tone, 0.8 * one.way * raised, cake, 0, 0);
     gloss *= 1 - cake;
+  }
+  // What the waves have ground small drifts in patches, from the size of a table down to a fist.
+  let drifts = smoothstep(-0.15, 0.6, finer.w + 0.5 * finest.z) * mix(0.35, 0.5, LOOSE);
+  if pixel < 0.35 && drifts > 0 && ice < 1 {
+    let at = spot.close + 0.05 * finest.zw;
+    for (var nth = 0; nth < 3; nth++) {
+      let turn = array(vec2f(9, 4), vec2f(-31, 18), vec2f(107, 46))[nth];
+      let size = 6 / length(turn);
+      let one = lump_on(plate_at(at, NEAR, turn), size, drifts * (1 - 0.3 * f32(nth)), 0.7, 0.3, pixel);
+      let shows = smoothstep(0.6, 0.3, pixel / size);
+      sea = laid_on(sea, mix(SEA_SNOW, GREY_ICE, one.dice.y), one.leans, shows * one.much, 0, 0.6 * shows * one.line);
+      gloss *= 1 - shows * one.much;
+    }
   }
   // The foot of a floe reaches out below the water, and there the sea is green.
   let foot = exp(min(from_rim, 0) / (0.5 + 1.1 * fract(5.3 * own) + 0.4 * finer.w)) * step(0.3, own) * smoothstep(5, 0.8, pixel);

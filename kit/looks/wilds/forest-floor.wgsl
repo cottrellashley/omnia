@@ -153,14 +153,16 @@ fn wild(spot: Spot) -> Ground {
   let damp = smoothstep(-0.15, 0.45, 0.45 * fine.w - 0.5 * wide.z + 0.45 * finer.z);
   let few = select(select(0.1, 0.35, FALLS == NEEDLES), -0.35, FALLS == FRONDS);
   let light = smoothstep(few - 0.08, few + 0.3, 0.8 * wide.w + 0.6 * fine.z + 0.45 * finer.w);
-  let from_far = smoothstep(0.01, 0.1, pixel);
+  let from_far = smoothstep(0.12, 0.26, pixel);
 
   var bed: Bed;
   // Leaves lie deep in the hollows, and elsewhere the dark earth shows.
   let drift = finer.w + 0.5 * finest.z + 0.3 * fine.z;
   bed.colour = mix(DAMP_EARTH, LITTER * 1.2, smoothstep(-0.7, 0.1, drift)) * (1 + 0.2 * finest.w + 0.2 * fine.w);
-  bed.colour = mix(bed.colour, WOOD_MOSS, 0.75 * damp * smoothstep(0.0, 0.3, finer.z + 0.5 * finest.w));
-  bed.colour = mix(bed.colour, FERN, 0.6 * light * from_far * smoothstep(-0.2, 0.3, finest.z + 0.6 * finer.w));
+  bed.colour = mix(bed.colour, WOOD_MOSS, 0.75 * damp * smoothstep(-0.25 * smoothstep(1, 5, pixel), 0.3, finer.z + 0.5 * finest.w));
+  // From afar one sees glades and hollows, and no single fern.
+  bed.colour = mix(bed.colour, 0.72 * FERN, 0.75 * light * from_far * smoothstep(-0.25, 0.25, finest.z + 0.6 * finer.w));
+  bed.colour *= 1 + 0.3 * wide.w + 0.22 * vast.w;
   bed.leans = 12 * vast.xy + 5 * wide.xy + 1.5 * fine.xy + 0.3 * finer.xy + 0.035 * finest.xy;
   bed.ink = 0;
 
