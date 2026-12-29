@@ -2,6 +2,8 @@ import type { BuildingFace } from '../../../contract/building-form.ts';
 import { STAY_BYTES, type Stays } from '../../../contract/lives.ts';
 import { ROOFINGS } from '../../../kit/looks/roofs.ts';
 import { WALLS } from '../../../kit/looks/walls.ts';
+import { type FaceOfBridge, madeOfBridge } from '../../../kit/templates/bridge/faces.ts';
+import { bridgeAt } from '../../../kit/templates/bridge/packed.ts';
 import { dressIn, thrownBack } from '../../../kit/templates/building/dress.ts';
 import { facesOf } from '../../../kit/templates/building/faces.ts';
 import { solidAt } from '../../../kit/templates/building/packed.ts';
@@ -9,7 +11,13 @@ import { coverAt, shapeAt } from '../../../kit/templates/cover/packed.ts';
 import { metOf } from '../../../kit/templates/crowd/met.ts';
 import { someOfCrowdAt } from '../../../kit/templates/crowd/packed.ts';
 import { NOWHERE, type Reaches } from '../../../kit/templates/reaches.ts';
-import type { BuildingToMeet, CrowdToMeet, PartOfBuilding, ShapeOnGround } from '../../plan/shapes.ts';
+import type {
+  BuildingToMeet,
+  CrowdToMeet,
+  PartName,
+  PartOfBuilding,
+  ShapeOnGround,
+} from '../../plan/shapes.ts';
 
 /* What stands in a row of a page, as a line of sight meets it. */
 
@@ -40,9 +48,10 @@ function shapeIn(
   const at = begins[row] ?? NOWHERE;
   if (at === NOWHERE) return undefined;
   const own = table.subarray(row * STAY_BYTES + 27, (row + 1) * STAY_BYTES);
-  const { isCover, isCrowd } = shapeAt(shapes, at);
+  const { isCover, isCrowd, isBridge } = shapeAt(shapes, at);
   if (isCrowd) return { crowd: crowdAt(shapes, at, own[0] as number, row) };
   if (isCover) return { cover: { layer: own[1] as number, ...coverAt(shapes, at) } };
+  if (isBridge) return { building: bridgeToMeet(shapes, at) };
   return { building: buildingAt(shapes, at, own) };
 }
 
@@ -50,6 +59,19 @@ function crowdAt(shapes: Uint8Array, at: number, look: number, row: number): Cro
   const some = someOfCrowdAt(shapes, at);
   return { metBy: (line, when) => metOf(some, { ...when, look, row }, line) };
 }
+
+/** A bridge is met as a building is. Its cables, its ropes and its rails are too thin for that, so a line goes past them. */
+function bridgeToMeet(shapes: Uint8Array, at: number): BuildingToMeet {
+  const { faces } = madeOfBridge(bridgeAt(shapes, at));
+  return { faces, partAt: (face) => ({ part: PART_OF_BRIDGE[(faces[face] as FaceOfBridge).sort] }) };
+}
+
+const PART_OF_BRIDGE = {
+  deck: 'roadway',
+  rim: 'stonework',
+  'bare wall': 'stonework',
+  beam: 'beam',
+} as const satisfies { readonly [sort in FaceOfBridge['sort']]: PartName };
 
 function buildingAt(shapes: Uint8Array, at: number, own: Uint8Array): BuildingToMeet {
   const { solid, sight } = solidAt(shapes, at);

@@ -21,8 +21,8 @@ export interface Scene {
   /** The ways to the places on the ground that have the middle of the picture in them. */
   readonly places: readonly Along[];
   readonly here: readonly Here[];
-  /** Those that give light, from much further away too. */
-  readonly shining: readonly Here[];
+  /** The balls in space with how far their light has come out. */
+  readonly lights: readonly Here[];
   /** The pages with outsides that the picture asks for. */
   readonly pages: readonly PageInside[];
   /** On each of the ways, the narrowest thing that the view is close to. */
@@ -46,7 +46,7 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const stand = atItsHour(found);
   const ways = waysThrough(known, view, stand);
   const places = waysUnder(known, ways, view.date);
-  const { things: here, lamps: shining, pages } = roundOf(known, [...ways, ...places], view);
+  const { things: here, lights, pages } = roundOf(known, [...ways, ...places], view);
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
   const balls = ballsCloseBy(here, stand, view.date, halves);
@@ -54,7 +54,7 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
   const standing = once(() => staysAsked(known, view, window, balls));
   const under = once(() => underMiddle(known, view.date, grounds, standing));
-  return { stand, ways, places, here, shining, pages, closest, balls, grounds, looks, standing, under };
+  return { stand, ways, places, here, lights, pages, closest, balls, grounds, looks, standing, under };
 }
 
 /** Works something out when it is first asked for, and then never again. */

@@ -69,10 +69,17 @@ fn blade(seen: Seen) -> Filled {
   let steep = length(vec2f(dpdx(far), dpdy(far)));
   let edge = told_edge(vec4f(far / max(steep, 0.0001), vec3f(1000)), true);
   if far < 0 { discard; }
-  let faces = normalize(seen.faces + 0.4 * shaped * shape.leans * seen.aside);
+  // The finer veins come out where a leaf fills the picture. It bulges between them. A pixel covers more of a leaf that is
+  // seen aslant.
+  let finely = smoothstep(150.0, 420.0, seen.own.z);
+  let pixel = max(length(dpdx(shape.on_rib)), length(dpdy(shape.on_rib)));
+  var veins = Veins(0, 0);
+  if finely > 0 { veins = veins_of(shape.on_rib, clamp(pixel, 2 / seen.own.z, 16 / seen.own.z)); }
+  let bulge = finely * 0.5 * seen.own.z * clamp(vec2f(dpdx(veins.high), -dpdy(veins.high)), vec2f(-0.02), vec2f(0.02));
+  let faces = normalize(seen.faces + 0.4 * shaped * shape.leans * seen.aside - vec3f(bulge, 0));
   // Ribs show once they are about a pixel wide.
   let ribs = shape.rib * smoothstep(24.0, 60.0, seen.own.z);
-  let colour = seen.colour * (1 + 0.45 * ribs);
+  let colour = seen.colour * mix(vec3f(1 + 0.45 * ribs), 1 + veins.pale * vec3f(0.75, 0.55, 0.7), finely);
   let surface = Surface(
     seen.which.x | ON_GROUND | ROUGH,
     vec2f(sky_and_lamp(seen.own.x, 1), edge),
@@ -131,6 +138,8 @@ struct Shape {
   rib: f32,
   // Which way it leans there, because a leaf is folded along its middle.
   leans: f32,
+  // How far along its rib the place lies, and how far beside it, in half the length of a leaf.
+  on_rib: vec2f,
 }
 
 // Leaves with one blade that runs to a point, leaves with lobes, and leaves made of many small ones along a stalk.
@@ -163,7 +172,7 @@ fn blade_of(at: vec2f) -> Shape {
   let across = abs(at.y);
   let side_rib = fract(6 * (along - 0.35 * across));
   let rib = max(1 - across / 0.05, 0.6 * (1 - abs(side_rib - 0.5) / 0.09));
-  return Shape(wide - across, saturate(rib), sign(at.y));
+  return Shape(wide - across, saturate(rib), sign(at.y), vec2f(1.25 * (1 + at.x), 0.8 * at.y));
 }
 
 // Five lobes round the end of the stalk, as a maple and a plane tree have them.
@@ -176,7 +185,8 @@ fn lobed(at: vec2f) -> Shape {
   let off = abs(lobe - nearest);
   let reach = mix(1.3, 0.72, abs(nearest) / 2) * mix(1, 0.5, smoothstep(0.02, 0.5, off)) * (1 + 0.05 * sin(38 * turn));
   let rib = 1 - off * far / 0.05;
-  return Shape(min(reach - far, 0.95), saturate(rib), sign(lobe - nearest));
+  let beside = far * sin(1.15 * (lobe - nearest));
+  return Shape(min(reach - far, 0.95), saturate(rib), sign(lobe - nearest), 1.12 * vec2f(far, beside));
 }
 
 // Small leaves in pairs along a stalk, as an ash and a locust have them.
@@ -192,5 +202,60 @@ fn feathered(at: vec2f) -> Shape {
   let off = abs(along - cell - 0.5);
   let small = select(-1.0, (wide - off) * 0.3, is_there);
   let stalk = min(0.045 - across, 0.95 - abs(at.x));
-  return Shape(max(small, stalk), saturate(1 - min(off, 3 * across) / 0.08), sign(along - cell - 0.5));
+  let beside = vec2f(0.95 * out, 0.25 * (along - cell - 0.5));
+  return Shape(max(small, stalk), saturate(1 - min(off, 3 * across) / 0.08), sign(along - cell - 0.5), beside);
+}
+
+struct Veins {
+  // How pale the place is, because a vein runs there, and how high the blade lies there.
+  pale: f32,
+  high: f32,
+}
+
+// The veins of a leaf in all their sizes, at a place beside one of its ribs. `pixel` is how much a pixel covers. Side veins
+// leave the rib on both sides. Rungs lead from one to the next, and what lies between them is split again and again, so the
+// net gets finer and never repeats.
+fn veins_of(on_rib: vec2f, pixel: f32) -> Veins {
+  let bent = on_rib + 0.006 * sin(vec2f(23.0, 19.0) * on_rib.yx + vec2f(1.0, 4.0)) + 0.0016 * sin(vec2f(97.0, 83.0) * on_rib.yx);
+  let side = select(0.0, 1.0, bent.y > 0);
+  let away = abs(bent.y);
+  var veins = Veins(0, 0);
+  add_vein(&veins, away, mix(0.013, 0.005, saturate(0.6 * bent.x)), 0.9, pixel);
+
+  // Side veins run outward and toward the tip.
+  const APART = 0.17;
+  let along = (bent.x - 0.72 * away) / APART + 0.45 * side;
+  let between = floor(along);
+  let off = min(along - between, between + 1 - along) * APART * 0.81;
+  add_vein(&veins, off, 0.0042, 0.75, pixel);
+
+  // The field between two rungs and two side veins, and where in it the place lies, from 0 to 1 each way.
+  const RUNGS = 0.075;
+  let chance = strewn(vec3u(vec2u(vec2i(i32(between), i32(side)) + 64), 5));
+  let out = (away + 0.3 * bent.x) / RUNGS + chance.x;
+  let rung = floor(out);
+  add_vein(&veins, min(out - rung, rung + 1 - out) * RUNGS * 0.96, 0.0019, 0.6, pixel);
+  var field = vec2f(along - between, out - rung);
+  var size = vec2f(APART * 0.81, RUNGS * 0.96);
+  var own = vec3u(vec2u(vec2i(i32(between), i32(rung)) + 64), 11 + u32(side));
+  for (var depth = 0; depth < 5; depth += 1) {
+    // Each field is split across its longer side, a little off its middle.
+    let axis = select(1, 0, size.x > size.y);
+    let cut = mix(0.34, 0.66, strewn(own).x);
+    let beyond = field[axis] > cut;
+    add_vein(&veins, abs(field[axis] - cut) * size[axis], 0.0011 * pow(0.8, f32(depth)), 0.5, pixel);
+    field[axis] = select(field[axis] / cut, (field[axis] - cut) / (1 - cut), beyond);
+    size[axis] *= select(cut, 1 - cut, beyond);
+    own = vec3u(own.x, own.y * 2 + select(0u, 1u, beyond), own.z + 2);
+  }
+  return veins;
+}
+
+// Adds one vein to the others: how far away it is, half as wide as it is, and how pale.
+fn add_vein(veins: ptr<function, Veins>, away: f32, wide: f32, pale: f32, pixel: f32) {
+  let drawn = max(wide, 0.7 * pixel);
+  let covers = (1 - smoothstep(0.6 * drawn, 1.3 * drawn, away)) * min(1, wide / drawn);
+  let near = away / (2.2 * drawn);
+  (*veins).pale = max((*veins).pale, pale * covers);
+  (*veins).high = min((*veins).high, -1.2 * wide * exp(-near * near));
 }

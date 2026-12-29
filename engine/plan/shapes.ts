@@ -12,9 +12,10 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 export type ShapeOnGround =
   { readonly building: BuildingToMeet } | { readonly cover: CoverToMeet } | { readonly crowd: CrowdToMeet };
 
+/** A house, or a stretch of a bridge. */
 export interface BuildingToMeet {
   /** Flat pieces, their corners leftward for somebody who stands outside. */
-  readonly faces: readonly BuildingFace[];
+  readonly faces: readonly Pick<BuildingFace, 'corners'>[];
   /** What is seen at a spot of one of them, by its place in that list. */
   partAt(face: number, spot: readonly [right: number, ahead: number, up: number]): PartOfBuilding;
 }
@@ -45,7 +46,10 @@ export type PartName =
   | 'cloth'
   | 'skin'
   | 'hair'
-  | 'leather';
+  | 'leather'
+  | 'roadway'
+  | 'stonework'
+  | 'beam';
 
 /** A piece of what covers the ground. */
 export interface CoverToMeet {

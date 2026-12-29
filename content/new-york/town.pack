@@ -77,6 +77,44 @@ sample:
         roof height: 5,
       }
     - { style: spire, outline: [[140, 10], [150, 10], [150, 20], [140, 20]], height: 30 }
+  # The street goes over the water by the first of these. The other two have what else a bridge can have.
+  bridges:
+    - name: hung
+      along:
+        - { at: [-290, 0], height: 12, anchor: true }
+        - { at: [-225, 6], height: 15, tower: 40 }
+        - { at: [-160, 12], height: 15, tower: 40 }
+        - { at: [-60, 5], height: 13, anchor: true }
+      width: 14
+      deep: 2
+      held by: [cables, stays]
+      stands on: walls
+      towers: gates
+      aside: [-6, 0, 6]
+      colour: "#a8967a"
+      lit: true
+    - name: braced
+      along:
+        - { at: [200, -280], height: 14 }
+        - { at: [200, -230], height: 24, tower: 50 }
+        - { at: [200, -160], height: 24, tower: 50 }
+        - { at: [200, -100], height: 19 }
+      bends: sharply
+      width: 8
+      deep: 6
+      held by: [truss]
+      look: paving
+      life: { start: 2026-01-01 }
+    - name: arched
+      along:
+        - { at: [-150, -250], height: 12 }
+        - { at: [-120, -200], height: 14, arch: 30 }
+        - { at: [-90, -150], height: 12 }
+      width: 6
+      deep: 1
+      held by: [arch]
+      apart: 15
+      sure: example
   crowds:
     - name: trees
       look: broadleaf

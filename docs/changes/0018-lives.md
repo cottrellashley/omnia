@@ -48,9 +48,9 @@ Done:
 - The form of the pages, the cutting, the choice in the brain, the order of loading, and the shader that says who is there and where. Gate 15 passes, and so does gate 6 for what stands on the ground.
 - Trees, cars, boats with their foam, street lamps and people, from the recipe to the picture.
 - Leaves and branches, people and cars from close by.
-- The way from a leaf down to its chlorophyll ([D-0138](../decisions/0138-the-way-into-what-grows.md)).
+- The way from a leaf down to its chlorophyll, and from a coat down to its cellulose ([D-0138](../decisions/0138-the-way-into-what-grows.md)).
 
-Next, in this order: the way down into the material of a car, a boat and a person, the light that lamps throw on the street, the seasons, and the paths of a crowd while time races.
+Next, in this order: the way down into skin, hair, leather, rubber and the hull of a boat, the light that lamps throw on the street, the seasons, and the paths of a crowd while time races.
 
 Parked, until New York is there: **the built-up shape**. It is made and proved in the cook, with its place in the contract, and nothing draws it. It is not in `main`, because nobody would use it there. It lies in the history of `main` at commit `7915599`, with its decision note D-0133 and a list of what is left to do. The commit after that one, `981061c`, took it out, so `git revert 981061c` brings all of it back.
 

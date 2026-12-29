@@ -9,16 +9,19 @@ import { solidAt } from '../../../kit/templates/building/packed.ts';
 import { linesOf } from '../../../kit/templates/building/polygon.ts';
 import { shapeAt } from '../../../kit/templates/cover/packed.ts';
 
-/** Models have no inline shape. One cursor walks only the stays with their own, and steps over what covers the ground. */
+/**
+ * Models have no inline shape. One cursor walks only the stays with their own, and steps over what is no building: what
+ * covers the ground, crowds, and bridges.
+ */
 function* solids(header: StaysHeader, stays: Stays) {
   let at = 0;
   for (let row = 0; row < header.entries; row++) {
     const offset = row * STAY_BYTES;
     if (stays.table[offset + 7] !== NO_MODEL) continue;
     const from = at;
-    const { isCover, isCrowd, next } = shapeAt(stays.shapes, from);
+    const { isCover, isCrowd, isBridge, next } = shapeAt(stays.shapes, from);
     at = next;
-    if (isCover || isCrowd) continue;
+    if (isCover || isCrowd || isBridge) continue;
     const { solid, sight } = solidAt(stays.shapes, from);
     yield { row, offset, solid, sight };
   }

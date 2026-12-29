@@ -10,7 +10,15 @@ import type { RecipeFile, World } from '../../contract/world.ts';
 import { pack, packsAsked } from '../../cook/command/pack.ts';
 import { packOf, readmeOf } from '../../cook/pack/make.ts';
 import { openPack, type Pack, standsWith, writePack } from '../../cook/pack/pack.ts';
-import { fileOf, groundOf, recipesOf, subjectOf, type Told, withOthers } from '../../cook/pack/recipes.ts';
+import {
+  fileOf,
+  groundOf,
+  laidUnder,
+  recipesOf,
+  subjectOf,
+  type Told,
+  withOthers,
+} from '../../cook/pack/recipes.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { cookWorld } from '../../cook/release.ts';
 import { shelfInMemory } from '../../cook/shelf.ts';
@@ -113,8 +121,35 @@ describe.each(WORLDS)('the ground of world %s in a pack', { timeout: 60_000 }, (
     const [whole] = toldOfGround(files, ground).flatMap(recipesOf) as [Told];
     expect(thin.buildings).toHaveLength(1);
     expect(thin.crowds).toBeUndefined();
+    expect(thin.bridges).toBeUndefined();
+    expect(thin.evidence).toEqual(whole.evidence);
     expect(thin.heights).toEqual(whole.heights);
   });
+});
+
+test('the bridges of a sample go up together with the ground under them', () => {
+  const flat = [8, 8, 8];
+  const along = [
+    { at: [0, -30], height: 14, anchor: true },
+    { at: [0, 0], height: 16, tower: 40, arch: 21 },
+    { at: [0, 30], height: 14 },
+  ];
+  const sample = {
+    heights: { apart: 100, rows: [flat, [8, 10, 8], flat] },
+    bridges: [{ name: 'footbridge', along, width: 4 }],
+  };
+  const place = { thing: 'block:small/tower', place: { ground: [12, 12], height: 30 } };
+  expect(laidUnder('block:small/tower', sample, [fileOf('world.yaml', [place])]).bridges).toEqual([
+    {
+      name: 'footbridge',
+      along: [
+        { at: [0, -30], height: 34, anchor: true },
+        { at: [0, 0], height: 36, tower: 60, arch: 41 },
+        { at: [0, 30], height: 34 },
+      ],
+      width: 4,
+    },
+  ]);
 });
 
 test('a thing of a pack keeps what only the world tells of it, and nothing of the ground stays', () => {

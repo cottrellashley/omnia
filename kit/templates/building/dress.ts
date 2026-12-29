@@ -28,6 +28,12 @@ export function dressOf({ wallColour, roofColour }: Building, { walls, colour, r
   return Uint8Array.of(wall % 256, wall >> 8, over % 256, over >> 8, ofWalls + 16 * ofRoof);
 }
 
+/** The dress of something in two colours, painted in the plainest way: that of its walls, and that of its roof. */
+export function bytesOfColours(ofWalls: Colour, ofRoof: Colour): Uint8Array {
+  const [wall, over] = [inSixteen(rgbOf(ofWalls)), inSixteen(rgbOf(ofRoof))];
+  return Uint8Array.of(wall % 256, wall >> 8, over % 256, over >> 8, 0);
+}
+
 /**
  * The dress of one solid that stands for several buildings: their colours, by how much each of them counts, on walls and a
  * roof of the plainest sort. Light adds up by the square of what a screen is told, near enough.

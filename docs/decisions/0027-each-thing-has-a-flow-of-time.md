@@ -13,7 +13,7 @@
 
 ```yaml
 flow:
-  - { pace: 0.000000001 seconds }
+  - { pace: 10^-36 seconds }
   - { after: 300000000 years, pace: 300000000 years }
 ```
 
@@ -42,7 +42,7 @@ The flow changes how fast the date runs, and nothing else. One date holds for ev
 
 ## Why
 
-At one pace the whole line cannot be watched. Take the one that crosses it in a minute. The first 300 million years are then over in 1.3 s, and in the first picture 3.8 million years have gone by. With the two steps above, the same 300 million years take 57.5 s, and a second of watching begins as a billionth of a second.
+At one pace the whole line cannot be watched. Take the one that crosses it in a minute. The first 300 million years are then over in 1.3 s, and in the first picture 3.8 million years have gone by. With the two steps above, the same 300 million years take just under two minutes, and a second of watching begins as a billionth of a billionth of a billionth of a billionth of a second.
 
 **Why evenly with the date.** Then the date runs away from a slow step just as a zoom runs away from a width: through equal powers of ten in equal times. The author names two paces and is done.
 
@@ -54,7 +54,6 @@ At one pace the whole line cannot be watched. Take the one that crosses it in a 
 
 - Where one flow takes over from another, the pace jumps. In the first tiny world it does so 120 times over between the system and its planet. [Change 14](../changes/0014-depth-and-flights.md) lets every new pace come in over a second.
 - A flow can hide something: an author who lets a dull age pass fast lets what others put there pass as fast. The page says the pace, and a person can always set their own.
-- A date is a whole number of nanoseconds, and inflation was over long before the first of them had passed. So a run still begins after it. What is missing is a view that stands on a tick of a finer clock ([contract-gaps.md](../contract-gaps.md)).
 
 ## What it changes
 
@@ -62,7 +61,7 @@ At one pace the whole line cannot be watched. Take the one that crosses it in a 
 
 ## How it is tested
 
-- `tests/contract/time/flow.test.ts` holds the sums against a slow way, over 25 powers of ten, on and back, in one run and in two.
+- `tests/contract/time/flow.test.ts` holds the sums against a slow way, over more than 50 powers of ten, on and back, in one run and in two.
 - `tests/oracles/flow.ts` says whose flow counts and where a run comes to. `tests/brain/flow.test.ts` holds the brain against it in both tiny worlds: a run goes on as it would in one long step, never goes backward, and comes back to where it began, over whatever starts or ends on the way.
 - `tests/run/visit.test.ts` plays sessions in which the choice, the width and the pace change while time runs.
 - The bad examples in `tests/contract/bad` hold each thing that is refused.

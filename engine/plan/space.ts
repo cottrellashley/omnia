@@ -35,6 +35,12 @@ export const NEAREST = 0.5;
 /** One that is so many times brighter than that shows in its full light. Fainter ones fade, so that none comes at once. */
 export const FULL = { star: 2, inWeb: 1.25 } as const;
 
+/**
+ * However near a body is that only throws light back, its point is no brighter than this. By then its ball has a size, and
+ * shows it as an eye would that has got used to its light.
+ */
+export const NO_LAMP = 4;
+
 /** How far the core of a point reaches, in pixels of a picture that is 720 pixels high. It is never less than one half. */
 const CORE = 0.6;
 const LEAST_CORE = 0.5;

@@ -6,10 +6,10 @@ import type { Calendar } from '../../contract/time/calendar.ts';
 import {
   compareSpans,
   type ExactDate,
+  inNanoseconds,
   inSeconds,
   NANOSECONDS_A_SECOND,
   spanBetween,
-  toNanoseconds,
 } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
@@ -103,7 +103,7 @@ export function whenInWords(
 }
 
 /** What the first instant of the block is called. */
-const BANG = 'Big Bang';
+export const BANG = 'Big Bang';
 /** A date is told from the first instant on while so many times as long has still to go by until the present. */
 const EARLY = 100;
 /** From so many years on, a date is told by how long ago it was. */
@@ -130,12 +130,15 @@ function yearIn(calendar: Calendar): number {
   return Number(unitsOf(calendar)[0]?.[1]) / NANOSECONDS_A_SECOND;
 }
 
-/** How long something takes, in the longest unit that it fills: 3 minutes, or 13.8 billion years. */
+/**
+ * How long something takes, in the longest unit that it fills: 3 minutes, or 13.8 billion years. What fills none is told in
+ * seconds, as in 10⁻³⁶ seconds.
+ */
 export function timeInWords(seconds: number, calendar: Calendar): string {
   const units = unitsOf(calendar)
     .filter(([unit]) => unit !== 'week' && unit !== 'month')
     .map(([unit, length]) => [unit, Number(length) / NANOSECONDS_A_SECOND] as const);
-  const [unit, size] = units.find(([, size]) => seconds >= size) ?? ['nanosecond', 1e-9];
+  const [unit, size] = units.find(([, size]) => seconds >= size) ?? ['second', 1];
   const count = toThreeDigits(seconds / size);
   return `${countInWords(count)} ${unit}${count === 1 ? '' : 's'}`;
 }
@@ -156,10 +159,11 @@ export function speedInWords(pace: Pace, calendar: Calendar): string {
 
 /** How much of the block's time goes by in a second of watching, to so many digits. */
 function coveredBy(pace: Pace, calendar: Calendar, digits: number): { covered: string; isBack: boolean } {
-  const nanoseconds = toNanoseconds(pace);
-  const [isBack, size] = nanoseconds < 0n ? [true, -nanoseconds] : [false, nanoseconds];
-  const [unit, length] = unitsOf(calendar).find(([, length]) => size >= length) ?? ['nanosecond', 1n];
-  const count = Number((Number(size) / Number(length)).toPrecision(digits));
+  const covered = inNanoseconds(pace);
+  const [isBack, size] = [covered < 0, Math.abs(covered)];
+  const units = unitsOf(calendar).map(([unit, length]) => [unit, Number(length)] as const);
+  const [unit, length] = units.find(([, length]) => size >= length) ?? ['second', NANOSECONDS_A_SECOND];
+  const count = Number((size / length).toPrecision(digits));
   return { covered: `${countInWords(count)} ${unit}${count === 1 ? '' : 's'}`, isBack };
 }
 

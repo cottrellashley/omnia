@@ -46,11 +46,11 @@ interface OnPage {
   readonly sight: Sight;
 }
 
-/** The buildings among all that the pages hold. What covers the ground stands between them. */
+/** The buildings among all that the pages hold. What covers the ground and the bridges stand between them. */
 async function onPagesOf(whole: Cooked, middle: Offset, radius: number): Promise<OnPage[]> {
   const rows = await rowsOnPages(whole, middle, radius);
-  return rows.flatMap(({ isCover, isCrowd, own, shape, ahead, ...row }) => {
-    if (isCover || isCrowd) return [];
+  return rows.flatMap(({ isCover, isCrowd, isBridge, own, shape, ahead, ...row }) => {
+    if (isCover || isCrowd || isBridge) return [];
     const { solid, sight } = solidAt(shape.bytes, shape.begins);
     return [{ ...row, north: ahead, dress: dressIn(own), solid, sight }];
   });

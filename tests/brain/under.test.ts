@@ -1,14 +1,16 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { sineAndCosine } from '../../contract/angles.ts';
+import type { DeckPlace } from '../../contract/bridges.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { Pair } from '../../contract/places.ts';
-import { type Offset, pairOf, wayTo } from '../../contract/plane.ts';
+import { type Offset, offsetOf, pairOf, wayTo } from '../../contract/plane.ts';
 import { addSpan, type ExactDate, spanBetween } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { sceneOf } from '../../engine/brain/scene.ts';
 import type { Under } from '../../engine/brain/under.ts';
 import type { Known } from '../../engine/plan/known.ts';
+import { NAMES_OF_PARTS } from '../../kit/looks/parts.ts';
 import { type Cooked, cooked } from '../cook/cooked.ts';
 import { isDuring } from '../oracles/exists.ts';
 import { ballAt, bodyUnder } from '../oracles/ground.ts';
@@ -17,6 +19,7 @@ import {
   aside,
   type GroundToMeet,
   groundToMeet,
+  type LineOfSight,
   lineOfSight,
   metUnder,
   type UnderMiddle,
@@ -96,6 +99,92 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
     expect(left).toBeLessThan(110);
   });
 });
+
+/**
+ * The place in the recipe of a bridge from which its deck runs straight to the next one, or nearly so, and how far it lies
+ * from such a line at most, in metres. The deck of world one goes on smoothly. That of world two bends in its places alone.
+ */
+const STRAIGHT: Readonly<Record<TinyWorld, { readonly after: number; readonly off: number }>> = {
+  one: { after: 1, off: 0.15 },
+  two: { after: 3, off: 0.05 },
+};
+
+describe.each<TinyWorld>(['one', 'two'])('over the bridge of world %s', { timeout: 120_000 }, (name) => {
+  const world = withParts(tinyWorld(name));
+  const ground = world.parts.find((part) => part.kind === 'ground') as Ground;
+  const [bridge] = ground.bridges as [Ground['bridges'][number]];
+  const body = bodyUnder(world, ground.of) ?? ground.of;
+  const start = bridge.life?.start.date as ExactDate;
+  let known: Known;
+  beforeAll(async () => {
+    known = await knownFrom(await cooked(world));
+  });
+
+  /** What lies under the middle where the line of sight goes through a place on the deck, and how high over the ball. */
+  function underDeckAt(share: number, date: ExactDate) {
+    const { after } = STRAIGHT[name];
+    const [from, to] = bridge.along.slice(after) as [DeckPlace, DeckPlace];
+    const between = (one: number, other: number) => one + share * (other - one);
+    const high = between(from.height, to.height);
+    const place: Offset = [between(from.at[0], to.at[0]), between(from.at[1], to.at[1])];
+    const told = groundToMeet(world, ground, ballAt(world, body, date)?.radius ?? 0, date);
+    const view = viewThrough(told, place, high, date);
+    const under = sceneOf(known, view, WINDOW)?.under() as Under;
+    expect(under.needs).toEqual([]);
+    const spot = spotOn(lineOfSight(world, view, ground), under.met?.nearer ?? 0);
+    return { material: under.met?.material, over: Math.hypot(...spot) - told.radius, high };
+  }
+
+  /** A view whose line of sight goes through a place that lies so high over the ball. */
+  function viewThrough(told: GroundToMeet, place: Offset, high: number, date: ExactDate): View {
+    let [aim, view] = [place, viewOver(told, place, { body, date, width: 5 })];
+    for (let round = 0; round < 3; round += 1) {
+      const line = lineOfSight(world, view, ground);
+      // Where the line is so high: the nearer one of the two places at which it goes through a ball of that size.
+      const along = line.at.reduce((sum, axis, nth) => sum + axis * (line.toEye[nth] as number), 0);
+      const inside = (told.radius + high) ** 2 - Math.hypot(...line.at) ** 2;
+      const there = offsetOf(told.compass, spotOn(line, Math.sqrt(along ** 2 + inside) - along), told.radius);
+      aim = [aim[0] + place[0] - there[0], aim[1] + place[1] - there[1]];
+      view = viewOver(told, aim, { body, date, width: 5 });
+    }
+    return view;
+  }
+
+  // Near a tower the eye would see that, because it leans.
+  const shares = Array.from({ length: 41 }, (_, nth) => 0.3 + (0.4 * nth) / 40);
+
+  test('the wheel leads down to its road, as high as the recipe tells the deck', () => {
+    const date = addSpan(start, { days: 400, nanoseconds: 0 });
+    for (const share of shares) {
+      const { material, over, high } = underDeckAt(share, date);
+      expect(material, `${share}`).toBe('roadway');
+      expect(Math.abs(over - high), `${share}`).toBeLessThan(STRAIGHT[name].off);
+    }
+  });
+
+  test('before it was built, the wheel leads to what lies under it', () => {
+    const date = addSpan(start, { days: -400, nanoseconds: 0 });
+    for (const share of shares) {
+      const { material, over, high } = underDeckAt(share, date);
+      expect(['roadway', 'stonework', 'beam']).not.toContain(material);
+      expect(over).toBeLessThan(high - 1);
+    }
+  });
+});
+
+/** The place on a line of sight that lies so far before the middle of the picture, toward the eye. */
+function spotOn({ at, toEye }: LineOfSight, nearer: number): LineOfSight['at'] {
+  return [at[0] + nearer * toEye[0], at[1] + nearer * toEye[1], at[2] + nearer * toEye[2]];
+}
+
+/** The world, where each part of its ground is made of something that has its name. */
+function withParts(world: World): World {
+  const made = NAMES_OF_PARTS.map((name) => ({ name, material: name }));
+  return {
+    ...world,
+    parts: world.parts.map((part) => (part.kind === 'ground' ? { ...part, parts: made } : part)),
+  };
+}
 
 /** How often each sort of surface has to be met at least, in 300 looks at a world. */
 const LEAST: Readonly<Record<TinyWorld | 'street', readonly (readonly [UnderMiddle['sort'], number])[]>> = {

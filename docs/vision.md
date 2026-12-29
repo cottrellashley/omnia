@@ -312,15 +312,13 @@ Time starts very slowly, because so much happens in the first instants, and then
 
 ```yaml
 flow:
-  - { pace: 0.000000001 seconds }
+  - { pace: 10^-36 seconds }
   - { after: 300000000 years, pace: 300000000 years }
 ```
 
-With these two lines the first second of watching covers a billionth of a second, and the first 300 million years take about a minute. In between, the pace grows evenly, as a zoom does.
+With these two lines the first seconds of watching go through inflation, which was over 10^-32 of a second after the Bang. The first 300 million years take two minutes. In between, the pace grows evenly, as a zoom does.
 
 **Each thing can have a flow of its own.** The one that counts is that of the narrowest thing that the picture has begun to go into. So somebody at a planet sees the hours of a collision go by slowly, and for somebody who looks at the whole galaxy the same hours are nothing. As soon as a person sets a pace, theirs counts, and it is never changed for them ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)).
-
-One piece is missing. The main line of time counts whole nanoseconds, and inflation was over long before the first of them. A happening can carry a finer clock, and a view cannot stand on one yet ([contract-gaps.md](contract-gaps.md)).
 
 ### Light
 
@@ -891,7 +889,7 @@ Here the zoom ends, and only here. At the other end it stops at the width of wha
 
 ## Time at every scale
 
-**The date is exact.** It is a day and the nanoseconds since the start of that day, for all 13.8 billion years. Whether a thing is there is settled at the exact instant, before anything is drawn ([D-0003](decisions/0003-exact-time.md)).
+**The date is exact.** It is a day and the nanoseconds since the start of that day, for all 13.8 billion years. In the first instants it goes on after the point, far below the shortest time that physics knows ([D-0031](decisions/0031-time-finer-than-a-nanosecond.md)). Whether a thing is there is settled at the exact instant, before anything is drawn ([D-0003](decisions/0003-exact-time.md)).
 
 **Any date opens directly.** It can be typed, picked on the line of time, or opened by a link.
 
