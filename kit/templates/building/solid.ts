@@ -1,4 +1,5 @@
 import type { RoofShape } from '../../../contract/buildings.ts';
+import type { Offset } from '../../../contract/plane.ts';
 import type { Plan } from './polygon.ts';
 
 /*
@@ -36,6 +37,9 @@ export interface Roof {
    * along it that way.
    */
   readonly along: number;
+  /** For a cut roof, how wide its level top is as a share of the plan, and how far that lies from the middle. Else 0. */
+  readonly top: number;
+  readonly leans: Offset;
   /** How high the rim round a flat roof stands over the roof, or 0. */
   readonly rim: number;
   /** How likely each of these stands on a flat roof that has room for it, from 0 to 1. */

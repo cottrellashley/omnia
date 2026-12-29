@@ -15,7 +15,7 @@ const wider = (times: number): View => ({ ...VIEW, width: VIEW.width * times });
 let location: { href: string; readonly hash: string };
 /** Every address that the page wrote. */
 let written: string[];
-let changed: () => void;
+let changed: (told?: { readonly newURL: string }) => void;
 
 beforeEach(() => {
   written = [];
@@ -33,8 +33,8 @@ beforeEach(() => {
       location.href = href;
     },
   });
-  vi.stubGlobal('addEventListener', (type: string, listener: () => void) => {
-    if (type === 'hashchange') changed = listener;
+  vi.stubGlobal('addEventListener', (type: string, listener: (told: { newURL: string }) => void) => {
+    if (type === 'hashchange') changed = (told = { newURL: location.href }) => listener(told);
   });
 });
 afterEach(() => {
@@ -99,6 +99,18 @@ describe('a kept address', () => {
     location.href = PAGE;
     changed();
     expect(open).toHaveBeenLastCalledWith({ view: undefined, theme: undefined });
+  });
+
+  test('opens a link though the page writes over it before the browser tells of it', () => {
+    const open = vi.fn();
+    const kept = keepAddress(open);
+    kept.write(VIEW, 'ink');
+    const newURL = addressOf(wider(2), 'nocturne');
+    location.href = newURL;
+    kept.write(VIEW, 'ink');
+    expect(location.href).toBe(addressOf(VIEW, 'ink'));
+    changed({ newURL });
+    expect(open).toHaveBeenCalledExactlyOnceWith({ view: { value: wider(2) }, theme: 'nocturne' });
   });
 });
 
