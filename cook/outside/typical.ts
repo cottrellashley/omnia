@@ -1,7 +1,7 @@
 import type { Style } from '../../contract/buildings.ts';
 import { hasGround, largestGround } from '../../contract/fit/ground.ts';
 import { SQUARES } from '../../contract/heights.ts';
-import { CELL, MOST_COVERS, MOST_OF_A_KIND } from '../../contract/made.ts';
+import { CELL, MOST_COVERS, MOST_OF_A_KIND, MOST_ON_A_SHORE } from '../../contract/made.ts';
 import type { Id } from '../../contract/names.ts';
 import type { HeightsLevels, Substance } from '../../contract/outside.ts';
 import { type BuiltOnPage, type PartOnPage, type TypicalHeader, VERSION } from '../../contract/pages.ts';
@@ -123,13 +123,20 @@ function heightsOf(rules: TypicalGround, radius: number): HeightsLevels {
 const { atMostKiB: MOST_KIB } = limits.line.rules;
 
 /** What is wrong with the rules for a ground where their page is too large, or where they have more covers than fit. */
-export function rulesTooLarge({ of, covers, kinds }: TypicalGround, { file }: PageFile): string | undefined {
+export function rulesTooLarge(
+  { of, covers, shores, kinds }: TypicalGround,
+  { file }: PageFile,
+): string | undefined {
   if (covers.length > MOST_COVERS) {
     return `The typical ground of "${of}" has ${covers.length} covers, and there is room for ${MOST_COVERS}. Leave out those that look most like another one.`;
   }
   const full = kinds.find((kind) => kind.covers.length > MOST_OF_A_KIND);
   if (full) {
     return `The kind of ground "${full.name}" of "${of}" has ${full.covers.length} covers, and there is room for ${MOST_OF_A_KIND} on one kind. Leave out the one that covers least.`;
+  }
+  const long = shores.find(({ strips }) => strips.length > MOST_ON_A_SHORE);
+  if (long) {
+    return `The shore "${long.name}" of "${of}" has ${long.strips.length} strips, and there is room for ${MOST_ON_A_SHORE} over each other. Leave out the one that is hardest to see.`;
   }
   if (file.length <= MOST_KIB * 1024) return undefined;
   return `The rules for the typical ground of "${of}" take ${inKiB(file.length)}, and their page may take no more than ${MOST_KIB} KiB. Leave out what is hardly ever there.`;

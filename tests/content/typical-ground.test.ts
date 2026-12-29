@@ -211,3 +211,18 @@ test('the page of the climate has room for all of its dates', async () => {
   const { file } = await pageOfClimate(climate.of, climate.maps);
   expect(climateTooLarge(climate.of, climate.maps, { name: '', file })).toBeUndefined();
 });
+
+test('the sea leads to other life before there were animals that swam, and looks the same', () => {
+  const seaIn = (year: number) => {
+    const date = dateOf(`${year}`);
+    const [most] = kindsAt(typical, { surface: 'sea', climate: climateAt(climate, date, [-150, 10]), date });
+    return typical.covers.find(({ name }) => name === most?.of.covers[0]?.cover);
+  };
+  const today = seaIn(2000);
+  expect(today).toMatchObject({ look: 'open sea', material: 'sea-water' });
+  expect(today?.state).toBeUndefined();
+  expect(seaIn(-510_000_000)).toEqual(today);
+  for (const year of [-530_000_000, -1_500_000_000, -4_000_000_000]) {
+    expect(seaIn(year), `${year}`).toMatchObject({ look: 'open sea', material: 'sea-water', state: 'early' });
+  }
+});

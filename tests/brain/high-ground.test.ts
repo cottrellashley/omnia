@@ -8,7 +8,7 @@ import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import { cooked } from '../cook/cooked.ts';
+import { coarser, cooked } from '../cook/cooked.ts';
 import { ballAt, bodyUnder } from '../oracles/ground.ts';
 import { pictureOf, seenAt } from '../oracles/picture.ts';
 import { middleOf } from '../oracles/pin.ts';
@@ -30,7 +30,7 @@ const LIFTED = 60;
 const OFF_THE_GROUND = 1 / 20;
 
 describe.each<TinyWorld>(['one', 'two'])('high land in world %s', { timeout: 120_000 }, (name) => {
-  const world = withLifted(tinyWorld(name));
+  const world = withLifted(coarser(tinyWorld(name), 4));
   const ground = world.parts.find((part) => part.kind === 'ground') as Ground;
   const date = duringThe(world, ground);
   const body = bodyUnder(world, ground.of) ?? ground.of;

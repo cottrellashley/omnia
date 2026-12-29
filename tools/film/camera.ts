@@ -1,6 +1,6 @@
 import type { Browser } from 'playwright-core';
 import { type Drawn, type Filmed, filmInPage, hearInPage, type Shot } from './in-page.ts';
-import { holdScreen, LINE } from './screen.ts';
+import { drawInTurn, holdScreen, LINE } from './screen.ts';
 
 /** The window that is filmed, in pixels. */
 const WINDOW = { width: 960, height: 720 };
@@ -8,6 +8,8 @@ const WINDOW = { width: 960, height: 720 };
 const KEPT = [480, 360] as const;
 /** How long one picture may take, and the first of all, in milliseconds. A software chip builds its shaders for long. */
 const [PATIENCE, PATIENCE_AT_FIRST] = [60_000, 120_000];
+/** A film says how far it has come after so many milliseconds at the latest. */
+const A_MINUTE = 60_000;
 
 export interface Film {
   readonly drawn: readonly Drawn[];
@@ -26,6 +28,8 @@ export interface Way {
    * chip leaves none out. Without it, time runs by the clock on the wall.
    */
   readonly aSecond?: number;
+  /** Whether the chip is slower than any screen, as one in software is. Then it draws one picture after the other. */
+  readonly isSlow?: boolean;
   readonly window?: { readonly width: number; readonly height: number };
   /** Whether each picture is kept as large as the window is. */
   readonly isWhole?: boolean;
@@ -35,7 +39,7 @@ export interface Way {
 export async function filmOf(
   browser: Browser,
   address: string,
-  { shots, runs = 0, isBack = false, aSecond, window = WINDOW, isWhole = false }: Way,
+  { shots, runs = 0, isBack = false, aSecond, isSlow = false, window = WINDOW, isWhole = false }: Way,
   say: (line: string) => void,
 ): Promise<Film> {
   const context = await browser.newContext({ viewport: window });
@@ -48,6 +52,7 @@ export async function filmOf(
     });
     await page.addInitScript(hearInPage);
     if (aSecond) await holdScreen(page);
+    else if (isSlow) await drawInTurn(page);
     await page.goto(address, { waitUntil: 'commit' });
     await page.waitForFunction(() => document.body?.dataset.shown === 'yes', undefined, {
       timeout: PATIENCE_AT_FIRST,
@@ -56,6 +61,7 @@ export async function filmOf(
     const kept = isWhole ? ([window.width, window.height] as const) : KEPT;
     await page.evaluate(filmInPage, { shots, runs, isBack, held, kept, patience: PATIENCE });
     const drawn: Drawn[] = [];
+    let said = { many: 0, at: performance.now() };
     // The pictures are fetched as they come, so that a long film never stands in the page as a whole.
     for (let isOver = false; !isOver; ) {
       await page.waitForTimeout(500);
@@ -63,10 +69,16 @@ export async function filmOf(
         const { omniaFilmed } = globalThis as unknown as { omniaFilmed: Filmed };
         return { more: omniaFilmed.drawn.splice(0), over: omniaFilmed.isOver };
       });
-      const before = drawn.length;
       drawn.push(...more);
       const all = shots.length + 10 * runs;
-      if (Math.floor(drawn.length / 50) > Math.floor(before / 50)) say(`${drawn.length} of ${all}`);
+      const [many, since] = [drawn.length - said.many, performance.now() - said.at];
+      const last = drawn.at(-1);
+      if (last && many > 0 && (many >= 50 || since > A_MINUTE)) {
+        say(
+          `${drawn.length} of ${all}, now at ${last.label}. ${(since / 1000 / many).toFixed(1)} s for each picture`,
+        );
+        said = { many: drawn.length, at: performance.now() };
+      }
       isOver = over;
     }
     return { drawn, faults: [...new Set(faults)] };

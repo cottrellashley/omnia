@@ -40,12 +40,16 @@ struct OnPattern {
 @group(0) @binding(12) var under_rest: texture_2d<f32>;
 @group(0) @binding(13) var under_lamps: texture_2d<f32>;
 @group(0) @binding(14) var between_pixels: sampler;
+// The winter on that ground, for `winter.wgsl` in the kit.
+@group(0) @binding(15) var<uniform> winter: Winter;
 
 // How many rows a piece of a shelf has room for.
 override ROWS_A_PIECE: u32;
 // Whether this draws the line round each piece, on its outer side. All of a layer have theirs before any of them is
 // filled. So where two streets meet, no kerb runs across.
 override IS_EDGE: bool;
+// Whether this lays ice over water that is frozen at the date. Its pieces are those of the water.
+override IS_FROZEN: bool;
 
 struct Piece {
   @builtin(position) at: vec4f,
@@ -255,7 +259,6 @@ fn paint(piece: Piece) -> Cover {
     much *= covered;
   }
   if much <= 0.002 { discard; }
-  if IS_EDGE { return painted(level(EDGES[piece.look], 0, 1), piece, 0, much); }
 
   var spot: Spot;
   spot.at = piece.on_ground;
@@ -268,6 +271,7 @@ fn paint(piece: Piece) -> Cover {
   spot.further = piece.further.zw;
   spot.year = piece.year;
   spot.rows = piece.told.zw;
+  if IS_EDGE { return painted(in_its_winter(level(EDGES[piece.look], 0, 1), spot, piece), piece, 0, much); }
   if is_way {
     spot.own = piece.own + vec2f(piece.stretch.z, 0);
     spot.fine = abs(right) + abs(down);
@@ -277,7 +281,25 @@ fn paint(piece: Piece) -> Cover {
   // By day nobody asks for the light of the lamps.
   var lamps = 0.0;
   if eye.lit > 0 { lamps = piece.told.y * lamps_over(piece.look, spot, piece.told.x); }
-  return painted(look_at(piece.look, spot), piece, lamps, much);
+  if IS_FROZEN {
+    let point = in_the_winter(piece);
+    much *= frozen(spot, point, pixel_at(point.z, eye));
+    if much <= 0.002 { discard; }
+    return painted(look_at(piece.look, spot), piece, lamps, much);
+  }
+  return painted(in_its_winter(look_at(piece.look, spot), spot, piece), piece, lamps, much);
+}
+
+// The same ground with the snow or the ice that lies there at the date.
+fn in_its_winter(ground: Ground, spot: Spot, piece: Piece) -> Ground {
+  if winter.ball == 0 || is_ice(piece.look) { return ground; }
+  let point = in_the_winter(piece);
+  return in_winter(ground, spot, point, pixel_at(point.z, eye));
+}
+
+// Where a spot lies, as `winter.wgsl` asks for it.
+fn in_the_winter(piece: Piece) -> vec3f {
+  return on_level_ground(held_at(piece.at.xy, eye), winter.middle);
 }
 
 fn painted(ground: Ground, piece: Piece, lamps: f32, much: f32) -> Cover {

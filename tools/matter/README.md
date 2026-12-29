@@ -15,6 +15,7 @@ The recipe is what counts, and not the program. A small change is made in the re
 |---|---|
 | `ice`, `ice-deep` | An old block of ice, down to its frame of molecules |
 | `sea-water`, `sea-deep` | A block of the sea, down to its salt. The program in `simulate.c.txt` found the places of the molecules in `waters.txt`. Under the name `simulate.c` it is built with `cc -O2 -o simulate simulate.c -lm` |
+| `sea-before-animals` | A block of the sea before there were animals, down to one thread of cells. It has its helpers from `sea-water` |
 | `rock`, `rock-deep` | A block of gneiss, down to an atom of uranium |
 | `brick-within` | A brick below its first block, down to its oxygen |
 | `leaf`, `cloth`, `skin`, `hair`, `leather`, `rubber`, `glass-fibre` | What grows, and what people wear, drive on and sail in. [shared/README.md](shared/README.md) names the packages and the measured proteins that these seven need |

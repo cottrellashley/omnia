@@ -55,8 +55,10 @@ struct Shadow {
 @group(0) @binding(12) var<uniform> paint: Paint;
 @group(0) @binding(13) var round_again: sampler;
 @group(0) @binding(14) var brick: texture_3d<f32>;
-@group(0) @binding(15) var ranges: texture_3d<f32>;
-@group(0) @binding(16) var cells: texture_3d<f32>;
+// The winter on the ground close by. What covers that ground has it already, and here it comes to all that stands on it.
+@group(0) @binding(15) var<uniform> winter: Winter;
+@group(0) @binding(16) var ranges: texture_3d<f32>;
+@group(0) @binding(17) var cells: texture_3d<f32>;
 
 // Whether anything stands on a ground in this picture. For a globe alone all the work for that falls away.
 override IS_BUILT: bool;
@@ -142,14 +144,36 @@ fn stands_before(body: Body, point: vec3f, way: vec3f) -> f32 {
 }
 
 // The light that comes from what a pixel holds, as far as that covers it.
-fn given_by(surface: Surface, place: vec2f, far: f32) -> Given {
+fn given_by(held: Surface, place: vec2f, far: f32) -> Given {
   let way = way_at(place, eye);
   let point = vec3f(place, 0) + far * way;
+  var surface = held;
+  if IS_BUILT && winter.ball > 0 && is_standing(held) && thing_under(held) == winter.ball {
+    surface = with_snow_on_top(held, point);
+  }
   var given = Given(vec3f(0), vec3f(0));
   if eye.drawn < 1 { given.seen = surface.cover * lit(surface, point, -normalize(way)); }
   if IS_DRAWN && eye.drawn > 0 { given.drawn = surface.cover * washed(surface, point); }
   return given;
 }
+
+// What stands on a ground in its winter. Snow lies on whatever faces the sky: on a roof and not on a wall, and on the upper
+// side of a tree.
+fn with_snow_on_top(held: Surface, point: vec3f) -> Surface {
+  let up = normalize(point - winter.middle);
+  let holds = smoothstep(HOLDS.x, HOLDS.y, dot(held.faces, up));
+  if holds <= 0 { return held; }
+  let much = MOST_HELD * holds * snow_lies(point, pixel_at(point.z, eye));
+  if much <= 0 { return held; }
+  var surface = held;
+  surface.colour = mix(held.colour, max(held.colour, WHITE_SNOW), much);
+  surface.gloss = held.gloss * (1 - much);
+  return surface;
+}
+// Nothing holds any snow that faces the sky less than this, and from the second on it holds all of it. Both are sines.
+const HOLDS = vec2f(0.45, 0.8);
+// Some of its own colour always shows, or nobody would find a house in a white land, and no wood would be dark.
+const MOST_HELD = 0.7;
 
 // What a pixel holds, if it holds anything: at which place of the picture, and how far off.
 struct Held {

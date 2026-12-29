@@ -1,10 +1,21 @@
 import { STEPS_ACROSS } from '../../../contract/lives.ts';
 import { LAYERS_A_LEVEL } from '../../../contract/made.ts';
 import type { PageName } from '../../../contract/pages.ts';
-import { LOOKS_OF_GROUNDS, looksBuiltLate } from '../../../kit/looks/cover.ts';
+import { LOOKS_OF_GROUNDS, looksBuiltLate, WINTER_OF_GROUNDS } from '../../../kit/looks/cover.ts';
 import { isStreetLamp, sizeOfCrowd } from '../../../kit/looks/crowds.ts';
-import { drawnLikeLate, GROUNDS, hasEdge, isWet } from '../../../kit/looks/grounds.ts';
-import { EYE, KEPT, LAID, LIVES, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
+import { drawnLikeLate, FROZEN, GROUNDS, hasEdge, isOpenWater, isWet } from '../../../kit/looks/grounds.ts';
+import {
+  BY_DATE,
+  CUBE,
+  EYE,
+  KEPT,
+  LAID,
+  LIVES,
+  LIVING,
+  NOISE,
+  STRIPES,
+  WINTER,
+} from '../../../kit/shaders/pieces.ts';
 import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_ROW, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
 import type { Chip } from '../../gpu/chip.ts';
@@ -20,6 +31,7 @@ import { buildShader } from '../../gpu/shaders.ts';
 import type { Box, Sight } from '../../plan/eye.ts';
 import { coverOver, coverShown, heldByCover, isAnyRising, showsThrough } from '../../plan/land.ts';
 import type { Plan, StaysPageSeen } from '../../plan/plan.ts';
+import { type HowWhite, howWhite, winterOf } from '../../plan/winter.ts';
 import coverCode from './cover.wgsl?raw';
 import type { CrowdsHeld } from './crowds.ts';
 import { FACES_A_PIECE, type FacesHeld } from './faces.ts';
@@ -124,6 +136,9 @@ const ROWS_A_FACE = BYTES_A_FACE / BYTES_A_ROW;
 /** So many numbers `OnPattern` in `cover.wgsl` has for each page. */
 const ON_PATTERN = 10;
 
+/** Where that shader is given the winter. */
+const WINTER_AT = 15;
+
 /** Some rows of a page that are drawn in one go. */
 interface Go {
   readonly pipeline: GPURenderPipeline;
@@ -132,10 +147,20 @@ interface Go {
   readonly first: number;
 }
 
+/** What draws the pieces of a sort: the inside of each, and the soft edge round it. */
+type Fills = Readonly<Record<'fill' | 'fillRims', GPURenderPipeline>>;
+
+/** All that is drawn of a layer, in this order: lines round its pieces, the pieces, and the ice on those that are water. */
+type GoesOfLayer = Record<'edges' | 'fills' | 'ices', Go[]>;
+
 export async function buildCover(
   chip: Chip,
   sight: GPUBufferBinding,
-  { stays, rims }: { readonly stays: BufferPool; readonly rims: GPUBufferBinding },
+  {
+    stays,
+    rims,
+    winter,
+  }: { readonly stays: BufferPool } & Readonly<Record<'rims' | 'winter', GPUBufferBinding>>,
   standing: Standing,
   bricks: readonly GPUTexture[],
   most: number,
@@ -149,29 +174,34 @@ export async function buildCover(
     usage: GPUBufferUsage.STORAGE,
   });
   const file = 'engine/stages/ground/cover.wgsl';
-  const pieces = [EYE, LAID, KEPT, LIVES, NOISE, STRIPES];
+  const season = [LIVING, BY_DATE, CUBE, WINTER, WINTER_OF_GROUNDS];
+  const pieces = [EYE, LAID, KEPT, LIVES, NOISE, STRIPES, ...season];
   const module = await buildShader(chip, file, coverCode, ...pieces, LOOKS_OF_GROUNDS);
 
   const [corners, pixels] = [GPUShaderStage.VERTEX, GPUShaderStage.FRAGMENT];
   const list = { visibility: corners, buffer: { type: 'read-only-storage' } } as const;
   const layout = device.createBindGroupLayout({
     entries: [
-      { visibility: corners | pixels, buffer: { type: 'uniform' } } as const,
-      ...[list, list, list, list, list],
-      { visibility: pixels, sampler: {} },
-      ...bricks.map(() => ({ visibility: pixels, texture: { viewDimension: '3d' } }) as const),
-    ].map((entry, binding) => ({ binding, ...entry })),
+      ...[
+        { visibility: corners | pixels, buffer: { type: 'uniform' } } as const,
+        ...[list, list, list, list, list],
+        { visibility: pixels, sampler: {} },
+        ...bricks.map(() => ({ visibility: pixels, texture: { viewDimension: '3d' } }) as const),
+      ].map((entry, binding) => ({ binding, ...entry })),
+      { binding: WINTER_AT, visibility: pixels, buffer: { type: 'uniform' } },
+    ],
   });
   const pipelineOf = (
     module: GPUShaderModule,
     entryPoint: 'lay' | 'lay_rim',
-    isEdge: boolean,
+    draws: 'pieces' | 'edges' | 'ice',
     ...more: readonly GPUBindGroupLayout[]
   ) => {
-    const constants = { ROWS_A_PIECE, IS_EDGE: isEdge ? 1 : 0 };
+    const [IS_EDGE, IS_FROZEN] = [draws === 'edges' ? 1 : 0, draws === 'ice' ? 1 : 0];
+    const constants = { ROWS_A_PIECE, IS_EDGE, IS_FROZEN };
     const targets = LAID.formats.map((format) => ({ format, blend: { color: OVER, alpha: OVER } }));
     return device.createRenderPipelineAsync({
-      label: `cover, ${entryPoint}${isEdge ? ', edge' : ''}`,
+      label: `cover, ${entryPoint}, ${draws}`,
       layout: device.createPipelineLayout({ bindGroupLayouts: [layout, ...more] }),
       vertex: { module, entryPoint, constants },
       fragment: { module, entryPoint: 'paint', constants, targets },
@@ -191,10 +221,10 @@ export async function buildCover(
     { format: lamps, blend: { color: MORE, alpha: MORE }, writeMask: GPUColorWrite.GREEN },
   ];
   const [fill, fillRims, edge, edgeRims, keep, spreadUnder] = await Promise.all([
-    pipelineOf(module, 'lay', false),
-    pipelineOf(module, 'lay_rim', false),
-    pipelineOf(module, 'lay', true),
-    pipelineOf(module, 'lay_rim', true),
+    pipelineOf(module, 'lay', 'pieces'),
+    pipelineOf(module, 'lay_rim', 'pieces'),
+    pipelineOf(module, 'lay', 'edges'),
+    pipelineOf(module, 'lay_rim', 'edges'),
     device.createRenderPipelineAsync({
       label: 'cover, as far as it counts',
       layout: 'auto',
@@ -224,7 +254,10 @@ export async function buildCover(
     const lists = [sight, { buffer: stays.buffer }, faces, standing.pages, pageOfPiece, ...looks];
     return device.createBindGroup({
       layout,
-      entries: lists.map((resource, binding) => ({ binding, resource })),
+      entries: [
+        ...lists.map((resource, binding) => ({ binding, resource })),
+        { binding: WINTER_AT, resource: winter },
+      ],
     });
   });
 
@@ -237,7 +270,9 @@ export async function buildCover(
   const printed = device.createBindGroupLayout({ entries: [0, 1].map((binding) => ({ binding, ...flat })) });
   const lateSeen = new Set<number>();
   /** What draws each of `LOOKS_BUILT_LATE`, as far as that is built. */
-  const late = new Map<number, Readonly<Record<'fill' | 'fillRims', GPURenderPipeline>>>();
+  const late = new Map<number, Fills>();
+  /** What lays ice over water that is frozen, once that is built. Until then the winter of the kit whitens the water alone. */
+  let ice: Fills | undefined;
   let readsPrinted: GPUBindGroup | undefined;
   let read: Parameters<GPURenderPassEncoder['setScissorRect']> = [0, 0, 1, 1];
   let view = viewOnCover([1, 1]);
@@ -301,7 +336,7 @@ export async function buildCover(
   }
 
   /** All that is drawn of one layer on one page. */
-  function goesOf(place: number, cover: CoverOnPage, layer: LayerOnPage): Record<'edges' | 'fills', Go[]> {
+  function goesOf(place: number, cover: CoverOnPage, layer: LayerOnPage, frozen: HowWhite): GoesOfLayer {
     const { shelf, first } = rowsFrom(place, cover, layer);
     const { triangles, stretches } = layer;
     const ways = { shelf, many: stretches, first: first + triangles };
@@ -310,13 +345,19 @@ export async function buildCover(
       { pipeline: edgeRims, ...sides },
       { pipeline: edge, ...ways },
     ];
-    const own = late.get(drawnLikeLate(layer.look) ?? -1) ?? { fill, fillRims };
-    const fills = [
-      { pipeline: own.fillRims, ...sides },
-      { pipeline: own.fill, shelf, many: triangles + stretches, first },
-    ];
     const isThere = ({ many }: Go) => many > 0;
-    return { edges: hasEdge(layer.look) ? edges.filter(isThere) : [], fills: fills.filter(isThere) };
+    const filledBy = ({ fill, fillRims }: Fills) => {
+      const all = { pipeline: fill, shelf, many: triangles + stretches, first };
+      return [{ pipeline: fillRims, ...sides }, all].filter(isThere);
+    };
+    const own = late.get(drawnLikeLate(layer.look) ?? -1) ?? { fill, fillRims };
+    const ices = ice && frozen !== 'none' && isOpenWater(layer.look) ? filledBy(ice) : [];
+    return {
+      edges: hasEdge(layer.look) ? edges.filter(isThere) : [],
+      // Under ice that lies everywhere nobody sees any water.
+      fills: ices.length > 0 && frozen === 'all' ? [] : filledBy(own),
+      ices,
+    };
   }
 
   return {
@@ -329,7 +370,9 @@ export async function buildCover(
       read = readIn(coverShown(plan, reach, areAskedAtFeet ? tall : undefined), sight);
       view = viewOnCover(pixels);
       lateSeen.clear();
-      const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
+      const winter = winterOf(plan);
+      const frozen = winter ? howWhite('ice', winter) : 'none';
+      const layers = new Map<number, GoesOfLayer>();
       for (const { of, metre, pages, lit: litThen = 1 } of plan.stays) {
         const ball = plan.things.find(({ thing }) => thing === of);
         if (!ball) continue;
@@ -346,18 +389,20 @@ export async function buildCover(
           for (const layer of cover.layers) {
             const builtLate = drawnLikeLate(layer.look);
             if (builtLate !== undefined) lateSeen.add(builtLate);
-            const { edges, fills } = goesOf(faces.first, cover, layer);
+            if (frozen !== 'none' && isOpenWater(layer.look)) lateSeen.add(FROZEN);
+            const { edges, fills, ices } = goesOf(faces.first, cover, layer, frozen);
             const order = seen.isBeneath ? beneath(layer.order) : layer.order;
-            const all = layers.get(order) ?? { edges: [], fills: [] };
+            const all = layers.get(order) ?? { edges: [], fills: [], ices: [] };
             all.edges.push(...edges);
             all.fills.push(...fills);
+            all.ices.push(...ices);
             layers.set(order, all);
           }
         }
       }
       goes = [...layers]
         .sort(([one], [other]) => one - other)
-        .flatMap(([, all]) => [...all.edges, ...all.fills]);
+        .flatMap(([, { edges, fills, ices }]) => [...edges, ...fills, ...ices]);
       reads();
       if (goes.length > 0) patterns.write(0, places);
     },
@@ -378,10 +423,14 @@ export async function buildCover(
     lateLooks: lateSeen,
     async buildLate(look, { prints, plates }) {
       const module = await buildShader(chip, file, coverCode, ...pieces, looksBuiltLate(look));
-      const [fill, fillRims] = await Promise.all([
-        pipelineOf(module, 'lay', false, printed),
-        pipelineOf(module, 'lay_rim', false, printed),
-      ]);
+      const build = async (draws: 'pieces' | 'ice'): Promise<Fills> => {
+        const [fill, fillRims] = await Promise.all([
+          pipelineOf(module, 'lay', draws, printed),
+          pipelineOf(module, 'lay_rim', draws, printed),
+        ]);
+        return { fill, fillRims };
+      };
+      const [own, onWater] = await Promise.all([build('pieces'), look === FROZEN && build('ice')]);
       readsPrinted ??= device.createBindGroup({
         layout: printed,
         entries: [prints, plates].map((one, binding) => ({
@@ -389,7 +438,8 @@ export async function buildCover(
           resource: one.createView({ dimension: '2d-array' }),
         })),
       });
-      late.set(look, { fill, fillRims });
+      late.set(look, own);
+      if (onWater) ice = onWater;
     },
     get colours() {
       return viewOf(0);

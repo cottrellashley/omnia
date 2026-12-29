@@ -268,6 +268,17 @@ rank: 55
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
+thing: block:samples/early-sea
+names: [{ name: Block of the sea before there were animals, language: en }]
+life: { start: 1970-01-01 }
+parent: block:samples/table
+place: { point: [-0.15, -0.1, 0] }
+material: sea-water
+state: early
+rank: 55
+evidence: [{ source: block:samples/made-up, sure: made up }]
+
+---
 thing: block:samples/ice
 names: [{ name: Lump of ice, language: en }]
 life: { start: 1970-01-01 }

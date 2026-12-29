@@ -53,6 +53,41 @@ const EDGE = 0.025;
 fn is_at_edge(by: f32, much: f32) -> bool {
   return abs(by) < EDGE + 1.3 * much;
 }
+const SNOW_RAGGED = 0.055;
+const ICE_RAGGED = 0.10;
+
+// What breaks up an edge, from -1 to 1: hills of 200 km on a body like a small planet, down to those of a few. `own`: the
+// place on a ball of radius 1, along its own axes, and `pixel`: how large a pixel is there.
+fn ragged_at(own: vec3f, pixel: f32) -> f32 {
+  return hills_on_hills(33 * own, 33 * pixel, 3, 0.55).w;
+}
+
+// How much snow lies at a place on land by its number, from 0 to 1, and how much of its water is ice.
+fn snow_on_land(number: f32, own: vec3f, pixel: f32, dated: Dated) -> f32 {
+  let by = lies_by(number, lamp_stood(dated, SNOW_LAGS, own.z), SNOW_COLDER, dated);
+  var ragged = 0.0;
+  if is_at_edge(by, SNOW_RAGGED) { ragged = ragged_at(own, pixel); }
+  return covers(by, ragged, SNOW_RAGGED, dated);
+}
+fn ice_on_water(number: f32, own: vec3f, pixel: f32, dated: Dated) -> f32 {
+  let by = lies_by(number, lamp_stood(dated, ICE_LAGS, own.z), ICE_COLDER, dated);
+  var ragged = 0.0;
+  if is_at_edge(by, ICE_RAGGED) { ragged = ragged_at(own.yzx + 3.1, pixel); }
+  return covers(by, ragged, ICE_RAGGED, dated);
+}
+
+// The colours of the two.
+const WHITE_SNOW = vec3f(0.80, 0.855, 0.91);
+const WHITE_ICE = vec3f(0.74, 0.82, 0.88);
+
+// Where only some of the water is ice, floes lie on it with dark water between them. This says how much of a spot lies on
+// one. `much`: how much of the water there is ice, from 0 to 1. `floe`: the cell that the spot lies in, as `mud` gives it.
+// `fine`: how wide a pixel is, in cells.
+fn on_floe(much: f32, floe: vec4f, fine: f32) -> f32 {
+  let gap = 0.30 * (1 - much);
+  let apart = smoothstep(gap - 0.03, gap + 0.05, floe.x) * smoothstep(-0.12, 0.12, 1.25 * much - floe.z);
+  return mix(much, apart, 0.85 * smoothstep(0.30, 0.10, fine) * (1 - smoothstep(0.8, 1, much)));
+}
 
 // The colour of land by the season, from the one that it has at its greenest. What withers turns to straw: a dry stem is as
 // yellow as the leaf was green, and a little lighter. `number`: that of the place, from 0 to 1.
@@ -80,7 +115,7 @@ fn steppe(colour: vec3f) -> vec3f {
 fn snowed(colour: vec3f, much: f32) -> vec3f {
   let grey = greyness(colour);
   let wood = 0.55 * colour + vec3f(0.150, 0.170, 0.198);
-  let snow = mix(wood, max(colour, vec3f(0.80, 0.855, 0.91)), smoothstep(0.025, 0.09, grey));
+  let snow = mix(wood, max(colour, WHITE_SNOW), smoothstep(0.025, 0.09, grey));
   return mix(colour, mix(snow, colour, smoothstep(0.5, 0.75, grey)), 0.95 * much);
 }
 

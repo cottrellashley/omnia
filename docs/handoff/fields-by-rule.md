@@ -29,9 +29,10 @@ It works from the map down to the picture. Pull request 236 brings it into `main
 4. The pieces close to the village are farmed first, those further out are grazed. Each piece knows from which year to which it is a field. Just as much is worked as the map says, within 0.03.
 5. All bounds are bent by soft hills of chance. A place is pushed by the same amount whatever is asked for, so neighbours keep meeting.
 6. Each finer level of tiles tells the same land with more in it. Nothing moves on the way in.
-7. One page serves for all the years between two dates of the map. A page of what stands there is told for one date, because trees do not come and go with each field.
-8. A village is told as a town with `isVillage`. The maps say on which day it was founded and on which it was left, for all years at once, so that day is the same on every page. A town keeps the streets that it began with. A village is laid out anew when the plans of its part of the world change, up to 120 years after that. Where a town comes to it, it gives way place by place ([D-0265](../decisions/0265-a-town-grows-over-its-villages.md)).
-9. A village goes into the text of its own part of a piece, some 2.4 km wide, and never into the text of the whole piece. So its houses, streets and trees begin at the level 12. On coarser levels its ground comes with the land.
+7. A piece is a field only where its middle and all its corners lie on good ground (`laidAs` in `laid.ts`). One that reaches into a town becomes a green, and one that reaches into water or onto bare rock stays wild. The trees ask the same function, so none is missing there. The outline of that belt goes by whole fields.
+8. One page serves for all the years between two dates of the map. A page of what stands there is told for one date, because trees do not come and go with each field.
+9. A village is told as a town with `isVillage`. The maps say on which day it was founded and on which it was left, for all years at once, so that day is the same on every page. A town keeps the streets that it began with. A village is laid out anew when the plans of its part of the world change, up to 120 years after that. Where a town comes to it, it gives way place by place ([D-0265](../decisions/0265-a-town-grows-over-its-villages.md)).
+10. A village goes into the text of its own part of a piece, some 2.4 km wide, and never into the text of the whole piece. So its houses, streets and trees begin at the level 12. On coarser levels its ground comes with the land.
 
 ## How to look at it
 

@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { acrossGrid } from '../../../contract/grids.ts';
-import { CELL, type HereMade, PARTS_ACROSS, type Sheet } from '../../../contract/made.ts';
+import { snowOf } from '../../../contract/ground-by-date.ts';
+import { CELL, CORNERS_ACROSS, type HereMade, PARTS_ACROSS, type Sheet } from '../../../contract/made.ts';
+import { ACROSS_COLOUR, ACROSS_GROUND } from '../../../contract/pictures.ts';
 import { pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
 import { SURFACES, type TypicalGround, type TypicalThing } from '../../../contract/typical.ts';
 import { type Here, hereMade } from '../../../kit/templates/typical/here.ts';
@@ -180,4 +182,49 @@ test('the shares of the kinds in each corner of a piece are the whole of it', ()
       }
     }
   }
+});
+
+describe('the winter on a piece', () => {
+  /** A picture all of land, whose number of snow grows from the left to the right by one step for each of its pixels. */
+  const pictured = (most: number) => ({
+    colour: new Uint8Array(4 * ACROSS_COLOUR ** 2).fill(255),
+    ground: new Uint8Array(4 * ACROSS_GROUND ** 2).fill(255),
+    times: Uint8Array.from({ length: 4 * ACROSS_GROUND ** 2 }, (_, at) => {
+      return [Math.min(most, Math.floor(at / 4) % ACROSS_GROUND), 128, 128, 0][at % 4] as number;
+    }),
+  });
+  const sheets: Sheet[] = [{ picture: [{ tile: MAP, page: 'now' }], ice: 0, sea: 0 }];
+  const winterBy = (rules: TypicalGround, most = 255) => {
+    const pages = { gridOf: NOBODY, pictureOf: () => pictured(most) };
+    return hereMade({ tile: PIECE, when: DATE, sheets }, { rules, radius: RADIUS, yearZero: 0, pages })
+      .winter;
+  };
+
+  test('has the number of the picture in every corner between its parts', () => {
+    const { numbers = [] } = winterBy(RULES) ?? {};
+    expect(numbers).toHaveLength(CORNERS_ACROSS ** 2);
+    const row = numbers.slice(0, CORNERS_ACROSS);
+    // The piece takes an eighth of the tile, and that has 128 of these pixels. Both ends are told in whole numbers.
+    expect(Math.abs((row.at(-1) as number) - (row[0] as number) - 16)).toBeLessThanOrEqual(1);
+    expect([...row]).toEqual([...row].sort((one, other) => one - other));
+    for (let up = 1; up < CORNERS_ACROSS; up += 1) {
+      expect(numbers.slice(up * CORNERS_ACROSS, (up + 1) * CORNERS_ACROSS)).toEqual(row);
+    }
+    expect(snowOf(row[0] as number)).toBeLessThan(0);
+  });
+
+  test('is like the ice of the rules on land and on water, as far as they tell of any', () => {
+    expect(winterBy(RULES)).toMatchObject({ snow: 4, water: [0] });
+    expect(winterBy(RULES)).not.toHaveProperty('ice');
+    const [sheet] = RULES.kinds.filter(({ name }) => name === 'ice sheet');
+    const covers = [...RULES.covers, { name: 'floes', look: 'pack ice', material: 'water', state: 'frozen' }];
+    const floes = { ...sheet, name: 'sea ice', on: ['ice on the sea'], covers: [{ cover: 'floes' }] };
+    const more = { ...RULES, covers, kinds: [...RULES.kinds, floes] } as TypicalGround;
+    expect(winterBy(more)).toMatchObject({ snow: 4, ice: 5, water: [0] });
+  });
+
+  test('is left out where none ever comes', () => {
+    expect(winterBy(RULES, 0)).toBeUndefined();
+    expect(made([{ layer: 'land', tiles: [{ tile: MAP, now: 'whole' }] }])).not.toHaveProperty('winter');
+  });
 });

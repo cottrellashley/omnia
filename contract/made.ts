@@ -72,7 +72,26 @@ export interface HereMade {
   readonly land?: LandMade;
   /** The towns that reach into the piece, where any does. */
   readonly towns?: TownsMade;
+  /**
+   * What says where snow lies there, and ice on water. It is no part of any name, so they come and go with the season
+   * without a new page. Left out where none ever does.
+   */
+  readonly winter?: WinterMade;
 }
+
+/** What a page of what is there says of the winter. */
+export interface WinterMade {
+  /** The number of snow, as `ground-by-date.ts` has it, for each corner between its parts, by rows from the bottom up. */
+  readonly numbers: Uint8Array<ArrayBuffer>;
+  /** The covers that the rules have for what never melts: on land, and on water. Whatever comes for a winter is the same. */
+  readonly snow?: number;
+  readonly ice?: number;
+  /** The covers that are water. */
+  readonly water: readonly number[];
+}
+
+/** So many corners lie between the parts of a piece each way, with those along its edges. */
+export const CORNERS_ACROSS = PARTS_ACROSS + 1;
 
 /** How much of the land of a piece people work, and what goes for it. */
 export interface LandMade {
@@ -185,17 +204,25 @@ export interface BeforeOnTile {
 export const MOST_COVERS = 64;
 export const MOST_OF_A_KIND = 4;
 
+/** So many strips may lie over each other along one side of a shore. */
+export const MOST_ON_A_SHORE = MOST_OF_A_KIND;
+
 /**
- * What lies over what: the covers of the kinds of ground lowest, over them the fields, and over those whatever covers the
- * ground of a town. Each of the three has room for so many covers over each other, from this place on.
+ * What lies over what: the covers of the kinds of ground lowest, over them the strips along a shore, then the fields, and over
+ * those whatever covers the ground of a town. Each of the four has room for so many covers over each other, from this place on.
  */
-export const LAYERS_FROM = { kinds: 0, fields: MOST_OF_A_KIND, towns: 2 * MOST_OF_A_KIND } as const;
+export const LAYERS_FROM = {
+  kinds: 0,
+  shores: MOST_OF_A_KIND,
+  fields: MOST_OF_A_KIND + MOST_ON_A_SHORE,
+  towns: 2 * MOST_OF_A_KIND + MOST_ON_A_SHORE,
+} as const;
 
 /**
  * All that covers such a ground is told anew on every level of tiles. The layers of a finer level lie over those of a
  * coarser one, and each level has so many.
  */
-export const LAYERS_A_LEVEL = MOST_COVERS * 3 * MOST_OF_A_KIND;
+export const LAYERS_A_LEVEL = MOST_COVERS * (3 * MOST_OF_A_KIND + MOST_ON_A_SHORE);
 
 /** The cover that lies in a layer, by its place in the rules. */
 export function coverOfLayer(layer: number): number {

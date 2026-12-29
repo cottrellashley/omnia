@@ -371,6 +371,7 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
   const tiles = asked.tiles.flatMap((one) => tileSeen(known, asked, one, held) ?? []);
   if (tiles.length === 0) return [];
   const shown = tiles.flatMap(({ shown }) => (shown ? [shown] : []));
+  const snow = on.made?.snow();
   return [
     {
       of: on.outside.id,
@@ -382,6 +383,7 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
       between: [(lowest - more) * metre, (highest + more) * metre],
       shown: shown.length > 0 ? boxRoundAll(shown) : boxOf(sight.halves),
       rim: rimOf(on, sight),
+      ...(snow !== undefined && { snow }),
       tiles: tiles.map(({ seen }) => seen),
     },
   ];

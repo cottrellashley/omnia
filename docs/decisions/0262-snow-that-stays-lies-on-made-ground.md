@@ -23,11 +23,10 @@
 
 - The climate and the known ground say one thing for 50 km at once, and a peak and its valley both lie in there. The picture of the globe has a pixel for each 5 km, and it was worked out with the height of the land.
 - The other way was to take a place for colder the higher it lies. The heights of made ground are made up, and those of the globe are not at hand. So the wood would only have become a tundra with the wrong hills.
-- What comes and goes in a year would need another page for every few weeks. It is left out, as before.
+- What comes and goes in a year is not in the names of pages, because each would then be made anew every few weeks. It reaches the ground on another way ([D-0263](0263-winter-on-made-ground.md)).
 
 ## What it gives up
 
-- Snow that comes in winter still lies on the globe alone. [The handover](../handoff/the-core-and-made-ground.md) says how it could come to the ground without any new page.
 - A mountain has the low and broad hills of an ice sheet. No rock stands out of its snow, and no slope is steep.
 - The line between the snow and the wood below it is smooth over a pixel of the globe, which is 5 km on the Earth. Below that it bends by chance, by up to 180 m.
 

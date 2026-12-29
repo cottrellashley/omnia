@@ -87,7 +87,7 @@ try {
   );
   // A software chip takes a second or more for a large picture. While time runs, the screen waits for each.
   const slowly = asked.software
-    ? { window: { width: 480, height: 360 }, ...(runs > 0 && { aSecond: 20 }) }
+    ? { window: { width: 480, height: 360 }, isSlow: true, ...(runs > 0 && { aSecond: 20 }) }
     : {};
   const { drawn, faults } = await filmOf(
     browser,

@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest';
-import { type Ease, makeEase } from '../../engine/run/ease.ts';
+import { describe, expect, test } from 'vitest';
+import { type Due, type Ease, makeEase } from '../../engine/run/ease.ts';
 import type { Often } from '../../engine/run/loop.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { randomWholes } from '../random.ts';
@@ -195,10 +195,8 @@ function inLine(ease: Ease, chip: MadeUpChip, seconds: number, from = 0) {
       const { lasted, pixels, done } = pictures[told] as (typeof pictures)[number];
       ease.took(lasted, pixels, done);
     }
-    if (
-      now < due - 1 ||
-      ease.leavesOut({ waiting: pictures.length - told, refreshes: refreshes(), now, isAtRest: false })
-    )
+    const [waiting, waitedFor] = [pictures.length - told, now - (pictures[told]?.now ?? now)];
+    if (now < due - 1 || ease.leavesOut({ waiting, waitedFor, refreshes: refreshes(), now, isAtRest: false }))
       continue;
     const pixels = ease.pixelsOf(FULL);
     const lasted = chip(pixels, now);
@@ -371,7 +369,13 @@ test('a long queue is gone sooner than one of two', () => {
   const leftOut = (waiting: number) => {
     const ease = makeEase();
     const asked = Array.from({ length: 90 }, (_, at) => {
-      return ease.leavesOut({ waiting, refreshes: 1, now: (1000 * at) / 120, isAtRest: false });
+      return ease.leavesOut({
+        waiting,
+        waitedFor: 40,
+        refreshes: 1,
+        now: (1000 * at) / 120,
+        isAtRest: false,
+      });
     });
     return asked.filter((isLeft) => isLeft).length;
   };
@@ -393,10 +397,55 @@ test('a chip that cannot keep up loses a few pixels, and not only pictures', () 
   expect(Math.min(...pictures.map(({ pixels }) => pixels))).toBeGreaterThanOrEqual(Math.round(0.64 * FULL));
 });
 
+describe('a chip that is far too slow, whatever is left to it', () => {
+  /** Stands at a view that is not whole yet, for so many seconds. Gives how long after its turn each picture was done. */
+  const standing = (lasted: number, seconds: number, ease = makeEase()) => {
+    const pictures: { now: number; done: number }[] = [];
+    for (let now = 0; now < 1000 * seconds; now += STANDS[ease.oftenAtRest]) {
+      const inLine = pictures.filter(({ done }) => done > now);
+      const [waiting, waitedFor] = [inLine.length, now - (inLine[0]?.now ?? now)];
+      if (ease.leavesOut({ waiting, waitedFor, refreshes: 1, now, isAtRest: true })) continue;
+      pictures.push({ now, done: Math.max(now, pictures.at(-1)?.done ?? 0) + lasted });
+    }
+    return pictures.map(({ now, done }) => done - now);
+  };
+
+  test('is never far behind, however long the view takes to become whole', () => {
+    // Two of three pictures would come whatever waits, and each would be seen later than the one before.
+    const { leavesOut, ...rest } = makeEase();
+    const before = { ...rest, leavesOut: (due: Due) => leavesOut({ ...due, waitedFor: 0 }) } as Ease;
+    expect(Math.max(...standing(60, 20, before))).toBeGreaterThan(20_000);
+    for (const lasted of [30, 60, 100, 200]) {
+      const waited = standing(lasted, 20);
+      expect(Math.max(...waited), `${lasted} ms for a picture`).toBeLessThan(3000);
+      // It is never left without work either.
+      expect(waited.length * lasted, `${lasted} ms for a picture`).toBeGreaterThan(0.95 * 20_000);
+    }
+  });
+
+  test('still gets a picture now and then where the browser never says that one is done', () => {
+    const ease = makeEase();
+    const came: number[] = [];
+    for (let now = 0; now < 20_000; now += 1000 / 60) {
+      const [waiting, waitedFor] = [came.length, now - (came[0] ?? now)];
+      if (!ease.leavesOut({ waiting, waitedFor, refreshes: 1, now, isAtRest: true })) came.push(now);
+    }
+    const late = came.filter((now) => now > 1000);
+    expect(late.length).toBeGreaterThanOrEqual(8);
+    expect(late.length).toBeLessThanOrEqual(10);
+  });
+});
+
 test('on a screen of 60 a picture that is still on its way costs none', () => {
   const ease = makeEase();
   const left = Array.from({ length: 600 }, (_, at) => {
-    return ease.leavesOut({ waiting: 1, refreshes: 1, now: (1000 * at) / 60, isAtRest: false });
+    return ease.leavesOut({
+      waiting: 1,
+      waitedFor: 16,
+      refreshes: 1,
+      now: (1000 * at) / 60,
+      isAtRest: false,
+    });
   });
   expect(left.filter((isLeft) => isLeft)).toEqual([]);
 });
@@ -404,7 +453,7 @@ test('on a screen of 60 a picture that is still on its way costs none', () => {
 test('a browser that is late to say that a picture is done loses one picture in nine at the most', () => {
   const ease = makeEase();
   const left = Array.from({ length: 900 }, (_, at) =>
-    ease.leavesOut({ waiting: 3, refreshes: 1, now: (1000 * at) / 60, isAtRest: false }),
+    ease.leavesOut({ waiting: 3, waitedFor: 50, refreshes: 1, now: (1000 * at) / 60, isAtRest: false }),
   );
   expect(left.filter((isLeft) => isLeft).length).toBeLessThanOrEqual(100);
 });
@@ -518,7 +567,7 @@ test('where pictures pile up at rest they come at 60 a second, until something m
   const waits: number[] = [];
   for (let now = 0; now < 1000; now += STANDS[ease.oftenAtRest]) {
     const waiting = done.filter((at) => at > now).length;
-    if (ease.leavesOut({ waiting, refreshes: 1, now, isAtRest: true })) continue;
+    if (ease.leavesOut({ waiting, waitedFor: 11 * waiting, refreshes: 1, now, isAtRest: true })) continue;
     done.push(Math.max(now, done.at(-1) ?? 0) + 11);
     waits.push((done.at(-1) ?? 0) - now);
   }
@@ -527,7 +576,7 @@ test('where pictures pile up at rest they come at 60 a second, until something m
   // What moves has its 120 at once, and what rests after that has them too.
   expect(ease.often).toBe('more');
   expect(ease.pixelsOf(FULL)).toBe(FULL);
-  ease.leavesOut({ waiting: 0, refreshes: 1, now: 1000, isAtRest: false });
+  ease.leavesOut({ waiting: 0, waitedFor: 0, refreshes: 1, now: 1000, isAtRest: false });
   expect(ease.oftenAtRest).toBe('more');
 });
 

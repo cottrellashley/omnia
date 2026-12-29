@@ -1,15 +1,24 @@
 import { describe, expect, test } from 'vitest';
 import type { WorkedLand } from '../../../contract/land.ts';
-import { LAYERS_FROM, MOST_COVERS } from '../../../contract/made.ts';
+import { LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../../contract/made.ts';
 import { type Offset, pairOf } from '../../../contract/plane.ts';
-import { directionIn, type Tile } from '../../../contract/tiles.ts';
+import { type Direction, directionIn, type Tile } from '../../../contract/tiles.ts';
+import type { KindOfGround } from '../../../contract/typical.ts';
 import { layerIn } from '../../../kit/templates/cover/packed.ts';
+import {
+  groundUnder,
+  type LaidOnNet,
+  laidAs,
+  landOf,
+  landOnNet,
+} from '../../../kit/templates/typical/land/laid.ts';
 import { type Laid, landThere, sideOf, type UsedAs } from '../../../kit/templates/typical/land/land.ts';
 import type { CellOfLand, LandHere } from '../../../kit/templates/typical/land/uses.ts';
 import { areaOf } from '../../../kit/templates/typical/outlines.ts';
 import { staysMade } from '../../../kit/templates/typical/page.ts';
 import { levelOfCrowd } from '../../../kit/templates/typical/sets.ts';
-import type { GroundToMake } from '../../../kit/templates/typical/there.ts';
+import { onFace } from '../../../kit/templates/typical/surfaces.ts';
+import { type GroundThere, type GroundToMake, groundThere } from '../../../kit/templates/typical/there.ts';
 import { randomWholes } from '../../random.ts';
 import { evenly, ground, PLATE, RADIUS, RULES, SEA } from './rules.ts';
 import { toldBy } from './told.ts';
@@ -210,6 +219,11 @@ describe('a page', () => {
   const rules: GroundToMake['rules'] = {
     ...RULES,
     covers: [...RULES.covers, ...COVERS.map((name) => ({ name, look: 'soil', material: 'earth' }))],
+    // Whatever surface these two lie on is one that people can use.
+    kinds: [
+      ...RULES.kinds,
+      ...[LAND.farmed, LAND.grazed].map((name) => ({ ...(RULES.kinds[2] as KindOfGround), name })),
+    ],
     land: LAND,
   };
   const PARK = { is: 'land' as const, kinds: evenly({ 2: 255 }), things: evenly({ 0: 255 }) };
@@ -223,7 +237,7 @@ describe('a page', () => {
   };
   const layersOf = (of: GroundToMake, tile: Tile) => {
     return toldBy(page(of, 'covers', tile)).map(({ own }) => {
-      const layer = layerIn(own) % (MOST_COVERS * 12);
+      const layer = layerIn(own) % LAYERS_A_LEVEL;
       return { over: Math.floor(layer / MOST_COVERS), rows: own[3], number: own[4] };
     });
   };
@@ -252,12 +266,89 @@ describe('a page', () => {
     expect(layersOf(made(land, [SEA as never]), tileAt(13, 2, 2)).filter(isOfLand)).toEqual([]);
   });
 
+  /** The patches that the land lays on a tile, with what the ground is there to whoever wants to work it. */
+  const patchesOn = (of: GroundToMake, tile: Tile, towns?: GroundThere['towns']) => {
+    const net = { tile, squares: 64, square: wideAt(tile.level) / 64 };
+    const there: GroundThere = { ...groundThere(of, net.square), ...(towns && { towns }) };
+    const patches = [...landOnNet(of, there, net)].filter(({ width }) => width === undefined);
+    return { patches, under: groundUnder(of, there, tile) };
+  };
+  const highestAt = (patches: readonly LaidOnNet[], place: Offset) => {
+    const there = patches.filter(({ line }) => isRound(line, place));
+    return there.sort((one, other) => other.over - one.over)[0]?.cover;
+  };
+
+  test('leaves a field to nature that would reach onto ground that nobody works, and so do its trees', () => {
+    // Most of it is park, with some desert in between.
+    const of = made(even([0.7, 0.7, 0.3, 0.3]), [{ ...PARK, kinds: evenly({ 1: 20, 2: 235 }) }]);
+    const land = landOf(of, FACE);
+    const count = { same: 0, all: 0, left: 0 };
+    for (let nth = 0; nth < 24; nth += 1) {
+      const tile = tileAt(14, wholes(0, 60), wholes(0, 60));
+      const { patches, under } = patchesOn(of, tile);
+      for (let place = 0; place < 30; place += 1) {
+        const at: Offset = [random(0, 64), random(0, 64)];
+        const [x, y] = [tile.x + at[0] / 64, tile.y + at[1] / 64].map((tiles) => tiles * wideAt(14)) as [
+          number,
+          number,
+        ];
+        const used = land?.usedAt([x, y], (_, restsOn) => laidAs(under, restsOn) !== undefined);
+        if (used === 'lane') continue;
+        const shown = highestAt(patches, at);
+        count.all += 1;
+        if ((shown === undefined ? undefined : AS_USED[shown]) === used) count.same += 1;
+        if (used === undefined) count.left += 1;
+      }
+    }
+    // A bound is bent corner by corner on a tile, and place by place for whoever asks.
+    expect(count.same / count.all).toBeGreaterThan(0.94);
+    expect(count.left).toBeGreaterThan(50);
+    expect(count.all - count.left).toBeGreaterThan(50);
+  });
+
+  test('lays a green before a town in place of the last fields', () => {
+    const of = made(even([0.7, 0.7, 0.3, 0.3]));
+    const count = { green: 0, fields: 0, same: 0 };
+    for (let nth = 0; nth < 12; nth += 1) {
+      const tile = tileAt(13, wholes(0, 30), wholes(0, 30));
+      // All that lies to the right of the middle of this tile is a town.
+      const isInTown = (way: Direction) => onFace(way).across * 2 ** tile.level - tile.x > 0.5;
+      const towns = { isInTown, all: [{ town: { of: {} } }] } as unknown as GroundThere['towns'];
+      const [{ patches }, { patches: alone }] = [patchesOn(of, tile, towns), patchesOn(of, tile)];
+      const metres = wideAt(13) / 64;
+      for (const { line, cover, over } of patches) {
+        // Of a field that goes on in the next tile nobody sees all corners here.
+        if (over !== 0 || line.some(([, y]) => y <= 0 || y >= 64)) continue;
+        const far = line.map(([x]) => (x - 32) * metres);
+        // Between two corners a bound may bend a little further.
+        if (cover === 'village') {
+          count.green += 1;
+          expect(Math.min(...far)).toBeLessThan(15);
+          expect(Math.max(...far)).toBeGreaterThan(-15);
+        } else {
+          count.fields += 1;
+          expect(Math.max(...far)).toBeLessThan(15);
+        }
+      }
+      for (let place = 0; place < 40; place += 1) {
+        // No field is as long as the way from here to the town.
+        const at: Offset = [random(0, 32 - 420 / metres), random(0, 64)];
+        expect(highestAt(patches, at)).toBe(highestAt(alone, at));
+        count.same += 1;
+        const inside: Offset = [random(32 + 420 / metres, 64), random(0, 64)];
+        expect(highestAt(patches, inside) ?? 'nothing').toBe('nothing');
+      }
+    }
+    expect(count.green).toBeGreaterThan(30);
+    expect(count.fields).toBeGreaterThan(100);
+  });
+
   test('has few trees where the land is worked', () => {
-    const count = (here: LandHere | undefined) => {
+    const count = (here: LandHere | undefined, surfaces = [PARK]) => {
       let trees = 0;
       const level = levelOfCrowd(RADIUS, { apart: 14 });
       for (const tile of [tileAt(level), tileAt(level, 9), tileAt(level, 0, 9), tileAt(level, 9, 9)]) {
-        const { stays } = page(made(here), 'crowds', tile);
+        const { stays } = page(made(here, surfaces), 'crowds', tile);
         trees += stays.shapes.length;
       }
       return trees;
@@ -268,5 +359,9 @@ describe('a page', () => {
     const grazed = count(even([0, 0, 1, 1]));
     expect(grazed).toBeGreaterThan(0.08 * wild);
     expect(grazed).toBeLessThan(0.35 * wild);
+    // Where a field cannot be laid, the trees are still there. Else not one of them would be left.
+    const mixed = [{ ...PARK, kinds: evenly({ 1: 60, 2: 195 }) }];
+    const left = count(even([1, 1, 0, 0]), mixed) / count(undefined, mixed);
+    expect(left).toBeGreaterThan(0.05);
   });
 });

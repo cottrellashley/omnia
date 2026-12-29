@@ -1,13 +1,16 @@
 import { stepOfSize } from '../../../contract/lives.ts';
+import type { Offset } from '../../../contract/plane.ts';
 import { seedIn, thrown } from '../../../contract/seeds.ts';
 import type { Tile } from '../../../contract/tiles.ts';
 import type { KindOfGround, StandsHere, TypicalThing } from '../../../contract/typical.ts';
 import { numberOfCrowd } from '../../looks/crowds.ts';
 import { bytesOfTrees, type TreeStood } from '../crowd/packed.ts';
 import { patchAt } from './covers.ts';
-import { landOf, onFace } from './land/laid.ts';
+import { groundUnder, laidAs, landOf, onFace } from './land/laid.ts';
+import type { Piece } from './land/shared.ts';
 import { placedIn, type StayMade } from './placed.ts';
 import { levelOfCrowd, MEMBERS_ACROSS, sizeOfCrowd, widthOf } from './sets.ts';
+import { barenessOf, reachOf, shoreOf, WIDEST_STRIP } from './shores.ts';
 import { placeIn } from './surfaces.ts';
 import type { GroundThere, GroundToMake, KindThere } from './there.ts';
 import { treesOfTowns } from './town/stays.ts';
@@ -35,7 +38,7 @@ const CROWDS = 2_000;
 /** All that stands in a tile and is kept there. */
 export function* crowdsIn(ground: GroundToMake, there: GroundThere, tile: Tile): Generator<StayMade> {
   const { rules, radius } = ground;
-  const isLeft = leftBy(ground, tile);
+  const isLeft = leftBy(ground, there, tile);
   for (const [at, { which, of }] of there.kinds.entries()) {
     // In a town the trees make room for houses and streets, so it has them by a rule of its own.
     if (there.towns?.grounds.some(({ name }) => name === of.name)) continue;
@@ -57,13 +60,23 @@ interface Crowd extends Pick<KindThere, 'which' | 'of'> {
   readonly isLeft: ((right: number, up: number, chance: number) => boolean) | undefined;
 }
 
-/** Nothing wild stands on a field, on a lane or in a village. On a pasture there is still a tree here and there. */
-function leftBy(ground: GroundToMake, tile: Tile): Crowd['isLeft'] {
+/**
+ * Nothing wild stands on a field, on a lane or in a village. On a pasture there is still a tree here and there. A field that
+ * its page does not lay is left as it was. Asking looks at another place of `there`.
+ */
+function leftBy(ground: GroundToMake, there: GroundThere, tile: Tile): Crowd['isLeft'] {
   const land = landOf(ground, tile.face);
   if (!land) return undefined;
   const { left, low, wide } = onFace(tile, ground.radius);
+  const under = groundUnder(ground, there, tile);
+  const known = new Map<Piece, boolean>();
+  const isLaid = (field: Piece, restsOn: () => readonly Offset[]) => {
+    const is = known.get(field) ?? laidAs(under, restsOn) !== undefined;
+    known.set(field, is);
+    return is;
+  };
   return (right, up, chance) => {
-    const used = land.usedAt([left + right * wide, low + up * wide]);
+    const used = land.usedAt([left + right * wide, low + up * wide], under && isLaid);
     return used === undefined || (used === 'pasture' && chance < LEFT_ON_PASTURE);
   };
 }
@@ -80,7 +93,7 @@ function* crowdIn(
     Math.round(widthOf(radius, tile.level) / stands.apart / GROVES) * GROVES,
   );
   const inGrove = Math.ceil(across / GROVES);
-  const standsOn = coverAt(ground, { which, of }, stands);
+  const standsOn = coverAt(ground, there, { at, which, of }, stands);
   const size = stepOfSize(sizeOfCrowd(rules, stands));
   for (let grove = 0; grove < GROVES * GROVES; grove += 1) {
     const [column, row] = [grove % GROVES, Math.floor(grove / GROVES)];
@@ -97,7 +110,11 @@ function* crowdIn(
       const [right, up] = [(x + inSquare(0)) / across, (y + inSquare(1)) / across];
       const stood = placeIn(tile, right, up);
       there.goTo(stood);
-      if (there.kind() !== at || (isLeft && !isLeft(right, up, thrown(own, 6)))) continue;
+      if (there.kind() !== at) continue;
+      if (isLeft) {
+        if (!isLeft(right, up, thrown(own, 6))) continue;
+        there.goTo(stood);
+      }
       const [east, north, out] = stood.way;
       if (!standsOn(radius * east, radius * north, radius * out)) continue;
       const thing = there.thing(at, stands.sort, thrown(own, 5));
@@ -130,16 +147,26 @@ function* crowdIn(
   }
 }
 
-/** Whether something may stand at a place, by the cover that lies highest there. */
+/** Whether something may stand at the place where `there` is, by the cover that lies highest at it. */
 function coverAt(
   { rules, radius }: GroundToMake,
-  kind: { readonly which: number; readonly of: KindOfGround },
+  there: GroundThere,
+  kind: { readonly at: number; readonly which: number; readonly of: KindOfGround },
   { on }: StandsHere,
 ): (x: number, y: number, z: number) => boolean {
-  if (!on) return () => true;
   const { covers } = kind.of;
+  const { strips = [] } = shoreOf(rules, kind.of) ?? {};
+  const widest = WIDEST_STRIP * Math.max(0, ...strips.map(({ wide }) => wide));
+  const bareness = strips.length > 0 ? barenessOf(rules, 0) : undefined;
   const patches = covers.map((_, nth) => (nth === 0 ? undefined : patchAt(rules, radius, kind, nth, 0)));
   return (x, y, z) => {
+    const far = bareness ? there.fromShore(kind.at) : widest;
+    if (bareness && far < widest) {
+      const bare = bareness(x, y, z);
+      const strip = strips.findLast((strip) => reachOf(strip, bare) > far);
+      if (strip) return on?.includes(strip.cover) ?? false;
+    }
+    if (!on) return true;
     let top = 0;
     for (const [nth, patch] of patches.entries()) if (patch && patch(x, y, z) > 0) top = nth;
     return on.includes(covers[top]?.cover ?? '');
