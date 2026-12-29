@@ -1,7 +1,7 @@
 import { STAY_BYTES, STAYS_A_PAGE, STEPS_ACROSS } from '../../contract/lives.ts';
 import type { PageName } from '../../contract/pages.ts';
 import { FACES, type Face } from '../../contract/tiles.ts';
-import type { AxesSeen, Plan, Spot, StaysPageSeen, StaysSeen } from './plan.ts';
+import type { AxesSeen, Plan, Spot, StaysPageSeen, StaysSeen, YearSeen } from './plan.ts';
 import { Rows } from './rows.ts';
 
 /*
@@ -20,7 +20,10 @@ export interface TablesHeld {
 }
 
 /** How many words of 4 bytes such a row takes. */
-const WORDS = 32;
+const WORDS = 36;
+
+/** Every tree has its leaves, they are green, and so is the grass. */
+const AT_ITS_BEST: YearSeen = { leaves: 1, turned: 0, young: 0, withered: 0 };
 
 /** The pages with what stands on the ground of one picture. */
 export class StaysNumbers {
@@ -72,6 +75,8 @@ export class StaysNumbers {
     rows.broken(at + 26, now);
     rows.whole(at + 27, slot * STAYS_A_PAGE, many, ball);
     rows.broken(at + 30, stays.risen, sunk);
+    const { leaves, turned, young, withered } = stays.year ?? AT_ITS_BEST;
+    rows.broken(at + 32, leaves, turned, young, withered);
   }
 }
 

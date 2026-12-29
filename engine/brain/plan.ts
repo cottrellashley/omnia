@@ -109,7 +109,10 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     ...spaceIn({ things: here, lights }, light.lamps, stand, view.date, window),
     globes: [...read.globes.values()].map(({ globe }) => atItsDate(globe, light.lamps, named, stand)),
     lands: land.lands,
-    stays: standing.stays,
+    stays: standing.stays.map((stays) => {
+      const year = scene.yearOn(stays.of);
+      return year ? { ...stays, year } : stays;
+    }),
     ...(matter.shown && { samples: matter.shown.samples }),
     restsOn: {
       directory: [

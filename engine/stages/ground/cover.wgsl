@@ -49,6 +49,8 @@ struct Piece {
   @location(8) place: vec2f,
   // How far the lamps have come out that throw a light of their own there.
   @location(9) @interpolate(flat) lamps: f32,
+  // What the year does to whatever grows there, as `StaysPage` has it.
+  @location(10) @interpolate(flat) year: vec4f,
 }
 
 // How far round a line the soft edge of a pixel may reach, in pixels. The ground is seen aslant, so it is more than one.
@@ -131,6 +133,7 @@ fn piece_of(row: vec4u, stay: Stay, page: StaysPage) -> Piece {
   piece.pixel = pixel_at(0, eye) / page.metre;
   let turned = f32((row.w >> 16) & 0xff) * (1.5707964 / 256);
   piece.longest = vec2f(cos(turned), sin(turned));
+  piece.year = page.year;
   return piece;
 }
 
@@ -185,7 +188,7 @@ fn paint(piece: Piece) -> Cover {
   if much <= 0.002 { discard; }
   if IS_EDGE { return painted(Ground(EDGES[piece.look], 0, 1), 0, much); }
 
-  var spot = Spot(piece.on_ground, turn * piece.place, fine, 0, 0, piece.pixel, piece.chance);
+  var spot = Spot(piece.on_ground, turn * piece.place, fine, 0, 0, piece.pixel, piece.chance, piece.year);
   if is_way {
     spot.own = piece.own + vec2f(piece.stretch.z, 0);
     spot.fine = abs(right) + abs(down);

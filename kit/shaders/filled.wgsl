@@ -30,6 +30,8 @@ const LAND = 0x20000u;
 const ROUGH = 0x40000u;
 // The ground has this along its rim, where it goes over into its ball. So no line of ink runs between the two.
 const GOES_OVER = 0x80000u;
+// It is thinner than the pen, such as the twigs of a bare tree. So it is a line by itself, and no ink runs round it.
+const THIN_AS_INK = 0x100000u;
 
 // The thing that something is, or that it stands on, by its number in the plan.
 fn thing_under(surface: Surface) -> u32 {

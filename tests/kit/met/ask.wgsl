@@ -14,6 +14,17 @@ fn crown(@builtin(global_invocation_id) at: vec3u) {
   pixels[at.y * side + at.x] = steps.x | (steps.y << 8) | (steps.z << 16) | (steps.w << 24);
 }
 
+@group(0) @binding(0) var<storage, read> grown: array<u32>;
+@group(0) @binding(1) var<storage, read_write> strips: array<u32>;
+
+override FIRST: u32 = 0;
+
+// The wood of one crown after the other, word by word, from this word on.
+@compute @workgroup_size(64)
+fn wood(@builtin(global_invocation_id) at: vec3u) {
+  if at.x < arrayLength(&strips) { strips[at.x] = grown[FIRST + at.x]; }
+}
+
 struct Walks {
   // How far somebody has come on its line, how fast it goes, and how many times as high as its shape it is.
   behind: f32,

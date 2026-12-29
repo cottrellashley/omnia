@@ -19,6 +19,9 @@ struct Spot {
   pixel: f32,
   // A number from 0 to 1 that the piece has by chance.
   chance: f32,
+  // What the year does there: how many leaves the trees have, how far those have turned, how far they are still young, and
+  // how far grass has withered. Each goes from 0 to 1.
+  year: vec4f,
 }
 
 struct Ground {
@@ -34,7 +37,8 @@ fn ground_at(look: u32, spot: Spot) -> Ground {
   switch look {
     case PAVING: { return dry(paving(colour, spot)); }
     case ASPHALT: { return dry(asphalt(colour, spot)); }
-    case SOIL, FIELD, GRAVEL: { return dry(earth(colour, spot)); }
+    case SOIL, GRAVEL: { return dry(earth(colour, spot)); }
+    case FIELD: { return dry(earth(mix(colour, GROUND_COLOURS[SOIL], 0.75 * spot.year.w), spot)); }
     case SAND: { return dry(sand(colour, spot)); }
     case ROCK: { return dry(rock(colour, spot)); }
     case GRASS: { return dry(grass(colour, spot)); }
@@ -136,27 +140,46 @@ fn rock(colour: vec3f, spot: Spot) -> vec3f {
   return colour * light * mix(0.62, 1, smoothstep(0.02, 0.09, cracks.x + 0.5 * smoothstep(0.1, 0.5, spot.pixel)));
 }
 
+// Grass that has withered, new grass and new leaves, the leaves of autumn as a wood has them, and what lies under bare trees.
+const STRAW = vec3f(0.275, 0.222, 0.115);
+const NEW_GREEN = vec3f(1.14, 1.2, 0.8);
+const AUTUMN = vec3f(0.235, 0.132, 0.036);
+const FALLEN = vec3f(0.150, 0.108, 0.070);
+
 fn grass(colour: vec3f, spot: Spot) -> vec3f {
-  let grain = (1 + 0.12 * soft(spot, 16, 15)) * (1 + 0.1 * soft(spot, 4, 16)) * (1 + 0.08 * soft(spot, 1, 17));
-  // Where many walk it is worn and yellow.
-  return colour * grain * mix(vec3f(1), vec3f(1.24, 1.08, 0.88), 0.5 * smoothstep(0.1, 0.65, soft(spot, 64, 18)));
+  // Where many walk it is worn and yellow, and withers most. A lawn keeps some green all winter.
+  let worn = smoothstep(0.1, 0.65, soft(spot, 64, 18));
+  let fresh = colour * mix(vec3f(1), NEW_GREEN, 0.5 * spot.year.z);
+  let grown = mix(fresh, STRAW, spot.year.w * mix(0.48, 0.7, worn));
+  return grown * grain_of_grass(spot) * mix(vec3f(1), vec3f(1.24, 1.08, 0.88), 0.5 * worn);
 }
 
-// Round heads, dark between them.
+fn grain_of_grass(spot: Spot) -> f32 {
+  return (1 + 0.12 * soft(spot, 16, 15)) * (1 + 0.1 * soft(spot, 4, 16)) * (1 + 0.08 * soft(spot, 1, 17));
+}
+
+// Round heads, dark between them. Once their leaves are down one sees what lies under them.
 fn bushes(colour: vec3f, spot: Spot) -> vec3f {
   let heads = mud(vec3f(spot.at / 4, 5.3), spot.pixel / 4);
   let round_heads = mix(1.12 - 0.62 * smoothstep(0.25, 0.75, heads.y), 0.86, smoothstep(0.15, 0.45, spot.pixel / 4));
-  return grass(colour, spot) * round_heads * (0.85 + 0.3 * heads.z);
+  let green = colour * mix(vec3f(1), NEW_GREEN, 0.7 * spot.year.z);
+  let leaves = mix(green, AUTUMN, 0.85 * spot.year.y);
+  let light = mix(0.94, round_heads, 0.35 + 0.65 * spot.year.x) * (0.85 + 0.3 * heads.z);
+  return mix(FALLEN, leaves, spot.year.x) * grain_of_grass(spot) * light;
 }
 
+// Whoever mows a pitch in stripes waters it as well.
 fn turf(colour: vec3f, spot: Spot) -> vec3f {
   let mown = stripe(spot.own.x / 11, 0, 0.5, spot.fine.x / 11);
-  return colour * (0.93 + 0.14 * mown) * (1 + 0.08 * soft(spot, 16, 19)) * (1 + 0.07 * soft(spot, 2, 20));
+  let grown = mix(colour, STRAW, 0.5 * spot.year.w);
+  return grown * (0.93 + 0.14 * mown) * (1 + 0.08 * soft(spot, 16, 19)) * (1 + 0.07 * soft(spot, 2, 20));
 }
 
+// Reeds stand all winter, as dry as straw.
 fn marsh(colour: vec3f, spot: Spot) -> Ground {
   let wet = smoothstep(0.05, 0.22, soft(spot, 32, 21) + 0.4 * soft(spot, 8, 22));
-  return Ground(grass(colour, spot), 0.8 * wet, 1);
+  let grown = mix(colour * mix(vec3f(1), NEW_GREEN, 0.5 * spot.year.z), STRAW, 0.85 * spot.year.w);
+  return Ground(grown * grain_of_grass(spot), 0.8 * wet, 1);
 }
 
 // A hard court is painted green, red or blue.
