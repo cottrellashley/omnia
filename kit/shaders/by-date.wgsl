@@ -102,6 +102,11 @@ fn tells_water(number: f32) -> f32 {
   return 1 - smoothstep(0.5045, 0.5205, number);
 }
 
+// Whether it is a lake or a river. The number says of those that they are water, and not how deep.
+fn is_inland(number: f32) -> f32 {
+  return smoothstep(0.46, 0.49, number);
+}
+
 // How deep it is at the date. What is told as the deepest does not fall with the sea: a lake, or a basin below its own pass.
 fn depth_at_date(told: f32, dated: Dated) -> f32 {
   return select(max(0, told + min(dated.sea, 0)), told, told > STAYS);

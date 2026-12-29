@@ -145,17 +145,21 @@ fn water_at_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pi
   let old = lies_as_old_ice(seen.dated.w, dated);
   var ragged = 0.0;
   if is_at_edge(by, ICE_RAGGED) || is_at_edge(old, OLD_RAGGED) { ragged = ragged_at(own.yzx + 3.1, pixel); }
-  let stays = smoothstep(-2 * EDGE, 2 * EDGE, old + OLD_RAGGED * ragged);
+  // On the deep sea the edge of what stays is broken up. A lake and a shallow sea lie under the same glacier as the land
+  // round them.
+  let deep = smoothstep(130, 150, told) * (1 - is_inland(seen.dated.z));
+  let stays = smoothstep(-2 * EDGE, 2 * EDGE, old + OLD_RAGGED * ragged * deep);
   let much = max(covers(by, ragged, ICE_RAGGED, dated) * tells, stays);
   if much <= 0 { return water; }
-  // Floes lie at its edge, with dark water between them.
+  // Floes lie at its edge, with dark water between them. Nothing drifts under a glacier.
   let floe = mud(140 * own, 140 * pixel);
   let gap = 0.30 * (1 - much);
   let apart = smoothstep(gap - 0.03, gap + 0.05, floe.x) * smoothstep(-0.12, 0.12, 1.25 * much - floe.z);
-  let lies = mix(much, apart, 0.85 * smoothstep(0.30, 0.10, 140 * pixel) * (1 - smoothstep(0.8, 1, much)));
+  let drifts = 0.85 * smoothstep(0.30, 0.10, 140 * pixel) * (1 - smoothstep(0.8, 1, much));
+  let lies = mix(much, apart, drifts * select(1, deep, stays > 0));
   var ice = Skin(vec3f(0.74, 0.82, 0.88) * (0.93 + 0.14 * floe.z), 0.12, vec3f(0), 1, vec3f(0), 0);
   // Where it stays for good it grows together, snow lies on it, and it goes over into the ice on land.
-  let grown = smoothstep(0, 0.12, old);
+  let grown = smoothstep(0, mix(0.02, 0.12, deep), old);
   if grown > 0 {
     let hills = hills_of_ice(own, pixel);
     ice = mixed(ice, Skin(OLD_SNOW * (1 + 0.05 * hills.w), 0, ICE_LEANS * hills.xyz, 1, vec3f(0), 0), grown);
