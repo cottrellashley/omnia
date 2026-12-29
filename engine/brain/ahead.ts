@@ -11,6 +11,7 @@ import { nearTo } from './circles.ts';
 import { linksAt } from './cuts.ts';
 import { type Directory, directoryOf, type Said, type Says, saysOfPicture } from './entries.ts';
 import { paceOf } from './flow.ts';
+import type { BallSeen } from './globe.ts';
 import { type Hand, turnBy } from './hand.ts';
 import { nextLands } from './land-ahead.ts';
 import { isPicture, type LayerShown, sheetsShown } from './layers.ts';
@@ -203,10 +204,10 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
     });
   }
 
-  return keptBy((view: View): Outlook => {
+  /** What the tiles need to know of a picture, and nobody else. It takes the longest. */
+  function sheetsOf(view: View, balls: readonly BallSeen[]): readonly Sheet[] {
     const { date } = view;
     const pace = paceOf(known, view);
-    const { balls, grounds: near, needs, besides } = outlookOf(known, view, window);
     const grounds = balls.map((ball) => ({ ball, shown: sheetsShown(ball, view) }));
     const read = grounds.flatMap(({ ball, shown }) => {
       if (shown.length === 0) return [];
@@ -238,7 +239,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
       }
       return found;
     };
-    const sheets = read.map(({ layer, says, level, tilesAt }, place): Sheet => {
+    return read.map(({ layer, says, level, tilesAt }, place): Sheet => {
       const halved = () => {
         if (isStill(pace)) return 0;
         if (layer.halved === undefined) levels ??= findLevels();
@@ -246,7 +247,22 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
       };
       return { layer, says, level, tilesAt, date, halved };
     });
-    return { view, balls, grounds: near, needs, besides, sheets };
+  }
+
+  return keptBy((view: View): Outlook => {
+    const { balls, grounds, needs, besides } = outlookOf(known, view, window);
+    let sheets: readonly Sheet[] | undefined;
+    return {
+      view,
+      balls,
+      grounds,
+      needs,
+      besides,
+      get sheets() {
+        sheets ??= sheetsOf(view, balls);
+        return sheets;
+      },
+    };
   });
 }
 

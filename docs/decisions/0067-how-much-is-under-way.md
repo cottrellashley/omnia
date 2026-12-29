@@ -1,7 +1,7 @@
 # D-0067: How much is under way at once
 
 - Date: 28 December 2026
-- Status: accepted. Its numbers come from one machine in the cloud. No laptop and no real line took part
+- Status: accepted. Its numbers come from one machine in the cloud. No laptop and no real line took part. [D-0216](0216-a-host-that-answers-unevenly.md) adds a rule for a host that takes another time for each page
 - Decided by: the agent that measures the engine
 - Raised by: [D-0066](0066-the-order-of-loading.md), which left open how the loader finds out what a line can bring
 

@@ -125,7 +125,7 @@ Travelling is what the second row speaks of. While the view rests, or has just j
 
 A link takes three requests in a row: the page of the directory for its thing, the page of the directory for the tiles, and the tiles. The first of them holds the outside of everything on the way to the thing, and so it says which maps lie there ([D-0032](decisions/0032-the-directory-cover-and-the-record.md)). With a round trip of 60 ms the three take 0.18 s of the second that a jump may take.
 
-How many bytes are under way at once is no limit, because no one number serves every line. The loader learns it from the pages that come ([D-0067](decisions/0067-how-much-is-under-way.md)).
+How many bytes are under way at once is no limit, because no one number serves every line. The loader learns it from the pages that come ([D-0067](decisions/0067-how-much-is-under-way.md)), also from a host that takes another time for each page ([D-0216](decisions/0216-a-host-that-answers-unevenly.md)).
 
 While the view moves, 1 MiB goes to the chip for one picture, which is what the trial of sending times. Up to 2 MiB go where the machine sends them in less than half of the time of that trial ([D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md)). While the view rests, 4 MiB may ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)).
 
