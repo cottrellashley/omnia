@@ -2,6 +2,7 @@ import type { Colour } from '../../contract/buildings.ts';
 import { PRINTED } from '../shaders/pieces.ts';
 import { EDGES_OF_GROUNDS, GROUNDS, type NameOfGround } from './grounds.ts';
 import groundsCode from './grounds.wgsl?raw';
+import closeCode from './grounds-close.wgsl?raw';
 import rockCode from './wilds/bare-rock.wgsl?raw';
 import bogCode from './wilds/bog.wgsl?raw';
 import dunesCode from './wilds/dunes.wgsl?raw';
@@ -54,6 +55,7 @@ export const LOOKS_OF_GROUNDS = {
   file: 'kit/looks/grounds.wgsl',
   code: [
     groundsCode,
+    closeCode,
     'fn look_at(look: u32, spot: Spot) -> Ground { return ground_at(look, spot); }',
     LIST,
   ].join('\n'),

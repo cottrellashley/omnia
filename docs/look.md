@@ -175,6 +175,8 @@ The Earth is built out of a small number of parts, again and again. So each part
 
 **All three read the same numbers.** How many floors, how wide a bay, where a shop stands and which brick lies where come from one rule. So a window that was a dark spot grows into its frame, and nothing moves.
 
+**A ground has the same three.** From about 8 m across on it shows what it is made of: the blades of a lawn, the stones in the tar of a street, crumbs of earth, sand, leaves, the grain of a board. A flat roof shows its gravel. All of that only shares out the light of the wash, so a ground gets neither lighter nor darker while somebody comes closer ([D-0256](decisions/0256-what-a-ground-is-made-of.md)).
+
 A part that leads into no material is not taken into the library. A plain way for each kind of material covers the parts that have none of their own yet.
 
 ## Names
@@ -279,7 +281,7 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 ## What has not been drawn yet
 
 - **The four marks, names, people and the changes of time** in this look.
-- **Other materials close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster, metal, asphalt, leaves, grass and water.
+- **Other walls close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster and metal. Grounds are drawn.
 - **Other parts close by** than a brick front with its shops and iron stairs, and a level roof: tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
 - High mountains, and snow at the fixed tilt. Rain, fog and wind.
 - **Other natural ground:** the open sea close by, a beach, a sheet of sand without dunes, snow by itself, and lava.
@@ -289,6 +291,7 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 ## How the rules are tested
 
 - `tests/kit/walls.chip.test.ts` holds a wall close by against a slow way, and proves that nothing jumps on the way to it.
+- `tests/kit/grounds.chip.test.ts` holds that a ground is as bright from close by as from afar, and that what it is made of comes in little by little.
 - `tests/kit/rows.chip.test.ts` holds the roofs on a block seen from afar against a walk in small steps, and against a picture with sixteen times as many pixels.
 - `tests/kit/wilds.chip.test.ts` holds each natural ground to its colour while somebody zooms, and `tests/kit/prints.chip.test.ts` holds its patterns against a slow way.
 - `tests/kit/drawn.chip.test.ts` asks the functions of `kit/shaders/drawn.wgsl` on the software chip. A wash keeps its hue, shade is never black and never grey, night is darker than day, and a line comes with the step in depth and never goes with a greater one.

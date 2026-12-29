@@ -45,18 +45,20 @@ struct Ground {
 
 fn ground_at(look: u32, spot: Spot) -> Ground {
   let colour = GROUND_COLOURS[look];
+  let here = close_up(spot);
   switch look {
     case PAVING: { return dry(paving(colour, spot)); }
     case ASPHALT: { return dry(asphalt(colour, spot)); }
-    case SOIL, GRAVEL: { return dry(earth(colour, spot)); }
-    case FIELD: { return dry(earth(mix(colour, GROUND_COLOURS[SOIL], 0.75 * spot.year.w), spot)); }
-    case SAND: { return dry(sand(colour, spot)); }
-    case ROCK: { return dry(rock(colour, spot)); }
-    case GRASS: { return dry(grass(colour, spot)); }
-    case SCRUB, WOOD: { return dry(bushes(colour, spot)); }
-    case TURF: { return dry(turf(colour, spot)); }
-    case MARSH: { return marsh(colour, spot); }
-    case SPORTS_GROUND: { return dry(court(spot)); }
+    case SOIL: { return dry(earth(colour, spot) * crumbs(here)); }
+    case GRAVEL: { return dry(earth(colour, spot) * loose_stones(here, 0.03)); }
+    case FIELD: { return dry(field(colour, spot)); }
+    case SAND: { return dry(sand(colour, spot) * grains(here)); }
+    case ROCK: { return dry(rock(colour, spot) * layers_of_rock(here)); }
+    case GRASS: { return dry(grass(colour, spot) * blades(here, 0.07)); }
+    case SCRUB, WOOD: { return dry(bushes(colour, spot) * leaves(here, 0.05)); }
+    case TURF: { return dry(turf(colour, spot) * blades(here, 0.03)); }
+    case MARSH: { return marsh(colour * blades(here, 0.14), spot); }
+    case SPORTS_GROUND: { return dry(court(spot) * painted_floor(here)); }
     case WATER: { return level(colour, 0.9, 1); }
     case POOL: { return level(pool(colour, spot), 0.3, 1); }
     case PIER: { return dry(planks(colour, spot)); }
@@ -65,6 +67,12 @@ fn ground_at(look: u32, spot: Spot) -> Ground {
     case ZEBRA: { return level(colour, 0, stripe(spot.own.x / 1.17, 0.26, 0.74, spot.fine.x / 1.17)); }
     default: { return dry(colour * (1 + 0.08 * soft(spot, 16, 0))); }
   }
+}
+
+// The spot for what is as small as a grain of sand. The place that comes again after 96 m is told finely enough for that. The
+// other one says in which of these stretches it lies.
+fn close_up(spot: Spot) -> CloseUp {
+  return CloseUp(96 * round((spot.at - spot.close) / 96), spot.close, spot.pixel);
 }
 
 fn dry(colour: vec3f) -> Ground {
@@ -86,17 +94,22 @@ fn by_cell(cell: vec2f, sort: i32, pixel: f32) -> f32 {
   return mix(strewn(vec3i(vec2i(floor(cell)), sort)).x, 0.5, smoothstep(0.35, 1, pixel));
 }
 
+// How wide a slab is, in metres, and which share of that is its joint.
 const SLAB = 1.55;
+const JOINT = 0.035;
 
 fn paving(colour: vec3f, spot: Spot) -> vec3f {
+  let here = close_up(spot);
   let on = spot.own / SLAB;
   let fine = spot.fine / SLAB;
-  let joints = max(stripe(on.x, 0, 0.035, fine.x), stripe(on.y, 0, 0.035, fine.y));
+  let joints = max(stripe(on.x, 0, JOINT, fine.x), stripe(on.y, 0, JOINT, fine.y));
+  let from_joint = SLAB * abs(fract(on + 0.5 - 0.5 * JOINT) - 0.5);
   let tone = by_cell(on, 7, max(fine.x, fine.y));
   var worn = (1 + 0.11 * soft(spot, 16, 1)) * (1 + 0.07 * soft(spot, 4, 2));
   // Here and there somebody has spilt something, or a new stretch was laid.
   worn *= 1 - 0.16 * smoothstep(0.35, 0.6, soft(spot, 32, 3));
-  return colour * worn * (0.88 + 0.24 * tone) * (1 - 0.33 * joints);
+  return colour * worn * (0.88 + 0.24 * tone) * (1 - 0.33 * joints) * worn_stone(here)
+    * groove(here, min(from_joint.x, from_joint.y), JOINT * SLAB);
 }
 
 fn asphalt(colour: vec3f, spot: Spot) -> vec3f {
@@ -105,12 +118,13 @@ fn asphalt(colour: vec3f, spot: Spot) -> vec3f {
   tone *= (1 + 0.07 * soft(spot, 16, 4)) * (1 + 0.05 * soft(spot, 2, 5));
   // Where it was opened, it was closed again with new.
   tone *= 1 - 0.17 * smoothstep(0.42, 0.5, soft(spot, 8, 6)) * smoothstep(1.2, 0.5, spot.pixel);
-  if spot.wide == 0 { return colour * tone; }
+  let stones = stones_in_tar(close_up(spot));
+  if spot.wide == 0 { return colour * tone * stones; }
   let across = abs(spot.own.y);
   let half_way = spot.wide / 2;
   // The gutter along the kerb is dark.
   tone *= 1 - 0.18 * smoothstep(half_way - 0.75, half_way - 0.25, across);
-  let street = colour * tone;
+  let street = colour * tone * stones;
   if spot.wide < 7.5 { return street; }
 
   // Cars wear two tracks into every lane, and what is painted between the lanes follows from how many there are.
@@ -142,6 +156,33 @@ fn asphalt(colour: vec3f, spot: Spot) -> vec3f {
 fn earth(colour: vec3f, spot: Spot) -> vec3f {
   let grain = (1 + 0.16 * soft(spot, 16, 7)) * (1 + 0.1 * soft(spot, 2, 8)) * (1 + 0.08 * soft(spot, 0.5, 9));
   return colour * grain * mix(vec3f(1), vec3f(0.86, 0.9, 0.96), smoothstep(0.2, 0.7, soft(spot, 64, 10)));
+}
+
+// What a farmer sows in rows. Which of four it is goes by chance: corn that ripens to gold, a crop that stays green, hay, and
+// a field that lies open. All of them were dug over before the spring, and stand as stubble in the winter.
+const GOLD = vec3f(0.330, 0.245, 0.095);
+const CROP = vec3f(0.105, 0.150, 0.056);
+const HAY = vec3f(0.215, 0.220, 0.092);
+
+fn field(colour: vec3f, spot: Spot) -> vec3f {
+  let here = close_up(spot);
+  let open = earth(GROUND_COLOURS[SOIL], spot) * crumbs(here);
+  let sort = u32(spot.chance * 4);
+  let ripe = select(select(CROP, HAY, sort == 2), GOLD, sort == 0);
+  let grown = mix(ripe, NEW_GREEN * CROP, saturate(1.6 * spot.year.z));
+  // How much of the ground it hides.
+  var hides = mix(1, 0.35, saturate(spot.year.w + spot.year.z));
+  if sort == 3 { hides *= 0.12; }
+  let apart = select(0.75, 0.25, sort == 0);
+  let row = abs(fract(spot.own.y / apart) - 0.5) * 2;
+  // A pixel that is larger than a row has the mean of it.
+  let is_large = smoothstep(0.3, 0.8, spot.fine.y / apart);
+  // Each row is a strip of plants, and hay grows everywhere. The plough throws the earth up in ridges.
+  var plants = mix(1 - smoothstep(0.55, 0.85, row + 0.3 * soft(spot, 0.5, 29)), 0.68, is_large);
+  if sort == 2 { plants = 1; }
+  let ridges = 1 + 0.16 * mix(1 - 2 * smoothstep(0.15, 0.85, row), 0, is_large);
+  let light = (1 + 0.1 * soft(spot, 16, 7)) * (1 + 0.08 * soft(spot, 4, 8)) * blades(here, 0.09);
+  return mix(open * ridges * mix(1, 0.8, hides), grown * light, plants * hides);
 }
 
 fn sand(colour: vec3f, spot: Spot) -> vec3f {
@@ -214,17 +255,27 @@ fn planks(colour: vec3f, spot: Spot) -> vec3f {
   let on = vec2f(spot.own.x / 0.3, spot.own.y / 4);
   let fine = spot.fine / vec2f(0.3, 4);
   let joints = max(stripe(on.x, 0, 0.09, fine.x), stripe(on.y, 0, 0.012, fine.y));
+  let from_joint = abs(fract(on + 0.5 - vec2f(0.045, 0.006)) - 0.5) * vec2f(0.3, 4);
+  let here = close_up(spot);
+  let gaps = groove(here, from_joint.x, 0.027) * groove(here, from_joint.y, 0.048);
   let tone = by_cell(on, 9, fine.x);
-  return colour * (0.86 + 0.28 * tone) * (1 - 0.45 * joints) * (1 + 0.1 * soft(spot, 16, 25)) * (1 + 0.07 * soft(spot, 4, 26));
+  return colour * (0.86 + 0.28 * tone) * (1 - 0.45 * joints) * gaps * (1 + 0.1 * soft(spot, 16, 25)) * (1 + 0.07 * soft(spot, 4, 26))
+    * grain_of_wood(here, spot.own, 0.3);
 }
 
 fn rails(colour: vec3f, spot: Spot) -> vec3f {
-  let stones = colour * (1 + 0.12 * soft(spot, 4, 27)) * (1 + 0.12 * soft(spot, 0.5, 28));
+  let here = close_up(spot);
+  let stones = colour * (1 + 0.12 * soft(spot, 4, 27)) * (1 + 0.12 * soft(spot, 0.5, 28)) * loose_stones(here, 0.05);
   let across = abs(spot.own.y);
   let sleepers = stripe(spot.own.x / 0.6, 0, 0.42, spot.fine.x / 0.6) * band(across, -1.3, 1.3, spot.fine.y);
   let steel = max(0.1, 0.6 * spot.fine.y);
   let two = band(across, 0.72 - steel / 2, 0.72 + steel / 2, spot.fine.y);
-  return mix(mix(stones, DARK_WOOD, 0.6 * sleepers), STEEL, 0.75 * two * min(1, 0.16 / steel));
+  // From close by the stones lie between the sleepers, and no longer on them. The wheels polish the top of a rail.
+  let near = seen_as(0.05, here);
+  let wood = DARK_WOOD * mix(vec3f(1), 1.25 * grain_of_wood(here, spot.own, 0.6), near);
+  let polished = STEEL * mix(1, 0.6 + 0.75 * band(across, 0.69, 0.75, spot.fine.y), near);
+  let bed = mix(stones, wood, mix(0.6, 1, near) * sleepers);
+  return mix(bed, polished, mix(0.75, 1, near) * two * min(1, 0.16 / steel));
 }
 
 // The deck of a bridge: a street between two pavements, or a pavement by itself.
