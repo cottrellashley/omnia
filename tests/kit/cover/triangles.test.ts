@@ -53,9 +53,12 @@ function star(many: number, next: () => number): Offset[] {
   });
 }
 
-/** What every cut has to hold: no more triangles than there may be, the whole area, and each side of the line once. */
-function expectSound(line: readonly Offset[]): readonly Triangle[] {
-  const triangles = trianglesIn(line);
+/**
+ * What every cut has to hold: no more triangles than there may be, the whole area, and each side of the line once, but for
+ * those that are cuts themselves.
+ */
+function expectSound(line: readonly Offset[], cuts?: readonly boolean[]): readonly Triangle[] {
+  const triangles = trianglesIn(line, cuts);
   expect(triangles.length).toBe(line.length - 2);
   const areas = triangles.map((one) => turn(...cornersOf(line, one)) / 2);
   expect(Math.min(...areas)).toBeGreaterThanOrEqual(0);
@@ -64,7 +67,7 @@ function expectSound(line: readonly Offset[]): readonly Triangle[] {
     return corners.flatMap((from, at) => (onLine[at] ? [[from, corners[(at + 1) % 3]]] : []));
   });
   expect(sides.sort((a, b) => (a[0] as number) - (b[0] as number))).toEqual(
-    line.map((_, at) => [at, (at + 1) % line.length]),
+    line.map((_, at) => [at, (at + 1) % line.length]).filter(([at]) => !cuts?.[at as number]),
   );
   return triangles;
 }
@@ -80,6 +83,16 @@ describe('triangles in a line that closes', () => {
         const covered = triangles.filter((three) => isIn(three, place)).length;
         expect(covered).toBe(timesRound(line, place) + 0);
       }
+    }
+  });
+
+  test('know which sides of the line are cuts, and count those to none of it', () => {
+    const next = random(16n);
+    for (let round = 0; round < 60; round += 1) {
+      const line = star(3 + Math.floor(next() * 60), next);
+      const cuts = line.map(() => next() < 0.4);
+      const corners = (triangles: readonly Triangle[]) => triangles.map(({ corners }) => corners);
+      expect(corners(expectSound(line, cuts))).toEqual(corners(trianglesIn(line)));
     }
   });
 

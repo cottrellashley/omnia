@@ -18,6 +18,10 @@ struct Eye {
   inked: f32,
   // How many of the windows and lamps in the middle of the picture are lit: 0 by day, and 1 by night.
   lit: f32,
+  // Where the pictures of the cover of the ground lie, for `laid.wgsl`: how far over the middle of this one theirs is, and how
+  // fine they are up and down against it.
+  cover_up: f32,
+  cover_fine: f32,
 }
 
 // Where a point lands. What is nearer to the eye is larger, and has the greater depth. The depth runs evenly over

@@ -1,3 +1,4 @@
+import { isMade } from '../../contract/made.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Child } from '../../contract/outside.ts';
 import { nameAt, type PageName } from '../../contract/pages.ts';
@@ -57,6 +58,11 @@ export async function openRelease(
     const key = keyOf(wanted);
     if (held.has(key)) return;
     const name = 'page' in wanted ? wanted.page : await nameAt(wanted.address);
+    if (isMade(name)) {
+      const make = await cookedForm.toMake(name, async (page) => fileOn(shelf, page));
+      held.letIn(key, wanted, make().unpacked);
+      return;
+    }
     const file = shelf.read(name);
     if (file) {
       onRead?.(name, 'address' in wanted);
@@ -68,6 +74,13 @@ export async function openRelease(
     } else if ('address' in wanted) held.nothingAt(key, wanted.address);
     else throw new Error(`The page ${name} is named, and does not lie on the shelf.`);
   }
+}
+
+/** The file of a page that another one names. */
+function fileOn(shelf: Shelf, page: PageName): Uint8Array<ArrayBuffer> {
+  const file = shelf.read(page);
+  if (!file) throw new Error(`The page ${page} is named, and does not lie on the shelf.`);
+  return file;
 }
 
 /** The same release while some of its tiles are still on their way. */
