@@ -33,14 +33,25 @@ export type Action =
   | { readonly glide: Glided }
   /** Puts a ring round a thing, for the next step in to go to. The word "nothing" takes the ring away. */
   | { readonly pick: Id | 'nothing' }
-  /** Takes the eye to a thing, or to a width in metres, while time runs on. Whatever a hand does next ends it. */
+  /** Takes the eye somewhere while time runs on. Whatever a hand does next ends it. */
   | { readonly fly: Goal };
 
 /** What can glide. Each means what the action of its name does. */
 export type Glided = Extract<Action, { zoom: number } | { turn: Hand } | { pace: Pace | ByFlow }>;
 
-/** Where a flight leads. */
-export type Goal = { readonly to: Id } | { readonly width: number };
+/** Where a flight leads: to a thing, to a width in metres, or to what lies at a spot in the picture. */
+export type Goal = { readonly to: Id } | { readonly width: number } | { readonly spot: SpotToSee };
+
+/**
+ * A spot in a picture of a ground, and how wide the view is to be that has it in the middle. Where no ground is in front,
+ * the picture only comes to be so wide.
+ */
+export interface SpotToSee {
+  /** So far to the right of the middle of the picture, and so far up, in widths of it. */
+  readonly at: Hand;
+  /** In metres. */
+  readonly width: number;
+}
 
 const hand: Reader<Hand> = (given) => {
   const [right, up, ...more] = Array.isArray(given.value) ? given.value : [];
@@ -72,6 +83,7 @@ export const action = oneForm<Action>({
     fly: oneForm<Goal>({
       to: record<{ to: Id }>({ to: id }),
       width: record<{ width: number }>({ width: metres }),
+      spot: record<{ spot: SpotToSee }>({ spot: record<SpotToSee>({ at: hand, width: metres }) }),
     }),
   }),
 });

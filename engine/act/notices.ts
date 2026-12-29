@@ -78,6 +78,8 @@ export interface Around {
    * itself leads there.
    */
   readonly isElsewhere?: true;
+  /** Whether it lies on the ground of a ball, as a town does. */
+  readonly isOnGround?: true;
 }
 
 /**

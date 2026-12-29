@@ -68,6 +68,7 @@ describe('a pointer', () => {
     pointer('down', 100, 300);
     pointer('move', 103, 302);
     pointer('up', 103, 302);
+    send('click', { detail: 1 });
     expect(did).toEqual([['click', 100, 300]]);
     expect(glides).toEqual([]);
   });
@@ -77,9 +78,10 @@ describe('a pointer', () => {
     pointer('move', 104, 300);
     expect(glides).toEqual([]);
     pointer('move', 136, 300);
-    // Back where it went down it is still a drag.
+    // Back where it went down it is still a drag, although a browser calls that a click.
     pointer('move', 100, 300);
     pointer('up', 100, 300);
+    send('click', { detail: 1 });
     expect(glides).toEqual([{ turn: [0.05, 0] }, { turn: [-0.05, 0] }]);
     expect(did).toEqual([]);
   });
@@ -103,6 +105,7 @@ describe('a pointer', () => {
     pointer('down', 200, 300, 2);
     pointer('up', 200, 300, 2);
     pointer('up', 100, 300, 1);
+    send('click', { detail: 1 });
     expect(did).toEqual([]);
   });
 
@@ -114,9 +117,17 @@ describe('a pointer', () => {
     expect(glides).toEqual([{ turn: [0, 0.1] }]);
   });
 
-  test('that clicks twice says so', () => {
+  test('that clicks twice clicks once, and then says so', () => {
+    for (const detail of [1, 2]) {
+      pointer('down', 40, 50);
+      pointer('up', 40, 50);
+      send('click', { detail });
+    }
     send('dblclick', { clientX: 40, clientY: 50 });
-    expect(did).toEqual([['double click', 40, 50]]);
+    expect(did).toEqual([
+      ['click', 40, 50],
+      ['double click', 40, 50],
+    ]);
   });
 });
 

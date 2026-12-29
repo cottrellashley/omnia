@@ -5,6 +5,7 @@ import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
 import { addressOf, askedFor, keepAddress } from './address.ts';
 import { byId } from './by-id.ts';
+import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
 import { type Ends, stopOrGoOnFrom } from './ends.ts';
 import { makeFoot } from './foot.ts';
 import { followHands } from './hand.ts';
@@ -93,12 +94,16 @@ followHands(place, {
   stopOrGoOn,
   pointAt: names.pointAt,
   click(x, y) {
-    const pick = names.hitAt(x, y) ?? 'nothing';
+    const thing = names.hitAt(x, y);
+    const pick = thing ?? 'nothing';
     if (pick !== (last?.view.picked ?? 'nothing')) act({ pick });
+    const goal = thing === undefined && last && goalOfClick(last, names.spotAt(x, y));
+    if (goal) act({ fly: goal });
   },
   doubleClick(x, y) {
     const to = names.hitAt(x, y);
-    if (to !== undefined) act({ fly: { to } });
+    const goal = to === undefined ? last && goalOfTwoClicks(last, names.spotAt(x, y)) : { to };
+    if (goal) act({ fly: goal });
   },
   flyOrLetGo(what) {
     const picked = last?.view.picked;

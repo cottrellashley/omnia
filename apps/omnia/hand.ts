@@ -97,6 +97,8 @@ function followPointers(place: HTMLElement, hands: Hands, glide: (glided: Glided
   const down = new Map<number, Spot>();
   /** Where a pointer went down that has not moved yet. With a second one down there is no click. */
   let still: Spot | undefined;
+  /** Where one came up again just now that had not moved. */
+  let clicked: Spot | undefined;
   place.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
     still = down.size === 0 ? spotOf(event) : undefined;
@@ -119,7 +121,12 @@ function followPointers(place: HTMLElement, hands: Hands, glide: (glided: Glided
     if (glided) glide(glided);
   });
   place.addEventListener('pointerup', () => {
-    if (still) hands.click(still.x, still.y);
+    clicked = still;
+  });
+  // The browser counts the clicks. The second of two is told as two clicks, and not as one more.
+  place.addEventListener('click', ({ detail }) => {
+    if (clicked && detail < 2) hands.click(clicked.x, clicked.y);
+    clicked = undefined;
   });
   place.addEventListener('dblclick', ({ clientX, clientY }) => hands.doubleClick(clientX, clientY));
   for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
