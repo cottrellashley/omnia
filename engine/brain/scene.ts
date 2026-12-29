@@ -49,7 +49,7 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const found = standOf(known, view);
   if (!found) return undefined;
   const told = waysIn(known, view, atItsHour(found));
-  const land = landThere(known, [...told.ways, ...told.places], view.date);
+  const land = landThere(known, [...told.ways, ...told.places]);
   const isTold = land.nearer === 0;
   const { stand, ways, places } = isTold ? told : waysIn(known, view, nearerBy(told.stand, land.nearer));
   const { things: here, lights, pages } = roundOf(known, [...ways, ...places], view);

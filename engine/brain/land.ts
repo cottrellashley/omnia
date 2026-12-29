@@ -53,14 +53,27 @@ const CURVES_OVER = 9 / 32;
  */
 const RIM = { ofWidth: 1 / 5, ofGround: 1 / 4 };
 
-/** A piece of ground that a view is close to, and the ball that it lies on. */
-export interface GroundOnBall {
-  readonly ball: BallSeen;
+/** A piece of ground that is there at a date. */
+export interface PieceOfGround {
   readonly outside: Outside;
   readonly ground: GroundOutside;
   readonly place: Extract<Place, { readonly ground: unknown }>;
   /** How much of it is there: more than 0, and up to 1. Where it begins or ends, it comes and goes while time runs. */
   readonly there: number;
+}
+
+/** A piece of ground that a view is close to, with the ball that it lies on. */
+export interface GroundOnBall extends PieceOfGround {
+  readonly ball: BallSeen;
+}
+
+/** The ground that something has, if it has one and that is there. */
+export function pieceOf(outside: Outside, rounds: Rounds): PieceOfGround | undefined {
+  const { ground, place } = outside;
+  if (!ground || !place || !('ground' in place)) return undefined;
+  const life = ground.life ?? outside.life;
+  const there = isThere(rounds.date, life) ? aliveAt(life, rounds) : 0;
+  return there > 0 ? { outside, ground, place, there } : undefined;
 }
 
 /** The pieces of ground on some balls that are there at a date. */
@@ -71,12 +84,9 @@ export function groundsOn(
   rounds: Rounds,
 ): readonly GroundOnBall[] {
   return things.flatMap(({ outside }): GroundOnBall[] => {
-    const { ground, place } = outside;
-    if (!ground || !place || !('ground' in place)) return [];
-    const life = ground.life ?? outside.life;
-    const there = isThere(rounds.date, life) ? aliveAt(life, rounds) : 0;
-    const ball = there > 0 ? ballUnder(known, outside, balls) : undefined;
-    return ball ? [{ ball, outside, ground, place, there }] : [];
+    const piece = pieceOf(outside, rounds);
+    const ball = piece && ballUnder(known, outside, balls);
+    return piece && ball ? [{ ball, ...piece }] : [];
   });
 }
 
@@ -152,7 +162,7 @@ export interface HeightsUnder {
 
 export function heightsUnder(
   known: Known,
-  { outside, ground, place }: Omit<GroundOnBall, 'ball'>,
+  { outside, ground, place }: PieceOfGround,
   date: ExactDate,
 ): HeightsUnder {
   const { finest } = ground.heights ?? FLAT;

@@ -5,10 +5,12 @@ import type { Ground } from '../../contract/ground.ts';
 import type { Pair } from '../../contract/places.ts';
 import { type Offset, offsetOf, pairOf, wayTo } from '../../contract/plane.ts';
 import { pixelAt } from '../../contract/tiles.ts';
-import { addSpan, type ExactDate, spanBetween } from '../../contract/time/dates.ts';
+import { addSpan, type ExactDate, spanBetween, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
+import type { Life } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { flightTo } from '../../engine/brain/flight.ts';
+import { planOf } from '../../engine/brain/plan.ts';
 import { type Scene, sceneOf } from '../../engine/brain/scene.ts';
 import { type Stand, seenIn, standOf } from '../../engine/brain/stand.ts';
 import type { Vector } from '../../engine/brain/vectors.ts';
@@ -153,6 +155,27 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
     expect(met.onLand).toBeGreaterThan(150);
     expect(met.lifted).toBeGreaterThan(80);
     expect(met.besides).toBeGreaterThan(5);
+  });
+
+  test('the middle goes up with the land of a town that begins while time runs', () => {
+    const { ground: outside, life } = known.outside(ground.of) ?? {};
+    const { start } = outside?.life ?? (life as Life);
+    const body = bodyUnder(world, ground.of) ?? ground.of;
+    const pace = { days: 365, nanoseconds: 0 };
+    const risenTo = new Set<number>();
+    for (let picture = 1; picture <= 32; picture += 1) {
+      const date = addSpan(start.date, spanOf(toNanoseconds(pace) * BigInt(picture), 60n));
+      const told: GroundToMeet = groundToMeet(world, ground, ballAt(world, body, date)?.radius ?? 0, date);
+      const view: View = { ...viewOver(told, [10, 10], { body, date, width: 200 }), pace };
+      // As the land is drawn, so the middle lies.
+      const [{ risen = 0 } = {}] = planOf(known, view, WINDOW).lands;
+      const land = landUnder(told, lineOfSight(world, view, ground), risen) ?? Number.NaN;
+      const { stand } = sceneOf(known, view, WINDOW) as Scene;
+      expect(Math.abs(stand.nearer - land), `picture ${picture}`).toBeLessThan(0.05);
+      risenTo.add(risen);
+    }
+    expect(risenTo.size).toBeGreaterThan(20);
+    expect(Math.max(...risenTo)).toBe(1);
   });
 
   test('a flight to a spot of the picture comes to the very wall, roof or ground that was seen there', () => {

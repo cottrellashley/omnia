@@ -90,7 +90,7 @@ function underOn(
   const line = lineIn({ axes, at: ball.at }, ball.metre);
   const radius = ball.radius / ball.metre;
   const heights = heightsUnder(known, on, date);
-  const nearer = toTheGround(line, radius, ground, heights.over);
+  const nearer = toTheGround(line, radius, ground, heights.over, on.there);
   const read = heights.read();
   if (nearer === undefined || !isOnIt(onLine(line, nearer), radius, on)) return undefined;
   const onGround = onLine(line, nearer);
