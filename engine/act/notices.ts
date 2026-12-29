@@ -1,4 +1,4 @@
-import type { TimeEntry } from '../../contract/directory.ts';
+import type { NameEntry, TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Fault } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
@@ -9,7 +9,7 @@ import type { Quality, View } from '../../contract/view.ts';
 import type { Action } from './actions.ts';
 
 /** What the engine tells a page, as plain data. */
-export type Notice = Opened | Happened | Shown | Refused | AboutChip | AboutLine | Broken;
+export type Notice = Opened | Happened | Shown | Found | Refused | AboutChip | AboutLine | Broken;
 
 /** The root of the release is here. This holds for all that is shown from now on. */
 export interface Opened {
@@ -87,6 +87,8 @@ export interface Around {
    * itself leads there.
    */
   readonly isElsewhere?: true;
+  /** Whether it lies on the ground of a ball, as a town does. */
+  readonly isOnGround?: true;
 }
 
 /**
@@ -109,6 +111,15 @@ export interface LineOfTime {
  * finer is on its way, and before that there may be nothing to show at all.
  */
 export type Settled = 'yes' | 'on its way' | 'time runs' | 'still coarse' | 'not here yet';
+
+/** What goes by a name that somebody asked for, the best first. It comes once all of the index that says so is here. */
+export interface Found {
+  /** Each says where it leads, in space and in time. A flight to `at` shows it, on a date between `from` and `until`. */
+  readonly found: readonly NameEntry[];
+  /** What was asked for, and the number of that action. */
+  readonly typed: string;
+  readonly number: number;
+}
 
 /**
  * An action that changed nothing, and why. No fault is named where nothing was wrong with it: something else was opened

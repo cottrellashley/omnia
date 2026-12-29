@@ -1,7 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
-import type { NameByDate } from '../../contract/things.ts';
-import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import { nameOn } from '../../contract/things.ts';
 import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -30,6 +29,7 @@ export interface CalledAround {
   readonly name: string;
   readonly width: number;
   readonly isElsewhere?: true;
+  readonly isOnGround?: true;
 }
 
 const { atMost } = limits.pictures.names;
@@ -92,22 +92,15 @@ export function calledAround(known: Known, view: View): readonly CalledAround[] 
       name,
       width: Math.min(largest, Math.max(smallest, width)),
       ...(isElsewhere && others.includes(way) && { isElsewhere }),
+      ...(isOnGround(way) && { isOnGround: true }),
     };
-    return [{ called, isOnGround: isOnGround(way) }];
+    return [called];
   });
   const onGround = all.filter(({ isOnGround }) => isOnGround);
   return [
     ...all.filter(({ isOnGround }) => !isOnGround),
-    ...onGround.sort((one, other) => other.called.width - one.called.width),
-  ].map(({ called }) => called);
-}
-
-/** What something is called on a date. Where no name of it holds then, it goes by the first that it has. */
-function nameOn(date: ExactDate, names: readonly NameByDate[]): string | undefined {
-  const holds = names.find(({ start, end }) => {
-    return (!start || compareDates(start.date, date) <= 0) && (!end || compareDates(date, end.date) < 0);
-  });
-  return (holds ?? names[0])?.name;
+    ...onGround.sort((one, other) => other.width - one.width),
+  ];
 }
 
 /**

@@ -13,9 +13,11 @@ let did: unknown[];
 /** Whether the browser was kept from doing what it does by itself. */
 let isKept: boolean;
 let hear: Map<string, ((event: never) => void)[]>;
+/** Whether a click leads somewhere. */
+let isLed: boolean;
 
 beforeEach(() => {
-  [glides, did, isKept, hear] = [[], [], false, new Map()];
+  [glides, did, isKept, hear, isLed] = [[], [], false, new Map(), false];
   const addEventListener = (type: string, listener: (event: never) => void) => {
     hear.set(type, [...(hear.get(type) ?? []), listener]);
   };
@@ -24,10 +26,12 @@ beforeEach(() => {
   followHands(place as unknown as HTMLElement, {
     act: (action: Action) => ('glide' in action ? glides.push(action.glide) : did.push(action)),
     stopOrGoOn: () => did.push('stop or go on'),
-    click: (x, y) => did.push(['click', x, y]),
-    doubleClick: (x, y) => did.push(['double click', x, y]),
+    click: (x, y) => did.push(['click', x, y]) > 0 && isLed,
+    doubleClick: (x, y) => did.push(['double click', x, y]) > 0 && isLed,
+    spotAt: (x, y) => [(x - ACROSS / 2) / DOWN, (DOWN / 2 - y) / DOWN],
     pointAt: (x, y) => did.push(['point at', x, y]),
     flyOrLetGo: (what) => did.push(what),
+    find: () => did.push('find'),
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -68,6 +72,7 @@ describe('a pointer', () => {
     pointer('down', 100, 300);
     pointer('move', 103, 302);
     pointer('up', 103, 302);
+    send('click', { detail: 1 });
     expect(did).toEqual([['click', 100, 300]]);
     expect(glides).toEqual([]);
   });
@@ -77,9 +82,10 @@ describe('a pointer', () => {
     pointer('move', 104, 300);
     expect(glides).toEqual([]);
     pointer('move', 136, 300);
-    // Back where it went down it is still a drag.
+    // Back where it went down it is still a drag, although a browser calls that a click.
     pointer('move', 100, 300);
     pointer('up', 100, 300);
+    send('click', { detail: 1 });
     expect(glides).toEqual([{ turn: [0.05, 0] }, { turn: [-0.05, 0] }]);
     expect(did).toEqual([]);
   });
@@ -90,12 +96,17 @@ describe('a pointer', () => {
     expect([glides, did]).toEqual([[], []]);
   });
 
-  test('and another one pinch, and what lies between them stays between them', () => {
-    pointer('down', 100, 300, 1);
-    pointer('down', 200, 300, 2);
-    pointer('move', 300, 300, 2);
-    pointer('move', 0, 300, 1);
-    expect(glides).toEqual([{ zoom: 0.5 }, { zoom: 200 / 300 }]);
+  test('and another one pinch at the spot in the middle between them', () => {
+    pointer('down', 568, 360, 1);
+    pointer('down', 640, 360, 2);
+    pointer('move', 712, 360, 2);
+    pointer('move', 712, 432, 2);
+    pointer('move', 496, 432, 1);
+    expect(glides).toEqual([
+      { zoom: 0.5, at: [0, 0] },
+      { zoom: 144 / Math.hypot(144, 72), at: [0, -0.05] },
+      { zoom: Math.hypot(144, 72) / 216, at: [-0.05, -0.1] },
+    ]);
   });
 
   test('and another one never click', () => {
@@ -103,6 +114,7 @@ describe('a pointer', () => {
     pointer('down', 200, 300, 2);
     pointer('up', 200, 300, 2);
     pointer('up', 100, 300, 1);
+    send('click', { detail: 1 });
     expect(did).toEqual([]);
   });
 
@@ -114,9 +126,17 @@ describe('a pointer', () => {
     expect(glides).toEqual([{ turn: [0, 0.1] }]);
   });
 
-  test('that clicks twice says so', () => {
+  test('that clicks twice clicks once, and then says so', () => {
+    for (const detail of [1, 2]) {
+      pointer('down', 40, 50);
+      pointer('up', 40, 50);
+      send('click', { detail });
+    }
     send('dblclick', { clientX: 40, clientY: 50 });
-    expect(did).toEqual([['double click', 40, 50]]);
+    expect(did).toEqual([
+      ['click', 40, 50],
+      ['double click', 40, 50],
+    ]);
   });
 });
 
@@ -134,10 +154,53 @@ describe('a wheel', () => {
     expect(times(-100 * Math.log(1.3), 0, true)).toBeCloseTo(1 / 1.3, 10);
   });
 
+  /** One notch of a mouse, over a place on the page. */
+  const notch = (clientX: number, clientY: number) =>
+    send('wheel', { deltaY: -100, deltaMode: 0, clientX, clientY });
+  const spots = () => glides.map((glided) => 'zoom' in glided && glided.at);
+  const click = (clientX: number, clientY: number) => {
+    pointer('down', clientX, clientY);
+    pointer('up', clientX, clientY);
+    send('click', { detail: 1 });
+  };
+
   test('asks for all of a notch at once, because the engine lets it glide', () => {
-    send('wheel', { deltaY: 120, deltaMode: 0 });
-    expect(glides).toEqual([{ zoom: expect.closeTo(Math.exp(0.000477 * 120), 10) }]);
+    send('wheel', { deltaY: 120, deltaMode: 0, clientX: 712, clientY: 360 });
+    expect(glides).toEqual([{ zoom: expect.closeTo(Math.exp(0.000477 * 120), 10), at: [0.1, 0] }]);
     expect(isKept).toBe(true);
+  });
+
+  test('zooms at what the pointer is on, and a hand that trembles goes on at the same spot', () => {
+    for (const [x, y] of [
+      [712, 360],
+      [714, 363],
+      [710, 358],
+      [784, 288],
+    ] as const) {
+      notch(x, y);
+    }
+    expect(spots()).toEqual([
+      [0.1, 0],
+      [0.1, 0],
+      [0.1, 0],
+      [0.2, 0.1],
+    ]);
+  });
+
+  test('goes on into the middle after a click that leads somewhere, until the pointer goes elsewhere', () => {
+    isLed = true;
+    click(712, 360);
+    for (const x of [712, 715, 784, 712]) notch(x, 360);
+    expect(spots()).toEqual([undefined, undefined, [0.2, 0], [0.1, 0]]);
+  });
+
+  test('goes on at the pointer after a click that leads nowhere', () => {
+    isLed = true;
+    click(712, 360);
+    isLed = false;
+    click(712, 360);
+    notch(712, 360);
+    expect(spots()).toEqual([[0.1, 0]]);
   });
 });
 
@@ -175,6 +238,17 @@ describe('a key', () => {
     send('keydown', { key: ' ', target: null, repeat: true });
     expect(did).toEqual(['stop or go on']);
     expect(isKept).toBe(true);
+  });
+
+  test('asks for a place or a moment by its name, and a slash in a field is a slash', () => {
+    const field = { closest: () => field };
+    send('keydown', { key: '/', target: field });
+    send('keydown', { key: 'k', target: field, altKey: true });
+    expect([did, isKept]).toEqual([[], false]);
+    send('keydown', { key: '/', target: null });
+    send('keydown', { key: 'k', target: null, metaKey: true });
+    send('keydown', { key: 'k', target: field, ctrlKey: true });
+    expect([did, glides, isKept]).toEqual([['find', 'find', 'find'], [], true]);
   });
 
   test('in a field, or with one that belongs to the browser, does nothing to the picture', () => {

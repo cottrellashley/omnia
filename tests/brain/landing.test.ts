@@ -33,8 +33,9 @@ test.for([0, 0.2, 0.45, 0.7])(
     const nearest: number[] = [];
     let goesBack = 0;
     for (let at = 0; at < 60; at += 1) {
+      // So long before the present that time at that speed does not come to its end yet.
       const date = addSpan(present, {
-        days: -whole(5 * DAY, 200 * DAY),
+        days: -whole(1100 * DAY, 1300 * DAY),
         nanoseconds: whole(0, 86_400_000_000_000),
       });
       const view: View = {

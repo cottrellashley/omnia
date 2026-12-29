@@ -2,24 +2,25 @@ import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
 import type { Fault, Reading } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
-import { type ByFlow, isStill, type Pace, STILL } from '../../contract/time/pace.ts';
+import type { ByFlow, Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import type { Action, Glided, Goal } from '../act/actions.ts';
+import type { Glided, Goal, Move } from '../act/actions.ts';
 import type { Refused } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
-import { type Run, runWithChange } from '../brain/clock.ts';
+import { stoppedAt } from '../brain/changing.ts';
 import { type Glide, turnOn, zoomOn } from '../brain/glide.ts';
 import { withoutPick } from '../brain/moves.ts';
 import {
   afterTime,
   altered,
+  byRun,
   type During,
   flown,
   type Going,
   glided,
   landed,
   movedTo,
-  paceNow,
+  runningNow,
 } from './going.ts';
 import type { PictureTime } from './loop.ts';
 import type { Moves, Parts } from './parts.ts';
@@ -37,12 +38,12 @@ export interface Visit extends Omit<Going, 'view'> {
    * fly to. All else goes on meanwhile. Only while it is not known what the view is about do all of its moves wait, in
    * their order.
    */
-  readonly waits: readonly Asked[];
+  readonly waits: readonly Asked<Move>[];
 }
 
 /** What came between two pictures. */
 export interface Between extends PictureTime {
-  readonly asked: readonly Asked[];
+  readonly asked: readonly Asked<Move>[];
   readonly size: Size;
 }
 
@@ -80,7 +81,7 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
   let { touched } = visit;
   let now = riding(goingIn(visit), moves);
   if (now && between.passed > 1) now = goneOn(now, { ...during, passed: between.passed - 1 });
-  let [waits, hasJumped]: [readonly Asked[], boolean] = [[], false];
+  let [waits, hasJumped]: [readonly Asked<Move>[], boolean] = [[], false];
 
   if (!now) {
     // Of all that was opened before anything is shown, the last that is ready counts.
@@ -118,13 +119,13 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
   const next = now && goneOn(now, during);
   return { visit: { ...next, picture, touched, waits }, done, refused, hasJumped };
 
-  function refuse({ action, number }: Asked, why: readonly Fault[]): void {
+  function refuse({ action, number }: Asked<Move>, why: readonly Fault[]): void {
     refused.push({ refused: action, number, why });
   }
 }
 
 /** Whether an action waits by itself for a page, while all else that is asked for goes on. */
-function mayWait(action: Action): boolean {
+function mayWait(action: Move): boolean {
   return 'open' in action || 'choose' in action || 'fly' in action;
 }
 
@@ -168,15 +169,16 @@ function opened(view: View, { release, wayTo, moves }: Known): Reading<Going> | 
  * A glide goes on whatever else is done. A flight goes on where somebody picks a thing or sets a pace, and all else ends it.
  */
 function after(
-  going: Going,
-  action: Exclude<Action, { open: View }>,
+  visited: Going,
+  action: Exclude<Move, { open: View }>,
   { size, aSecond }: During,
   known: Known,
 ): Reading<Going> | undefined {
   const { moves } = known;
+  const { aim, ...going } = visited;
   const { view } = going;
-  if ('pick' in action) return picked(going, action.pick, known);
-  if ('pace' in action) return { value: atPace(going, action.pace, moves) };
+  if ('pick' in action) return picked(visited, action.pick, known);
+  if ('pace' in action) return { value: atPace(visited, action.pace, moves) };
   if ('fly' in action) return setOff(going, action.fly, known);
   if ('choose' in action) {
     const faults = faultsOfChoice(view, action.choose, known);
@@ -187,13 +189,19 @@ function after(
 
   if ('glide' in action) {
     const { glide: more } = action;
-    if ('pace' in more) return { value: atPace(going, more.pace, moves, aSecond) };
+    if ('pace' in more) return { value: atPace(visited, more.pace, moves, aSecond) };
     const here = landed(going, moves);
-    return { value: { ...here, glide: glidingOn(here, more) } };
+    const isFor = 'zoom' in more && aim;
+    return { value: { ...here, ...(isFor && { aim }), glide: glidingOn(here, more) } };
   }
 
   const here = landed(going, moves);
-  if ('zoom' in action) return moved(here, moves.zoomed(here.view, here.view.width * action.zoom));
+  if ('zoom' in action) {
+    const { zoom, at } = action;
+    const width = here.view.width * zoom;
+    const aimed = at && moves.zoomedAt(here.view, width, { at }, size);
+    return moved(here, aimed ? aimed.view : moves.zoomed(here.view, width));
+  }
   if ('turn' in action) return moved(here, moves.turned(here.view, action.turn, size));
   const next = moves.dated(here.view, action.date);
   if (!next) return undefined;
@@ -216,7 +224,7 @@ function faultsOfChoice({ kept: _, ...view }: View, id: Id, { wayTo }: Known): r
 
 /** What is still to go once a hand has asked for more. */
 function glidingOn({ view, glide = {} }: Going, more: Exclude<Glided, { pace: Pace | ByFlow }>): Glide {
-  return 'zoom' in more ? zoomOn(glide, view.width, more.zoom) : turnOn(glide, more.turn);
+  return 'zoom' in more ? zoomOn(glide, view.width, more.zoom, more.at) : turnOn(glide, more.turn);
 }
 
 /** The ring goes round a thing at once. Only where the release is known to have no such thing is it refused. */
@@ -232,21 +240,13 @@ function picked(going: Going, id: Id | 'nothing', known: Known): Reading<Going> 
  * flight goes on, and ends at the date to which that pace leads.
  */
 function atPace(going: Going, pace: Pace | ByFlow, moves: Moves, aSecond?: number): Going {
-  const { run: before, flight: underWay, ...rest } = going;
   const view = { ...going.view, pace };
-  const speed = before ? paceNow(going, moves) : STILL;
-  const run = aSecond === undefined ? undefined : changing(aSecond);
-  const onward = { ...rest, view, ...(run && { run }) };
-  if (!underWay) return onward;
-  const { flight, gone } = underWay;
-  const next = moves.flightAtPace(flight, view, gone / flight.seconds, run) ?? flight;
-  return { ...onward, flight: { flight: next, gone } };
-
-  function changing(aSecond: number): Run {
-    return isStill(pace)
-      ? moves.stopping(view, speed, aSecond)
-      : runWithChange(view.date, speed, pace, aSecond);
-  }
+  const now = going.run ? runningNow(going, going.run, moves) : stoppedAt(view.date);
+  return byRun(
+    { ...going, view },
+    aSecond === undefined ? undefined : moves.toPace(view, now, aSecond),
+    moves,
+  );
 }
 
 /** The eye sets off. What was picked has done its work, and whatever still glides ends here. */

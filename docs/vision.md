@@ -251,7 +251,7 @@ What stands in front hides what lies behind it. It goes clear when the eye would
 
 | What a person does | What happens |
 |---|---|
-| Turns the wheel, or pinches | The width changes by equal shares, and glides. Most of the way is done after a fifth of a second, and it ends exactly where the hand asked |
+| Turns the wheel, or pinches | The width changes by equal shares, and glides. Most of the way is done after a fifth of a second, and it ends exactly where the hand asked. From the whole globe on, what lies under the pointer stays under it |
 | Drags | Among the stars the whole picture turns. Round a planet the globe turns. What faces the eye goes with the hand |
 | Clicks on a thing | It gets a ring and its name, and nothing else moves. The first step in then goes to it |
 | Presses "Fly here" | The eye leaves the one thing and arrives at the other within about three to five seconds. It is fast where all is empty and slow at both ends. It arrives over the lit side, with the thing filling about half of the height |
@@ -319,6 +319,8 @@ flow:
 With these two lines the first seconds of watching go through inflation, which was over 10^-32 of a second after the Bang. The first 300 million years take two minutes. In between, the pace grows evenly, as a zoom does.
 
 **Each thing can have a flow of its own.** The one that counts is that of the narrowest thing that the picture has begun to go into. So somebody at a planet sees the hours of a collision go by slowly, and for somebody who looks at the whole galaxy the same hours are nothing. As soon as a person sets a pace, theirs counts, and it is never changed for them ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)).
+
+**A new pace comes in by and by.** Time takes a moment to start, to stop and to go faster or slower, and it slows down before the Bang and before the present. The light and the orbits go over with it, so nothing flips ([D-0232](decisions/0232-another-pace-comes-in-by-and-by.md)). In today's world every flow is slow enough that a person can follow what moves: over the whole Earth a day takes 12 seconds ([D-0230](decisions/0230-today-runs-at-its-own-pace.md)). Time runs slower the closer the picture is. From a kilometre wide down, a car takes seven to ten seconds to cross it, and in a picture of one house time runs as the clock on the wall does ([D-0231](decisions/0231-the-closer-the-slower.md)).
 
 ### Light
 
@@ -1086,7 +1088,7 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 
 | Part | Built | Tried | Being built, or only designed |
 |---|---|---|---|
-| Moving, time and the tree | The view, exact time, the four controls, the flow of time, how things grow, depth, the glide and flights | | Being built: a finer clock for the first instants |
+| Moving, time and the tree | The view, exact time down to the first instants, the four controls, the flow of time, how things grow, depth, the glide and flights | | |
 | Deep space | The web with its gas through all its ages, our galaxy and its four neighbours, crowds of stars by rule | | Designed: true stars by name, the black hole, the diagram at the top |
 | Systems and planets | The true Solar System from its cloud to today, the Earth through its ages with its drifting lands and its ice | | Being built: true coasts of the past. Designed: life, peoples and borders on the globe |
 | The bridge | The way from a camera's light to ink, the lean of the eye, the city that rises out of its picture | | Designed: the proof on two laptops |

@@ -10,6 +10,7 @@ const VIEW = tinyWorld('one').release.firstView;
 const SOUND: readonly Action[] = [
   { open: VIEW },
   { zoom: 0.5 },
+  { zoom: 0.5, at: [0.1, -0.25] },
   { turn: [0.1, -0.25] },
   { choose: 'block:one/home' },
   { date: { day: -1_000_000, nanoseconds: 5 } },
@@ -17,12 +18,16 @@ const SOUND: readonly Action[] = [
   { pace: { days: -365, nanoseconds: 0 } },
   { pace: 'flow' },
   { glide: { zoom: 2 } },
+  { glide: { zoom: 2, at: [0.1, -0.25] } },
   { glide: { turn: [0, 0.5] } },
   { glide: { pace: 'flow back' } },
   { pick: 'block:one/home' },
   { pick: 'nothing' },
   { fly: { to: 'block:one/home' } },
   { fly: { width: 1e9 } },
+  { find: 'Énée' },
+  { find: '' },
+  { fly: { spot: { at: [0.1, -0.25], width: 28 } } },
 ];
 
 test.for(SOUND.map((sound) => [Object.keys(sound)[0], sound] as const))(
@@ -37,12 +42,17 @@ test.for([
   {
     given: 5,
     path: [],
-    said: 'What was given is 5. Give a record with "open", "zoom", "turn", "pace", "choose", "date", "glide", "pick" or "fly".',
+    said: 'What was given is 5. Give a record with "open", "zoom", "turn", "pace", "choose", "date", "glide", "pick", "fly" or "find".',
+  },
+  {
+    given: { find: 7 },
+    path: ['find'],
+    said: '"find" is 7. Give what was typed, up to 200 letters. It may be empty.',
   },
   {
     given: { fly: 1 },
     path: ['fly'],
-    said: '"fly" is 1. Give a record with "to" or "width".',
+    said: '"fly" is 1. Give a record with "to", "width" or "spot".',
   },
   {
     given: { fly: { to: 'home' } },
@@ -55,6 +65,16 @@ test.for([
     said: '"width" is 0. Give metres, more than 0.',
   },
   {
+    given: { fly: { spot: { at: [1], width: 28 } } },
+    path: ['fly', 'spot', 'at'],
+    said: '"at" is [1]. Give two lengths [to the right, upward], in widths of the picture.',
+  },
+  {
+    given: { zoom: 2, at: 0.5 },
+    path: ['at'],
+    said: '"at" is 0.5. Give two lengths [to the right, upward], in widths of the picture.',
+  },
+  {
     given: { glide: { choose: 'block:one/home' } },
     path: ['glide'],
     said: '"glide" is {"choose":"block:one/home"}. Give a record with "zoom", "turn" or "pace".',
@@ -62,7 +82,7 @@ test.for([
   {
     given: { zoom: 2, pace: { days: 1, nanoseconds: 0 } },
     path: ['pace'],
-    said: 'There is no "pace" here. The fields are "zoom".',
+    said: 'There is no "pace" here. The fields are "zoom" and "at".',
   },
   {
     given: { zoom: 0 },

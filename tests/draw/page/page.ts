@@ -1,6 +1,6 @@
-import type { Theme } from '../../../contract/theme.ts';
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
 import type { Plan } from '../../../engine/plan/plan.ts';
+import type { Painted } from '../../../engine/shared/theme.ts';
 import { type How as Built, type Drawer, openDrawer } from '../../../tools/prove/page/drawer.ts';
 import { buildPlain } from './plain.ts';
 
@@ -12,9 +12,9 @@ export interface DrawingPage {
   plain(): Promise<number>;
 }
 
-/** How a picture is drawn, where that is not as the engine draws it: how its drawing is built, and its theme. */
+/** How a picture is drawn, where that is not as the engine draws it: how its drawing is built, and what it is painted in. */
 export interface How extends Built {
-  readonly theme?: Theme;
+  readonly theme?: Painted;
   /** Whether it is one of many, as while something moves. Without it, a view stands. */
   readonly follows?: boolean;
 }
