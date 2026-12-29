@@ -15,6 +15,8 @@ export interface DrawingPage {
 /** How a picture is drawn, where that is not as the engine draws it: how its drawing is built, and its theme. */
 export interface How extends Built {
   readonly theme?: Theme;
+  /** Whether it is one of many, as while something moves. Without it, a view stands. */
+  readonly follows?: boolean;
 }
 
 export interface Drawn {
@@ -34,13 +36,13 @@ let plain: ReturnType<typeof buildPlain> | undefined;
 let times: PictureTimes | undefined;
 
 globalThis.drawing = {
-  async draw(plan, { theme, ...how } = {}) {
+  async draw(plan, { theme, follows, ...how } = {}) {
     fitToWindow();
     const { chip, drawing, hold } = await drawerFor(how);
     const held = await hold(plan);
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
-    drawing.draw(plan, held, context.getCurrentTexture(), theme);
+    drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
     await chip.device.queue.onSubmittedWorkDone();
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);

@@ -130,7 +130,8 @@ const SHEET = 0.012;
 // What the first of the patterns of the billows comes to on the whole.
 const MEAN = 0.635;
 
-// Which share of a bell curve lies between its middle and here, from -1 to 1.
+// Which share of a bell curve lies between its middle and here, from -1 to 1. A step may be a hundred times as long as a
+// thread is thick, and Apple's chips have no answer for so large a number.
 fn part_below(at: f32) -> f32 {
-  return tanh(1.2 * at);
+  return tanh(clamp(1.2 * at, -10, 10));
 }

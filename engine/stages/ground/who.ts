@@ -109,8 +109,8 @@ export async function buildWho(
   return {
     pass: {
       name: 'who is there',
+      isNeeded: () => turns.length > 0,
       work(pass) {
-        if (turns.length === 0) return;
         pass.setPipeline(finds);
         const groups = reads();
         for (const { shelf, many } of turns) {

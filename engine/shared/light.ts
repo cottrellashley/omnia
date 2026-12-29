@@ -3,6 +3,7 @@ import { airRound } from '../../kit/looks/looks.ts';
 import { colourOfWarmth } from '../../kit/looks/warmth.ts';
 import { DRAWN, EYE, FILLED, NOISE, PAINT, PRESSED, SHADE } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
+import { Forms } from '../gpu/forms.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
@@ -159,6 +160,16 @@ export interface LightPass {
   take(plan: Plan, isDrawn: boolean): void;
   /** Reads this picture from now on, and that of the lamp as it is now. Fills the light of the picture. */
   over(picture: SharedPicture): void;
+  /**
+   * More shaders, which are built behind the pictures. The first one lights every globe that is seen from space. `built`
+   * knows of what stands on a ground, and `themed` of themes with colours of their own.
+   */
+  readonly more: Readonly<Record<'built' | 'themed', () => Promise<void>>>;
+}
+
+/** The label of the shader that knows of what stands on a ground or not, and of a theme with colours of its own or not. */
+function labelOf(isBuilt: boolean, isPainted: boolean): string {
+  return `light${isBuilt ? ' on what stands' : ''}${isPainted ? ' in a theme' : ''}`;
 }
 
 /** Builds the pass. It works light out for the pixels that are drawn. */
@@ -184,24 +195,29 @@ export async function buildLight(
   const pieces = [EYE, FILLED, PRESSED, DRAWN, SHADE, NOISE, PAINT, air];
   const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, ...pieces);
   // A globe alone is spared the work for what stands on a ground, and whatever has no palette the work for that.
-  const pipelines = await Promise.all(
-    [0, 1, 2, 3].map((which) => {
-      const constants = { IS_BUILT: which & 1, HAS_PALETTE: which >> 1 };
-      return device.createRenderPipelineAsync({
-        label: `light${constants.IS_BUILT ? ' on what stands' : ''}${constants.HAS_PALETTE ? ' in a theme' : ''}`,
-        layout: 'auto',
-        vertex: { module },
-        fragment: { module, constants, targets: [{ format: LIGHT_FORMAT }] },
-      });
-    }),
-  );
+  const forms = new Forms(device);
+  const build = (isBuilt: boolean, isPainted: boolean) => {
+    const constants = { IS_BUILT: Number(isBuilt), HAS_PALETTE: Number(isPainted) };
+    return forms.build({
+      label: labelOf(isBuilt, isPainted),
+      layout: 'auto',
+      vertex: { module },
+      fragment: { module, constants, targets: [{ format: LIGHT_FORMAT }] },
+    });
+  };
+  await build(false, false);
   const plain = device.createSampler();
   const roundAgain = device.createSampler({ ...ROUND_AGAIN, ...SMOOTH });
   let onto: GPURenderPassDescriptor;
-  let forms: readonly { readonly pipeline: GPURenderPipeline; readonly reads: GPUBindGroup }[];
   let isBuilt = false;
   let isPainted = false;
   return {
+    more: {
+      built: () => build(true, false),
+      async themed() {
+        await Promise.all([build(false, true), build(true, true)]);
+      },
+    },
     take(plan, isDrawn) {
       isBuilt = plan.stays.length > 0 || plan.lands.length > 0;
       isPainted = isDrawn && theme.hasPalette;
@@ -215,26 +231,16 @@ export async function buildLight(
       const lists = [bodies, lamps, shadows, withAir].map((pool) => pool.at(0));
       const pictures = [things, rest, depths, shade.numbers, shade.picture, plain];
       const paints = [theme.numbers, paint.numbers, roundAgain, brick.createView()];
-      const entries = [sight, ...lists, ...pictures, ...paints].map((resource, binding) => ({
-        binding,
-        resource,
-      }));
       onto = { colorAttachments: [{ view: light, loadOp: 'clear', storeOp: 'store' }] };
-      forms = pipelines.map((pipeline) => {
-        const layout = pipeline.getBindGroupLayout(0);
-        return { pipeline, reads: device.createBindGroup({ layout, entries }) };
-      });
+      forms.over(sight, ...lists, ...pictures, ...paints);
     },
     pass: {
       name: 'light',
       onto: () => onto,
       draw(pass) {
         pass.setViewport(0, 0, ...drawn(), 0, 1);
-        const form = forms[(isBuilt ? 1 : 0) + (isPainted ? 2 : 0)];
-        if (!form) return;
-        pass.setPipeline(form.pipeline);
-        pass.setBindGroup(0, form.reads);
-        pass.draw(3);
+        const right = labelOf(isBuilt, isPainted);
+        if (forms.setOn(pass, right, labelOf(isBuilt, false), labelOf(false, false))) pass.draw(3);
       },
     },
   };

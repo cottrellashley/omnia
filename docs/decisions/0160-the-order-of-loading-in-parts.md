@@ -15,6 +15,8 @@
 2. What lies round it.
 3. What lies further on.
 
+On the way in, the finer tiles of the next two pictures come first of all that, at the end of the first part and at the beginning of the second ([D-0066](0066-the-order-of-loading.md)).
+
 Between two parts the order says `pause`. There the loader stops, and goes on after the next picture. At rest it goes through the parts in the same way, one for each turn of the loop. A new order begins with the first part at once, whenever the view starts, stops or jumps.
 
 **A picture that lies ahead is looked at only as far as the order needs it.**

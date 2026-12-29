@@ -1,5 +1,6 @@
 import { EDGES } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
+import { Forms } from '../gpu/forms.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
@@ -35,30 +36,24 @@ export interface FinishPass {
   ): void;
   /** Reads this picture from now on. */
   over(picture: SharedPicture): void;
+  /** Builds the shader for a picture whose edges are out of focus. Until it is there, they are sharp. */
+  soft(): Promise<void>;
 }
 
-/** One way to draw the pass, with what it reads. */
-interface Form {
-  readonly pipeline: GPURenderPipeline;
-  readonly reads: GPUBindGroup;
-}
+const [SHARP, SOFT] = ['finish', 'finish out of focus'];
 
 export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise<FinishPass> {
   const { device } = chip;
   const numbers = makeBufferPool(chip, 'finish', { slots: 1, bytes: 48, usage: GPUBufferUsage.UNIFORM });
   const module = await buildShader(chip, 'engine/shared/finish.wgsl', finishCode, EDGES);
-  const pipelines = await Promise.all(
-    [0, 1].map((IS_SOFT) => {
-      return device.createRenderPipelineAsync({
-        label: IS_SOFT ? 'finish out of focus' : 'finish',
-        layout: 'auto',
-        vertex: { module },
-        fragment: { module, constants: { IS_SOFT }, targets: [{ format }] },
-      });
-    }),
-  );
+  const forms = new Forms(device);
+  const build = (label: string) => {
+    const constants = { IS_SOFT: Number(label === SOFT) };
+    const fragment = { module, constants, targets: [{ format }] };
+    return forms.build({ label, layout: 'auto', vertex: { module }, fragment });
+  };
+  await build(SHARP);
   const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-  let forms: readonly Form[];
   let isSoft = false;
   return {
     take({ ink, line, bright }, { pixels, drawn }, screen, focus = 0) {
@@ -66,24 +61,13 @@ export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise
       isSoft = blurred > 0;
       numbers.write(0, new Float32Array([...pixels, ...screen, ink, line, bright, drawn, blurred, 0, 0, 0]));
     },
-    over({ light, things }) {
-      const entries = [numbers.at(0), light, things, smooth].map((resource, binding) => ({
-        binding,
-        resource,
-      }));
-      forms = pipelines.map((pipeline) => {
-        const layout = pipeline.getBindGroupLayout(0);
-        return { pipeline, reads: device.createBindGroup({ layout, entries }) };
-      });
-    },
+    over: ({ light, things }) => forms.over(numbers.at(0), light, things, smooth),
+    soft: () => build(SOFT),
     pass: {
       name: 'finish',
       onto: (view) => ({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store' }] }),
       draw(pass) {
-        const form = forms[isSoft ? 1 : 0] as Form;
-        pass.setPipeline(form.pipeline);
-        pass.setBindGroup(0, form.reads);
-        pass.draw(3);
+        if (forms.setOn(pass, ...(isSoft ? [SOFT] : []), SHARP)) pass.draw(3);
       },
     },
   };
