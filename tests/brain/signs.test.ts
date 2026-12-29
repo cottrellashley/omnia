@@ -176,6 +176,61 @@ evidence: [{ source: block:${name}/made-up, sure: made up }]
   });
 });
 
+describe.for(WORLDS)('names on the globe of tiny world %s', { timeout: 60_000 }, (name) => {
+  const globe = GLOBES[name];
+  const files = filesOf(name);
+  const lots = lotsOf(worldIn(files), 404n);
+  const side = lots.side();
+  const [city, spot] = ['city', 'spot'].map((called) => `block:${name}/${called}` as Id) as [Id, Id];
+  const recipes = [city, spot].map((id) => {
+    return `
+thing: ${id}
+names: [{ name: ${id.split('/')[1]}, language: en }]
+life: { start: 300 }
+parent: ${globe}
+place: { ground: [${side.join(', ')}], plate: none }
+${id === city ? 'reach: 9000' : ''}
+rank: 50
+evidence: [{ source: block:${name}/made-up, sure: made up }]
+`;
+  });
+  const world = worldIn([...files, { path: 'names.yaml', text: recipes.join('\n---\n') }]);
+  const known = knownIn(blockOf(world));
+  const date = world.release.present;
+  const radius = Math.max(
+    ...world.parts
+      .flatMap((part) => ('phases' in part && part.of === globe ? part.phases : []))
+      .map((phase) => phase.radius),
+  );
+
+  /** How strong the sign of a place is drawn in a view so many radii wide, before one makes room for another. */
+  function signOf(id: Id, radii: number, chosen: Id = globe): number {
+    const { away: _, kept: __, picked: ___, ...any } = lots.viewOf(globe);
+    const angles = { stars: any.angles.stars, ground: side };
+    const view: View = { ...any, chosen, pin: { follows: 'body' }, angles, date, width: radii * radius };
+    const { strength = 0, sign = 0 } =
+      planOf(known, view, WINDOW).things.find(({ thing }) => thing === id) ?? {};
+    return strength * sign;
+  }
+
+  test('a place that is only a name comes out once the globe fills the picture, and one that has a size is there from space', () => {
+    for (let radii = 12; radii > 2.5; radii /= 1.05) {
+      expect(signOf(spot, radii), `${radii} radii`).toBe(0);
+      expect(signOf(city, radii), `${radii} radii`).toBe(1);
+      // Whoever has chosen it sees it from as far.
+      expect(signOf(spot, radii, spot), `${radii} radii`).toBe(1);
+    }
+    let last = 0;
+    for (let radii = 2.5; radii > 0.4; radii /= 1.01) {
+      const sign = signOf(spot, radii);
+      expect(sign).toBeGreaterThanOrEqual(last);
+      expect(sign - last, `${radii} radii`).toBeLessThan(0.05);
+      last = sign;
+    }
+    expect(last).toBe(1);
+  });
+});
+
 describe.for(WORLDS)('places in a town on tiny world %s', { timeout: 60_000 }, (name) => {
   const globe = GLOBES[name];
   const files = filesOf(name);

@@ -19,7 +19,7 @@ For each one that is still open:
 2. Run the checks, or let GitHub run them. Look at each photograph that has changed.
 3. Merge it once it is green: `npm run merge -- 220 --wait`.
 
-220 goes in before 221. After that the order is free, and the larger one of two that clash goes first.
+The branch of 220 is to hold 195, 213, 215, 216, 222, 228 and 230 as well, so if it is green it takes all of them in at once. Then come 221, the plants, the towns and the fields, each on top of the one before.
 
 ### The pack of New York
 
@@ -49,10 +49,6 @@ Pull request 214 is in `main`, so the past of the city shows from far away as so
 
 [Pull request 197](https://github.com/cottrellashley/omnia/pull/197), branch `claude/project-thread-297prg`. Ice, sea, rock and brick have ways of their own, and so has the bare Earth. [The ways into matter](../handoff/into-matter.md) tells of it. `npm run way` comes with it. Among others it brings `content/cosmos/ground-of-today.json`, `content/matter/brick-within.yaml`, `content/matter/ice-deep.yaml`, `content/matter/rock-deep.yaml`, `content/matter/rock.yaml`, `content/matter/sea-deep.yaml`, `content/matter/sea-water.yaml`, `engine/brain/made-of.ts`, `kit/looks/matter/crystal-face.wgsl`, `kit/looks/matter/gneiss.wgsl`, `kit/looks/matter/kiln.wgsl`, `kit/looks/matter/shell.wgsl`, `kit/looks/matter/zircon.wgsl`, `kit/templates/solid/faces.ts`, `tests/brain/made-of.test.ts`, `tests/content/made-of.test.ts`, `tests/kit/looks/matter.test.ts`, `tests/kit/solid/faces.test.ts`, `tests/oracles/made-of.ts` and `tools/matter/rock/make.py`.
 
-### 204: the glow of the young universe, and towns on the globe
-
-[Pull request 204](https://github.com/cottrellashley/omnia/pull/204), branch `claude/project-thread-vizxk8`. The glow leads down into what it is made of, and the globe names the first towns. [The format](../handoff/the-format.md) tells of it, and [typical towns](../handoff/typical-towns.md) of what comes next on the same branch. Among others it brings `content/matter/space.yaml`, `contract/filled.ts`, `tests/contract/bad/filled.yaml`, `tests/cook/content-of-space.test.ts` and `tests/draw/glow.chip.test.ts`.
-
 ### 213: the sea and the ice ages of the real Earth
 
 [Pull request 213](https://github.com/cottrellashley/omnia/pull/213), branch `claude/project-thread-zzs32w`. The sea tells how deep and how clear it is, and the ice of 3.3 million years comes and goes on the true map. [The real Earth](../handoff/the-real-earth.md) tells of it. Its row for `tools/earth` stands in [plan.md](../plan.md) already, so take the table as it is in `main` and run `npm run tables`. It brings `tools/earth/weigh.py`.
@@ -73,9 +69,13 @@ Pull request 214 is in `main`, so the past of the city shows from far away as so
 
 No pull request yet, branch `claude/project-thread-vxcsu1`. 31 plants with 19 looks, from the first land plants to those of today. [Plants and crowds](../handoff/plants-and-crowds.md) tells of it. Among others it brings `content/cosmos/plants.yaml`, `kit/looks/plants.ts`, `kit/shaders/outlines.wgsl`, `kit/shaders/plants.ts`, `kit/shaders/sprays.wgsl`, `kit/templates/crowd/sprays.ts`, `tests/cook/low-plants.test.ts`, `tests/draw/plants.chip.test.ts` and `tests/kit/crowd/plants.test.ts`.
 
+### Streets and houses of a town, at any place and any date
+
+No pull request yet, branch `claude/project-thread-vizxk8`. It stands on 221, and may not alter the key of the pack of New York. [Typical towns](../handoff/typical-towns.md) tells of it, and says what to look at before it goes in. Among others it brings `contract/towns.ts`, `kit/templates/typical/town/plan.ts` and `kit/templates/typical/town/near.ts`.
+
 ### Fields, lanes and villages by rule
 
-No pull request yet, branch `claude/project-thread-2k6fq1`. It stands on 215 and 221, and holds both. [Fields by rule](../handoff/fields-by-rule.md) tells of it. It is not finished, and its page has the list of what is missing. Among others it brings `contract/land.ts`, `kit/looks/worked.wgsl`, `kit/templates/typical/land/here.ts`, `kit/templates/typical/land/laid.ts`, `tests/brain/made-land.test.ts`, `tests/contract/land.test.ts` and `tests/kit/made/land.test.ts`.
+No pull request yet, branch `claude/project-thread-2k6fq1`. It stands on 215, on 221 and on the towns above, and holds all three. [Fields by rule](../handoff/fields-by-rule.md) tells of it. It is not finished, and its page has the list of what is missing. Among others it brings `contract/land.ts`, `kit/looks/worked.wgsl`, `kit/templates/typical/land/here.ts`, `kit/templates/typical/land/laid.ts`, `kit/templates/typical/land/villages.ts`, `tests/brain/made-land.test.ts`, `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts` and `tests/kit/made/villages.test.ts`.
 
 ## Tests
 
@@ -83,7 +83,7 @@ Each branch brings its own. After each merge look at the public page, and go ove
 
 ## Done when
 
-- None of the pull requests above is open, and the two branches without one are in `main` or given up in words.
+- None of the pull requests above is open, and each branch without one is in `main` or given up in words.
 - This page is deleted, with its line in [README.md](README.md). From then on the check of the links proves that every file which a handover page names is really there.
 
 ## Do not

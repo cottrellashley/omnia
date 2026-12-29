@@ -21,7 +21,7 @@ const { values: asked, positionals } = parseArgs({
     /** The pinned Chrome on its software chip, for a machine without another one. It is slow. */
     software: { type: 'boolean', default: false },
     /** The folder that the pictures go into. */
-    into: { type: 'string', default: 'played' },
+    into: { type: 'string', default: 'film/played' },
   },
 });
 

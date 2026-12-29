@@ -78,9 +78,3 @@ place: { ground: [23, 30] }
 material: granite
 rank: 70
 evidence: [{ source: block:wall/made-up, sure: made up }]
-
----
-material: plasma
-names: [{ name: Plasma, language: en }]
-states: [{ state: hot }]
-evidence: [{ source: block:wall/made-up, sure: made up }]

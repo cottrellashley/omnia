@@ -29,6 +29,7 @@ import {
   CLOUDS,
   type Cloud,
   cloudNumbers,
+  cloudsOf,
   copiesOf,
   fillingOf,
   lampNumbers,
@@ -579,7 +580,7 @@ export async function buildSpecimenStage(
         held.delete(out[0]);
         slot = out[1].slot;
       }
-      const own = entry.pieces.flatMap(({ dots, copies }) => dots.map((cloud) => ({ ...cloud, copies })));
+      const own = cloudsOf(entry.pieces);
       rows.write(slot, written);
       stuffs.write(slot, stuffNumbers(entry.surfaces));
       sorts.write(slot, sortNumbers(entry.block?.sorts ?? []));

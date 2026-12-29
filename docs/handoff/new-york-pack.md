@@ -1,6 +1,6 @@
 # All of New York, in a pack
 
-For whoever goes on with this and has only the repository. Written on 29 December 2026.
+For whoever goes on with this and has only the repository. Written on 29 December 2026. [new-york.md](new-york.md) tells of the way down to New York as a whole, and this page of the pack alone.
 
 ## What it is
 
@@ -8,15 +8,16 @@ The page shows a square of New York 13 km wide, which lies in `content/new-york`
 
 ## What works
 
-- The cook makes the pack out of the recipe: 1.2 million solids of today, 0.4 million of those that are gone, their trees, and people, carts, cars and ships of every date. The last count was 42,851 pages in 462 MB. Our whole universe was cooked and proved with it.
+- The cook makes the pack out of the recipe: 1.2 million solids of today, 0.4 million of those that are gone, their trees, and people, carts, cars and ships of every date. The last count was 43,089 pages in 463 MB. Our whole universe was cooked and proved with it.
 - A build takes a pack in, checks it, and falls back by itself. `tests/cook/packs.test.ts` holds that.
 - The pack that was made last has the key `86cef1ff9fcc6638`. It stands in [town.pack](../../content/new-york/town.pack), and `tests/content/packs.test.ts` fails when a change needs another one. Its message says what to do.
 
 ## What is not done
 
-1. **The release.** Nobody has uploaded a pack yet. The steps are below. An agent may not be allowed to write releases, and then the owner does it by hand.
+1. **The release.** When this page was written, the owner had the files and had not uploaded them yet. The sha256 of that pack begins with 780a62ff. Look at the [releases](https://github.com/cottrellashley/omnia/releases) first. If there is none with the tag `new-york`, the steps are below. An agent may not be allowed to write releases, and then the owner does it by hand.
 2. **A look at the public page after that.** The log of the build has to say `comes out of the pack`. Then look at 1700, 1800, 1900, 1950 and today, from 11 km down to a wall.
-3. **Packs that GitHub cooks by itself.** The change is written and not merged: [packs-cooked-by-github.patch.txt](new-york/packs-cooked-by-github.patch.txt), against `main` of 28 December. It adds a workflow that cooks a missing pack from `recipes.tar.gz` of the release and puts it there. It needs the release first, and the owner's word, because it lets a workflow write to releases.
+3. **The runways of Kennedy and LaGuardia, and the sand of Coney Island.** The pack that was given out has none. They are one more file of the recipe, for airports and beaches. It comes into the folder with the scripts of this page from the branch `claude/project-thread-gkcc4p`. Whoever makes the next pack copies it into the folder `ground` of the recipe, without its `.txt`. The key stays. On the day of this page such a pack lay ready in `ground/next-pack` of the shared folder, with its recipe. It can take the place of the first two files on the release at any time.
+4. **Packs that GitHub cooks by itself.** The change is written and not merged: [packs-cooked-by-github.patch.txt](new-york/packs-cooked-by-github.patch.txt), against `main` of 28 December. It adds a workflow that cooks a missing pack from `recipes.tar.gz` of the release and puts it there. It needs the release first, and the owner's word, because it lets a workflow write to releases.
 
 ## How the release is made
 
@@ -53,7 +54,7 @@ Then write the new key into `town.pack` in the change that needed it, and upload
 
 ## Where the recipe came from
 
-`tools/gather` turns open maps into a recipe for one square. For the whole city it was run square by square, and these scripts did the rest. They hold paths of the machine that they ran on, so read them as notes. **The recipe itself is the source from now on:** change it with a small script, as [mend_past.py](new-york/mend_past.py) does, and do not gather anew.
+`tools/gather` turns open maps into a recipe for one square. For the whole city it was run square by square, and these scripts did the rest. They hold paths of the machine that they ran on, so read them as notes. **The recipe itself is the source from now on:** change it with a small script, as [mend_past.py.txt](new-york/mend_past.py.txt) does, and do not gather anew.
 
 | Script | What it made |
 |---|---|
@@ -62,7 +63,7 @@ Then write the new key into `town.pack` in the change that needed it, and upload
 | [today.py](new-york/today.py) | The city of today alone, for trials |
 | [setheights.py](new-york/setheights.py), [roofs-into.py](new-york/roofs-into.py) | The heights of the bare ground, and what stands on flat roofs |
 | [last-recipe.py](new-york/last-recipe.py), [make8.py](new-york/make8.py) | The floor without the open sea, the bridges and landmarks, and the crowds of every date in the place of today's |
-| [mend_past.py](new-york/mend_past.py) | No house of a later sort, none in the water, and the old roads of Manhattan. Their lines are from memory |
+| [mend_past.py.txt](new-york/mend_past.py.txt) | No house of a later sort, none in the water, and the old roads of Manhattan. Their lines are from memory |
 
 ## How to look at a pack
 
@@ -74,6 +75,16 @@ Then write the new key into `town.pack` in the change that needed it, and upload
 ## Smaller things that are left
 
 - Between 1880 and 1930 the blocks that stand for houses in wide pictures change too often (`cook/ground/clusters.ts`).
+- In 1800 some trees of a wood stand in the Collect Pond, along its east shore. What would mend it: whatever grows by rule keeps out of the water of its own year. If a small script cuts the woods in the recipe so, the key stays the same.
+- In 1700, from 11 km, the farmland of upper Manhattan and of Queens shows faint stripes where the streets come later.
 - A wall of Rockefeller Center has a jagged seam, near 73.9794 W, 40.7595 N.
 - In a view that starts from nothing the engine fetches up to twice the pages that it draws, because the lists of finer tiles come one after the other.
 - To read the recipe and to lay out its crowds takes the cook two minutes each.
+
+## The cook itself
+
+The cook is the program in `cook/` that turns recipes into pages. [design.md](../design.md), "The directory" and "Lives long and short", says how, and the notes D-0150 to D-0159 in [docs/decisions](../decisions/README.md) say why each kind of page is cut as it is. Three things are good to know first.
+
+- **Most faults that took the universe off the page were a page over its limit.** The cook refuses such a page and names it. The mend is to cut the page, by place or by date, and never to raise the limit. The limits are in [limits.md](../limits.md).
+- **`cooked/steps` keeps what the long steps of an earlier cook gave,** above all the shapes of the houses. A step is done anew when what it was given has changed, or the code that does it. Delete the folder if you doubt it: the pages have to come out the same.
+- **Where the time goes.** With the pack, our whole universe takes about five minutes on four processors when nothing is kept. The pictures and heights of the ground, the outsides of things and the tiles of maps take most of it. The proof takes half a minute.
