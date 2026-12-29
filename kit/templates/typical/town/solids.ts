@@ -30,6 +30,8 @@ export type HouseMade = StayMade & Days & { readonly chance: number };
 export interface UnderHouses {
   /** Whether a house may stand on a way out of the globe, which comes through the tile at a place. */
   readonly isOpen: (way: Direction, inTile: Offset) => boolean;
+  /** On which day the ground there goes to another town, if it ever does. No house of this one is left there from then on. */
+  readonly goesOn?: (way: Direction) => number;
   /** How high the ground lies at a place of the tile or a little beside it, in metres over the globe. */
   readonly heightAt: (inTile: Offset) => number;
 }
@@ -50,7 +52,7 @@ export function* housesOnTile(
     for (const block of quarter.blocks) {
       if (block.isSquare || !reachesInto(on, town, quarter, block)) continue;
       for (const house of housesOnce(town, quarter, block, suited, styles, asked)) {
-        const one = builtOn(house, town, on, under);
+        const one = builtOn(house, town, on, under, asked);
         if (one) built.push(one);
       }
     }
@@ -58,9 +60,10 @@ export function* housesOnTile(
   const all = withRoom(built, asked, (one) => {
     return asSolid(one, styles.get(one.house.of.style) as Style, town, on);
   });
-  // A house in the next tile may have found no room there, so nobody relies on it.
-  const there = new Set(all.map(({ house }) => house.middle));
-  for (const one of all) yield asMade(one, ({ middle }) => there.has(middle));
+  // A house in the next tile may have found no room there, so nobody relies on it. Nor on one that has to go before.
+  const goes = new Map(all.map(({ house }) => [house.middle, house.to]));
+  for (const one of all)
+    yield asMade(one, ({ middle }) => (goes.get(middle) ?? one.house.from) >= one.house.to);
 }
 
 /**
@@ -191,10 +194,19 @@ interface Built {
 }
 
 /** Nobody builds in water, on ice, on ground that another town has, or on a cliff. */
-function builtOn(house: HouseThere, town: Town, on: OnTile, under: UnderHouses): Built | undefined {
-  const way = town.wayOf(house.middle);
+function builtOn(
+  told: HouseThere,
+  town: Town,
+  on: OnTile,
+  under: UnderHouses,
+  asked: Days,
+): Built | undefined {
+  const way = town.wayOf(told.middle);
   const at = on.inTile(way);
   if (!at || at[0] < 0 || at[1] < 0 || at[0] >= 1 || at[1] >= 1 || !under.isOpen(way, at)) return undefined;
+  const to = Math.min(told.to, under.goesOn?.(way) ?? told.to);
+  if (to <= Math.max(told.from, asked.from)) return undefined;
+  const house = to < told.to ? { ...told, to } : told;
   const height = under.heightAt(at);
   const lowest = house.outline.reduce((least, corner) => {
     const place = on.inTile(town.wayOf(corner));

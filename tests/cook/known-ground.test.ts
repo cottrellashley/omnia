@@ -39,9 +39,9 @@ interface Named {
 type Files = { readonly [File in keyof typeof MAPS]: Named };
 
 const HEAD =
-  'name,longitude,latitude,first year,from,reach in metres in that year and in each of the years that follow';
+  'name,longitude,latitude,first year,last year,from,reach in metres in that year and in each of the years that follow';
 /** A town that began before its first reach is told, and one that was left. */
-const ROWS = ['Oldtown,10,20,1210,1300,400 800', 'Left,-100.5,-30,,1200,90 0'];
+const ROWS = ['Oldtown,10,20,1210,,1300,400 800', 'Left,-100.5,-30,,,1200,90 0'];
 
 /** Writes the maps as pictures with one number for each pixel. */
 function write(folder: string, file: keyof typeof MAPS, numbers: Uint8Array, across: number = ACROSS[file]) {
@@ -177,15 +177,22 @@ describe('the towns of a globe', () => {
 
   test.for([
     [
-      ['Oldtown,10,20,,1300'],
-      'In line 2 are 5 columns, and there have to be 6. The line is "Oldtown,10,20,,1300".',
+      ['Oldtown,10,20,,,1300'],
+      'In line 2 are 6 columns, and there have to be 7. The line is "Oldtown,10,20,,,1300".',
     ],
-    [[ROWS[0], 'Far,190,20,,1300,400'], 'In line 3 the longitude is no number from -180 to 180.'],
-    [['High,10,,,1300,400'], 'In line 2 the latitude is no number from -90 to 90.'],
-    [['Odd,10,20,,1250,400'], 'In line 2 the year "1250" is none of the years in the recipe.'],
-    [['Long,10,20,,1300,400 500 600'], 'In line 2 are 3 reaches, and only 2 years from 1300 on.'],
-    [['Dash,10,20,,1300,400 -'], 'In line 2 one of the reaches is no number of metres from 0 to 200000.'],
-    [['Early,10,20,soon,1300,400'], 'In line 2 the first year is no whole year.'],
+    [[ROWS[0], 'Far,190,20,,,1300,400'], 'In line 3 the longitude is no number from -180 to 180.'],
+    [['High,10,,,,1300,400'], 'In line 2 the latitude is no number from -90 to 90.'],
+    [['Odd,10,20,,,1250,400'], 'In line 2 the year "1250" is none of the years in the recipe.'],
+    [['Long,10,20,,,1300,400 500 600'], 'In line 2 are 3 reaches, and only 2 years from 1300 on.'],
+    [['Dash,10,20,,,1300,400 -'], 'In line 2 one of the reaches is no number of metres from 0 to 200000.'],
+    [['Early,10,20,soon,,1300,400'], 'In line 2 the first year is no whole year.'],
+    [['Late,10,20,,soon,1300,400'], 'In line 2 the last year is no whole year.'],
+    [['Back,10,20,1350,1340,1500,400'], 'In line 2 the last year comes before the town began.'],
+    [['Never,10,20,,1250,1300,400'], 'In line 2 the last year comes before the town began.'],
+    [
+      ['On,10,20,,1250,1200,400 300'],
+      'In line 2 the town has houses in the year 1300, after its last year 1250. Write a 0 there.',
+    ],
     [[], 'It has no towns. Give it one row for each.'],
   ] as const)('in the table %j are refused', async ([rows, said]) => {
     await expect(cookWith(rows as readonly string[])).rejects.toThrow(

@@ -76,13 +76,18 @@ export interface TownsInWords extends WordsOfTowns {
   readonly many: number;
   readonly across: number;
   /** The year in which a town began, for those whose year is known, each by its place in the list. */
-  readonly began: readonly (readonly [town: number, year: number])[];
+  readonly began: YearsOfTowns;
+  /** The last year in which everybody still lived in a town, for those that came to a sudden end, in the same way. */
+  readonly ended: YearsOfTowns;
 }
+
+type YearsOfTowns = readonly (readonly [town: number, year: number])[];
 
 /** One town as a table tells of it. */
 export interface TownInTable {
   readonly at: Pair;
   readonly began?: number;
+  readonly ended?: number;
   /** A reach in metres for each of the years. */
   readonly reaches: readonly number[];
 }
@@ -137,10 +142,12 @@ export function townsLaidOut(
     for (const [year, reach] of told.entries()) reaches[year * many + town] = numberFor(reach);
   }
   const across = Math.sqrt(2 * partOf.length);
-  const began = towns.flatMap(({ began }, town) => (began === undefined ? [] : [[town, began] as const]));
+  const yearsOf = (which: 'began' | 'ended'): YearsOfTowns =>
+    towns.flatMap(({ [which]: year }, town) => (year === undefined ? [] : [[town, year] as const]));
   // Most towns reach nearly as far as in the year before, so a year is told by what it adds.
   const steps = reaches.map((number, at) => number - (at < many ? 0 : (reaches[at - many] as number)));
-  return { words: { ...words, many, across, began }, bytes: [places, steps, partOf] };
+  const known = { began: yearsOf('began'), ended: yearsOf('ended') };
+  return { words: { ...words, many, across, ...known }, bytes: [places, steps, partOf] };
 }
 
 /** Cuts what follows the words of a page into its parts. */
@@ -249,7 +256,7 @@ function furthestOf(reaches: Uint8Array): number {
   return furthest;
 }
 
-function grewOf({ years, many, reaches, began }: TownsOnPage, town: number): readonly Reach[] {
+function grewOf({ years, many, reaches, began, ended }: TownsOnPage, town: number): readonly Reach[] {
   const told = years.map((year, at) => ({
     year,
     reach: REACHES[reaches[at * many + town] as number] as number,
@@ -258,9 +265,15 @@ function grewOf({ years, many, reaches, began }: TownsOnPage, town: number): rea
   if (first < 0) return [];
   const last = told.findLastIndex(({ reach }) => reach > 0);
   const grew = told.slice(first, last + 2);
-  const year = began.find(([of]) => of === town)?.[1];
-  if (year === undefined || year >= (grew[0] as Reach).year) return grew;
-  return [{ year, reach: Math.min(AT_FIRST, (grew[0] as Reach).reach) }, ...grew];
+  const [start, end] = [began, ended].map((all) => all.find(([of]) => of === town)?.[1]);
+  const { year, reach } = grew[0] as Reach;
+  const early =
+    start === undefined || start >= year ? [] : [{ year: start, reach: Math.min(AT_FIRST, reach) }];
+  if (end === undefined) return [...early, ...grew];
+  // It stays as large as it was until its last year is over, and in the year after that all leave.
+  const before = grew.filter(({ year }) => year <= end);
+  const whole = (before.at(-1) as Reach | undefined)?.reach ?? reach;
+  return [...early, ...before, { year: end + 1, reach: whole }, { year: end + 2, reach: 0 }];
 }
 
 /** The part of the world that a place lies in, or no words where the map says none. */

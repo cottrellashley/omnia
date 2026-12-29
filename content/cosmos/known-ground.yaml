@@ -254,11 +254,15 @@ climate: { png: known/climate.png, png hash: df152265163dc3652c787ca2b6e257f6 }
 # China, India and Persia it is about as old as towns are there, by chance. All of that is worked out, and nobody saw it.
 #
 # The lists that count people put many a town some kilometres from where it stood, and a few into another land. So each town
-# lies where GeoNames has a place of its name. The old middles of 310 towns are written down by hand, and 128 towns that stood
-# far off or twice were looked at one by one. `docs/handoff/lab/towns/true_places.py` does all of it.
+# lies where GeoNames has a place of its name. The old middles of 333 towns are written down by hand, and 129 towns that stood
+# far off or twice were looked at one by one.
+#
+# The lists have the largest towns of each age, and those that are large today. So 206 old towns that anybody would look
+# for, such as Palmyra, Pompeii and Machu Picchu, are written down whole by hand, from general knowledge: their place, their
+# years and their reach. `docs/handoff/lab/towns/true_places.py` puts all of it into the table.
 towns:
   table: known/towns.csv
-  table hash: "cf4867dfb8b5f4d08d442fe2dee0f870"
+  table hash: "619473d83d50b1810f380a5f901a5d75"
   years:
     [
       -9500,

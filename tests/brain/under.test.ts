@@ -64,7 +64,7 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
   let world: World;
   let dates: readonly ExactDate[];
   beforeAll(async () => {
-    world = name === 'street' ? worldOfMatter(name) : tinyWorld(name);
+    world = coarser(name === 'street' ? worldOfMatter(name) : tinyWorld(name), 4);
     whole = await cooked(world);
     known = await knownFrom(whole);
     ground = world.parts.find((part) => part.kind === 'ground') as Ground;
@@ -287,7 +287,7 @@ const STRAIGHT: Readonly<Record<TinyWorld, { readonly after: number; readonly of
 };
 
 describe.each<TinyWorld>(['one', 'two'])('over the bridge of world %s', { timeout: 120_000 }, (name) => {
-  const world = withParts(tinyWorld(name));
+  const world = withParts(coarser(tinyWorld(name), 4));
   const ground = world.parts.find((part) => part.kind === 'ground') as Ground;
   const [bridge] = ground.bridges as [Ground['bridges'][number]];
   const body = bodyUnder(world, ground.of) ?? ground.of;
