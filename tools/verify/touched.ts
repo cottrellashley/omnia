@@ -1,16 +1,19 @@
 import { execFileSync } from 'node:child_process';
-import { isLeftToMain, LEFT_TO_MAIN } from './left-to-main.ts';
+import { isLeftToMain } from './left-to-main.ts';
+import { openRepository } from './repository.ts';
 
 /**
  * Tells a machine of GitHub whether its share is left to `main`, as in `node tools/verify/touched.ts visits`. It answers
  * `left=yes` or `left=no`, in the way that the next steps can ask for. It runs before anything is installed.
  */
 const share = process.argv[2] ?? '';
-const isLeft = process.env['GITHUB_EVENT_NAME'] === 'pull_request' && isLeftToMain(share, changedFiles());
+const isLeft =
+  process.env['GITHUB_EVENT_NAME'] === 'pull_request' &&
+  isLeftToMain(share, changedFiles(), openRepository(process.cwd()));
 console.log(`left=${isLeft ? 'yes' : 'no'}`);
 console.error(
   isLeft
-    ? `The share "${share}" is left to main. This pull request touches none of ${LEFT_TO_MAIN[share]?.join(', ')}.`
+    ? `The share "${share}" is left to main. This pull request changes nothing that it is there for (tools/verify/left-to-main.ts).`
     : `The share "${share}" is done here.`,
 );
 
