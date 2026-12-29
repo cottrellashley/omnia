@@ -1,4 +1,4 @@
-# D-0241: What fills a thing goes by the date, and leads down
+# D-0242: What fills a thing goes by the date, and leads down
 
 - Date: 29 December 2026
 - Status: accepted. The widths and the shares are proposals, tried in stills on the software chip. No laptop has drawn any of it
