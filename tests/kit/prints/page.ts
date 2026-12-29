@@ -15,7 +15,7 @@ export interface OnPrint {
 
 /** What a test can do with the page, from outside the browser. */
 export interface PrintsPage {
-  /** 44 numbers for each place, in the order of `Told` in the shader. */
+  /** 48 numbers for each place, in the order of `Told` in the shader. */
   ask(places: readonly OnPrint[]): Promise<number[]>;
 }
 
@@ -24,7 +24,7 @@ declare global {
 }
 
 const WORDS_ASKED = 6;
-const WORDS_TOLD = 44;
+const WORDS_TOLD = 48;
 
 const chip = await openChip();
 const { device } = chip;

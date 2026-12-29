@@ -198,8 +198,8 @@ fn clear_ice(spot: Spot, some: vec4f, small: vec4f) -> Ground {
     let clouds = smoothstep(-0.2, 0.4, small.w + 0.5 * band_of);
     let air = middle_at(spot.close + 0.06 * spot.further, NEAR, vec2f(128, 0));
     let fine = middle_at(spot.close + 0.02 * spot.further, NEAR, vec2f(384, 0));
-    let dots = disc_in(length(air.xy), 0.002 + 0.007 * air.w * air.w, pixel) * step(1 - 0.75 * clouds, dice_of(air.z).x)
-      + disc_in(length(fine.xy), 0.001 + 0.002 * fine.w, pixel) * step(1 - 0.85 * clouds, dice_of(fine.z).x);
+    let dots = disc_in(length(air.xy), 0.002 + 0.007 * dice_of(air.z).y * dice_of(air.z).y, pixel) * step(1 - 0.75 * clouds, dice_of(air.z).x)
+      + disc_in(length(fine.xy), 0.001 + 0.002 * dice_of(fine.z).y, pixel) * step(1 - 0.85 * clouds, dice_of(fine.z).x);
     ice.colour = mix(ice.colour, SNOW * 1.4, 0.9 * saturate(dots) * smoothstep(0.014, 0.004, pixel));
   }
   return ice;

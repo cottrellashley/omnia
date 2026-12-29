@@ -94,18 +94,19 @@ fn waves(at: vec2f, many: f32, sort: u32) -> vec4f {
 const WAVES_GO = -0.4636476;
 
 // Plates, as rock, clear ice and dry mud have them. Each pixel tells of the plate that it lies in, in lengths of a plate:
-// how far it is to the closest edge, and which way that is, and a number from 0 to 1 that the plate has by chance.
+// how far it is to the closest edge, and which way that is, and the number of the plate beyond it.
 @compute @workgroup_size(8, 8)
 fn print_plates(@builtin(global_invocation_id) pixel: vec3u) {
   let one = plate_under(on_print(pixel));
-  textureStore(plate, pixel.xy, vec4f(one.edge, one.way, one.own));
+  textureStore(plate, pixel.xy, vec4f(one.edge, one.way, one.next));
 }
 
-// The same plates: which way the middle lies and how far, that number once more, and the number of the plate beyond the edge.
+// The same plates: which way the middle lies and how far, a number from 0 to 1 that the plate has by chance, and how much room
+// there is round its middle. A thing that reaches no further than that from the middle lies on its own plate with all of it.
 @compute @workgroup_size(8, 8)
 fn print_middles(@builtin(global_invocation_id) pixel: vec3u) {
   let one = plate_under(on_print(pixel));
-  textureStore(plate, pixel.xy, vec4f(one.middle, one.own, one.next));
+  textureStore(plate, pixel.xy, vec4f(one.middle, one.own, one.room));
 }
 
 struct PlateUnder {
@@ -114,6 +115,7 @@ struct PlateUnder {
   middle: vec2f,
   own: f32,
   next: f32,
+  room: f32,
 }
 
 const PLATES_ROUND = 16u;
@@ -122,7 +124,7 @@ fn plate_under(place: vec2f) -> PlateUnder {
   let at = place * f32(PLATES_ROUND);
   let cell = floor(at);
   var nearest = 9.0;
-  var under = PlateUnder(9, vec2f(1, 0), vec2f(0), 0, 0);
+  var under = PlateUnder(9, vec2f(1, 0), vec2f(0), 0, 0, 9);
   for (var nth = 0u; nth < 9; nth += 1) {
     let one = plate_in(cell + vec2f(vec2u(nth % 3, nth / 3)) - 1);
     let way = one.xy - at;
@@ -137,6 +139,7 @@ fn plate_under(place: vec2f) -> PlateUnder {
     let way = one.xy - at;
     let apart = way - under.middle;
     if dot(apart, apart) < 0.0001 { continue; }
+    under.room = min(under.room, 0.5 * length(apart));
     let edge = dot(0.5 * (under.middle + way), normalize(apart));
     if edge >= under.edge { continue; }
     under.edge = edge;

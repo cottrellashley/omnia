@@ -3,9 +3,16 @@ import { PRINTED } from '../shaders/pieces.ts';
 import { EDGES_OF_GROUNDS, GROUNDS, type NameOfGround } from './grounds.ts';
 import groundsCode from './grounds.wgsl?raw';
 import rockCode from './wilds/bare-rock.wgsl?raw';
+import bogCode from './wilds/bog.wgsl?raw';
 import dunesCode from './wilds/dunes.wgsl?raw';
+import floorCode from './wilds/forest-floor.wgsl?raw';
 import iceCode from './wilds/ice.wgsl?raw';
+import mudCode from './wilds/mud.wgsl?raw';
+import packIceCode from './wilds/pack-ice.wgsl?raw';
 import sharedCode from './wilds/shared.wgsl?raw';
+import stonesCode from './wilds/stones.wgsl?raw';
+import tundraCode from './wilds/tundra.wgsl?raw';
+import grassCode from './wilds/wild-grass.wgsl?raw';
 
 /*
  * How the cover of the ground is drawn. `grounds.wgsl` draws the sorts on the list of `grounds.ts` that people made or
@@ -52,10 +59,23 @@ export const LOOKS_OF_GROUNDS = {
   ].join('\n'),
 };
 
-const WILD_CODES: { readonly [name in NameOfGround]?: string } = {
-  ice: iceCode,
-  'bare rock': rockCode,
-  dunes: dunesCode,
+const WILD_CODES: { readonly [name in NameOfGround]?: readonly string[] } = {
+  ice: [iceCode],
+  'bare rock': [rockCode],
+  dunes: [dunesCode],
+  stones: [stonesCode],
+  // Some share a file, and a line before it says how they differ.
+  tundra: ['const HAS_SHRUBS = true;', tundraCode],
+  moss: ['const HAS_SHRUBS = false;', tundraCode],
+  'forest floor': ['const FALLS = LEAVES;', floorCode],
+  'needle floor': ['const FALLS = NEEDLES;', floorCode],
+  'fern floor': ['const FALLS = FRONDS;', floorCode],
+  'wild grass': [grassCode],
+  mud: [mudCode],
+  bog: ['const HAS_FLOWERS = true;', bogCode],
+  'old bog': ['const HAS_FLOWERS = false;', bogCode],
+  'pack ice': ['const LOOSE = 0.0;', packIceCode],
+  'ice floes': ['const LOOSE = 1.0;', packIceCode],
 };
 
 /**
@@ -69,7 +89,7 @@ export function looksOfWild(look: number): { readonly file: string; readonly cod
   const drawn = 'fn look_at(look: u32, spot: Spot) -> Ground { return wild(spot); }';
   return {
     file: `kit/looks/wilds/${name.replaceAll(' ', '-')}.wgsl`,
-    code: [groundsCode, PRINTED.code, sharedCode, code, drawn, LIST].join('\n'),
+    code: [groundsCode, PRINTED.code, sharedCode, ...code, drawn, LIST].join('\n'),
   };
 }
 

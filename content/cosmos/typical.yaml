@@ -82,17 +82,24 @@ under:
 
 covers:
   - { name: ice, look: ice, material: water, state: frozen }
+  - { name: pack ice, look: pack ice, material: water, state: frozen }
+  - { name: ice floes, look: ice floes, material: water, state: frozen }
   - { name: sea, look: water, material: water }
   - { name: sand, look: sand, material: sand }
-  - { name: gravel, look: gravel, material: gravel }
+  - { name: gravel, look: stones, material: gravel }
   - { name: dunes, look: dunes, material: sand }
   - { name: rock, look: bare rock, material: rock }
+  - { name: mud, look: mud, material: earth }
   - { name: soil, look: soil, material: earth }
-  - { name: moss, look: scrub, material: turf }
-  - { name: grass, look: grass, material: turf }
+  - { name: moss, look: moss, material: turf }
+  - { name: tundra, look: tundra, material: turf }
+  - { name: grass, look: wild grass, material: turf }
   - { name: scrub, look: scrub, material: turf }
-  - { name: floor of a wood, look: wood, material: earth }
-  - { name: marsh, look: marsh, material: turf }
+  - { name: floor of a wood, look: forest floor, material: earth }
+  - { name: floor of needles, look: needle floor, material: earth }
+  - { name: floor of ferns, look: fern floor, material: earth }
+  - { name: marsh, look: bog, material: turf }
+  - { name: old marsh, look: old bog, material: turf }
   - { name: field, look: field, material: earth }
 
 parts:
@@ -131,8 +138,8 @@ things:
     rain: { least: 250, most: 20000 }
 
 kinds:
-  # The looks of ice, of dunes and of bare rock bring shapes of their own, up to several hundred metres across. So the waves
-  # of a kind that they cover are broader than that, or two dunes would stand in one place.
+  # Most looks bring shapes of their own, up to several hundred metres across: dunes, ledges, floes, ponds and pools. So the
+  # waves of a kind that they cover are broad and soft, or two dunes would stand in one place, and a pond on a slope.
 
   # The ice.
   - name: ice sheet
@@ -146,12 +153,12 @@ kinds:
     covers: [{ cover: ice }, { cover: rock, share: 0.05, across: 60, where: steep }]
   - name: sea ice
     on: [ice on the sea]
-    waves: [{ across: 90, high: 1.2, form: steps }, { across: 14, high: 0.5, form: ridges }]
-    covers: [{ cover: ice }]
+    waves: []
+    covers: [{ cover: pack ice }]
   - name: ice floes
     on: [loose ice on the sea]
     waves: []
-    covers: [{ cover: sea }, { cover: ice, share: 0.6, across: 70 }]
+    covers: [{ cover: ice floes }]
   - name: sea
     on: [sea]
     covers: [{ cover: sea }]
@@ -184,6 +191,7 @@ kinds:
       - { cover: rock }
       - { cover: gravel, share: 0.4, across: 90, where: low }
       - { cover: sand, share: 0.15, across: 50, where: low }
+      - { cover: mud, share: 0.12, across: 150, where: low }
 
   # The first plants, which grew no higher than a hand.
   - name: moss ground
@@ -195,18 +203,18 @@ kinds:
     covers:
       - { cover: rock }
       - { cover: gravel, share: 0.35, across: 90 }
-      - { cover: moss, share: 0.35, across: 35, where: low }
+      - { cover: moss, share: 0.4, across: 60, where: low }
 
   # Land with plants, from the cold to the hot.
   - name: tundra
     on: [land]
     life: { start: -390000000 }
     warmest: { least: 1, most: 10 }
-    waves: [{ across: 1200, high: 30, form: hills }, { across: 60, high: 1.2, form: hills }]
+    waves: [{ across: 1600, high: 16, form: hills }]
     covers:
-      - { cover: moss }
-      - { cover: gravel, share: 0.2, across: 40, where: high }
-      - { cover: marsh, share: 0.12, across: 45, where: low }
+      - { cover: tundra }
+      - { cover: gravel, share: 0.12, across: 60, where: high }
+      - { cover: marsh, share: 0.12, across: 150, where: low }
   - name: dry shrub
     on: [land]
     life: { start: -390000000 }
@@ -214,14 +222,17 @@ kinds:
     rain: { least: 210, most: 480 }
     waves: [{ across: 1300, high: 45, form: hills }, { across: 150, high: 4, form: hills }]
     covers:
-      [{ cover: soil }, { cover: scrub, share: 0.45, across: 14 }, { cover: gravel, share: 0.15, across: 40 }]
+      - { cover: soil }
+      - { cover: scrub, share: 0.45, across: 14 }
+      - { cover: gravel, share: 0.15, across: 40 }
+      - { cover: mud, share: 0.06, across: 120, where: low }
   - name: first wood
     on: [land]
     life: { start: -390000000, end: -359000000 }
     warmest: { least: 10, most: 90 }
     rain: { least: 420, most: 20000 }
     waves: [{ across: 1400, high: 40, form: hills }]
-    covers: [{ cover: floor of a wood }, { cover: soil, share: 0.25, across: 40 }]
+    covers: [{ cover: floor of ferns }, { cover: moss, share: 0.25, across: 40 }]
     stands: [{ sort: tree, apart: 9 }]
   - name: fern wood
     on: [land]
@@ -230,15 +241,18 @@ kinds:
     warmest: { least: 10, most: 90 }
     rain: { least: 420, most: 20000 }
     waves: [{ across: 1400, high: 40, form: hills }]
-    covers: [{ cover: floor of a wood }, { cover: scrub, share: 0.3, across: 30 }]
-    stands: [{ sort: tree, apart: 8 }]
+    covers: [{ cover: floor of ferns }, { cover: old marsh, share: 0.1, across: 80, where: low }]
+    stands: [{ sort: tree, apart: 8, on: [floor of ferns] }]
   - name: fern savanna
     on: [land]
     life: { start: -359000000, end: -310000000 }
     coldest: { least: 14, most: 90 }
     rain: { least: 420, most: 1050 }
     waves: [{ across: 1800, high: 25, form: hills }]
-    covers: [{ cover: soil }, { cover: scrub, share: 0.4, across: 20 }]
+    covers:
+      - { cover: soil }
+      - { cover: floor of ferns, share: 0.45, across: 30 }
+      - { cover: mud, share: 0.06, across: 120, where: low }
     stands: [{ sort: tree, apart: 25 }]
   - name: fern swamp
     on: [land]
@@ -246,15 +260,15 @@ kinds:
     coldest: { least: 14, most: 90 }
     rain: { least: 1050, most: 20000 }
     waves: [{ across: 700, high: 3, form: hills }]
-    covers: [{ cover: marsh }, { cover: floor of a wood, share: 0.5, across: 60, where: high }]
-    stands: [{ sort: tree, apart: 8, on: [floor of a wood] }]
+    covers: [{ cover: old marsh }, { cover: floor of ferns, share: 0.5, across: 60, where: high }]
+    stands: [{ sort: tree, apart: 8, on: [floor of ferns] }]
   - name: conifer wood
     on: [land]
     life: { start: -310000000, end: -66000000 }
     warmest: { least: 10, most: 90 }
     rain: { least: 420, most: 20000 }
     waves: [{ across: 1500, high: 60, form: hills }, { across: 180, high: 6, form: hills }]
-    covers: [{ cover: floor of a wood }, { cover: scrub, share: 0.25, across: 40 }]
+    covers: [{ cover: floor of needles }, { cover: floor of ferns, share: 0.3, across: 40 }]
     stands: [{ sort: tree, apart: 9 }]
   - name: needle wood
     on: [land]
@@ -265,9 +279,9 @@ kinds:
     waves: [{ across: 1500, high: 50, form: hills }, { across: 160, high: 4, form: hills }]
     covers:
       [
-        { cover: floor of a wood },
+        { cover: floor of needles },
         { cover: moss, share: 0.3, across: 30 },
-        { cover: marsh, share: 0.06, across: 60, where: low },
+        { cover: marsh, share: 0.06, across: 100, where: low },
       ]
     stands: [{ sort: tree, apart: 6 }]
   - name: mixed wood
@@ -277,8 +291,11 @@ kinds:
     warmest: { least: 18, most: 60 }
     rain: { least: 440, most: 20000 }
     waves: [{ across: 1400, high: 40, form: hills }, { across: 150, high: 4, form: hills }]
-    covers: [{ cover: floor of a wood }, { cover: scrub, share: 0.15, across: 40 }]
-    stands: [{ sort: tree, apart: 8, on: [floor of a wood] }]
+    covers:
+      - { cover: floor of a wood }
+      - { cover: floor of needles, share: 0.3, across: 50 }
+      - { cover: scrub, share: 0.1, across: 40 }
+    stands: [{ sort: tree, apart: 8, on: [floor of a wood, floor of needles] }]
   - name: broadleaf wood
     on: [land]
     life: { start: -90000000 }
@@ -316,7 +333,7 @@ kinds:
     coldest: { least: 16, most: 90 }
     rain: { least: 1350, most: 20000 }
     waves: [{ across: 1100, high: 30, form: hills }, { across: 130, high: 5, form: hills }]
-    covers: [{ cover: floor of a wood }]
+    covers: [{ cover: floor of a wood }, { cover: floor of ferns, share: 0.2, across: 30 }]
     stands: [{ sort: tree, apart: 6.5 }]
   - name: grassland
     on: [land]
@@ -333,7 +350,10 @@ kinds:
     rain: { least: 320, most: 1200 }
     waves: [{ across: 2000, high: 20, form: hills }]
     covers:
-      [{ cover: grass }, { cover: soil, share: 0.15, across: 30 }, { cover: scrub, share: 0.1, across: 12 }]
+      - { cover: grass }
+      - { cover: soil, share: 0.15, across: 30 }
+      - { cover: scrub, share: 0.1, across: 12 }
+      - { cover: mud, share: 0.05, across: 130, where: low }
     stands: [{ sort: tree, apart: 45 }]
 
   # Only where somebody knows of them.
