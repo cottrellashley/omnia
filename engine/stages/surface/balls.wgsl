@@ -283,7 +283,7 @@ fn along_ground(way: vec3f, up: vec3f) -> vec3f {
 @vertex
 fn all_round(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: u32) -> Seen {
   let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
-  return Seen(vec4f(at, 0, 1), held_by_cover(at, eye), ball);
+  return Seen(vec4f(at, 0, 1), at * COVER_REACHES * eye.reach, ball);
 }
 
 // Lays the ground of a ball flat under what covers it, just as `fill` shows it. There it lies while the ground close by
@@ -366,7 +366,8 @@ fn told_by(which: u32, spot: Ground) -> f32 {
 fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -> Skin {
   let up = spot.up;
   let axes = balls[ball].axes;
-  let bare = Spot(up * axes, dot(up, axes[2]), pixel / max(pow(square, 0.75), 0.1), square, balls[ball].climate, balls[ball].warmth);
+  let covers = pixel / max(pow(square, 0.75), 0.1);
+  let bare = Spot(up * axes, dot(up, axes[2]), covers, square, balls[ball].climate, balls[ball].warmth);
   var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);
   var left = 1.0;
   if balls[ball].sky.share > 0 {
@@ -469,7 +470,8 @@ fn add_layers(
     }
     if covers <= 0 { continue; }
     let turned = carriers[sheets[by].carrier].axes;
-    let one = skin_of(sheets[by].look, Spot(up * turned, bare.north, bare.pixel, bare.square, bare.climate, bare.warmth));
+    let here = Spot(up * turned, bare.north, bare.pixel, bare.square, bare.climate, bare.warmth);
+    let one = skin_of(sheets[by].look, here);
     let share = *left * covers * one.hides;
     *skin = added(*skin, one, turned, share);
     *left -= share;
