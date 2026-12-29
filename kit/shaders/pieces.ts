@@ -1,4 +1,6 @@
+import { CELLS_DOWN, COLDEST_TOLD } from '../../contract/climate-page.ts';
 import byDateCode from './by-date.wgsl?raw';
+import climateCode from './climate.wgsl?raw';
 import coverCode from './cover.wgsl?raw';
 import crowdsCode from './crowds.wgsl?raw';
 import crownsCode from './crowns.wgsl?raw';
@@ -49,6 +51,12 @@ export const LIVING = { file: 'kit/shaders/living.wgsl', code: livingCode };
 
 /** What the date does to the ground of a picture: snow, straw, ice on water and lamps. It needs `LIVING` as well. */
 export const BY_DATE = { file: 'kit/shaders/by-date.wgsl', code: byDateCode };
+
+/** The climate of a place. A shader that uses it is given its maps and a sampler that goes round and round, and binds both by name. */
+export const CLIMATE = {
+  file: 'kit/shaders/climate.wgsl',
+  code: `${climateCode}\nconst CELLS_DOWN = ${CELLS_DOWN}.0;\nconst COLDEST_TOLD = ${COLDEST_TOLD}.0;\n`,
+} as const;
 
 /** Where the edges of flat faces run in the picture, for the ink and for smooth edges. */
 export const EDGES = { file: 'kit/shaders/edges.wgsl', code: edgesCode };

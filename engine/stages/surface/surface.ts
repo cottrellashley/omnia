@@ -1,7 +1,8 @@
-import { FIRST_LOOKS, piecesOfLooks } from '../../../kit/looks/looks.ts';
+import { FIRST_LOOKS, piecesOfLooks, showsClimate } from '../../../kit/looks/looks.ts';
 import { CLOUDS } from '../../../kit/looks/sky.ts';
 import {
   BY_DATE,
+  CLIMATE,
   CUBE,
   DEPTH_FORMAT,
   EYE,
@@ -80,7 +81,7 @@ interface SurfaceReads {
 export async function buildSurface(
   chip: Chip,
   sight: GPUBufferBinding,
-  { tiles, looks, pictures }: GridPools,
+  { tiles, looks, pictures, climates }: GridPools,
   { bricks, sky, rims }: SurfaceReads,
   only?: readonly string[],
 ): Promise<SurfaceStage> {
@@ -109,6 +110,7 @@ export async function buildSurface(
     NOISE,
     MAPPED,
     LIVING,
+    CLIMATE,
     CLOUDS,
   ];
   const withLooks = (looks?: readonly string[]) => {
@@ -121,6 +123,12 @@ export async function buildSurface(
     return all;
   };
   const layered = { dimension: '2d-array' } as const;
+  const [RIMS, CLIMATES] = [18, 19] as const;
+  /** The maps of climates, for a shader with some looks. It may be given them only where one of those reads them. */
+  const climatesFor = (looks?: readonly string[]): readonly GPUBindGroupEntry[] => {
+    const isShown = looks?.some(showsClimate) ?? true;
+    return isShown ? [{ binding: CLIMATES, resource: climates.texture.createView(layered) }] : [];
+  };
   const resources = [
     sight,
     ...pools.map((pool) => pool.at(0)),
@@ -146,11 +154,11 @@ export async function buildSurface(
     [vertex, fragment]: readonly [string, string],
     how: Pick<GPURenderPipelineDescriptor, 'primitive' | 'depthStencil'> & {
       readonly targets: readonly GPUColorTargetState[];
-      readonly more?: readonly GPUBindingResource[];
+      readonly more?: readonly GPUBindGroupEntry[];
       readonly shader?: Promise<GPUShaderModule>;
     },
   ) => {
-    const { targets, more = [], shader = withAll(), ...others } = how;
+    const { targets, more = climatesFor(only), shader = withAll(), ...others } = how;
     const module = await shader;
     const constants = { ...across, NEAR: Number(isNear), PICTURED: Number(isPictured) };
     const pipeline = await device.createRenderPipelineAsync({
@@ -162,7 +170,7 @@ export async function buildSurface(
     });
     const reads = device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
-      entries: [...resources, ...more].map((resource, binding) => ({ binding, resource })),
+      entries: [...resources.map((resource, binding) => ({ binding, resource })), ...more],
     });
     return { pipeline, reads };
   };
@@ -181,7 +189,7 @@ export async function buildSurface(
       // Its lamps and its ink count as far as the cover does not yet.
       { format: lamps, blend: { color: SO_FAR, alpha: SO_FAR } },
     ],
-    more: [rims],
+    more: [{ binding: RIMS, resource: rims }, ...climatesFor(only)],
   };
   const firstLooks = FIRST_LOOKS.filter((look) => only?.includes(look) ?? true);
   const build = {
@@ -189,6 +197,7 @@ export async function buildSurface(
       built('balls in the first looks', { isNear: false, isPictured }, ['box', 'fill'], {
         ...filling,
         shader: withLooks(firstLooks),
+        more: climatesFor(firstLooks),
       }),
     far: (isPictured: boolean) => built('balls', { isNear: false, isPictured }, ['box', 'fill'], filling),
     near: (isPictured: boolean) =>
