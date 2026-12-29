@@ -20,7 +20,7 @@ The owner zoomed into a tree of New York, on into one leaf and down to its chlor
 
 No laptop has timed any of it. The software chip draws a wood close by in 1 to 5 seconds, and that says nothing about a real one.
 
-The plants show wherever a recipe names them. Whether they show everywhere rests on the ground that is made by rule. That is a piece of its own: [typical-ground.md](typical-ground.md) tells of its rules, and [the-core-and-made-ground.md](the-core-and-made-ground.md) of how it is made. It comes with pull request 221.
+The plants show wherever a recipe names them. Whether they show everywhere rests on the ground that is made by rule. That is a piece of its own: [typical-ground.md](typical-ground.md) tells of its rules, and [the-core-and-made-ground.md](the-core-and-made-ground.md) of how it is made.
 
 ## Where things are
 
@@ -66,7 +66,7 @@ The plants show wherever a recipe names them. Whether they show everywhere rests
 
 ## How to look at it, and how to check it
 
-- **`npm run look -- cooked/cosmos docs/handoff/plants-and-crowds/places.json.txt looked`** draws the ten places of the table below on the ground that is made by rule. That takes the software chip some five minutes. The command comes with pull request 221, and needs a world that has been cooked with it (`npm run cook -- content/cosmos`, some six minutes). To see another place or date, write it into a copy of [that file](plants-and-crowds/places.json.txt).
+- **`npm run look -- cooked/cosmos docs/handoff/plants-and-crowds/places.json.txt looked`** draws the ten places of the table below on the ground that is made by rule. That takes the software chip some five minutes, and `npm run cook -- content/cosmos` has to cook that world before, which takes some six. To see another place or date, write it into a copy of [that file](plants-and-crowds/places.json.txt).
 - [look-at-a-crowd.test.ts.txt](plants-and-crowds/look-at-a-crowd.test.ts.txt) draws any plant, car or person on the empty ground of a tiny town, from any width. Its first lines say how.
 - [what-grows-where.ts.txt](plants-and-crowds/what-grows-where.ts.txt) says which ground and which plants a place had on a date, wherever its land lay then.
 - `npm run way -- leaf` draws a way in from step to step. It comes with pull request 197.
