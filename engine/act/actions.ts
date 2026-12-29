@@ -1,6 +1,6 @@
 import { type Id, id } from '../../contract/names.ts';
 import { metres } from '../../contract/places.ts';
-import { number, oneForm, type Reader, record, refuse } from '../../contract/reading.ts';
+import { number, oneForm, optional, type Reader, record, refuse } from '../../contract/reading.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { exactDate, exactSpan } from '../../contract/time/exact.ts';
 import { type ByFlow, type Pace, paceOrFlow } from '../../contract/time/pace.ts';
@@ -20,7 +20,7 @@ export type Action =
   /** Shows a whole view at once, as a link does. */
   | { readonly open: View }
   /** Makes the picture so many times as wide. Less than 1 goes in, and more than 1 goes out. */
-  | { readonly zoom: number }
+  | Zoom
   /** Turns what is in front, as a hand on the picture does. */
   | { readonly turn: Hand }
   /** Makes another thing the one that the view is about. Nothing in the picture moves. */
@@ -33,7 +33,7 @@ export type Action =
   | { readonly glide: Glided }
   /** Puts a ring round a thing, for the next step in to go to. The word "nothing" takes the ring away. */
   | { readonly pick: Id | 'nothing' }
-  /** Takes the eye to a thing, or to a width in metres, while time runs on. Whatever a hand does next ends it. */
+  /** Takes the eye somewhere while time runs on. Whatever a hand does next ends it. */
   | { readonly fly: Goal }
   /**
    * Asks what goes by a name, as far as somebody has typed it. Nothing in the picture changes. The answer comes as a notice
@@ -49,8 +49,28 @@ export type Move = Exclude<Action, Search>;
 /** What can glide. Each means what the action of its name does. */
 export type Glided = Extract<Action, { zoom: number } | { turn: Hand } | { pace: Pace | ByFlow }>;
 
-/** Where a flight leads. */
-export type Goal = { readonly to: Id } | { readonly width: number };
+export interface Zoom {
+  readonly zoom: number;
+  /**
+   * The spot of the picture at which somebody zooms: so far to the right of its middle and so far up, in widths. Over a
+   * ground, what lies there stays there. Without this, what lies in the middle does.
+   */
+  readonly at?: Hand;
+}
+
+/** Where a flight leads: to a thing, to a width in metres, or to what lies at a spot in the picture. */
+export type Goal = { readonly to: Id } | { readonly width: number } | { readonly spot: SpotToSee };
+
+/**
+ * A spot in a picture of a ground, and how wide the view is to be that has it in the middle. Where no ground is in front,
+ * the picture only comes to be so wide.
+ */
+export interface SpotToSee {
+  /** So far to the right of the middle of the picture, and so far up, in widths of it. */
+  readonly at: Hand;
+  /** In metres. */
+  readonly width: number;
+}
 
 const hand: Reader<Hand> = (given) => {
   const [right, up, ...more] = Array.isArray(given.value) ? given.value : [];
@@ -61,8 +81,9 @@ const hand: Reader<Hand> = (given) => {
 };
 
 const glides = {
-  zoom: record<{ zoom: number }>({
+  zoom: record<Zoom>({
     zoom: number('how many times as wide the picture is to be, more than 0', (times) => times > 0),
+    at: optional(hand),
   }),
   turn: record<{ turn: Hand }>({ turn: hand }),
   pace: record<{ pace: Pace | ByFlow }>({ pace: paceOrFlow(exactSpan) }),
@@ -90,6 +111,7 @@ export const action = oneForm<Action>({
     fly: oneForm<Goal>({
       to: record<{ to: Id }>({ to: id }),
       width: record<{ width: number }>({ width: metres }),
+      spot: record<{ spot: SpotToSee }>({ spot: record<SpotToSee>({ at: hand, width: metres }) }),
     }),
   }),
   find: record<{ find: string }>({ find: typed }),

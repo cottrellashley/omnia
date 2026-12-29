@@ -13,6 +13,7 @@ import type { PaceNow } from '../brain/changing.ts';
 import type { Run } from '../brain/clock.ts';
 import type { Flight } from '../brain/flight.ts';
 import type { SteppedIn, Widened } from '../brain/moves.ts';
+import type { Aim, Aimed } from '../brain/pointer.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
 import type { Loops } from '../draw/loops.ts';
 import type { Often } from './loop.ts';
@@ -107,6 +108,8 @@ export interface Moves {
    * the middle of what is chosen. Nothing, while a page is not here yet that says what the view is about.
    */
   steppedIn(view: View, width: number): SteppedIn | undefined;
+  /** A zoom at a spot of the picture. Nothing, where it goes into the middle like every other one. */
+  zoomedAt(view: View, width: number, aim: Aim, size: Size): Aimed | undefined;
   /**
    * The flight to a thing or to a width, by the run of the date that is under way. Nothing, while a page is not here yet
    * that says where a thing lies.

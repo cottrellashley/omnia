@@ -2,8 +2,10 @@ import { resolve } from 'node:path';
 import type { Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { BROKEN, dateInWords, lengthInWords } from '../../apps/omnia/words.ts';
+import { directionOf } from '../../contract/directions.ts';
 import type { Happening } from '../../contract/happenings.ts';
 import { linkOf, readLink } from '../../contract/link.ts';
+import type { Pair } from '../../contract/places.ts';
 import { THEMES } from '../../contract/theme.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
@@ -279,6 +281,59 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
     await page.mouse.dblclick(...MARK);
     await untilSaid(page, { chosen: 'block:one/moon', settled: 'It is settled.' });
+  });
+
+  describe('over a town', () => {
+    const world = tinyWorld('one');
+    const place = [0.35, -0.2] as const;
+    const at = [400 + place[0] * WINDOW.height, 300 - place[1] * WINDOW.height] as const;
+    const town: Pair = [12.4913, 41.8931];
+    const over: View = {
+      ...FIRST,
+      chosen: 'block:one/town',
+      pin: { follows: 'body' },
+      angles: { stars: town, ground: town },
+      width: 400,
+    };
+
+    /**
+     * How far a view has gone over the ground, as a share of the way to the place. This worker reads no town, so it does not
+     * know which way is up.
+     */
+    function goneTo(view: View): number {
+      const dragged = draggedBy(world, over, [-place[0], -place[1]], PICTURE);
+      const [start, wanted] = [over, dragged].map((view) => clicked(world, view, 'block:one/home'));
+      return apartOnBall(start, view) / apartOnBall(start, wanted);
+    }
+
+    /** So many times as wide does the picture get by the wheel in these tests. */
+    const times = Math.exp(-0.000477 * 1000);
+
+    test('a click on a wall flies there, the wheel goes on into it, and two clicks come closer', async () => {
+      const page = await openPage('one', linkOf(over));
+      await untilSaid(page, saidOf('one', over));
+      await page.mouse.click(...at);
+      const there = await untilLinked(page, isAsWide(28));
+      expect(there.chosen).toBe('block:one/home');
+      expect(goneTo(there)).toBeCloseTo(1, 3);
+      // What was clicked is in the middle now, and the pointer still stands beside that.
+      await page.mouse.wheel(0, -1000);
+      const inside = await untilLinked(page, isAsWide(28 * times));
+      expect(apartOnBall(there, inside)).toBeLessThan(1e-9);
+      await page.mouse.dblclick(...at);
+      await untilLinked(page, isAsWide(0.36 * 28 * times));
+    });
+
+    test('the wheel goes where the pointer is', async () => {
+      const page = await openPage('one', linkOf(over));
+      await untilSaid(page, saidOf('one', over));
+      await page.mouse.move(...at);
+      await page.mouse.wheel(0, -1000);
+      const closer = await untilLinked(page, isAsWide(over.width * times));
+      expect(closer.chosen).toBe('block:one/home');
+      // What lies at the spot stays there. So the middle comes nearer to it by as much as the picture gets narrower.
+      expect(goneTo(closer)).toBeCloseTo(1 - times, 3);
+    });
   });
 
   test('the steps at its head lead out to all that lies round it', async () => {
@@ -654,6 +709,12 @@ async function untilLinked(page: Page, isWanted: (view: View) => boolean): Promi
   const linked = () => readLink(new URL(page.url()).hash.slice(1)).value as View;
   await until(() => page.url().includes('#release=') && isWanted(linked())).toBe(true);
   return linked();
+}
+
+/** How far two views lie apart on one ball, in radii of it. */
+function apartOnBall(one: View | undefined, other: View | undefined): number {
+  const [from, to] = [one, other].map((view) => directionOf(view?.angles.ground ?? [0, 0]));
+  return Math.hypot(...[0, 1, 2].map((axis) => (from?.[axis] ?? 0) - (to?.[axis] ?? 0)));
 }
 
 function isAsWide(width: number): (view: View) => boolean {

@@ -1,4 +1,4 @@
-import type { Action, Glided } from '../../engine/act/actions.ts';
+import type { Action, Glided, Zoom } from '../../engine/act/actions.ts';
 
 /*
  * From what a hand does to actions: a drag, a pinch, a wheel, a click and the keys. Whatever moves the picture is asked for
@@ -9,10 +9,15 @@ export interface Hands {
   act(action: Action): void;
   /** The space bar lets time stand still, and run on again. */
   stopOrGoOn(): void;
-  /** A hand has gone down on the picture and come up again in the same place, in pixels of the page. */
-  click(x: number, y: number): void;
-  /** A hand has clicked twice, one right after the other. */
-  doubleClick(x: number, y: number): void;
+  /**
+   * A hand has gone down on the picture and come up again in the same place, in pixels of the page. It answers whether that
+   * leads somewhere.
+   */
+  click(x: number, y: number): boolean;
+  /** A hand has clicked twice, one right after the other. It answers the same. */
+  doubleClick(x: number, y: number): boolean;
+  /** Where in the picture a place on the page is. */
+  spotAt(x: number, y: number): readonly [right: number, up: number];
   /** A hand that is not down goes over the picture. */
   pointAt(x: number, y: number): void;
   /** Enter flies to what is picked, and Escape lets go of it. */
@@ -27,13 +32,14 @@ export function followHands(place: HTMLElement, hands: Hands): void {
   const glide = (glided: Glided) => act({ glide: glided });
   // Whoever goes from field to field with the Tab key comes to the picture as well, and leaves the fields by it.
   place.tabIndex = 0;
-  followPointers(place, hands, glide);
+  const aim = aimOfWheel(hands);
+  followPointers(place, { ...hands, ...aim.told }, glide);
   place.addEventListener(
     'wheel',
     (event) => {
       // The browser would make its own page larger.
       event.preventDefault();
-      glide({ zoom: 2 ** doublingsOf(event, place.clientHeight) });
+      glide({ zoom: 2 ** doublingsOf(event, place.clientHeight), ...aim.at(spotOf(event)) });
     },
     { passive: false },
   );
@@ -52,6 +58,31 @@ export function followHands(place: HTMLElement, hands: Hands): void {
     else if (!event.repeat) stopOrGoOn();
     event.preventDefault();
   });
+}
+
+/**
+ * Where a wheel zooms: at what the pointer is on. A hand that trembles goes on at the same spot, so that what lies there
+ * stays the same.
+ *
+ * After a click that leads somewhere the wheel goes on into the middle, because what was clicked comes there. It does so until
+ * the pointer goes elsewhere.
+ */
+function aimOfWheel({ spotAt, click, doubleClick }: Hands) {
+  let [last, led]: [Spot | undefined, Spot | undefined] = [undefined, undefined];
+  const leading = (click: Hands['click']) => (x: number, y: number) => {
+    const leads = click(x, y);
+    led = leads ? { x, y } : undefined;
+    return leads;
+  };
+  return {
+    told: { click: leading(click), doubleClick: leading(doubleClick) },
+    at(now: Spot): Pick<Zoom, 'at'> {
+      if (led && apart(led, now) <= TREMBLE) return {};
+      led = undefined;
+      if (!last || apart(last, now) > TREMBLE) last = now;
+      return { at: spotAt(last.x, last.y) };
+    },
+  };
 }
 
 /** How many times wider one press of a key makes the picture, and how far it turns it, in widths of the picture. */
@@ -113,6 +144,8 @@ function followPointers(place: HTMLElement, hands: Hands, glide: (glided: Glided
   const down = new Map<number, Spot>();
   /** Where a pointer went down that has not moved yet. With a second one down there is no click. */
   let still: Spot | undefined;
+  /** Where one came up again just now that had not moved. */
+  let clicked: Spot | undefined;
   place.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
     still = down.size === 0 ? spotOf(event) : undefined;
@@ -130,12 +163,17 @@ function followPointers(place: HTMLElement, hands: Hands, glide: (glided: Glided
     down.set(event.pointerId, now);
     const other = [...down].find(([id]) => id !== event.pointerId)?.[1];
     const glided = other
-      ? pinched(apart(before, other), apart(now, other))
+      ? pinched(apart(before, other), apart(now, other), hands.spotAt(...between(now, other)))
       : dragged(before, now, Math.min(place.clientWidth, place.clientHeight));
     if (glided) glide(glided);
   });
   place.addEventListener('pointerup', () => {
-    if (still) hands.click(still.x, still.y);
+    clicked = still;
+  });
+  // The browser counts the clicks. The second of two is told as two clicks, and not as one more.
+  place.addEventListener('click', ({ detail }) => {
+    if (clicked && detail < 2) hands.click(clicked.x, clicked.y);
+    clicked = undefined;
   });
   place.addEventListener('dblclick', ({ clientX, clientY }) => hands.doubleClick(clientX, clientY));
   for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
@@ -146,7 +184,7 @@ function followPointers(place: HTMLElement, hands: Hands, glide: (glided: Glided
   }
 }
 
-function spotOf({ clientX, clientY }: PointerEvent): Spot {
+function spotOf({ clientX, clientY }: MouseEvent): Spot {
   return { x: clientX, y: clientY };
 }
 
@@ -160,7 +198,11 @@ function dragged(from: Spot, to: Spot, width: number): Glided | undefined {
   return { turn: [(to.x - from.x) / width, (from.y - to.y) / width] };
 }
 
-/** What lies between two fingers stays between them. */
-function pinched(before: number, now: number): Glided | undefined {
-  return before > 0 && now > 0 && before !== now ? { zoom: before / now } : undefined;
+/** What lies in the middle between two fingers stays there. */
+function pinched(before: number, now: number, at: readonly [number, number]): Glided | undefined {
+  return before > 0 && now > 0 && before !== now ? { zoom: before / now, at } : undefined;
+}
+
+function between(one: Spot, other: Spot): [x: number, y: number] {
+  return [(one.x + other.x) / 2, (one.y + other.y) / 2];
 }

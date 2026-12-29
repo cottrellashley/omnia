@@ -20,6 +20,7 @@ import { nextTiles, type Picture, STEP } from './order.ts';
 import { atLevelInTime, type LayerSaid, levelsInTime } from './pace.ts';
 import { placesAhead } from './places.ts';
 import { outlookOf } from './plan.ts';
+import { type Aim, zoomedAt } from './pointer.ts';
 import { levelThatFits, searchOn } from './sharpness.ts';
 import { areFew, tilesDownTo } from './tiles.ts';
 import { runTo } from './time.ts';
@@ -38,6 +39,8 @@ export interface Going {
   readonly zoom: number;
   /** How far the hand goes in a second. */
   readonly hand: Hand;
+  /** What the zoom is for, where that is not the middle of the picture. */
+  readonly aim?: Aim;
 }
 
 export const AT_REST: Going = { zoom: 0, hand: [0, 0] };
@@ -56,11 +59,19 @@ export interface Ahead {
  * stands still stays the same one, and so does one of which it is not known yet what it is about, because no move of it is
  * made before that.
  */
-export function viewAfter(known: Known, view: View, window: Window, { zoom, hand }: Going, ms: number): View {
+export function viewAfter(
+  known: Known,
+  view: View,
+  window: Window,
+  { zoom, hand, aim }: Going,
+  ms: number,
+): View {
   const run = { from: view.date, pictures: Math.round(ms), aSecond: 1000 };
   const ran = runTo(known, view, run)?.view ?? view;
   const later = ran === view ? view : (widened(known, ran, view.date)?.view ?? ran);
-  const wide = (zoom !== 0 && zoomTo(known, later, later.width * 10 ** ((zoom * ms) / 1000))) || later;
+  const width = later.width * 10 ** ((zoom * ms) / 1000);
+  const aimed = zoom !== 0 && aim ? zoomedAt(known, later, width, window, aim)?.view : undefined;
+  const wide = aimed ?? ((zoom !== 0 && zoomTo(known, later, width)) || later);
   const [right, up] = [(hand[0] * ms) / 1000, (hand[1] * ms) / 1000];
   return right === 0 && up === 0 ? wide : turnBy(known, wide, window, [right, up]);
 }
