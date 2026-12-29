@@ -84,8 +84,7 @@ const TURN = 6.283185307179586;
 const GRID = 536870912.0;
 const HIDDEN = Point(vec2f(), 0, 0, 0, 0, 0);
 override THINNEST: f32;
-override FULL_OF_STAR: f32;
-override FULL_IN_WEB: f32;
+override FULL: f32;
 override NEAREST: f32;
 
 var<workgroup> laid_out: array<Point, TOGETHER>;
@@ -134,10 +133,12 @@ fn seen(cell: Cell, at: u32) -> Point {
   if (swarm.arms > 0) { light *= arms(swarm, place, band.arms_ahead); }
   let off = (away - swarm.focus) * swarm.blurs;
   light *= exp(-off * off);
-  // Each comes at a share of its own, and grows bright over the next hundredth of all.
-  light *= saturate((swarm.share * 1.01 - thrown(cell.seed, throws + 5)) * 100);
-  // What is fainter than this belongs to the glow. A web has none, and nearly all in it are as bright as each other.
-  light *= smoothstep(1, select(FULL_OF_STAR, FULL_IN_WEB, swarm.sort == 2), light / swarm.faintest);
+  // Each comes at a share of its own, and grows bright over the next hundredth of all. That goes slowly at first, because
+  // a tenth of a bright star looks nearly as bright as all of it.
+  let has_come = saturate((swarm.share * 1.01 - thrown(cell.seed, throws + 5)) * 100);
+  light *= has_come * has_come * has_come * has_come;
+  // What is fainter than this belongs to the glow, and nothing comes at once.
+  light *= smoothstep(1, FULL, light / swarm.faintest);
   if (light <= 0) { return HIDDEN; }
   var shade = thrown(cell.seed, throws + 4);
   if (swarm.sort == 2) {
@@ -260,7 +261,7 @@ var<private> full = 0.0;
 // Half of the light of a crowd is left where its radius is so large a share of the width of the picture.
 const MELTS = 1 / 130.0;
 const FURTHEST_GONE = 0.65;
-const RIM = 0.4;
+const RIM = 0.8;
 const LIT_LEAST = 0.15;
 const LIT_MOST = 0.65;
 const IN_SHEETS = 0.3;

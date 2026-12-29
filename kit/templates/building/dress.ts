@@ -65,6 +65,14 @@ export function dressIn(bytes: Uint8Array): Dress {
   };
 }
 
+/** How much of the light a colour throws back, by the rule of a screen. The shader reads a dress in the same way. */
+export function thrownBack(colour: Rgb): Rgb {
+  return colour.map((part) => {
+    const shown = part / 255;
+    return shown <= 0.040_45 ? shown / 12.92 : ((shown + 0.055) / 1.055) ** 2.4;
+  }) as unknown as Rgb;
+}
+
 /** Red, green and blue out of a colour in words. */
 function rgbOf(colour: Colour): Rgb {
   return [1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16)) as unknown as Rgb;

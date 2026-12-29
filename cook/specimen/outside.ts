@@ -7,6 +7,11 @@ import { widthOfGrain } from './grains.ts';
 /** How rough the outside of something is that is not made of grains. It is a little less smooth than still water. */
 const ROUGH = 0.2;
 
+/** Whether a sample is one block that was cut out of a surface, and has a side that lies in that. */
+export function isBlock({ pieces, top }: Pick<Specimen, 'pieces' | 'top'>): boolean {
+  return top !== undefined && pieces.some(({ madeOf }) => madeOf.some((form) => 'block' in form));
+}
+
 /** How a material looks from outside whose way down begins with this sample. */
 export function outsideOfSample({ pieces, medium }: Pick<Specimen, 'pieces' | 'medium'>): Outsides {
   const forms = pieces.flatMap(({ madeOf }) => madeOf);

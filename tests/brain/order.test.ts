@@ -124,7 +124,7 @@ test('what a date that runs will show is asked for before the date comes to it',
   expect(names(given.map(({ tile }) => tile))).toEqual(both(coarse(look(width), 2), names(look(width))));
 });
 
-test('it pauses once the picture itself is asked for, and once more after what lies round it', () => {
+test('it pauses once the picture itself is asked for, and once more after what lies close round it', () => {
   const look = lookAt([25, -30]);
   for (const speed of [0, -1, 1]) {
     const ahead = going(look, 4e4, speed);
@@ -138,12 +138,13 @@ test('it pauses once the picture itself is asked for, and once more after what l
       }
     }
     expect(parts).toHaveLength(3);
-    const [picture, round] = parts as [Set<string>, Set<string>, Set<string>];
+    const [picture, round, further] = parts as [Set<string>, Set<string>, Set<string>];
     const [now, soon] = [ahead.after(0), ahead.after(150)];
     const levels = Math.max(0, (soon[0]?.level ?? 0) - (now[0]?.level ?? 0));
     for (const tile of coarse(soon, levels)) expect(picture).toContain(tile);
-    const wide = [coarse(ahead.wider(2), 1), ...[4, 8, 16].map((times) => coarse(ahead.wider(times), 2))];
-    for (const tile of wide.reduce(both)) expect(both(picture, round)).toContain(tile);
+    for (const tile of coarse(ahead.wider(2), 1)) expect(both(picture, round)).toContain(tile);
+    const wide = [4, 8, 16].map((times) => coarse(ahead.wider(times), 2)).reduce(both);
+    for (const tile of wide) expect([picture, round, further].reduce(both)).toContain(tile);
   }
 });
 
