@@ -174,7 +174,7 @@ function middleOf(tile: Tile, column: number, row: number): Direction {
 }
 
 describe('a picture with a sheet for some years', () => {
-  /** All of the first face in another colour, and a piece of its finer ground, which is always the same. */
+  /** All of the first face in another colour, and a piece of its finer ground, which is told in its usual look alone. */
   const [WHOLE, FINER] = [FACES_WHOLE[0] as OnSheet, SHEETS[6] as OnSheet];
   const folder = ownFolder();
   let still: Cooked;
@@ -204,12 +204,27 @@ describe('a picture with a sheet for some years', () => {
     return Map.groupBy(entries, ({ tile }) => wordOf(tile));
   };
 
-  test('says of a tile that never changes what it says without that sheet', async () => {
+  test('says of the tiles of every other face what it says without that sheet', async () => {
     const [before, now] = [await saidOf(still), await saidOf(dated)];
     expect([...now.keys()].sort()).toEqual([...before.keys()].sort());
-    const other = wordOf(WHOLE);
-    for (const [tile, said] of now) if (tile !== other) expect(said).toEqual(before.get(tile));
+    for (const [tile, said] of now) {
+      if (said[0]?.tile.face !== WHOLE.face) expect(said).toEqual(before.get(tile));
+    }
     expect(await faultsIn(dated.world, dated.shelf)).toEqual([]);
+  });
+
+  test('names no page of the finer ground from the first day of that sheet until its usual look is back', async () => {
+    const [before, now] = [await saidOf(still), await saidOf(dated)];
+    const finer = [...now.values()].filter(([said]) => said?.tile.face === WHOLE.face && said.tile.level > 0);
+    expect(finer.length).toBeGreaterThan(0);
+    for (const [said] of finer) {
+      const [usual] = before.get(wordOf(said?.tile as Tile))?.[0]?.cuts ?? [];
+      const [first, gone, back] = said?.cuts ?? [];
+      expect(said?.cuts.length).toBe(3);
+      expect(first).toEqual(usual);
+      expect(gone).toEqual({ from: gone?.from, nothing: true });
+      expect(back).toEqual({ ...usual, from: back?.from });
+    }
   });
 
   test('has one page more, and names it for the years in which it shows', async () => {
