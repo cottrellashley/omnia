@@ -20,11 +20,9 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 
 | Where | What is slow | Why | Who mends it |
 |---|---|---|---|
-| A first visit | The pictures stand for 75 ms right after the first one, and it was 62 on another day | Just then the shaders of deep space are read, and eleven were handed over at once. Now a browser is given one at a time ([D-0166](decisions/0166-the-first-picture-waits-for-a-globe-alone.md)). The picture of all clouds goes over in 37 strips too ([D-0073](decisions/0073-clouds-of-a-real-sky.md)), and that alone changed nothing. No ride has shown yet what both bring | The thread that keeps this page |
-| On the way in to New York, 30 m above the street | The pictures stood for 34 to 49 ms, in each of six rides | The first page of a sample of matter comes there, and six shaders were read in one piece. Now they are read one by one, and long before that ([D-0166](decisions/0166-the-first-picture-waits-for-a-globe-alone.md)). No ride has shown it yet | The same |
-| Into a wall, from 0.5 m down to 0.5 mm | The sample is not there. It shows some five seconds after somebody came close | Its shaders take that long to build, and they were begun only at 30 m. The same two changes are for that, and [D-0119](decisions/0119-a-sample-is-drawn-with-no-more-than-it-has.md) makes them smaller. No ride has shown it yet | The same |
-| Into a wall, from 0.5 mm down to 30 nm | 96 pictures a second with 64% of the pixels, on a screen of 120 | The chip takes too long for a sample. [D-0119](decisions/0119-a-sample-is-drawn-with-no-more-than-it-has.md) draws it with less work, and has not been ridden yet | The thread that builds matter |
-| Close to a wall and inside it | About 273 MiB more on the chip than without a sample, in a window of 3,024 x 1,720. That is reckoned from the sizes of its pictures. With what New York holds it is far above the bar | A sample has 15 pictures of its own, with 53 bytes for each pixel. They stayed there for good, and are now given back a while after the last sample ([D-0168](decisions/0168-room-by-need.md)). While it is seen they are still there | The thread that keeps this page |
+| Into a wall, from 25 to 1.6 cm | 12 ms of the chip for a picture in the middle, and it is seen 13 to 24 ms after it was handed over. The way falls back to 60 pictures a second there. On the way back out it stays at 60 up to 117 m, for 3.6 s | The wall with its town and the sample in it are both drawn. The sample takes 5 to 7 ms, and the town 5 to 6 | The sample: the thread that builds matter. Going back up to 120: the thread that keeps this page |
+| On the way in to New York, from 16 to 1 km | A picture is seen 13 ms after it was handed over in the middle, and up to 29 ms for 95 of 100. By its own clock the chip works on it for 6 ms | Not found yet. 214 files come within those 0.6 s | The thread that keeps this page |
+| Close to a wall and inside it | 679 MiB on the chip, in a window of 3,600 x 1,926. New York alone holds 517 there | A sample has 15 pictures of its own, with 53 bytes for each pixel. They are given back a while after the last sample ([D-0168](decisions/0168-room-by-need.md)). While it is seen they are there | The same |
 | The public page, a visit over a real line | The first picture comes after 2.5 s and is sharp after 3.5 | It heard of each file from the one before. The page now asks for what it rests on in one go ([D-0020](decisions/0020-where-the-pages-are-published.md)). No ride has shown it yet | The same |
 | Right after a jump | Pictures are done up to 60 ms after they were handed over, for about half a second | A view at rest had all its pixels at 120 pictures a second while new land comes in softly. Now it gets 60 once they pile up ([D-0215](decisions/0215-a-few-pixels-before-the-pictures.md)). No ride has been read for it yet | The same |
 | Where a million years a second go by, at 22,000 km | 22% of the pictures lack a piece, with the pages on the machine itself. The engine's own thread takes 3.4 ms in the middle, and 2 is the bar | Each picture needs other tiles at that pace | The same |
@@ -45,20 +43,26 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 | Right after a jump of 20,000 years or more into the past | One gap of 28 to 31 ms | 15 ms at most until the first picture | A view at rest gets 60 pictures a second where it cannot have more ([D-0215](decisions/0215-a-few-pixels-before-the-pictures.md)) |
 | The plan of a town, in the engine's own thread | 4.7 ms at 10 km, on a machine in the cloud | 2.0 ms | The place of each page is worked out once, and it was up to four times |
 | From 22,000 km out to a million light-years | 9 to 12 ms of the chip for a picture | 3 to 5 ms | [D-0167](decisions/0167-a-glow-in-parts.md) |
+| On the way in to New York, 30 m above the street | The pictures stood for 34 to 49 ms, in each of six rides | 10 ms at the longest, in both rides | A browser is given one shader at a time, and those of matter long before anybody comes there ([D-0166](decisions/0166-the-first-picture-waits-for-a-globe-alone.md)) |
+| Into a wall, from 0.5 m down to 0.5 mm | The sample was not there. It showed some five seconds after somebody came close, so 25 to 39 of 100 pictures on that way lacked it | None lacks anything | The same |
+| Inside a wall, from 0.5 mm down to 1 nm | 7 to 10 ms of the chip for a picture, and half the pictures for up to 5 s | 2 to 5 ms, and all pictures | [D-0119](decisions/0119-a-sample-is-drawn-with-no-more-than-it-has.md) |
+| Everywhere, once somebody had looked into matter | 608 MiB on the chip for as long as the page was open | 447 MiB | [D-0168](decisions/0168-room-by-need.md) |
 | Everywhere | 522 MiB on the chip | 363 to 379 in space, and up to 481 in New York | [D-0168](decisions/0168-room-by-need.md) |
 | The way in to New York, at 19 and at 11 km | Pictures that stood for 36 and 26 ms | 14 ms at the longest | [D-0168](decisions/0168-room-by-need.md) |
 | New York, from 9 km to 100 m | 5.0 to 8.6 ms of the chip, always at full speed | 4.2 to 7.3 ms | [D-0169](decisions/0169-the-ball-under-the-ground.md) |
 | Out from the ground of the real Earth | 42% of the pictures lacked a tile | 2% | [D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md), and tiles that unpack faster |
 
-**Under the bar everywhere else.** One whole ride, with the commit `89918d32`, from the machine itself:
+**Under the bar everywhere else.** Two whole rides with the commit `7e0c1938`, from the machine itself. One of them had every shader built anew, as on a first visit.
 
 | What a person feels | The number |
 |---|---|
-| From one picture to the next | 8.3 ms in the middle, and 9 to 10 ms for 95 of 100. It was 120 pictures a second for 97 to 100% of every leg. The longest gap was 18.1 ms, from the whole universe down to 1 m and back and with time running |
-| The first picture of the page, on a later visit | 0.2 s, and sharp after 0.98 s, within 1.1 MB |
-| After a jump, in place or in time | 16 ms or less to a picture. It was sharp at once, or 0.6 to 0.8 s later where new land comes in softly |
-| The chip, for one picture | 2 to 5 ms in the middle by its own clock, and 5 to 7 ms for 95 of 100 |
-| What is held on the chip | 363 to 379 MiB in space, and up to 481 in New York |
+| From one picture to the next | 115 to 120 pictures a second from the whole universe to 1 m above a street, and with time running. 86 and 114 from there down to an atom. The longest gap was 25 ms, but for one of 71 ms on the way out of the wall that came in one ride alone |
+| The first picture of the page | 0.2 s, and sharp after 1.7 s. On a first visit 1.4 s, and sharp after 2.8. 39 files with 1.2 MB |
+| After a jump, in place or in time | 31 ms or less to a picture. It was sharp at once, or 0.7 to 0.8 s later where new land comes in softly |
+| The chip, for one picture | 3 to 7 ms in the middle by its own clock, but for the wall above |
+| What is held on the chip | 399 MiB in space, 517 in New York, and 679 inside a wall |
+
+**A pause of 40 to 90 ms right after the first picture is no stall.** The view rests then, and the engine has nothing new to show until the browser has unpacked the map of the clouds. A trace shows the engine's own thread at every refresh in that time. A view that moves would have had its pictures.
 
 **What nobody knows yet:** how any of this feels on a slower laptop. An M1 is estimated to be about four times slower than this chip. At the dearest width it would need about 19 ms for a picture as large as this screen, where 13.5 ms is the limit. Then the engine draws fewer pixels ([D-0164](decisions/0164-how-pixels-give-way.md)). A real one has to say so.
 
