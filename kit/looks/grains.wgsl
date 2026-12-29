@@ -7,13 +7,28 @@
 // begins at about that size, and ends at the pixels of the picture, so it adds nothing that the map shows already.
 
 // How a body with a look goes on where a map of it ends. It comes in softly as somebody goes nearer than the map was made for.
+//
+// The sizes at which a pattern may begin stand on a ladder, each half of the one before, and so do the pixels of the levels of
+// a map. Between two of them there is a share of both patterns. If a single one grew finer with those pixels, all of it would
+// slide over the ground whenever one level of the map goes over into the next.
 fn grain_of(look: u32, spot: Spot, mapped: f32) -> vec4f {
   let comes = smoothstep(1.5, 5, mapped / spot.pixel);
   if comes <= 0 { return vec4f(0); }
-  return comes * much_of_pattern(look) * pattern_of(look, spot, mapped);
+  let place = log2(mapped / WHOLE_FACE);
+  let rung = floor(place + 0.002);
+  let coarser = max(place - rung, 0);
+  var sum = vec4f(0);
+  for (var turn = 0.0; turn < 2; turn += 1) {
+    let share = select(coarser, 1 - coarser, turn == 0);
+    if share < 0.002 { continue; }
+    sum += share * pattern_of(look, spot, WHOLE_FACE * exp2(rung + turn));
+  }
+  return comes * much_of_pattern(look) * sum;
 }
-// The looks by themselves end at about this size, as a map with such pixels would.
-const LOOKS_END = 0.0002;
+// How wide a face of the cube round a body is, in radii of it. The ladder begins with that.
+const WHOLE_FACE = 1.5707964;
+// The looks by themselves end at about this size, as a map with such pixels would. It is one of the ladder.
+const LOOKS_END = WHOLE_FACE / 8192;
 
 // Ground that has been struck for as long as it is there.
 fn struck_grain(spot: Spot, mapped: f32) -> vec4f {

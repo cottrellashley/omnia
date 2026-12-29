@@ -9,7 +9,7 @@
 
 **The page of a parent holds the whole ground of each child in one small grid.** It is the picture of its map, told coarsely: 22 pixels across each face of the globe for how bright the ground is, and 10 for its colour. Packed it is 2 to 3 KB for a body.
 
-**It shows wherever no tile of that picture is here.** That is while the tiles are still under way, and on every body beside the chosen one whose tiles nobody asks for. The tiles come out over it as they come out over anything else ([D-0036](0036-a-late-tile-comes-out-softly.md)).
+**It shows wherever no tile of that picture is here.** That is while the tiles are still under way. It is so all the time on a body that is neither chosen nor what the chosen one goes round, because nobody asks for its tiles. The tiles come out over it as they come out over anything else ([D-0036](0036-a-late-tile-comes-out-softly.md)).
 
 **Beside it stands the mean colour of all that ground.** The point of light that a body is from very far off has this colour, and so has the trail of its orbit.
 
@@ -17,7 +17,7 @@
 
 **A ground with any water in its picture has no coarse one.** Water is the body itself there, seen beyond a shore, and a shore is told as a distance and not as a colour. So the Earth shows the land of its older maps until its tiles are here, as before.
 
-**Each size of detail has a pattern of its own.** Below the pixels of a map a rule goes on with ever finer ground ([D-0195](0195-what-has-no-ground-has-no-ink.md)). While tiles come out over a coarse picture, the pattern of the one goes out as that of the other comes in. The pattern of a coarse picture begins at a third of its pixels, and what lies between is left soft.
+**A pattern stays where it is.** Below the pixels of a map a rule goes on with ever finer ground ([D-0195](0195-what-has-no-ground-has-no-ink.md)). Where one level of a map goes over into the next, or a coarse picture into tiles, the pattern of the one goes out as that of the other comes in. The sizes at which a pattern may begin stand on a ladder, each half of the one before. The pattern of a coarse picture begins at a third of its pixels, and what lies between is left soft.
 
 ## Why
 
@@ -25,29 +25,49 @@
 
 **One colour for a whole body would not do.** One half of Iapetus is as bright as snow and the other as dark as coal. A map of 22 pixels has both, the heart of Pluto, the plains of the Moon and the bands of Jupiter.
 
-**The pattern must not follow the size of a pixel.** When it did, all the small craters slid over the ground while the tiles came in. A crater that is as large as a coarse pixel would be seen to go when the true ones come. A soft place only grows sharp.
+**A pattern must not follow the size of a pixel.** When it did, all the small craters slid over the ground while the tiles came in. On a screen that is sharper than 720 pixels they did so on the whole way in. A crater that is as large as a coarse pixel would be seen to go when the true ones come. A soft place only grows sharp.
 
 What a late picture changed at once, before and after, on the software chip. Gate 4 allows a quarter of a pixel and 2 parts in 100 of the light:
 
-FILM
+| Body | Pixels before | Pixels now | Light before, in 100 | Light now, in 100 |
+|---|---|---|---|---|
+| Pluto | 0.92 | 0.10 | 4.37 | 0.05 |
+| Triton | 0.73 | 0.08 | 4.84 | 0.02 |
+| Iapetus | 0.67 | 0.23 | 2.11 | 0.18 |
+| Charon | 0.57 | 0.09 | 4.34 | 0.04 |
+| Mimas | 0.38 | 0.12 | 0.55 | 0.04 |
+| Europa | 0.34 | 0.06 | 2.98 | 0.04 |
+| Tethys | 0.34 | 0.11 | 0.42 | 0.02 |
+| Mars | 0.32 | 0.22 | 1.03 | 0.23 |
+| Ganymede | 0.32 | 0.07 | 1.56 | 0.06 |
+| Callisto | 0.29 | 0.06 | 5.11 | 0.06 |
+| Mercury | 0.28 | 0.08 | 2.60 | 0.09 |
+| Phobos | 0.27 | 0.09 | 1.38 | 0.06 |
+| Rhea | 0.27 | 0.13 | 0.66 | 0.03 |
+| Dione | 0.26 | 0.19 | 0.65 | 0.05 |
+| Moon | 0.25 | 0.17 | 0.31 | 0.04 |
+| Enceladus | 0.23 | 0.08 | 1.66 | 0.02 |
+| Jupiter | 0.15 | 0.06 | 1.30 | 0.09 |
+| Io | 0.13 | 0.07 | 0.17 | 0.05 |
 
 ## What it gives up
 
 - The page that holds all planets is 67 KiB in place of 55, where 128 are allowed. It is one of the first pages that a visitor loads.
-- While tiles come out, a chip works two patterns at each place in place of one. That is half a second, and no laptop has timed it.
+- While tiles come out, and on a sharp screen between two levels of a map, a chip works two patterns at each place in place of one. No laptop has timed it.
 - The Earth gains nothing from it.
 
 ## What it changes
 
 - `contract/coarse-pictures.ts` lays the grid out, and `contract/outside.ts` puts it on the page of the parent.
 - `cook/outside/coarse-picture.ts` makes it out of the coarsest tiles.
-- `engine/brain/coarse.ts` finds it for a date. `engine/stages/surface/from-above.wgsl` draws it. `kit/looks/afar.ts` gives a point its colour.
+- `engine/brain/coarse.ts` finds it for a date. `engine/stages/surface/from-above.wgsl` draws it. `kit/looks/afar.ts` gives a point its colour, and `kit/looks/grains.wgsl` holds the ladder.
 - `content/cosmos`: each of the 18 maps says how long it takes to come in.
-- [design.md](../design.md), "One surface, from orbit to a street" and "Every crossing". [glossary.md](../glossary.md).
+- [design.md](../design.md), "One surface, from orbit to a street" and "Crossings". [glossary.md](../glossary.md).
 
 ## How it is tested
 
 - `tests/cook/coarse-pictures.test.ts`: the grid has the colour of its ground in every direction, it meets itself at each edge of the cube, and it is told anew when the map changes.
 - `tests/brain/pictured.test.ts` and `dated.test.ts`: a body has it from however far off, and it comes in with its map.
 - `tests/draw/from-above.chip.test.ts`: before any tile is here a globe has nearly its true colours from every side. No pixel strays from the way between the coarse picture and the tiles.
+- `tests/kit/grains.chip.test.ts`: no pattern slides while one level goes over into the next.
 - `npm run prove` films what a late tile changes. Gate 4.
