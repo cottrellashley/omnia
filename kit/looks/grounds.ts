@@ -44,7 +44,11 @@ export const GROUNDS = [
   { name: 'pier', shows: 'planks over water', colour: '#9a8f80', edge: { wide: 0.35, colour: '#54483c' } },
   { name: 'rails', shows: 'railway lines on their bed of stones', colour: '#6f675e' },
   { name: 'bridge', shows: 'the deck of a bridge', colour: '#a5a097', edge: { ...KERB, wide: 0.45 } },
-  { name: 'ice', shows: 'snow on old ice, with drifts, blue ice between them, and cracks', colour: '#ccd5db' },
+  {
+    name: 'ice',
+    shows: 'snow on old ice, with drifts, blue ice between them, and cracks',
+    colour: '#ccd5db',
+  },
   { name: 'zebra', shows: 'white bars where people cross a road', colour: '#d6d5cf' },
 ] as const satisfies readonly SortOfGround[];
 
