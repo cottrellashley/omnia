@@ -1,3 +1,4 @@
+import { isMade } from '../../../contract/made.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { buildDrawing, type Drawing, type Held, type Pools } from '../../../engine/draw/draw.ts';
 import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
@@ -93,8 +94,9 @@ export async function openDrawer(
 
   async function bring(page: PageName, needed: ReadonlySet<PageName>): Promise<void> {
     if (here.has(page) || samples.has(page)) return;
-    const answer = await fetch(`/pages/${page}`);
-    const { unpacked } = await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page);
+    const { unpacked } = isMade(page)
+      ? await cookedForm.made(page, fileOf)
+      : await cookedForm.content(await fileOf(page), page);
     if ('specimen' in unpacked) {
       samples.set(page, unpacked);
       return;
@@ -105,6 +107,11 @@ export async function openDrawer(
     chip.sending.carry();
     await chip.device.queue.onSubmittedWorkDone();
   }
+}
+
+async function fileOf(page: PageName): Promise<Uint8Array<ArrayBuffer>> {
+  const answer = await fetch(`/pages/${page}`);
+  return new Uint8Array(await answer.arrayBuffer());
 }
 
 /** Writes what a page holds into the pools of the chip, and says where it stands there. */

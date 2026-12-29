@@ -8,7 +8,8 @@ import { type BuildingsForChip, buildingsForChip } from '../../../kit/templates/
 import { coverForChip, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
 import { BYTES_A_ROW, type CrowdsOnPage, crowdsForChip } from '../../../kit/templates/crowd/chip.ts';
 import { type Reaches, reachesIn } from '../../../kit/templates/reaches.ts';
-import type { Form } from './fetcher.ts';
+import type { Form, Opened } from './fetcher.ts';
+import { made } from './making.ts';
 import { PageFailed } from './source.ts';
 
 /**
@@ -41,14 +42,10 @@ const FACING = { heading: 0, tilt: TILT };
 /** The form of the pages that the cook writes. The contract settles it, so nothing here knows how the cook works. */
 export const cookedForm: Form<CookedPage> = {
   async content(file, name) {
-    const content = withFaces(await opened(file, name));
-    const onChip = forTheChip(content);
-    const given = [...onChip, ...besidesTheChip(content)];
-    return {
-      unpacked: content,
-      bytes: onChip.reduce((sum, { byteLength }) => sum + byteLength, 0),
-      given: given.map(({ buffer }) => buffer),
-    };
+    return handed(withFaces(await opened(file, name)));
+  },
+  async made(name, bring) {
+    return handed(withFaces(await made(name, async (page) => opened(await bring(page), page))));
   },
   async directory(file, address) {
     const page = sound(await unpacked(file));
@@ -56,6 +53,17 @@ export const cookedForm: Form<CookedPage> = {
     return { unpacked: { entries, size: page.byteLength }, bytes: page.byteLength, given: [] };
   },
 };
+
+/** A page of content for the thread of the engine, with what of it is given over whole. */
+function handed(content: Exclude<CookedPage, { readonly entries: unknown }>): Opened<CookedPage> {
+  const onChip = forTheChip(content);
+  const given = [...onChip, ...besidesTheChip(content)];
+  return {
+    unpacked: content,
+    bytes: onChip.reduce((sum, { byteLength }) => sum + byteLength, 0),
+    given: given.map(({ buffer }) => buffer),
+  };
+}
 
 /** Opens a page of content and checks it against its name. Nothing is made of what stands on it yet. */
 export async function opened(file: Uint8Array<ArrayBuffer>, name: string): Promise<Content> {

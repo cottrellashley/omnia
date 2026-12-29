@@ -63,8 +63,8 @@ export function* nextStays(
   if (!isStill(paceOf(known, now.view))) for (const ms of FURTHER_ON) yield* missingFor(after(ms));
   else for (const standing of askedIn(now)) yield* missingOf(besideInTime(known, window, now.view, standing));
 
-  function askedIn({ view, balls }: PictureAhead): readonly Asked[] {
-    return staysAsked(known, view, window, balls);
+  function askedIn({ view, balls, grounds }: PictureAhead): readonly Asked[] {
+    return staysAsked(known, view, window, balls, grounds);
   }
 
   /** What is not coming yet for a picture. In a view that stands still, more than one picture is the same. */

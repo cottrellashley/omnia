@@ -44,7 +44,8 @@ export type ContentHeader =
   | LooksHeader
   | OutlinesHeader
   | StaysHeader
-  | SpecimenHeader;
+  | SpecimenHeader
+  | TypicalHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -166,7 +167,26 @@ export interface SpecimenHeader {
   readonly cells: number;
 }
 
-const contentSort = oneOf('tile', 'heights', 'picture', 'outsides', 'looks', 'outlines', 'stays', 'specimen');
+/** The head of a page with the rules for all ground of a body that nobody has described. */
+export interface TypicalHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'typical';
+  readonly of: Id;
+  /** The radius of the body in metres. */
+  readonly radius: number;
+}
+
+const contentSort = oneOf(
+  'tile',
+  'heights',
+  'picture',
+  'outsides',
+  'looks',
+  'outlines',
+  'stays',
+  'specimen',
+  'typical',
+);
 
 const tileHeader = record<TileHeader>({
   contract: version,
@@ -251,6 +271,13 @@ const specimenHeader = record<SpecimenHeader>({
   cells: count,
 });
 
+const typicalHeader = record<TypicalHeader>({
+  contract: version,
+  holds: oneOf('typical'),
+  of: id,
+  radius: number('metres, more than 0', (length) => length > 0),
+});
+
 const contentHeaders = {
   tile: tileHeader,
   heights: heightsHeader,
@@ -260,6 +287,7 @@ const contentHeaders = {
   outlines: outlinesHeader,
   stays: staysHeader,
   specimen: specimenHeader,
+  typical: typicalHeader,
 };
 
 export const contentHeader: Reader<ContentHeader> = inThisVersion((given) => {

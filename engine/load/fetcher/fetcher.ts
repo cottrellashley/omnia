@@ -1,3 +1,4 @@
+import { isMade } from '../../../contract/made.ts';
 import { nameAt, type PageAddress, type PageName } from '../../../contract/pages.ts';
 import type { Errand, Fetchers, Told } from '../fetching.ts';
 import type { Kept } from './kept.ts';
@@ -20,6 +21,11 @@ export interface Form<Unpacked> {
   content(bytes: Uint8Array<ArrayBuffer>, name: PageName): Promise<Opened<Unpacked>>;
   /** Takes a page of the directory apart. It throws where that is not the page of this address, or not all of it. */
   directory(bytes: Uint8Array<ArrayBuffer>, address: PageAddress): Promise<Opened<Unpacked>>;
+  /** Makes a page that nobody cooked. `bring` gives the file of a page that it is made from. */
+  made(
+    name: PageName,
+    bring: (page: PageName) => Promise<Uint8Array<ArrayBuffer>>,
+  ): Promise<Opened<Unpacked>>;
 }
 
 export interface FetcherParts<Unpacked> {
@@ -47,6 +53,12 @@ export function makeFetcher<Unpacked>({ source, form, kept, tell }: FetcherParts
 
   async function run({ errand, get, from }: Errand, signal: AbortSignal): Promise<void> {
     try {
+      if ('page' in get && isMade(get.page)) {
+        tellOf({ errand, here: performance.timeOrigin + performance.now(), cameOverLine: false });
+        const { unpacked, bytes, given } = await form.made(get.page, (page) => fileOf(page, signal));
+        tellOf({ errand, unpacked, bytes }, given);
+        return;
+      }
       const name = 'page' in get ? get.page : await nameAt(get.address);
       let bytes = from === 'host' ? undefined : kept.get(name);
       if (bytes) tellOf({ errand, here: performance.timeOrigin + performance.now(), cameOverLine: false });
@@ -70,6 +82,15 @@ export function makeFetcher<Unpacked>({ source, form, kept, tell }: FetcherParts
     } finally {
       underWay.delete(errand);
     }
+  }
+
+  /** The file of a page that others are made from. */
+  async function fileOf(page: PageName, signal: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
+    const known = kept.get(page);
+    if (known) return known;
+    const { bytes } = await source.get(page, { isAnew: false, isOfDirectory: false, signal });
+    kept.keep(page, bytes);
+    return bytes;
   }
 
   function opened(get: Errand['get'], bytes: Uint8Array<ArrayBuffer>): Promise<Opened<Unpacked>> {

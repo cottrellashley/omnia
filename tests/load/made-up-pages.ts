@@ -34,6 +34,9 @@ export const form: Form<MadeUp> = {
     if ((await hashOf(bytes)) !== name) throw new Error('It is not what its name says.');
     return opened(new TextDecoder().decode(bytes));
   },
+  async made(name, bring) {
+    return opened(`${name} of ${new TextDecoder().decode(await bring('the rules'))}`);
+  },
   async directory(bytes, address) {
     const [head = '', ...rest] = new TextDecoder().decode(bytes).split('\n');
     const words = rest.join('\n');

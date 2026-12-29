@@ -438,6 +438,8 @@ export class HeldPages implements Room<CookedPage>, Held {
       this.#specimens.letIn(key, page);
       return 0;
     }
+    // Only whoever makes pages reads the rules for them.
+    if ('typical' in page) return 0;
     if ('grid' in page || 'picture' in page || 'stays' in page) this.#comesNow(key);
     if ('grid' in page) this.#letInTile(key, page.grid);
     else if ('picture' in page) this.#letInPicture(key, page.picture);

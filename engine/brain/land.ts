@@ -17,6 +17,7 @@ import { type Directory, directoryOf, overAt, quarterOf, type Said, type Says } 
 import type { BallSeen } from './globe.ts';
 import { axesOfPlate } from './layers.ts';
 import { nearest } from './lives.ts';
+import { directoryOfMade, type MadeGround } from './made-ground.ts';
 import { aliveAt, type Here } from './round.ts';
 import type { Rounds } from './rounds.ts';
 import { halvesOf } from './shares.ts';
@@ -61,6 +62,8 @@ export interface GroundOnBall {
   readonly place: Extract<Place, { readonly ground: unknown }>;
   /** How much of it is there: more than 0, and up to 1. Where it begins or ends, it comes and goes while time runs. */
   readonly there: number;
+  /** Said of ground that nobody has described. The visitor's machine makes it (`made-ground.ts`). */
+  readonly made?: MadeGround;
 }
 
 /** The pieces of ground on some balls that are there at a date. */
@@ -150,13 +153,10 @@ export interface HeightsUnder {
   read(): Pick<LandsRead, 'restsOn' | 'needs'>;
 }
 
-export function heightsUnder(
-  known: Known,
-  { outside, ground, place }: GroundOnBall,
-  date: ExactDate,
-): HeightsUnder {
+export function heightsUnder(known: Known, on: GroundOnBall, date: ExactDate): HeightsUnder {
+  const { ground, place } = on;
   const { finest } = ground.heights ?? FLAT;
-  const directory = directoryOf(known, outside.id, mapOf(outside, ground), date);
+  const directory = directoryUnder(known, on, date);
   const says = ground.heights && directory.tilesOf(HEIGHTS, plateIn(place.plate ?? NO_PLATE));
   const met = new Map<string, Raised | undefined>();
   const missing: PageLink[] = [];
@@ -187,6 +187,11 @@ export function heightsUnder(
       };
     },
   };
+}
+
+/** What says where the heights of a ground are found. */
+function directoryUnder(known: Known, { outside, ground, made }: GroundOnBall, date: ExactDate): Directory {
+  return made ? directoryOfMade(made) : directoryOf(known, outside.id, mapOf(outside, ground), date);
 }
 
 /** The map that lists the heights of a ground with the tiles of its cover. It has the name of the ground. */
@@ -227,7 +232,7 @@ interface TileAsked {
 
 /** Finds the tiles of the net, and the pages that raise it. Where the picture shows none of the ground, there is nothing. */
 function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): Asked | undefined {
-  const { ball, outside, ground, place, there } = on;
+  const { ball, ground, place, there } = on;
   // The net is made for the one tilt. Where the picture still has depth, the ground is only a mark on the ball.
   if (ball.perspective > 0) return undefined;
   const wide = ball.wide / ball.metre;
@@ -256,7 +261,7 @@ function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): 
     found = tilesUpTo(all, level, among);
   }
   if (!found || found.length === 0) return undefined;
-  const directory = directoryOf(known, outside.id, mapOf(outside, ground), date);
+  const directory = directoryUnder(known, on, date);
   // At a coarser level than that no height would show.
   const says = level < coarsest ? undefined : directory.tilesOf(HEIGHTS, plateIn(plate));
   const tiles = found.flatMap((tile): TileAsked[] => {

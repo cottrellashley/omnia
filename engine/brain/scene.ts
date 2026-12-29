@@ -3,6 +3,7 @@ import type { Known } from '../plan/known.ts';
 import type { BallSeen } from './globe.ts';
 import { type GroundOnBall, groundsOn } from './land.ts';
 import { type LooksAsked, looksAsked } from './looks.ts';
+import { madeGroundsOn } from './made-ground.ts';
 import { atItsHour } from './racing.ts';
 import { type Here, type PageInside, roundOf } from './round.ts';
 import { halvesOf } from './shares.ts';
@@ -50,9 +51,10 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
   const balls = ballsCloseBy(here, stand, view.date, halves);
-  const grounds = groundsOn(known, here, balls, stand.rounds);
+  const described = groundsOn(known, here, balls, stand.rounds);
+  const grounds = [...described, ...madeGroundsOn(known, view.date, balls, described)];
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
-  const standing = once(() => staysAsked(known, view, window, balls));
+  const standing = once(() => staysAsked(known, view, window, balls, grounds));
   const under = once(() => underMiddle(known, view.date, grounds, standing));
   return { stand, ways, places, here, lights, pages, closest, balls, grounds, looks, standing, under };
 }
