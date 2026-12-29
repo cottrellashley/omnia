@@ -50,19 +50,23 @@ export function cornersOf(
   return corners;
 }
 
-/** How long the way through some corners is, in metres. */
+/** How long the way through some corners is, in metres. A city asks this of each of its lines, so nothing is copied for it. */
 export function lengthOf(line: readonly Offset[]): number {
   let sum = 0;
-  for (const [at, [toEast, toNorth]] of line.entries()) {
-    const [east, north] = line[at - 1] ?? [toEast, toNorth];
-    sum += Math.sqrt((toEast - east) * (toEast - east) + (toNorth - north) * (toNorth - north));
-  }
+  for (let at = 1; at < line.length; at += 1) sum += apartFrom(line[at - 1] as Offset, line[at] as Offset);
   return sum;
+}
+
+/** How far two places are from each other, in metres. */
+function apartFrom(one: Offset, other: Offset): number {
+  const [east, north] = [other[0] - one[0], other[1] - one[1]];
+  return Math.sqrt(east * east + north * north);
 }
 
 /** How broad a patch is, in metres: a square is as broad as its side, and a long strip as two of its widths. */
 export function breadthOf(outline: readonly Offset[]): number {
-  const round = lengthOf([...outline, ...outline.slice(0, 1)]);
+  const [first, last] = [outline[0], outline.at(-1)];
+  const round = first && last ? lengthOf(outline) + apartFrom(last, first) : 0;
   return round > 0 ? (4 * Math.abs(areaOf(outline))) / round : 0;
 }
 

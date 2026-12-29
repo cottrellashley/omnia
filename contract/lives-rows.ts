@@ -1,4 +1,5 @@
 import { type LivesEntry, type StaysPage, sizeOfStep, stepOfSize } from './lives.ts';
+import { Once } from './once.ts';
 import type { PageLink, PageName } from './pages.ts';
 import type { ExactDate, Span } from './time/dates.ts';
 
@@ -49,20 +50,6 @@ export type Row = readonly [
 const ENDLESS = -1;
 /** What a row says where its stays stand in for nothing else. */
 const ITSELF = 0;
-
-/** Some values, each kept once, in the order in which they came. */
-class Once<Value> {
-  readonly values: Value[] = [];
-  readonly #places = new Map<string, number>();
-
-  placeOf(value: Value): number {
-    const written = JSON.stringify(value);
-    const known = this.#places.get(written);
-    if (known !== undefined) return known;
-    this.#places.set(written, this.values.length);
-    return this.values.push(value) - 1;
-  }
-}
 
 /** Writes the entry of a tile. */
 export function asRows({ pages, heights, below }: LivesEntry): LivesInRows {
