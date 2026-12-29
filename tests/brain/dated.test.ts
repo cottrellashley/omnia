@@ -207,10 +207,11 @@ describe('a picture that comes in from 1300 to 1400', { timeout: 60_000 }, () =>
     whole = await cooked(worldIn([{ path: `${folder}/world.yaml`, text: SMALL }, recipe]));
     known = await knownFrom(whole);
   }, 60_000);
-  const globeIn = (year: number): Globe | undefined => {
+  const planIn = (year: number): Plan => {
     const { world } = whole;
-    return planOf(known, { ...world.release.firstView, date: dateIn(year, world) }, WINDOW).globes[0];
+    return planOf(known, { ...world.release.firstView, date: dateIn(year, world) }, WINDOW);
   };
+  const globeIn = (year: number): Globe | undefined => planIn(year).globes[0];
 
   test('shows over the older maps more and more, and hides them once it is there', () => {
     expect(globeIn(1299)?.picture).toBeUndefined();
@@ -221,6 +222,18 @@ describe('a picture that comes in from 1300 to 1400', { timeout: 60_000 }, () =>
       const picture = globeIn(year)?.picture;
       expect(picture?.tiles.length).toBeGreaterThan(0);
       expect(picture).not.toHaveProperty('come');
+    }
+  });
+
+  test('comes in as fast with its coarse picture, and with the colour that it has from afar', () => {
+    const ballIn = (year: number) => planIn(year).things.find(({ thing }) => thing === MAP.of)?.ball;
+    for (const what of ['coarse', 'tone'] as const) {
+      expect(ballIn(1299)).toBeDefined();
+      expect(ballIn(1299)).not.toHaveProperty(what);
+      for (const year of [1310, 1350, 1399]) {
+        expect(ballIn(year)?.[what]?.come).toBeCloseTo((year - 1300) / 100, 3);
+      }
+      expect(ballIn(2000)?.[what]?.come).toBe(1);
     }
   });
 
