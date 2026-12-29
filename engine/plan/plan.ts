@@ -497,8 +497,24 @@ export interface StaysSeen {
    * time runs, whatever would come and go before anybody has seen it is summed up in the ground.
    */
   readonly shortest: number;
+  /** What the year does there to all that grows. Without it, everything stands as it does at its best. */
+  readonly year?: YearSeen;
+  /** How many of the lamps on the ground of that ball are lit by night at the date, as a share. Without it all are. */
+  readonly lit?: number;
   /** The pages that are held, each once. */
   readonly pages: readonly StaysPageSeen[];
+}
+
+/** What the year does at a date to whatever grows on a ground. Each is a share from 0 to 1. */
+export interface YearSeen {
+  /** How many of its leaves a tree has that lets them fall. */
+  readonly leaves: number;
+  /** How far they have turned yellow, red or brown. */
+  readonly turned: number;
+  /** How young they are. New leaves are lighter, and more yellow. */
+  readonly young: number;
+  /** How far grass has withered. */
+  readonly withered: number;
 }
 
 /** A page with some of what stands on the ground, by its place and by the date. */
@@ -526,6 +542,8 @@ export interface StaysPageSeen {
    * the page has only just come. Then they rise from there. By as much they look like the ground that they stand on.
    */
   readonly sunk: number;
+  /** How large each of those others counts as, in metres. Without it, every stay stands for itself. */
+  readonly standsFor?: number;
   /**
    * Of what stands in for others, how far it has gone because those are out, from 0 to 1. The next picture goes on from
    * there, so nothing comes back for another one that is late. Left out for what stands for itself.

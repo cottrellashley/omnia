@@ -37,7 +37,7 @@ fn bare_roof(on: OnRoof) -> Painted {
 }
 
 fn plain_roof(on: OnRoof) -> Painted {
-  return with_things(bare_roof(on), on);
+  return with_things(bare_roof(on), on, false);
 }
 
 // Strips of felt under gravel: their seams, a tone for each of them, and a few patches of another age.
@@ -59,7 +59,7 @@ fn gravel_roof(on: OnRoof) -> Painted {
   let other = mix(roof.colour * 0.62, vec3f(1.4 * grey + 0.03), step(0.9, chance.x));
   let is_one = step(0.78, chance.x) * (1 - lost(on.pixel.x / PATCH.x));
   roof.colour = mix(roof.colour, other, 0.5 * patch_ * is_one);
-  return with_things(roof, on);
+  return with_things(roof, on, true);
 }
 // How wide a strip of felt is, how long, and how far one patch lies from the next at most, in metres.
 const STRIP = vec2f(1.9, 9);
