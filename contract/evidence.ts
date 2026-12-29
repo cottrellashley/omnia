@@ -1,5 +1,18 @@
 import { type Id, id } from './names.ts';
-import { andThen, inside, list, oneOf, optional, type Reader, record, say, text, words } from './reading.ts';
+import {
+  andThen,
+  inside,
+  list,
+  number,
+  oneOf,
+  optional,
+  type Reader,
+  record,
+  repeatIn,
+  say,
+  text,
+  words,
+} from './reading.ts';
 
 /** Where facts are known from, and on what terms they may be used. */
 export interface Source {
@@ -14,7 +27,30 @@ export interface Source {
   readonly credit: string;
   /** What has to stand on the picture itself, where its makers ask for more than a line in a list. */
   readonly onPicture?: string;
+  /** The rules that worked its facts out from others, where nobody had seen them. */
+  readonly rules?: Rules;
 }
+
+/**
+ * Rules that work facts out from other facts, by decision note D-0240. One version gives the same from the same for ever,
+ * so rules that are changed get the next number.
+ */
+export interface Rules {
+  readonly name: string;
+  readonly version: number;
+  /** Where the facts are known from that they worked with. */
+  readonly from: readonly Id[];
+}
+
+const rules = record<Rules>({
+  name: text,
+  version: number('a whole number, 1 or more', (count) => Number.isSafeInteger(count) && count >= 1),
+  from: andThen(list(id), (facts, given) => {
+    const twice = repeatIn(facts);
+    if (twice < 0) return facts;
+    return say(inside(given, twice), `"${facts[twice]}" stands in this list already. Name each source once.`);
+  }),
+});
 
 export const source = record<Source>({
   id: { field: 'source', reader: id },
@@ -24,6 +60,7 @@ export const source = record<Source>({
   licence: text,
   credit: text,
   onPicture: optional(text),
+  rules: optional(rules),
 });
 
 /**
