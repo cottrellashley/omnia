@@ -1,6 +1,7 @@
 import { dot } from '../../contract/directions.ts';
 import type { Light } from '../../contract/parts.ts';
 import type { Lamp, PointSeen } from '../plan/plan.ts';
+import { NO_LAMP } from '../plan/space.ts';
 import { type BallAt, lightOf } from './balls.ts';
 import type { Extent } from './perspective.ts';
 import type { Here, Round } from './round.ts';
@@ -15,8 +16,7 @@ import { goneFrom, softly } from './widths.ts';
 
 type BallHere = Here & { readonly ball: BallAt };
 
-/** What is there of all that can be a point: the things in a picture, and all in it that gives light. */
-type Seen = Pick<Round, 'things' | 'lamps'>;
+type Seen = Pick<Round, 'things' | 'lights'>;
 
 function ballsIn(here: readonly Here[]): readonly BallHere[] {
   return here.filter((one): one is BallHere => one.ball !== undefined && one.out * one.shown > 0);
@@ -28,8 +28,8 @@ const THROWN_BACK = 0.3;
 /** While a picture narrows from the first of these to the second, in radii of a body that gives no light, its point goes. */
 const [AS_POINT, AS_BALL] = [720, 240];
 
-/** What is fainter than this leaves no trace in a picture. */
-const NO_TRACE = 1 / 400;
+/** What is fainter than this leaves no trace in a picture: it is the light of the first step above black on a screen. */
+const NO_TRACE = 1 / 3300;
 
 /** So far beside a picture a lamp may lie, in widths, and its glare still reach in. */
 const GLARES = 0.3;
@@ -44,29 +44,38 @@ export function pointsIn(
   halves: Halves,
 ): readonly PointSeen[] {
   if (exposure === 0) return [];
-  const others = seen.things.filter(({ ball }) => ball && !lightOf(ball));
-  return ballsIn([...seen.lamps, ...others]).flatMap(
-    ({ outside, ball, at: place, out, shown }): PointSeen[] => {
-      const at = inShares(place, width);
-      const away = 1 - perspective * at[2];
-      if (away <= 0) return [];
-      const [radius, light] = [ball.radius / width, lightOf(ball)];
-      const wide = radius + (light ? GLARES : SHINES) * away;
-      if (!isInPicture(at, wide, halves, perspective)) return [];
-      // How far it has gone over from its point to its ball. A lamp keeps its point, because of the glare round it.
-      const gone = light ? 0 : softly(goneFrom(AS_POINT, AS_BALL, away / radius));
-      if (gone === 1) return [];
-      const eye: Vector = [0, 0, 1 / perspective];
-      const gives = light ?? thrownBack(outside.id, at, radius, eye, lamps);
-      if (!gives) return [];
-      const strength = out * shown * (1 - gone);
-      const bright =
-        (exposure * gives.watts * strength) / (4 * Math.PI * (width * lengthOf(minus(eye, at))) ** 2);
-      if (bright < NO_TRACE) return [];
-      return [{ of: outside.id, at, radius, ...gives, isLamp: light !== undefined, strength }];
-    },
-  );
+  return ballsIn(seen.lights).flatMap(({ outside, ball, at: place, out, shown, alive }): PointSeen[] => {
+    const at = inShares(place, width);
+    const away = 1 - perspective * at[2];
+    if (away <= 0) return [];
+    const [radius, light] = [ball.radius / width, lightOf(ball)];
+    const wide = radius + (light ? GLARES : SHINES) * away;
+    if (!isInPicture(at, wide, halves, perspective)) return [];
+    // How far it has gone over from its point to its ball. A lamp keeps its point, because of the glare round it.
+    const gone = light ? 0 : softly(goneFrom(AS_POINT, AS_BALL, away / radius));
+    if (gone === 1) return [];
+    const eye: Vector = [0, 0, 1 / perspective];
+    const gives = light ?? thrownBack(outside.id, at, radius, eye, lamps);
+    if (!gives) return [];
+    const far = width * lengthOf(minus(eye, at));
+    const full = (exposure * gives.watts) / (4 * Math.PI * far ** 2);
+    const bright = light ? full : Math.min(full, NO_LAMP);
+    const strength = lightOut(out * shown * alive * (1 - gone));
+    if (bright * strength <= NO_TRACE) return [];
+    return [{ of: outside.id, at, radius, ...gives, isLamp: light !== undefined, strength }];
+  });
 }
+
+/**
+ * Which part of its light a point shows that has come out so far, from 0 to 1. An eye tells dark tones apart more finely
+ * than bright ones, nearly as their roots lie, and so does a screen. So the root of the light grows evenly. A share that
+ * begins and ends without a jerk is undone for that, or a bright point would be there in full after a few pictures.
+ */
+function lightOut(share: number): number {
+  const evenly = 0.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, share)) / 3);
+  return evenly ** AS_SEEN;
+}
+const AS_SEEN = 2.2;
 
 /** What a body throws back toward the eye of the light of the lamp that is the brightest there. */
 function thrownBack(
@@ -88,9 +97,9 @@ function thrownBack(
 }
 
 /** The exposure at which the brightest lamp of a picture without any swarm looks like a bright star, or 0 without one. */
-export function byBrightest({ lamps }: Seen, { width, perspective }: Extent): number {
+export function byBrightest({ lights }: Seen, { width, perspective }: Extent): number {
   const eye: Vector = [0, 0, width / perspective];
-  const brightest = ballsIn(lamps).reduce((most, { ball, at }) => {
+  const brightest = ballsIn(lights).reduce((most, { ball, at }) => {
     const light = lightOf(ball);
     return light ? Math.max(most, light.watts / (4 * Math.PI * lengthOf(minus(eye, at)) ** 2)) : most;
   }, 0);

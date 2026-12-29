@@ -4,7 +4,14 @@ import type { Cut } from '../../contract/outside.ts';
 import { type PageLink, tileOver } from '../../contract/pages.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import { addSpan, compareDates, type ExactDate, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
+import {
+  addSpan,
+  compareDates,
+  type ExactDate,
+  spanBetween,
+  spanOf,
+  toNanoseconds,
+} from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { cutAt } from '../../engine/brain/cuts.ts';
@@ -221,7 +228,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     return said?.of?.entries.map(({ halved, cuts, end }) => ({ halved, cuts, end }));
   }
 
-  test('as long as all that goes round can be followed, the pace changes nothing of what is there, of where it is, or of from where it is seen', () => {
+  test('as long as all that goes round can be followed, and nothing begins or ends close by, the pace changes nothing of what is there, of where it is, or of from where it is seen', () => {
     const lots = lotsOf(world, 74n);
     const rounds = world.things.flatMap(({ place, frame: { turn } }) => {
       return [...(place && 'orbit' in place ? [place.orbit] : []), ...(turn ? [turn] : [])];
@@ -232,9 +239,16 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const shortest = Math.min(...periods.map((period) => Number(toNanoseconds(period))));
     // The lamp can come round over a ground as fast as that turns and circles together.
     const followed = (shortest * limits.fastTime.standsStill.fromRounds) / 2;
+    const ticks = world.things.flatMap(({ life }) => [life.start.date, ...(life.end ? [life.end.date] : [])]);
+    let count = 0;
     for (let at = 0; at < 500; at += 1) {
       const view = { ...lots.view(), pace: STILL };
       const pace = spanOf(BigInt(Math.floor(followed ** lots.share())) * lots.oneOf([1n, -1n]));
+      // A mark comes and goes softly over that long, and `ends.test.ts` tests how.
+      const reach = Math.abs(Number(toNanoseconds(pace))) * limits.fastTime.comesAndGoes.seconds;
+      if (ticks.some((tick) => Math.abs(Number(toNanoseconds(spanBetween(tick, view.date)))) <= reach))
+        continue;
+      count += 1;
       const [still, fast] = [view, { ...view, pace }].map((side) => planOf(known, side, WINDOW));
       for (const what of [
         'date',
@@ -251,5 +265,6 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         expect(fast?.[what], what).toEqual(still?.[what]);
       }
     }
+    expect(count).toBeGreaterThan(300);
   });
 });

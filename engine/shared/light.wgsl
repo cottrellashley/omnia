@@ -302,7 +302,9 @@ fn thrown_back(surface: Surface, way: vec3f, toward: vec3f, pixel: f32) -> vec3f
   let turned = (0.7 * exp(-steep / leans) + 0.3 / 5 * exp(-steep / (5 * leans))) / (leans * pow(square, 4));
   // Two hundredths come back from water that is seen from straight above, and nearly all from water seen along its face.
   let mirror = 0.02 + 0.98 * pow(1 - max(dot(half, toward), 0), 5);
-  let shine = 0.5 * mirror * turned * not_hidden(falls, leans) * not_hidden(sees, leans) / (4 * sees);
+  // What is only just smooth shines a little. Else the shine would go out at once as ice turns to rock, or as land comes out.
+  let begins = min(1, surface.gloss / 0.1);
+  let shine = begins * 0.5 * mirror * turned * not_hidden(falls, leans) * not_hidden(sees, leans) / (4 * sees);
   // A mirror for the lamp would burn a white hole into the picture. So it comes near to a limit, as on a film.
   return even + shine / (1 + 1.1 * shine);
 }

@@ -45,6 +45,7 @@ Gate 4 allows 0.25 pixel. What moves the most is a bright desert that comes out 
 - A plan takes longer while everything in it is coming out: 1.8 ms in place of 1.0 ms for 95 of 100 pictures, on a machine in the cloud. On a laptop it is not measured.
 - Where the directory says that a tile holds no outline at all, that still counts at once. There is no page that could be late, and no coast near.
 - Three things that come late still come at once: the heights of the ground, what stands on it, and a coarse look over a ball that no tile covers.
+- Where the look of a ball has another colour than its picture, each step is larger. The ice of Pluto, Triton and Charon is white, and their pictures are tan and grey. Their steps come to 0.92, 0.74 and 0.60 pixel. The Earth has 0.29, the Moon 0.27 and Mercury 0.25.
 
 ## What it changes
 

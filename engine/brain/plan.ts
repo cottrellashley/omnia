@@ -73,7 +73,7 @@ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): re
 export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
-  const { stand, here, shining, pages, closest, balls, grounds, looks } = scene;
+  const { stand, here, lights, pages, closest, balls, grounds, looks } = scene;
   const { width } = stand;
   const lamps = () => lightIn(here, width, () => false).lamps;
   const matter = matterRead(known, view, window, { ...scene, lamps });
@@ -106,7 +106,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     orbits: orbitsBeside(matter, orbitsSeen(here, stand, view, halves)),
     ...light,
     ...(rings.length > 0 && { rings }),
-    ...spaceIn({ things: here, lamps: shining }, light.lamps, stand, view.date, window),
+    ...spaceIn({ things: here, lights }, light.lamps, stand, view.date, window),
     globes: [...read.globes.values()].map(({ globe }) => atItsDate(globe, light.lamps, named, stand)),
     lands: land.lands,
     stays: standing.stays,
