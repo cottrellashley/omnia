@@ -18,6 +18,7 @@ It works from the map down to the picture, and is not in `main` yet. It lies on 
 | The laying out: places for villages, lanes, sectors, fields | `kit/templates/typical/land`, from `land.ts` on |
 | The fields on the net of a tile, and only on good ground | `kit/templates/typical/land/laid.ts` |
 | The page of what covers the ground, and the page of what stands on it | `kit/templates/typical/page.ts` and `crowds.ts` |
+| The villages as towns, so that they get streets, houses and trees | `kit/templates/typical/land/villages.ts`, and `town/near.ts` beside it |
 | 23 looks for worked land, from 1,500 m down to 1 m | `kit/looks/worked.wgsl` and `grounds.ts` |
 
 ## How the laying out works
@@ -29,27 +30,24 @@ It works from the map down to the picture, and is not in `main` yet. It lies on 
 5. All bounds are bent by soft hills of chance. A place is pushed by the same amount whatever is asked for, so neighbours keep meeting.
 6. Each finer level of tiles tells the same land with more in it. Nothing moves on the way in.
 7. One page serves for all the years between two dates of the map. A page of what stands there is told for one date, because trees do not come and go with each field.
+8. A village is told as a town with `isVillage`. The maps say on which day it was founded and on which it was left, for all years at once, so that day is the same on every page. A town keeps the streets that it began with. A village is laid out anew when the plans of its part of the world change, up to 120 years after that.
+9. A village goes into the text of its own part of a piece, some 2.4 km wide, and never into the text of the whole piece. So its houses, streets and trees begin at the level 12. On coarser levels its ground comes with the land.
 
 ## How to look at it
 
-`node cook/cook.ts content/cosmos` cooks the universe in some six minutes. Then `node tools/prove/look.ts` draws any place on any day without a window. Good places: 1.6, 48.2 in 1300 (strips in three great fields), -3.8, 50.8 in 1880 (hedges), -93.5, 42.4 in 1950 (square miles), 89.6, 23.9 in 1700 (wet rice), 31, 30.7 in 200 (the Nile). Look at 12 km, 3 km, 500 m and 40 m.
+`node cook/cook.ts content/cosmos` cooks the universe in some six minutes. Then `npm run look` draws any place on any day without a window, from a list of places ([how](adding-to-made-ground.md)). Good places: 1.6, 48.2 in 1300 (strips in three great fields), -3.8, 50.8 in 1880 (hedges), -93.5, 42.4 in 1950 (square miles), 89.6, 23.9 in 1700 (wet rice), 31, 30.7 in 200 (the Nile). Look at 12 km, 3 km, 500 m and 40 m.
 
-The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts` and `tests/brain/made-land.test.ts`.
+The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tests/kit/made/villages.test.ts` and `tests/brain/made-land.test.ts`. A village of 1300 with some fifty houses lies at 1.615886, 48.212823.
 
 ## What is known to be wrong
 
-- **Iowa in 1950 at a width of 7 km** did not come to rest within 8 minutes on the software chip, where other places take two. Find out why before this goes in: a page may be too full there, or be asked for again and again.
+- **The real page does not come to rest over Iowa at a width of 7 km** on the software chip, within 5 minutes. It is the same in the year 800, when there were no fields. `npm run look` draws the same picture in seconds. So look for the cause in the page and in the ground underneath, and not in the fields.
 - A page of the levels 10 and 11 takes 20 to 30 ms to make, on the machine that it was written on, and one of the levels 12 to 15 takes 11 to 19 ms. The mark is 20 ms.
-- The check "folders" finds one fault: the brain takes `settledRound` from the kit. That belongs into `contract/settled.ts`.
 - Lanes are told only from about 2 km down. `TOLD_FROM` and `THINNEST` in `land.ts` decide it.
 
 ## What to do next, by what shows most
 
-1. **Houses in the villages.** Each village has a patch of ground and no house. The typical towns know houses and plans for places that reach less than 300 m, and `villagesIn` in `land.ts` names the villages in a box. So give those near a tile to `townsOnGround` as if they were towns, from level 13 on:
-   - The text of the land needs the part of the world and the climate, because a town asks for both.
-   - A page of houses needs days, as towns have them, because houses are built anew. Put them into the text of the land for that page alone. `isSettled` in the brain then has to say yes wherever land is worked.
-   - The fields may not take a village for a town, or those beside it vanish. So ask `inside` of the real towns only.
-   - A village that was there before the two dates of a page does not know since when. Its plan would then be chosen anew at each date of the map. Give it a date that never changes, such as the first of all dates on which its place could be settled.
+1. **Lanes that lead into the streets.** A lane ends at the ground of a village, and its streets begin somewhere else.
 2. **Woods from 1 km up.** A wood is brown there, because its trees are too small to be drawn. [The page on the near ground](near-ground.md) says what to do.
 3. **The net of North America and Australia** follows the side of the cube, and the true one follows the compass. It leans by up to 20 degrees. A net by longitude and latitude mends it.
 4. **Hedges as real bushes, and crops as plants** that one can zoom into.
@@ -68,4 +66,5 @@ The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts` and `
 
 - Close by, corn drawn in curved strokes looked like hair. The strokes keep one way over the whole field now, and two layers cross.
 - Fields cut across a net of squares looked like a chessboard from afar. Sectors between lanes look like land.
+- A seed is a whole number. `seedIn` and `thrown` cut whatever they get, so a number from 0 up to 1 always gives the seed 0. That made the streets of all towns alike.
 - A field of two words in the head of a page, such as `yearZero`, is refused when the engine reads the page, and the cook says nothing of it. The field is `zero`.
