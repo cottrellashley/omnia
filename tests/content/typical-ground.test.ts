@@ -65,20 +65,67 @@ test('every piece of land has a kind of ground on every date, and the shares are
   }
 });
 
-test('a kind of ground that asks for trees has some of its age, wherever it lies', () => {
-  for (const year of [-300_000_000, -200_000_000, -80_000_000, 2000]) {
+/** When there is the first thing of a sort, as a day. */
+function firstOf(sort: string): number {
+  const all = typical.things.filter((thing) => thing.sort === sort);
+  return Math.min(...all.map(({ life }) => life?.start.date.day ?? Number.NEGATIVE_INFINITY));
+}
+
+test('a kind of ground gets what it asks for, wherever it lies, as soon as there is any of that sort', () => {
+  const years = [-450, -410, -389, -385, -370, -340, -320, -300, -260, -200, -120, -80, -50, -30, -10];
+  for (const year of [...years.map((millions) => 1_000_000 * millions), 2000]) {
     const date = dateOf(`${year}`);
     for (const place of everywhere()) {
       const here = climateAt(climate, date, place);
       for (const { of, share } of kindsOnLand(place, year)) {
         if (share < 0.5) continue;
-        for (const stands of of.stands) {
+        for (const stands of of.stands.filter(({ sort }) => firstOf(sort) <= date.day)) {
           const things = standingOn(typical, stands, { climate: here, date });
-          expect(things.length, `${of.name} at ${place} in ${year}`).toBeGreaterThan(0);
+          const told = `${stands.sort} of ${of.name} at ${place} in ${year}`;
+          expect(things.length, told).toBeGreaterThan(0);
         }
       }
     }
   }
+});
+
+test('a wood of any age has trees from its first day to its last', () => {
+  const [first] = typical.kinds.filter(({ stands }) => stands.some(({ sort }) => sort === 'tree'));
+  expect(firstOf('tree')).toBe(first?.life?.start.date.day);
+});
+
+/** Everything that stands somewhere on land in a year, by its name. */
+function growingIn(year: number): string[] {
+  const date = dateOf(`${year}`);
+  const names = everywhere().flatMap((place) => {
+    const here = climateAt(climate, date, place);
+    return kindsOnLand(place, year).flatMap(({ of }) => {
+      return of.stands.flatMap((stands) => standingOn(typical, stands, { climate: here, date }));
+    });
+  });
+  return [...new Set(names.map(({ of }) => of.name))];
+}
+
+const AGES: readonly (readonly [string, number, readonly string[], readonly string[]])[] = [
+  ['the first stalks', -420_000_000, ['first stalks', 'moss'], ['first tree', 'fern']],
+  ['the first woods', -385_000_000, ['first tree', 'archaeopteris'], ['scale tree', 'fern']],
+  ['the coal swamps', -315_000_000, ['scale tree', 'giant horsetail', 'fern'], ['broadleaf', 'grass']],
+  ['the far south before the great dying', -260_000_000, ['glossopteris'], ['ginkgo', 'palm']],
+  ['the age of the dinosaurs', -160_000_000, ['conifer of old', 'ginkgo', 'cycad of old'], ['broadleaf']],
+  ['the first broad leaves', -85_000_000, ['broadleaf', 'palm', 'tree fern of old'], ['grass']],
+  ['our own time', 2000, ['umbrella tree', 'palm', 'rain forest tree', 'grass'], ['ginkgo', 'scale tree']],
+];
+
+test.for(AGES)('%s have the plants of their age and none of another', ([, year, some, none]) => {
+  const growing = growingIn(year);
+  for (const name of some) expect(growing).toContain(name);
+  for (const name of none) expect(growing).not.toContain(name);
+});
+
+test('every plant of the list stands somewhere at some time', () => {
+  const years = Array.from({ length: 48 }, (_, at) => -470_000_000 + 10_000_000 * at);
+  const seen = new Set([...years, 2000].flatMap(growingIn));
+  expect(typical.things.map(({ name }) => name).filter((name) => !seen.has(name))).toEqual([]);
 });
 
 function everywhere(): Pair[] {
