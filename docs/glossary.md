@@ -74,7 +74,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Flat | Seen without perspective: a thing has the same size at any distance. The ground is seen flat |
 | The width at a thing | How much the short side of the picture takes in at the depth of that thing |
 | The glide | A move goes on for a moment after the hand has stopped, and ends where the hand asked |
-| A flight | A zoom and a turn that the engine does for a person, from one thing to another or to a width of the ruler |
+| A flight | A zoom and a turn that the engine does for a person, from one thing to another, to a width of the ruler, or to what lies at a spot in the picture |
 | The flow of time of a thing | A short list of dates with a pace at each, which counts until a person sets a pace |
 | The width | The length of the short side of the picture, in metres, measured in the middle of the picture. Over a ball that is on the side that faces the eye, and over a chosen thing on its ground at the height of that thing |
 | The ruler | The range of widths, from the Planck length to the observable universe. On each date it ends where that did then |

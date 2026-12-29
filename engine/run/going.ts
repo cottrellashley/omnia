@@ -5,6 +5,7 @@ import { countedFrom, isChanging, type Run, speedOf } from '../brain/clock.ts';
 import type { Flight } from '../brain/flight.ts';
 import { countedAnew, type Glide, glideOn } from '../brain/glide.ts';
 import type { SteppedIn } from '../brain/moves.ts';
+import { type Aim, aimAt } from '../brain/pointer.ts';
 import { type Moved, type PlaceTakenUp, placeAfter } from '../brain/time.ts';
 import type { PictureTime } from './loop.ts';
 import type { Moves } from './parts.ts';
@@ -21,6 +22,8 @@ export interface Going {
   readonly run?: Run;
   /** What is still to go of a zoom and a turn that a hand has asked for. */
   readonly glide?: Glide;
+  /** What the last zoom at a spot of the picture is for, until anything but such a zoom moves the view. */
+  readonly aim?: Aim;
   /** While the eye flies. */
   readonly flight?: UnderWay;
   /** A place that the pin took up as the date moved, until a page has said which plate carries it. */
@@ -46,23 +49,30 @@ export interface During extends PictureTime {
  * on. While a page is not here that a zoom needs, the glide waits as a whole.
  */
 export function glided(going: Going, { aSecond, passed, size, moves }: During): Going {
-  const { glide, ...rest } = going;
+  const { glide, aim: before, ...rest } = going;
   const { view } = going;
   if (!glide) return going;
   const now = glideOn(glide, view.width, passed / aSecond);
-  const zoomed = zoomedTo(now.width);
+  const at = glide.at && aimAt(glide.at, before);
+  const isWider = now.width !== undefined && now.width !== view.width;
+  const aimed = at && isWider ? moves.zoomedAt(view, now.width, at, size) : undefined;
+  const zoomed = aimed ? { view: aimed.view, times: 1 } : zoomedTo(now.width);
   if (!zoomed) return going;
   const next = now.turn ? moves.turned(zoomed.view, now.turn, size) : zoomed.view;
+  const aim = now.turn ? undefined : (aimed?.aim ?? at);
   const { width: to, turn } = now.rest ?? {};
   // At an end of the ruler nothing of the zoom is left, however far the hand still went.
   const isAtEnd = now.width !== undefined && zoomed.view.width !== now.width * zoomed.times;
   const left = countedAnew(
-    { ...(!isAtEnd && to !== undefined && { width: to * zoomed.times }), ...(turn && { turn }) },
+    {
+      ...(!isAtEnd && to !== undefined && { width: to * zoomed.times, ...(glide.at && { at: glide.at }) }),
+      ...(turn && { turn }),
+    },
     zoomed.view.width,
     next.width,
   );
   const isLeft = left.width !== undefined || left.turn !== undefined;
-  return { ...altered(rest, next, moves), ...(isLeft && { glide: left }) };
+  return { ...altered(rest, next, moves), ...(aim && { aim }), ...(isLeft && { glide: left }) };
 
   function zoomedTo(width: number | undefined): SteppedIn | undefined {
     if (width === undefined || width === view.width) return { view, times: 1 };

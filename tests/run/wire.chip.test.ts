@@ -86,9 +86,12 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name
     return accepted as View;
   }
 
-  /** Turns the wheel over the first view, and waits until the picture has glided the whole of that way. */
+  /**
+   * Turns the wheel over the first view, with the pointer in the middle of that, and waits until the picture has glided the
+   * whole of that way.
+   */
   async function wheeled(page: Page, pixels: number): Promise<View> {
-    await page.mouse.move(250, 150);
+    await page.mouse.move(WINDOW.width / 2, WINDOW.height / 2);
     await page.mouse.wheel(0, pixels);
     const turn = { deltaY: pixels, deltaMode: 0, ctrlKey: false };
     const there = firstView.width * 2 ** doublingsOf(turn, WINDOW.height);
@@ -118,7 +121,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name
     expectSame(closer, zoomed(world, view, closer.width));
 
     await page.mouse.down();
-    await page.mouse.move(280, 135);
+    await page.mouse.move(230, 135);
     await page.mouse.up();
     const turned = await settled(page, ({ angles }) => angles.ground?.[0] !== closer.angles.ground?.[0]);
     // It glides there by some turns, which come to nearly the same as a single one. How many, the machine decides.
