@@ -29,7 +29,7 @@ No laptop has timed any of it.
 | Lava | Ropes and slabs, black with red in the splits while it is young, with lichen when it is old |
 | Dry shrub | Low bushes in rows along dry beds. The cover `scrub` waits for it |
 
-3. **Boulders and blocks of ice that stand there.** They belong into `CROWDS` in `kit/looks/crowds.ts`, and their faces into `kit/templates/crowd`. That list is full at 32. The branch of the plants, `claude/project-thread-vxcsu1`, makes room for 64, so join that first. In `typical.yaml` they are things of the sort `stone` or `ice block`.
+3. **Boulders and blocks of ice that stand there.** They belong into `CROWDS` in `kit/looks/crowds.ts`, and their faces into `kit/templates/crowd`. That list has room for 64, and 51 are taken. In `typical.yaml` they are things of the sort `stone` or `ice block`.
 4. **The cost of the floors of a wood.** They are the heaviest looks, by the estimate in D-0228. A reading of plates that no pixel sees could be left out.
 
 For the city: a view of a town in the rig, and a test on the software chip that reads ground, shadows and lines back, are still owed to change 0020. Seen and not mended: at the Brooklyn end of Brooklyn Bridge the map's own ramps of stone are flat white shapes. Small bridges and viaducts have no deck of their own yet. Some houses have a loud red or blue from the map. `tools/gather/calm.py` softens such colours in finished files, and no step calls it.
@@ -52,6 +52,7 @@ For the city: a view of a town in the rig, and a test on the software chip that 
 - **Snow is what is light and a little blue**, such as 0.80, 0.855, 0.91 as shown on the screen. The pass of light gives that a soft shade of its own (`like_snow` in `kit/shaders/drawn.wgsl`).
 - **Plants need dull colours.** The light makes a colour about twice as strong. Keep the smallest of the three numbers at about half of the largest.
 - **`at` begins again after 6,144 m, and `close` after 96 m.** What is finer than a metre reads `close`, or the numbers of the chip run out.
+- **Whatever is wider than about 300 m reads `vast_hills`, `vast_ridges`, `vast_waves` or `far_on_print`** in `shared.wgsl`. These begin again only after 98,304 m. With `at` alone the same pond stands twice in a picture from 5 km up.
 - **A thing that stands on a plate is whole only within `room`,** the last number of `middle_at`.
 - **All pieces of a shader share their names.** A look and `kit/shaders/drawn.wgsl` may not both have a `SNOW`. The engine builds the two apart and says nothing, and the test in the kit fails.
 - WGSL keeps the words `of`, `from` and `shared` for itself.

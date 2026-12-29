@@ -155,17 +155,24 @@ fn wild(spot: Spot) -> Ground {
     sea = laid_on(sea, tone, 0.8 * one.way * raised, cake, 0, 0);
     gloss *= 1 - cake;
   }
-  // What the waves have ground small drifts in patches, from the size of a table down to a fist.
-  let drifts = smoothstep(-0.15, 0.6, finer.w + 0.5 * finest.z) * mix(0.35, 0.5, LOOSE);
-  if pixel < 0.35 && drifts > 0 && ice < 1 {
+  // What the waves have ground small drifts in patches, from the size of a table down to a fist. From afar it only makes the
+  // water paler.
+  let patch_here = mix(0.3, smoothstep(-0.15, 0.6, finer.w + 0.5 * finest.z), smoothstep(4, 1, pixel));
+  let drifts = patch_here * mix(0.35, 0.5, LOOSE);
+  if pixel >= 0.35 {
+    sea.colour = mix(sea.colour, mix(SEA_SNOW, GREY_ICE, 0.5), 0.75 * drifts);
+    gloss *= 1 - 0.75 * drifts;
+  } else if drifts > 0 && ice < 1 {
     let at = spot.close + 0.05 * finest.zw;
     for (var nth = 0; nth < 3; nth++) {
       let turn = array(vec2f(9, 4), vec2f(-31, 18), vec2f(107, 46))[nth];
       let size = 6 / length(turn);
-      let one = lump_on(plate_at(at, NEAR, turn), size, drifts * (1 - 0.3 * f32(nth)), 0.7, 0.3, pixel);
+      let share = drifts * (1 - 0.3 * f32(nth));
+      let one = lump_on(plate_at(at, NEAR, turn), size, share, 0.7, 0.3, pixel);
       let shows = smoothstep(0.6, 0.3, pixel / size);
-      sea = laid_on(sea, mix(SEA_SNOW, GREY_ICE, one.dice.y), one.leans, shows * one.much, 0, 0.6 * shows * one.line);
-      gloss *= 1 - shows * one.much;
+      let much = mix(0.4 * share, one.much, shows);
+      sea = laid_on(sea, mix(SEA_SNOW, GREY_ICE, mix(0.5, one.dice.y, shows)), one.leans, much, 0, 0.6 * shows * one.line);
+      gloss *= 1 - much;
     }
   }
   // The foot of a floe reaches out below the water, and there the sea is green.

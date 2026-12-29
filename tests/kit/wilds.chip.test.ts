@@ -156,7 +156,7 @@ describe('the look of natural ground', { timeout: PATIENCE }, () => {
     for (const colour of [0, 1, 2]) {
       const mean = colours.reduce((sum, one) => sum + (one[colour] as number) / colours.length, 0);
       expect(Math.abs(mean - Number.parseInt(listed.slice(1 + 2 * colour, 3 + 2 * colour), 16))).toBeLessThan(
-        16,
+        6,
       );
     }
   });
