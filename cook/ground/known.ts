@@ -6,22 +6,25 @@ import {
   type MapsOfKnown,
   mapsLaidOut,
   mapsOf,
-  type WordsOfKnown,
+  type TownsInFiles,
+  type WordsOnPage,
   type WorldMap,
 } from '../../contract/known-ground.ts';
 import { hashOf, VERSION } from '../../contract/pages.ts';
+import { townsLaidOut } from '../../contract/settled.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { CannotCook } from '../cannot.ts';
 import { rasterIn } from '../map/png.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { inKiB } from '../words.ts';
+import { townsIn } from './towns.ts';
 
 const MOST_KIB = limits.line.knownGround.atMostKiB;
 
 /** The maps of the kinds that name a mix, counted from 0. */
 const NAMING_MIXES = [0, 1, 3];
 
-/** The page that says which kinds of ground lay where on a globe: what its recipe says, with all of its maps. */
+/** The page that says which kinds of ground lay where on a globe: what its recipe says, with all of its maps and towns. */
 export async function pageOfKnown(known: KnownGround): Promise<PageFile> {
   const { of, start, mixes, underIce, ice, before, used } = known;
   const many = mapsOf(used);
@@ -32,34 +35,60 @@ export async function pageOfKnown(known: KnownGround): Promise<PageFile> {
   ];
   const maps: MapsOfKnown = { kinds: first.maps, used: second.maps, climate: third.maps };
   onlyMixes(known, maps.kinds);
-  const words: WordsOfKnown = {
+  const towns = known.towns && (await townsFor(known, known.towns));
+  const words: WordsOnPage = {
     start,
     mixes,
     underIce,
     ice,
     before,
     used: { kinds: used.kinds, notOn: used.notOn, dates: used.dates },
+    ...(towns && { towns: towns.words }),
   };
   const across: CellsAcross = { kinds: first.across, used: second.across, climate: third.across };
   const head = { contract: VERSION, holds: 'known ground', of, across } as const;
-  const page = await contentPage(head, [words], mapsLaidOut(used, maps));
+  const page = await contentPage(head, [words], [...mapsLaidOut(used, maps), ...(towns?.bytes ?? [])]);
   if (page.file.length <= MOST_KIB * 1024) return page;
   throw new CannotCook(
-    `The known ground of "${of}" takes ${inKiB(page.file.length)}, and it may take no more than ${MOST_KIB} KiB. Give it maps with fewer cells, or fewer dates.`,
+    `The known ground of "${of}" takes ${inKiB(page.file.length)}, and it may take no more than ${MOST_KIB} KiB. Give it maps with fewer cells, fewer dates or fewer towns.`,
   );
 }
 
-/** Opens a file with so many maps of a globe below each other. */
-async function mapsIn({ of }: KnownGround, { png, pngHash }: MapsInFile, many: number) {
-  const cannot = (said: string) => new CannotCook(`${said} The known ground of "${of}" needs it.`);
-  const file = existsSync(png) ? new Uint8Array(readFileSync(png)) : undefined;
-  if (!file) throw cannot(`There is no file "${png}".`);
-  const own = await hashOf(file);
-  if (own !== pngHash) {
-    throw cannot(
-      `The file "${png}" has the hash ${own}, and its recipe says ${pngHash}. Put the right one there.`,
+/** The towns out of their table, with the map that says which part of the world a place belongs to. */
+async function townsFor({ of }: KnownGround, towns: TownsInFiles) {
+  const { table, tableHash, years, parts, png } = towns;
+  const file = await fileFor(of, table, tableHash);
+  const { value: given, fault } = townsIn(new TextDecoder().decode(file), towns);
+  if (!given) throw cannotFor(of, `The file "${table}" is no table of towns. ${fault}`);
+  const [partOf] = (await mapsIn({ of }, towns, 1)).maps as [WorldMap];
+  const most = partOf.reduce((most, number) => Math.max(most, number), 0);
+  if (most > parts.length) {
+    throw cannotFor(
+      of,
+      `The file "${png}" has the number ${most}, and there are only ${parts.length} parts.`,
     );
   }
+  return townsLaidOut({ years, parts }, given, partOf);
+}
+
+function cannotFor(of: string, said: string): CannotCook {
+  return new CannotCook(`${said} The known ground of "${of}" needs it.`);
+}
+
+/** Reads a file that a recipe names, and holds it to the hash that stands there. */
+async function fileFor(of: string, name: string, hash: string): Promise<Uint8Array<ArrayBuffer>> {
+  const file = existsSync(name) ? new Uint8Array(readFileSync(name)) : undefined;
+  if (!file) throw cannotFor(of, `There is no file "${name}".`);
+  const own = await hashOf(file);
+  if (own === hash) return file;
+  const said = `The file "${name}" has the hash ${own}, and its recipe says ${hash}.`;
+  throw cannotFor(of, `${said} Put the right one there.`);
+}
+
+/** Opens a file with so many maps of a globe below each other. */
+async function mapsIn({ of }: Pick<KnownGround, 'of'>, { png, pngHash }: MapsInFile, many: number) {
+  const cannot = (said: string) => cannotFor(of, said);
+  const file = await fileFor(of, png, pngHash);
   const { value: raster, fault } = rasterIn(file, 1);
   if (!raster) throw cannot(`The file "${png}" cannot be read as a picture. ${fault}`);
   const { across, down, numbers } = raster;

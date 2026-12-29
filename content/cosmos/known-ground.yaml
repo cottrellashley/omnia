@@ -44,6 +44,22 @@ licence: No data of it are used, only a few of its sums
 credit: How much land the Egyptians farmed, about as K. W. Butzer (1976) has it
 
 ---
+source: block:cosmos/stadester
+title: "Stadestér 1.0 - A Global Database of 41000+ Cities From 3000BC to the Present"
+by: Vis Tacitus and Aust Kätzchen, out of Buringh, Chandler, de Vries, Modelski, Populstat, Reba and others
+link: https://zenodo.org/records/17180328
+licence: The MIT licence
+credit: How many people lived in which town, after Stadestér 1.0 by V. Tacitus and A. Kätzchen, changed
+
+---
+source: block:cosmos/hotham-2026
+title: "The Largest City on Earth: Six Thousand Years of the World's Biggest Cities, 3700 BC to AD 2050"
+by: Tristan Hotham, out of the lists of Chandler and Modelski as M. Reba, F. Reitsma and K. Seto put them on the map
+link: https://zenodo.org/records/24134676
+licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+credit: The oldest towns and their people, after T. Hotham (2026) and M. Reba and others (2016), changed. CC BY 4.0
+
+---
 known ground: block:cosmos/earth
 start: -800000
 
@@ -219,6 +235,46 @@ used:
 
 climate: { png: known/climate.png, png hash: df152265163dc3652c787ca2b6e257f6 }
 
+# The towns that somebody counted: all with 3,000 people before 1500, with 6,000 in 1800, with 20,000 in 1900 or with 60,000
+# today. No list says how much ground a town took, so that follows from its people by one rule. The land it took grew more
+# slowly than its people, by the power 0.78. Until 1750 every place on the Earth kept to it, looser in some parts of the
+# world than in others. From then on each goes over, bit by bit, to the ground that its people take today by HYDE. Held
+# against 37 old towns, whose sizes were written down from general knowledge, the rule is out by about 1.6 times.
+#
+# Most lists begin in 700, or much later. So three more rules say what went before. A town grew out of a village in the 400
+# years before its first count. In the lands of Rome it had stood since Roman times, where it was counted by 1000. And in
+# China, India and Persia it is about as old as towns are there, by chance. All of that is worked out, and nobody saw it.
+towns:
+  table: known/towns.csv
+  table hash: "3f3ccbc7d1ac966bdfa1a28a54874aa6"
+  years: [-9500, -8000, -7000, -6000, -5000, -4000, -3500, -3000, -2500, -2000, -1500, -1000, -700, -400, -200, 1, 200, 400, 600, 800, 1000, 1150, 1300, 1400, 1500, 1600, 1700, 1800, 1850, 1900, 1950, 1980, 2000, 2020]
+  # As the United Nations share out the world
+  parts:
+    - northern europe
+    - western europe
+    - southern europe
+    - eastern europe
+    - northern africa
+    - western africa
+    - middle africa
+    - eastern africa
+    - southern africa
+    - western asia
+    - central asia
+    - southern asia
+    - eastern asia
+    - south-eastern asia
+    - northern america
+    - caribbean
+    - central america
+    - south america
+    - australia and new zealand
+    - melanesia
+    - micronesia
+    - polynesia
+  png: known/parts.png
+  png hash: "a4aa08c5c459fda32484cad68036ba62"
+
 evidence:
   - { source: block:cosmos/plants-of-the-ice-ages, sure: worked out }
   - { source: block:cosmos/ecoregions, sure: worked out, facts: [kinds] }
@@ -227,3 +283,6 @@ evidence:
   - { source: block:cosmos/hyde, sure: worked out, facts: [used] }
   - { source: block:cosmos/butzer-1976, sure: example, facts: [used] }
   - { source: block:cosmos/krapp-2021, sure: worked out, facts: [climate] }
+  - { source: block:cosmos/stadester, sure: worked out, facts: [towns] }
+  - { source: block:cosmos/hotham-2026, sure: worked out, facts: [towns] }
+  - { source: block:cosmos/natural-earth, sure: measured, facts: [towns] }

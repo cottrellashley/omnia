@@ -208,9 +208,14 @@ function withItsFiles(held: Held<Part>): Held<Part> {
 }
 
 function withItsMaps(held: Held<KnownGround>): Held<KnownGround> {
-  const { kinds, used, climate } = held.value;
-  const from = <Maps extends MapsInFile>(maps: Maps): Maps => ({ ...maps, png: folderOf(held) + maps.png });
-  return { ...held, value: { ...held.value, kinds: from(kinds), used: from(used), climate: from(climate) } };
+  const { kinds, used, climate, towns } = held.value;
+  const folder = folderOf(held);
+  const from = <Maps extends MapsInFile>(maps: Maps): Maps => ({ ...maps, png: folder + maps.png });
+  const settled = towns && { towns: { ...from(towns), table: folder + towns.table } };
+  return {
+    ...held,
+    value: { ...held.value, kinds: from(kinds), used: from(used), climate: from(climate), ...settled },
+  };
 }
 
 function folderOf(held: Held<unknown>): string {

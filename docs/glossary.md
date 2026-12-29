@@ -56,6 +56,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |
 | A kind of ground | What typical ground can be at a place, such as a sand desert or a needle wood. It has a climate and years of its own |
 | Known ground | Which kinds of ground lay where on a globe, as maps tell. It comes before what the climate would bring there |
+| The reach of a town | How many metres from its middle its last houses stood, or its wall |
 | Nothing here | What a view says of a place where nothing is |
 | Not made yet | What a view says where something is, and nobody has prepared the picture of it. The cook counts each one as a debt |
 

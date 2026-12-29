@@ -84,3 +84,67 @@ before: { start: 1000, step: 50 years, ice: 0.5 }
 used: { kinds: [sand], dates: [1500, 1600], png: maps/used.png, png hash: 0123456789abcdef0123456789abcdef }
 climate: { png: maps/climate.png, png hash: 0123456789abcdef0123456789abcdef }
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Years of the towns that run backwards
+known ground: block:good/restless
+start: 1000
+mixes: [[{ kind: sand }]]
+under ice: sand
+kinds: { png: maps/kinds.png, png hash: 0123456789abcdef0123456789abcdef }
+ice: [{ date: 1100, share: 0 }, { date: 1200, share: 1 }]
+before: { start: 1000, step: 50 years, ice: 0.5 }
+used: { kinds: [sand], dates: [1500, 1600], png: maps/used.png, png hash: 0123456789abcdef0123456789abcdef }
+climate: { png: maps/climate.png, png hash: 0123456789abcdef0123456789abcdef }
+towns:
+  years:
+    - 1500
+    - 1400 # says: This is no later than the one before it. Put the years in order.
+  parts: [the west]
+  table: maps/towns.csv
+  table hash: 0123456789abcdef0123456789abcdef
+  png: maps/parts.png
+  png hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A part of the world that stands in the list twice
+known ground: block:good/restless
+start: 1000
+mixes: [[{ kind: sand }]]
+under ice: sand
+kinds: { png: maps/kinds.png, png hash: 0123456789abcdef0123456789abcdef }
+ice: [{ date: 1100, share: 0 }, { date: 1200, share: 1 }]
+before: { start: 1000, step: 50 years, ice: 0.5 }
+used: { kinds: [sand], dates: [1500, 1600], png: maps/used.png, png hash: 0123456789abcdef0123456789abcdef }
+climate: { png: maps/climate.png, png hash: 0123456789abcdef0123456789abcdef }
+towns:
+  years: [1400, 1500]
+  parts:
+    - the west
+    - the west # says: "the west" stands here twice. Name each part of the world once.
+  table: maps/towns.csv
+  table hash: 0123456789abcdef0123456789abcdef
+  png: maps/parts.png
+  png hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A table of towns in a file of another form
+known ground: block:good/restless
+start: 1000
+mixes: [[{ kind: sand }]]
+under ice: sand
+kinds: { png: maps/kinds.png, png hash: 0123456789abcdef0123456789abcdef }
+ice: [{ date: 1100, share: 0 }, { date: 1200, share: 1 }]
+before: { start: 1000, step: 50 years, ice: 0.5 }
+used: { kinds: [sand], dates: [1500, 1600], png: maps/used.png, png hash: 0123456789abcdef0123456789abcdef }
+climate: { png: maps/climate.png, png hash: 0123456789abcdef0123456789abcdef }
+towns:
+  years: [1400, 1500]
+  parts: [the west]
+  table: maps/towns.xlsx # says: "table" is "maps/towns.xlsx". Give the name of a CSV file that lies beside this recipe, or in a folder there, as in "maps/towns.csv".
+  table hash: 0123456789abcdef0123456789abcdef
+  png: maps/parts.png
+  png hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]

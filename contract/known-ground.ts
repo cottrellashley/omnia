@@ -19,6 +19,14 @@ import {
   words,
 } from './reading.ts';
 import type { Terms } from './release.ts';
+import {
+  partsOfWorld,
+  type TownsInWords,
+  type TownsOnPage,
+  townsLaidIn,
+  type WordsOfTowns,
+  yearsInOrder,
+} from './settled.ts';
 import { compareDates, type ExactDate, inSeconds, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, duration } from './time/life.ts';
@@ -34,7 +42,8 @@ import { shareGone } from './time/notches.ts';
  * cold. So a map for each date is not needed. For each place the record holds both kinds, and how much ice it takes to go
  * from one to the other. A list says how much ice there was on every date.
  *
- * Fields, pasture and towns do not go to and fro. They have a map for each of some dates.
+ * Fields, pasture and towns do not go to and fro. They have a map for each of some dates. And where each town lay, and how
+ * far it reached in which year, stands in a table (`settled.ts`).
  *
  * All maps lie in PNG files with one number of 8 bits for each pixel. In a file they lie below each other. Each map shows
  * the whole globe, with twice as many cells across as down. Its rows run from the north to the south, and each from 180
@@ -60,7 +69,26 @@ export interface KnownGround extends WordsOfKnown {
   readonly used: MapsInFile & WordsOfKnown['used'];
   /** Two maps for each number of a climate, for as little ice as ever and for all of it. */
   readonly climate: MapsInFile;
+  readonly towns?: TownsInFiles;
   readonly evidence: readonly Evidence[];
+}
+
+/**
+ * The towns of a globe, and one map with the part of the world that each place belongs to. The table is a CSV file. After
+ * its head it has a row for each town, with these columns:
+ *
+ * | Column | It tells |
+ * |---|---|
+ * | 1 | its name, for whoever reads the table |
+ * | 2 and 3 | the longitude and the latitude of its middle, in degrees |
+ * | 4 | the year in which it began, where that is known |
+ * | 5 | the first of `years` for which its reach is told |
+ * | 6 | its reach in metres in that year, and after a space in each of the years that follow. 0 says that it was left |
+ */
+export interface TownsInFiles extends WordsOfTowns, MapsInFile {
+  /** The file, named from the folder of the recipe, and the first 32 digits of its SHA-256. */
+  readonly table: string;
+  readonly tableHash: string;
 }
 
 /** What a recipe says of the known ground in words, and a page with its maps says as well. */
@@ -123,6 +151,10 @@ const file = words(
   'the name of a PNG file that lies beside this recipe, or in a folder there, as in "maps/kinds.png"',
   /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.png$/,
 );
+const table = words(
+  'the name of a CSV file that lies beside this recipe, or in a folder there, as in "maps/towns.csv"',
+  /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.csv$/,
+);
 const hash = words('the first 32 digits of the SHA-256 of that file', /^[\da-f]{32}$/);
 
 export function knownGround(terms: Terms): Reader<KnownGround> {
@@ -143,7 +175,10 @@ export function knownGround(terms: Terms): Reader<KnownGround> {
       dates: andThen(list(date(terms), 2), eachLater),
     }),
     climate: record<MapsInFile>(maps),
-    evidence: evidenceFor('kinds', 'ice', 'used', 'climate'),
+    towns: optional(
+      record<TownsInFiles>({ ...maps, table, tableHash: hash, years: yearsInOrder, parts: partsOfWorld }),
+    ),
+    evidence: evidenceFor('kinds', 'ice', 'used', 'climate', 'towns'),
   });
 }
 
@@ -165,9 +200,29 @@ function eachLater(dates: readonly DateWithDoubt[], given: Given): readonly Date
   return say(inside(given, late), 'This is no later than the one before it. Put the list in order of date.');
 }
 
+/** What a page of known ground says in words, before its maps and its towns. */
+export interface WordsOnPage extends WordsOfKnown {
+  readonly towns?: TownsInWords;
+}
+
 /** The known ground of a globe as a page holds it: what the recipe says of it in words, and all of its maps. */
 export interface KnownOnPage extends WordsOfKnown {
   readonly maps: MapsOfKnown;
+  readonly towns?: TownsOnPage;
+}
+
+/** Reads all that follows the words of such a page: its maps, and then its towns. */
+export function knownLaidIn(
+  { towns: told, ...words }: WordsOnPage,
+  across: CellsAcross,
+  written: Uint8Array,
+): Checked<KnownOnPage> {
+  const end = told ? bytesOfMaps(words.used, across) : written.length;
+  const { value: maps, fault } = mapsLaidIn(words.used, across, written.subarray(0, end));
+  if (!maps) return { fault };
+  if (!told) return { value: { ...words, maps } };
+  const { value: towns, fault: ofTowns } = townsLaidIn(told, written.subarray(end));
+  return towns ? { value: { ...words, maps, towns } } : { fault: ofTowns };
 }
 
 /** The maps of the three files of a recipe, each in the order that `KnownGround` gives. */
@@ -210,13 +265,12 @@ export function mapsLaidIn(
   written: Uint8Array,
 ): Checked<MapsOfKnown> {
   const many = mapsOf(words);
-  const sorts = ['kinds', 'used', 'climate'] as const;
-  const needs = sum(sorts.map((sort) => many[sort] * cellsIn(across[sort])));
+  const needs = bytesOfMaps(words, across);
   if (written.length !== needs) {
     return { fault: `The maps on this page should take ${needs} bytes, and they take ${written.length}.` };
   }
   let from = 0;
-  const [kinds, used, climate] = sorts.map((sort) => {
+  const [kinds, used, climate] = SORTS.map((sort) => {
     return Array.from({ length: many[sort] }, () => {
       const map = written.slice(from, from + cellsIn(across[sort]));
       from += map.length;
@@ -229,6 +283,13 @@ export function mapsLaidIn(
     for (const [cell, number] of before.entries()) map[cell] = byteOf(map, cell) + number;
   }
   return { value: { kinds, used, climate } };
+}
+
+const SORTS = ['kinds', 'used', 'climate'] as const;
+
+function bytesOfMaps(words: UsedGround, across: CellsAcross): number {
+  const many = mapsOf(words);
+  return sum(SORTS.map((sort) => many[sort] * cellsIn(across[sort])));
 }
 
 export function cellsIn(across: number): number {
