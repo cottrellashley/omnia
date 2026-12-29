@@ -1,10 +1,23 @@
-import { type Air, airBetween, CLEAR_AIR, DEEP_HAZE, DUSTY_AIR, HAZE_OVER_CLOUD, THICK_AIR } from './air.ts';
+import {
+  AIR_BEFORE_OXYGEN,
+  type Air,
+  airBetween,
+  CLEAR_AIR,
+  DEEP_HAZE,
+  DUSTY_AIR,
+  FUMES,
+  HAZE_OVER_CLOUD,
+  THICK_AIR,
+} from './air.ts';
 import bandedGasCode from './banded-gas.wgsl?raw';
 import bareLandCode from './bare-land.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
 import blueGasCode from './blue-gas.wgsl?raw';
+import coolingCrustCode from './cooling-crust.wgsl?raw';
 import dustCode from './dust.wgsl?raw';
+import glowingCloudCode from './glowing-cloud.wgsl?raw';
 import grainsCode from './grains.wgsl?raw';
+import greenSeaCode from './green-sea.wgsl?raw';
 import greyIceCode from './grey-ice.wgsl?raw';
 import hazyGasCode from './hazy-gas.wgsl?raw';
 import heightsCode from './heights.wgsl?raw';
@@ -24,6 +37,7 @@ import starCode from './star.wgsl?raw';
 import sulphurCode from './sulphur.wgsl?raw';
 import thickCloudCode from './thick-cloud.wgsl?raw';
 import type { Colour } from './warmth.ts';
+import whiteCloudCode from './white-cloud.wgsl?raw';
 import youngStarCode from './young-star.wgsl?raw';
 
 interface Look {
@@ -95,6 +109,22 @@ const LOOKS: Readonly<Record<string, Look>> = {
   'shallow sea': { code: shallowSeaCode, on: 'sea', air: CLEAR_AIR, afar: [0.3, 0.86, 1] },
   'grey ice': { code: greyIceCode, on: 'bare rock', hills: BARE, grain: 'struck', afar: [1, 0.97, 0.94] },
   'mild land': { code: mildLandCode, on: 'land', air: CLEAR_AIR, living: true, afar: [1, 0.86, 0.52] },
+  'glowing cloud': {
+    code: glowingCloudCode,
+    on: 'molten',
+    groundless: true,
+    air: THICK_AIR,
+    afar: [1, 0.5, 0.25],
+  },
+  'cooling crust': {
+    code: coolingCrustCode,
+    on: 'molten',
+    air: FUMES,
+    grain: 'rough',
+    afar: [1, 0.78, 0.72],
+  },
+  'white cloud': { code: whiteCloudCode, groundless: true, air: HAZE_OVER_CLOUD, afar: [1, 1, 1] },
+  'green sea': { code: greenSeaCode, on: 'sea', air: AIR_BEFORE_OXYGEN, afar: [0.74, 1, 1] },
 };
 
 const NAMES = Object.keys(LOOKS);
