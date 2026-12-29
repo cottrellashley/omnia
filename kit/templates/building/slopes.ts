@@ -78,7 +78,10 @@ function cutOff(outline: Ring, [x, y]: Offset, { height, top, leans }: Solid['ro
     ];
   });
   const level = piecesOf({ outline: ring, yards: [] });
-  return [...slopes.map((slope) => [slope]), level.map((piece) => piece.map((at): Corner => [...at, height]))];
+  return [
+    ...slopes.map((slope) => [slope]),
+    level.map((piece) => piece.map((at): Corner => [...at, height])),
+  ];
 }
 
 function drawnTogether(
