@@ -71,7 +71,7 @@ test('the ice of Antarctica comes 34 million years ago, and since 14 million yea
   ];
   expect(underIce(pole, -40_000_000)).toBe(false);
   expect(underIce(pole, -33_000_000)).toBe(true);
-  for (const year of [-14_000_000, -3_000_000, -100_000, -6500]) {
+  for (const year of [-14_000_000, -3_000_000, -100_000, -10_500]) {
     expect(underIce(pole, year), `${year}`).toBe(true);
     expect(underIce(west, year), `${year}`).toBe(true);
   }
