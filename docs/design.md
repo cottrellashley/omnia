@@ -349,7 +349,7 @@ Six more rules keep a crossing cheap and whole.
 | 4 | System into System | A star's system into a planet with its moons |
 | 5 | System into Surface | A mark grows into a globe. The frame of the angles changes here. Built first, in part 1a |
 | 6 | Surface, far into near | The turn to the tilt, and things appear. One pyramid, and still a change of what is drawn |
-| 7 | Surface into Specimen | The first sample lies in the surface from the start. The surface goes dark round it, and then the angles come free ([D-0112](decisions/0112-the-way-into-a-specimen.md)) |
+| 7 | Surface into Specimen | The first sample lies in the surface from the start. The surface takes on its grain and sinks back round it into the dusk, and then the angles come free ([D-0117](decisions/0117-a-surface-gives-way-to-its-sample.md)) |
 | 8 | Specimen into Specimen | Five or six rungs. The inner one opens inside the outer one, from its middle outward ([D-0112](decisions/0112-the-way-into-a-specimen.md)) |
 | 9 | Specimen into the diagrams at the bottom | |
 | 10 | Deep space or System straight into a Specimen | Where nothing is chosen and the zoom enters gas |
