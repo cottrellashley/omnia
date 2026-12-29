@@ -37,6 +37,8 @@ All of it was seen on 29 December 2026 on the software chip, in one film of 197 
 | 12 to 6 km | The picture from above to a town that rises out of it | 7.1 to 7.6 | Yes | |
 | 6 to 3 km | Blocks of houses to single houses | All blocks came at once at 5.6 km, with a step of 14.8. They come out from the middle since [D-0191](decisions/0191-houses-come-out-from-the-middle.md), and nothing stands out any more | Yes | |
 | 3 km to 10 m | A town to one wall | 10 to 12 down to 1.1 km, and less and less from there on | Yes | |
+| 12 to 5 km, by night | The lights of a town from above to the lamps in its streets | The town goes from beige to orange and on to dark blue, and has a third of its light left. Seen on 29 December | No | The joins |
+| 6 to 3 km, before 1900 | Land that was still water at that date | It lies there as a pale patch with an outline, in a sea with strokes. From 3 km on it looks like the sea. Seen on the software chip | No | The joins |
 | 5 m, with the brick chosen, and 414 km, with New York chosen | What the picture is about goes over from the Earth to what stands on it | The picture was black from there on. Neither has a ball, and the light and the depth asked for one. Both ways are whole now. Seen on 29 December: 61 pictures from 22,000 km to 20 m, and 135 from 3 km to an atom | Yes | |
 | 2.4 m to 10 cm | A theme back to natural light | On the software chip, three pictures to a doubling: 2 at most in ink, 3 in Sunbeam and 9 in Nocturne ([D-0193](decisions/0193-a-theme-ends-slowly-before-a-wall.md)) | Yes | |
 | 7 to 3 cm | A wall to the sample of its brick | The wall sinks back, and a piece of its brick stands out of it in the same light, with steps of 14 to 26. A bright wall became a nearly black room before | Yes | |
@@ -56,7 +58,7 @@ All of it was seen on 29 December 2026 on the software chip, in one film of 197 
 | The birth of the Sun, from 63 light-years off | A cloud that draws together to a star among others | Even. Seen on the software chip | Yes | |
 | The birth of the Sun, from 107 times the way to the Earth | The other young stars to the disc round the Sun | The disc comes within two seconds as the stars fade, with steps of 3.4 at most. It stood there from one picture to the next before, with a step of 46. Seen on the software chip | Yes | |
 | The great impact, 4,520 million years ago | A young Earth to a ball of melt with a ring round it, and on to the Moon | Even over 22 seconds, with steps of 7 at most. Seen on the software chip, from 22,000 km | Yes | |
-| The first ice, 2,465 to 2,420 million years ago | Open sea to ice over the whole Earth, and back | It closed within a tenth of a second, by a step of 11 beside 2, because 10 million years went by in a second there. Time slows down to 1.5 million now, so it takes nearly three seconds to close and two to open | To be seen again | The joins |
+| The first ice, 2,465 to 2,420 million years ago | Open sea to ice over the whole Earth, and back | It closed within a tenth of a second, by a step of 11 beside 2, because 10 million years went by in a second there. Time slows down to 1.5 million now. It closes over three seconds and opens over two, with steps of 3 at most. Seen on the software chip | Yes | |
 | The Earth of ice, 722 to 655 million years ago | Open sea to ice, and back | The ice closes evenly, but for two steps in the tropics. Its last cap goes in one picture. Seen on the software chip | Nearly | The block through time |
 | The end of the last ice age, from 11,000 to 5,500 BC | Ice over the north and a low sea to the coasts of today | Even over 14 seconds, but for a step of 6 as time starts and the light swings over. Seen on the software chip | Yes | |
 | The ice ages, from 800,000 years ago on | Ice that comes and goes over the north | Even, with steps of 2 at most. It comes and goes every 2.5 to 4 seconds. Seen on the software chip | Yes | |
@@ -69,7 +71,8 @@ All of it was seen on 29 December 2026 on the software chip, in one film of 197 
 
 | Where | What was seen | Holds | Who has it |
 |---|---|---|---|
-| Natural light to a theme, 1,911 to 637 km | Even in each of them. With three pictures to a doubling the largest step is 17 in ink, 20 in Sunbeam, 21 in Diorama and 11 in Nocturne | Yes | |
+| Natural light to a theme, 1,911 to 637 km | Even in each of them. With three pictures to a doubling the largest step is 17 in ink, 20 in Sunbeam, 21 in Diorama and 11 in Nocturne. Seen again on 29 December from 22,000 km down to 1 km, two pictures to a doubling, and in Survey as well | Yes | |
+| Nocturne, 8 to 5.6 km | The town goes from wine red to gold, and has twice as much light. Its lamps are lit by day once it stands there, and not in the picture from above | No | The joins |
 | Survey, 14 to 3.5 km | Its water went from navy to teal at 8 km, with a step of 14.5. It stays navy now, with 7 at most. Seen on the software chip, two pictures to a doubling | Yes | |
 | One theme changed for another, at any width | It was a cut, and a palette came some pictures later still. It goes over within half a second now. On the ground no quarter of the way takes more than 0.36 of the change ([D-0233](decisions/0233-one-theme-goes-over-into-another.md)). Seen on the software chip | Yes | |
 
