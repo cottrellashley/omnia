@@ -24,8 +24,11 @@ export interface Screen {
   readonly often: Often;
   /** Told of a picture that came late while something moved. */
   late(): void;
-  /** Asked when a picture is due: whether it is left out, because the chip has too many others to work out still. */
-  leavesOut(): boolean;
+  /**
+   * Asked when a picture is due that is to stand for so many refreshes: whether it is left out, because the chip has too many
+   * others to work out still.
+   */
+  leavesOut(refreshes: number): boolean;
   /** Draws a plan in a theme. The page shows it at the end of this turn. `follows` is for one of many, as time or a view moves. */
   draw(plan: Plan, held: Held, painted: Painted, follows?: boolean): void;
   /** Whether the last picture took something over from the one before. At rest it has to be drawn anew. */
@@ -93,8 +96,14 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     late: () => {
       if (!wasLeftOut) ease.late(performance.now());
     },
-    leavesOut() {
-      const leavesOut = ease.leavesOut(queue.waiting, performance.now(), !last.isUnderWay);
+    leavesOut(refreshes) {
+      const isAtRest = !last.isUnderWay;
+      const leavesOut = ease.leavesOut({
+        waiting: queue.waiting,
+        refreshes,
+        now: performance.now(),
+        isAtRest,
+      });
       [isLeftOut, wasLeftOut] = [leavesOut, isLeftOut];
       return leavesOut;
     },

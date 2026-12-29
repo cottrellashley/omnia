@@ -23,11 +23,20 @@ export interface Ease {
   /** Told of a picture that came late while something moved. More pictures may be too much for more than the chip. */
   late(now: number): void;
   /**
-   * Asked when a picture is due, with how many others the chip still has to work out. It says whether this one is left out.
-   * Each picture is seen later by all that lies before it, and a queue never goes by itself: the screen takes one picture at
-   * each refresh, and one more is handed over just as often.
+   * Asked when a picture is due. It says whether this one is left out. Each picture is seen later by all that lies before it,
+   * and a queue never goes by itself: the screen takes one picture at each refresh, and one more is handed over just as often.
    */
-  leavesOut(waiting: number, now: number, isAtRest: boolean): boolean;
+  leavesOut(due: Due): boolean;
+}
+
+/** A picture that is due. */
+export interface Due {
+  /** How many others the chip still has to work out. */
+  readonly waiting: number;
+  /** For how many refreshes of the screen it is to stand. */
+  readonly refreshes: number;
+  readonly now: number;
+  readonly isAtRest: boolean;
 }
 
 /**
@@ -57,10 +66,15 @@ const FEW = 5;
 const MANY = 40;
 const TOO_MANY = 4;
 /**
- * So many pictures that wait are a queue. After one was left out, the next so many come whatever waits, because a browser may
+ * So many pictures that wait are a queue. Where a picture stands for longer than a refresh, one is enough: the next then only
+ * comes a refresh later. And a chip that saves power never makes up for that one by itself, for it runs no faster than it has
+ * to. After one was left out, the next so many come whatever waits, because a browser may
  * be late to say that a picture is done. More than so many left out within so many ms say that the chip does not keep up.
  */
-const [A_QUEUE, COME_ANYHOW, NOW_AND_THEN, WITHIN] = [2, 8, 2, 500];
+const [A_QUEUE, A_QUEUE_IN_STEPS] = [2, 1];
+const [COME_ANYHOW, NOW_AND_THEN, WITHIN] = [8, 2, 500];
+/** A chip that saves power runs so many times slower than it can, now and then or for long. */
+const SAVES = 2;
 /** Going up waits so long, in milliseconds. A step up that was wrong doubles the wait, and one that held ends that. */
 const [FIRST_WAIT, LONGEST_WAIT] = [2_000, 64_000];
 const [WRONG_WITHIN, RIGHT_AFTER] = [5_000, 10_000];
@@ -135,7 +149,7 @@ export function makeEase(): Ease {
       times = [...times, lasted].slice(-MANY);
       if (rose !== undefined && now - rose.at > RIGHT_AFTER) wait = FIRST_WAIT;
       if (hasBecomeEasier()) {
-        wait = steps <= FOR_MORE ? SOON : FIRST_WAIT;
+        wait = SOON;
         isHard = false;
       }
       const middle = middleOf(times.slice(-FEW));
@@ -152,8 +166,8 @@ export function makeEase(): Ease {
       if (middleOf(told()) > ROOM_UP * MOST_OF.more) down(steps + 1, now);
       else goBackToRule(now);
     },
-    leavesOut(waiting, now, isAtRest) {
-      const isQueue = waiting >= A_QUEUE;
+    leavesOut({ waiting, refreshes, now, isAtRest }) {
+      const isQueue = waiting >= (refreshes > 1 ? A_QUEUE_IN_STEPS : A_QUEUE);
       pilesUp = isAtRest && (pilesUp || isQueue);
       if (!isQueue || sinceLeftOut < COME_ANYHOW) {
         sinceLeftOut += 1;
@@ -199,7 +213,7 @@ export function makeEase(): Ease {
     // some that take nearly as long as they stand, whatever their size. There the middle one alone says whether to try.
     for (let step = 0; step <= Math.min(FOR_MORE, lowest); step += 1) {
       const share = STEP ** (step - steps);
-      const isEven = often === 'more' || countAbove(most, share) <= TOO_MANY;
+      const isEven = often === 'more' || countAbove(SAVES * most, share) <= TOO_MANY;
       if (share * middle <= ROOM_UP * most && isEven) return step;
     }
     return undefined;
@@ -270,13 +284,19 @@ export function makeEase(): Ease {
         gotMore = step;
         [often, steps] = ['more', forMore];
       } else {
-        const to = stepsTo(Math.min(MOST_AT_ONCE, (ROOM_UP * MOST) / slow) * pixelsAt(steps));
+        const to = stepsTo(moreAtOnce(slow) * pixelsAt(steps));
         if (to >= steps) return;
         steps = to;
       }
     }
     startAfresh(now);
     rose = step;
+  }
+
+  /** How many times the pixels a step up may have. */
+  function moreAtOnce(slow: number): number {
+    const most = ROOM_UP * MOST;
+    return Math.min(MOST_AT_ONCE, most / middleOf(times), (SAVES * most) / slow);
   }
 
   function startAfresh(now: number): void {

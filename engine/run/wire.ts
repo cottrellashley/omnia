@@ -262,7 +262,7 @@ export function wire({
       return on?.often ?? 'as a rule';
     },
     late: () => on?.late(),
-    leavesOut: () => on?.leavesOut() === true,
+    leavesOut: (refreshes) => on?.leavesOut(refreshes) === true,
     get leansBack() {
       return on?.leansBack === true;
     },

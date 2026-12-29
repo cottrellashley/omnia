@@ -31,13 +31,13 @@ export type Often = 'half' | 'as a rule' | 'more';
 
 /**
  * Takes one turn for each picture, at an even pace. `often` is asked at each refresh, and `leavesOut` whenever a picture is
- * due. One that is left out has no turn, and the next refresh is asked anew. A turn gives nothing back, so that one which
- * waits for something is no turn.
+ * due, with how many refreshes it is to stand. One that is left out has no turn, and the next refresh is asked anew. A turn
+ * gives nothing back, so that one which waits for something is no turn.
  */
 export function everyPicture(
   turn: (now: number, time: PictureTime) => undefined,
   often: () => Often = () => 'as a rule',
-  leavesOut: () => boolean = () => false,
+  leavesOut: (refreshes: number) => boolean = () => false,
 ): { stop(): void } {
   const timeAt = makePace(leavesOut);
   return everyRefresh((now) => {
@@ -67,7 +67,7 @@ const LONGEST = 1000;
  * found anew all the time.
  */
 export function makePace(
-  leavesOut: () => boolean = () => false,
+  leavesOut: (refreshes: number) => boolean = () => false,
 ): (now: number, often: Often) => PictureTime | undefined {
   const steps: number[] = [];
   let [last, shown] = [Number.NaN, Number.NEGATIVE_INFINITY];
@@ -86,7 +86,7 @@ export function makePace(
     const length = step > 0 && step < 0.75 * refresh ? step : refresh;
     const waited = now - shown;
     // Half a refresh of room, because the instants are rounded.
-    if (waited < (every - 0.5) * length || leavesOut()) return undefined;
+    if (waited < (every - 0.5) * length || leavesOut(every)) return undefined;
     shown = now;
     const counted = 1000 / (every * meanOf(steps.filter((step) => step < 1.5 * refresh)));
     // The count is a whole number, so it stays as it is until it is more than one off.
