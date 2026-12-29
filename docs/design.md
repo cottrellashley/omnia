@@ -358,7 +358,7 @@ Six more rules keep a crossing cheap and whole.
 
 | Crossing | Rule |
 |---|---|
-| A thing is born or ends while it is chosen | Far out, its mark appears or goes at the exact tick. The marks of other things come and go over half a second while time runs ([D-0038](decisions/0038-marks-come-and-go-softly.md)). Close in, the view shows what it came from or what lies round it, with the thing marked as not there yet or as gone. The width and the date do not move, and the angles are kept for its return |
+| A thing is born or ends while it is chosen | Far out, its mark appears or goes at the exact tick. The marks of other things come and go over half a second while time runs, and so do a picture from above and a piece of ground with dates of their own ([D-0038](decisions/0038-marks-come-and-go-softly.md)). Close in, the view shows what it came from or what lies round it, with the thing marked as not there yet or as gone. The width and the date do not move, and the angles are kept for its return |
 | A body goes from one phase to the next | Its size, its shape, its light and its look go over at one speed, in the time that its recipe gives. What it is made of changes at the date ([D-0048](decisions/0048-how-a-ball-changes-with-time.md)) |
 | A happening hands over to a stable form: a collision to a surface, a cloud to a system | An overlap in time, as in scale. The cook prepares both for a stretch of dates, and `tools/prove` draws both and compares them. A body keeps its prepared form until the globe matches it. For a ball the stretch is the time that it takes to come to its phase, and its ground is there for all of it |
 | Things merge or split | The chosen thing stays chosen. The recipe says what it became, and from its end on the view shows that in its place. With no answer, the view stays where the thing was, and shows what lies round it (assumed: question 11). [D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md) gives the order |
@@ -460,6 +460,8 @@ So there are three sizes of work. A new subject that a template covers is data. 
 **Authors hand in models.** The cook makes the form for the fixed angle, so an author need not know the tilt, the heading, or how many pixels a metre gets. A picture painted by hand for that angle is an advanced option, made from a template that the bench gives out.
 
 **Every recipe states its rights.** The source, the licence and the credit that is owed. The cook refuses an entry without them, and refuses a mix that the licences forbid. "Ask what is there" returns the credit. Where the makers of a map ask to be named on the picture itself, the recipe says so and the page does it.
+
+**What rules worked out says so.** Its source names the rules, their version, and the sources of the facts that they worked with. One version gives the same from the same for ever. The cook refuses to call such a fact measured ([D-0240](decisions/0240-rules-have-a-name-and-a-version.md)).
 
 A recipe says what a thing is, where and when it was, how sure that is, where it is known from and under what terms. It never names a level, a tile, a page or a pass. If a recipe ever needs one of those words, the engine has a fault and the recipe does not.
 

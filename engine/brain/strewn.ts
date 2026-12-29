@@ -9,6 +9,7 @@ import { radiusOf, type Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import { degreesSince } from '../../contract/turns.ts';
+import { areCrowdsRound } from '../plan/crowds.ts';
 import type { CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
 import { coreOf, eyeFrom, FAINTEST, ROOM, THINNEST } from '../plan/space.ts';
 import { shareThere } from './by-date.ts';
@@ -80,7 +81,8 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] 
     }),
   };
   const there = {
-    swarms: seen.swarms.filter(({ there, left }) => there > 0 && left > GONE),
+    // What gives no light is drawn as a ring, if at all, and takes no room here.
+    swarms: seen.swarms.filter(({ rule, there, left }) => rule.each.light && there > 0 && left > GONE),
     // The gas of a web is named even where none of it shows, because the chip takes a while to make its threads ready.
     clouds: noBrighterThanOne(seen.clouds.filter(({ there, web }) => web !== undefined || there > 0)),
   };
@@ -183,7 +185,11 @@ const lightIn = onceForEach((rule: Rule) => {
   return { members, watts: amountOfAll(members) };
 });
 
-/** What shines of all that is strewn round some things, as the exposure counts it, and by what it is the light of. */
+/**
+ * What shines of all that is strewn round some things, as the exposure counts it, and by what it is the light of. Crowds
+ * round one thing, such as the rubble between two planets, are no light that an eye gets used to. So a picture goes by its
+ * stars, and stays as bright as it is while such a crowd comes and goes.
+ */
 export function shiningIn(
   all: readonly Round[],
   { width, perspective }: Extent,
@@ -199,7 +205,8 @@ export function shiningIn(
     });
     return [
       ...swarms.map((swarm) => {
-        const [light, { focus, radius }] = [lightIn(swarm.rule), swarm];
+        const { focus, radius } = swarm;
+        const light = areCrowdsRound(swarm.rule) ? undefined : lightIn(swarm.rule);
         const inFocus = focus && {
           focus: { away: focus.away / radius, deep: focus.deep / radius },
           beside: besideOf(swarm.rule.spread),
@@ -393,7 +400,7 @@ function isTooThin(
   exposure: number,
 ): boolean {
   const { light, radius } = rule.each;
-  if (!light || !radius || left === 1) return false;
+  if (!light || !radius || left === 1 || areCrowdsRound(rule)) return false;
   const grown = (far * width) / radiusOf(rule.spread);
   const most = Math.max(light.watts.most / radius.most ** 2, light.watts.least / radius.least ** 2);
   return (exposure * left * most * (perspective * CORE) ** 2) / (Math.PI * grown ** 2) < THINNEST;

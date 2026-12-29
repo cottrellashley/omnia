@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
@@ -18,6 +18,28 @@ export function thisCook(): string {
     hash.update(path.slice(ROOT.length)).update(readFileSync(path));
   }
   return hash.digest('hex');
+}
+
+/** A file that another one takes something in from, and not only the name of a type. */
+const TAKEN_IN = /^(?:import|export)\s+(?!type\b)(?:[^';]*?\sfrom\s+)?'(\.[^']+)'/gm;
+
+/**
+ * One word that changes with the code of a file of this repository, and of all that it takes in. The path is told from the
+ * top of the repository.
+ */
+export function codeOf(path: string): string {
+  const found = new Map<string, string>();
+  for (let next = [resolve(ROOT, path)]; next.length > 0; ) {
+    const [file = '', ...more] = next;
+    next = more;
+    if (found.has(file)) continue;
+    const text = readFileSync(file, 'utf8');
+    found.set(file, text);
+    next.push(...[...text.matchAll(TAKEN_IN)].map(([, taken = '']) => resolve(dirname(file), taken)));
+  }
+  const each = [...found].map(([file, text]) => [relative(ROOT, file), text]);
+  const inOrder = each.sort(([a = ''], [b = '']) => (a < b ? -1 : 1));
+  return createHash('sha256').update(JSON.stringify(inOrder)).digest('hex');
 }
 
 function filesUnder(path: string): string[] {

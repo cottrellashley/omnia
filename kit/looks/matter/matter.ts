@@ -5,6 +5,7 @@ import dropCode from './drop.wgsl?raw';
 import earthCode from './earth.wgsl?raw';
 import glassCode from './glass.wgsl?raw';
 import grainsCode from './grains.wgsl?raw';
+import hairCode from './hair.wgsl?raw';
 import hollowCode from './hollow.wgsl?raw';
 import leafCode from './leaf.wgsl?raw';
 import livingCode from './living.wgsl?raw';
@@ -14,6 +15,7 @@ import metalCode from './metal.wgsl?raw';
 import rockCode from './rock.wgsl?raw';
 import sandCode from './sand.wgsl?raw';
 import sheetsCode from './sheets.wgsl?raw';
+import skinCode from './skin.wgsl?raw';
 import strandsCode from './strands.wgsl?raw';
 import strewnCode from './strewn.wgsl?raw';
 import woodCode from './wood.wgsl?raw';
@@ -59,6 +61,10 @@ const LOOKS = [
   'woven',
   'spun',
   'stranded',
+  'furrowed',
+  'wrinkled',
+  'scaly',
+  'banded',
 ] as const;
 
 /** The number that shaders know a look by. One that the kit does not have shows as the plain one. */
@@ -101,6 +107,8 @@ ${patterns.map((name) => `    case ${name.toUpperCase()}: { return ${name}(speck
     { file: 'kit/looks/matter/leaf.wgsl', code: leafCode },
     { file: 'kit/looks/matter/cloth.wgsl', code: clothCode },
     { file: 'kit/looks/matter/strands.wgsl', code: strandsCode },
+    { file: 'kit/looks/matter/skin.wgsl', code: skinCode },
+    { file: 'kit/looks/matter/hair.wgsl', code: hairCode },
     { file: 'kit/looks/matter/drop.wgsl', code: dropCode },
     { file: 'kit/looks/matter/matter.ts', code },
   ];

@@ -339,3 +339,20 @@ parent: block:good/cloud
 place: { point: [7e5, 0, 0] }
 rank: 5
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# What nobody saw, worked out by rules from the book.
+source: block:good/by-rule
+title: What the book leaves out
+rules: { name: the rest of a book, version: 2, from: [block:good/source] }
+licence: made for a test
+credit: Nobody
+
+---
+thing: block:good/guess
+names: [{ name: Guess, language: en }]
+life: { start: 800, end: 900 }
+parent: block:good/cloud
+place: { share: [-0.2, 0.1, 0.5] }
+rank: 5
+evidence: [{ source: block:good/by-rule, sure: example }]

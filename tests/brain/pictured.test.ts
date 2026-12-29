@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, test } from 'vitest';
+import { addSpan, type ExactDate, type Span, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
+import type { View } from '../../contract/view.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { GROUND_JOIN } from '../../engine/brain/widths.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { type Cooked, cooked } from '../cook/cooked.ts';
-import { drawSheets, FACES_WHOLE, ownFolder, pictureRecipe } from '../sheets.ts';
+import { type Dated, drawSheets, FACES_WHOLE, ownFolder, pictureRecipe } from '../sheets.ts';
 import { worldIn } from '../worlds/worlds.ts';
 import { knownFrom } from './cooked.ts';
 import { WINDOW } from './views.ts';
@@ -20,27 +22,36 @@ const BEGINS = 8 * GROUND_JOIN;
 /** A steady zoom makes so many pictures while the view halves. */
 const A_DOUBLING = 60 / limits.content.growing.doublingsPerSecond;
 
+const STILL: Span = { days: 0, nanoseconds: 0 };
+/** Ten years for each second of watching. */
+const FAST: Span = { days: 3652, nanoseconds: 0 };
+const [TICK, TICK_BACK] = [spanOf(1n), spanOf(-1n)];
+/** So many pictures something takes to come, and to go. */
+const PICTURES = 60 * limits.fastTime.comesAndGoes.seconds;
+
 const isTileOf = (level: number) => (tile: { readonly tile: { readonly level: number } }) =>
   tile.tile.level === level;
+
+const SMALL = {
+  path: 'small.yaml',
+  text: readFileSync(new URL('../cook/small/world.yaml', import.meta.url), 'utf8'),
+};
+
+/** The small world, whose globe has a picture of its ground. */
+function withPicture(dated?: Dated): Promise<Cooked> {
+  const folder = ownFolder();
+  const land = { colour: [200, 60, 20], shore: 1, river: 1, road: 1, lean: [0, 0] } as const;
+  const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4 };
+  const sheets = drawSheets(folder, () => land, FACES_WHOLE);
+  return cooked(worldIn([SMALL, pictureRecipe(folder, map, sheets, dated)]));
+}
 
 describe('a body with a picture of its ground', () => {
   let [pictured, bare]: [Cooked?, Cooked?] = [];
   let known: Known;
   beforeAll(async () => {
-    const small = {
-      path: 'small.yaml',
-      text: readFileSync(new URL('../cook/small/world.yaml', import.meta.url), 'utf8'),
-    };
-    const folder = ownFolder();
-    const land = { colour: [200, 60, 20], shore: 1, river: 1, road: 1, lean: [0, 0] } as const;
-    const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4 };
-    const recipe = pictureRecipe(
-      folder,
-      map,
-      drawSheets(folder, () => land, FACES_WHOLE),
-    );
-    pictured = await cooked(worldIn([small, recipe]));
-    bare = await cooked(worldIn([small]));
+    pictured = await withPicture();
+    bare = await cooked(worldIn([SMALL]));
     known = await knownFrom(pictured);
   }, 60_000);
 
@@ -94,4 +105,52 @@ describe('a body with a picture of its ground', () => {
     for (const radii of [300, 100, 46]) expect(planAt(radii, without).globes).toEqual([]);
     expect(planAt(0.9 * GROUND_JOIN, without).globes).toHaveLength(1);
   });
+});
+
+describe('a picture of the ground that begins and ends while its body stays', () => {
+  const [FROM, TO] = [1500, 1600];
+  let known: Known;
+  let firstView: View;
+  beforeAll(async () => {
+    const whole = await withPicture({ life: { start: FROM, end: TO } });
+    known = await knownFrom(whole);
+    firstView = whole.world.release.firstView;
+  }, 60_000);
+  /** How much of it shows at a date, from so many radii away. */
+  const shownAt = (radii: number, date: ExactDate, pace: Span) => {
+    const [globe] = planOf(known, { ...firstView, width: radii * RADIUS, date, pace }, WINDOW).globes;
+    return globe?.picture ? (globe.pictured ?? 0) : 0;
+  };
+  /** Its first tick and its last. */
+  const ends = (): readonly [ExactDate, ExactDate] => {
+    const [map] = (known.outside(GLOBE)?.maps ?? []).filter(({ picture }) => picture);
+    const { start, end } = map?.life ?? {};
+    if (!start || !end) throw new Error('The picture has no dates of its own.');
+    return [start.date, addSpan(end.date, TICK_BACK)];
+  };
+
+  // From afar the ball shows under it, and close by the other maps do.
+  for (const radii of [50, 2]) {
+    test(`is there from its first tick to its last while time stands still, ${radii} radii away`, () => {
+      const [first, last] = ends();
+      expect(shownAt(radii, addSpan(first, TICK_BACK), STILL)).toBe(0);
+      expect([first, last].map((date) => shownAt(radii, date, STILL))).toEqual([1, 1]);
+      expect(shownAt(radii, addSpan(last, TICK), STILL)).toBe(0);
+    });
+
+    test(`comes and goes without a step while time runs, ${radii} radii away`, () => {
+      for (const [at, date] of ends().entries()) {
+        const inward = at === 0 ? 1 : -1;
+        let before = 0;
+        for (let picture = -2; picture <= PICTURES + 2; picture += 1) {
+          const gone = toNanoseconds(FAST) * BigInt(inward * picture);
+          const now = shownAt(radii, addSpan(date, spanOf(gone, 60n)), FAST);
+          expect(Math.abs(now - before), `picture ${picture}`).toBeLessThan(2.5 / PICTURES);
+          if (picture < 0) expect(now).toBe(0);
+          if (picture > PICTURES) expect(now).toBe(1);
+          before = now;
+        }
+      }
+    });
+  }
 });
