@@ -127,7 +127,7 @@ phases:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
-# A map with a look that is a number, and a change that is none of the three
+# A map with a look that is a number, and a change that is none of the four
 part: map on a globe
 name: second map
 of: block:good/ball
@@ -135,7 +135,7 @@ detail: 1000
 layers:
   - name: land
     look: 7 # says: "look" is 7. Give a name, in letters, digits, spaces, dots and hyphens. Put it in quotes, as in "7".
-    change: melts # says: "change" is "melts". Give one of these: moves, grows, jumps.
+    change: melts # says: "change" is "melts". Give one of these: moves, grows, jumps, blends.
     keys: [{ shapes: [] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
