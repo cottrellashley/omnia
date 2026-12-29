@@ -517,11 +517,13 @@ fn cover_of(which: u32, tiled: f32, under: Under) -> f32 {
   let far = far_inside(which, tiled, under.on);
   // However aslant the eye sees the ground, no outline is so close that this pixel could show it.
   let square = max(under.square, 0.05);
-  if abs(far.x) * square >= 0.5 * under.pixel { return select(0.0, 1.0, far.x > 0); }
+  if abs(far.x) * square >= 0.5 * under.pixel {
+    return select(past_the_outline(which, far, under), 1.0, far.x > 0);
+  }
 
   // Along the way to the outline a pixel is as long as the ground lies aslant there.
   let cover = saturate(0.5 + far.x / (under.pixel * aslant(far.yz, under)));
-  if far.x <= 0 { return cover; }
+  if far.x <= 0 { return max(cover, past_the_outline(which, far, under)); }
 
   // Two outlines of one sheet may share an edge, and there the distance falls to 0 with ground on both sides. So this
   // looks one pixel of the tile beyond the edge.
@@ -532,6 +534,22 @@ fn cover_of(which: u32, tiled: f32, under: Under) -> f32 {
   over.cube.share -= step;
   over.grown -= step;
   return select(cover, 1.0, far_inside(which, tiled, over).x > 0);
+}
+
+// How much of a pixel outside an outline is covered by the capes that a ragged coast has there.
+//
+// They only ever reach out of an outline, and never cut into it. Two outlines often share an edge, and bays along that would
+// open a sea in the middle of a land. The noise lies on what carries the sheet, so a coast keeps its shape as it drifts.
+fn past_the_outline(which: u32, far: vec3f, under: Under) -> f32 {
+  // A grid tells no distance beyond 16 of its pixels.
+  let told = 15 * QUARTER / TILE_PIXELS / f32(1u << sheets[which].level);
+  let most = min(frayed_by(sheets[which].look), told);
+  if far.x <= -most { return 0; }
+  let capes = capes_at(under.own, under.pixel);
+  let out = far.x + most * capes.w;
+  // The capes make the edge steeper than an outline is, and it is no wider than a pixel all the same.
+  let steep = most * length(capes.xyz);
+  return saturate(0.5 + out / (under.pixel * aslant(far.yz, under) * sqrt(1 + steep * steep)));
 }
 
 // Where a spot lies on the cube, for what is carried so.

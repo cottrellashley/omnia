@@ -23,6 +23,12 @@ override SIDE: u32;
 fn ask(@builtin(global_invocation_id) which: vec3u) {
   let aside = 3 * asked.pixel * vec2f(which.xy);
   let at = normalize(vec3f(1, 0.3 + aside.x, 0.2 + aside.y));
+  let answer = which.y * SIDE + which.x;
+  // Without a map, it asks for the capes of a coast.
+  if asked.mapped == 0 {
+    answers[answer] = capes_at(at, asked.pixel);
+    return;
+  }
   let spot = Spot(at, at.z, asked.pixel, 1, ClimateMaps(), 1);
-  answers[which.y * SIDE + which.x] = grain_of(asked.look, spot, asked.mapped, WHOLE_FACE);
+  answers[answer] = grain_of(asked.look, spot, asked.mapped, WHOLE_FACE);
 }
