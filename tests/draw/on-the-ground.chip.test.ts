@@ -4,11 +4,12 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import { compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import { type Laid, laidIn } from '../cook/laid.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 import { giants } from './giants/giants.ts';
+import { startBrowser } from './kept.ts';
 import { seenFromAbove } from './straight.ts';
 
 /*
