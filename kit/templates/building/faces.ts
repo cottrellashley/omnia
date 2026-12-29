@@ -1,3 +1,4 @@
+import type { RoofShape } from '../../../contract/buildings.ts';
 import type { Offset } from '../../../contract/plane.ts';
 import { insetBy, joinedInPairs, linesOf, type Plan, piecesOf, type Ring, STEP } from './polygon.ts';
 import { type RoofPiece, slopesOver } from './slopes.ts';
@@ -14,6 +15,27 @@ export function facesOf(solid: Solid): Face[] {
   // Where a roof does not fit the walls, the building gets a flat one, and is closed all the same.
   return whole ?? underDeck(solid);
 }
+
+/**
+ * How many faces a building has at most. Of a box with a plain roof that is known by its form, and a town has hundreds of
+ * those on every tile. Of any other building the faces are made and counted.
+ */
+export function mostFacesOf(solid: Solid): number {
+  const { plan, roof } = solid;
+  const corners = linesOf(plan).map(({ length }) => length);
+  const isBox = corners.every((many) => many === 4);
+  const isBare = roof.rim <= PAINTED && roof.lifts + roof.plant + roof.tanks === 0;
+  const known = isBox && isBare ? ON_A_BOX[roof.shape]?.[plan.yards.length] : undefined;
+  return known ?? facesOf(solid).length;
+}
+
+/** The most faces of a building with four corners, and of one that stands round a yard with four more. */
+const ON_A_BOX: { readonly [shape in RoofShape]?: readonly number[] } = {
+  flat: [5, 12],
+  shed: [5, 12],
+  gabled: [9],
+  hipped: [8],
+};
 
 /** Where the walls of a building begin: where it says, or a little way down in the ground. */
 function footOf({ from, foot }: Solid): number {
