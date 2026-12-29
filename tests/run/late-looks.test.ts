@@ -45,7 +45,7 @@ class MadeUpScreen implements Screen {
     return this.isHere && this.#shown < ALL;
   }
 
-  prepareForSamples(): void {}
+  prepareForSample(): void {}
 
   draw(_: Plan, __: Held, ___: Theme, follows = false): void {
     this.drawn += 1;

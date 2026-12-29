@@ -260,9 +260,9 @@ export class HeldPages implements Room<CookedPage>, Held {
     return this.#specimens.get(page);
   }
 
-  /** Whether any sample of matter is held, so that a picture may come to one. */
-  get hasSpecimens(): boolean {
-    return this.#specimens.size > 0;
+  /** The samples of matter that are held, so that a picture may come to them. */
+  get specimens(): readonly { readonly key: PageName; readonly page: PageOf<'specimen'> }[] {
+    return this.#specimens.all;
   }
 
   /** What the brain may ask. There is nothing to ask before the root of the release is here. */

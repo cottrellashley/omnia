@@ -146,6 +146,7 @@ globalThis.specimens = {
     const { value, fault: wrong } = await contentIn(page, whole);
     if (!value) throw new Error(wrong);
     if (!('specimen' in value)) throw new Error('This page holds no specimen.');
+    await stage.prepare(page, value.specimen);
     if (!stage.letIn(page, value.header, value.specimen, new Set()))
       throw new Error('There is no room left.');
   },

@@ -95,7 +95,7 @@ describe('on the way into a piece of brick', { timeout: 60_000 }, () => {
       hasMore: false,
       draw: (plan) => drawn.push(plan),
       canDraw: ({ samples }) => about.isBuilt || samples === undefined,
-      prepareForSamples: () => {
+      prepareForSample: () => {
         about.asked += 1;
       },
     };

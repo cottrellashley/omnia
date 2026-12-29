@@ -6,7 +6,7 @@ import {
   type PieceOnPage,
   type SpecimenOnPage,
 } from '../../../contract/specimen-page.ts';
-import { piecesOfMatter } from '../../../kit/looks/matter/matter.ts';
+import { knowsOnly, piecesOfMatter } from '../../../kit/looks/matter/matter.ts';
 import { NOISE } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass, Pass } from '../../gpu/passes.ts';
@@ -80,9 +80,16 @@ interface Held extends SampleRows {
   readonly clouds: readonly Cloud[];
 }
 
+/** What asks each form of a specimen how it looks: one pipeline for what is solid, and one for what is clear. */
+interface Painters {
+  readonly washed: GPURenderPipeline;
+  readonly clear?: GPURenderPipeline;
+}
+
 /** One sample in the picture, with the page of it that is held. */
 interface Shown {
   readonly held: Held;
+  readonly painters: Painters;
   readonly seen: SampleSeen;
 }
 
@@ -92,6 +99,13 @@ export interface SpecimensHeld {
 }
 
 export interface SpecimenStage {
+  /**
+   * Builds what asks the forms of a specimen how they look, where nobody has begun to. A pipeline knows only the looks that
+   * its specimen has, so there is one for each such set. Until it is there the pictures leave the specimen out.
+   */
+  prepare(page: PageName, specimen: OpenSpecimen): Promise<void>;
+  /** Whether all of that is there for these samples. */
+  canDraw(seen: SamplesSeen): boolean;
   /** Gets ready to draw what a plan shows of matter from within, with as many pixels as are drawn. */
   take(plan: Pick<Plan, 'samples' | 'window'>, held: SpecimensHeld, drawn: Size): void;
   /** Puts a specimen on the chip. Says no where every place is taken by one that `keep` names. */
@@ -202,7 +216,8 @@ export async function buildSpecimenStage(
       fragment: { module: shader, entryPoint, targets: [...targets] },
     });
   };
-  const washed = (hasGrains: boolean) => {
+  type Looks = ReturnType<typeof knowsOnly>;
+  const washedWith = (looks: Looks, hasGrains: boolean) => {
     return device.createRenderPipelineAsync({
       label: `specimen: washed${hasGrains ? ', with grains' : ''}`,
       layout: layoutOf(pictureLayout, matterLayout, nearestLayout, bricksLayout),
@@ -211,18 +226,33 @@ export async function buildSpecimenStage(
         module: formShader,
         entryPoint: 'washed',
         targets: [{ format: 'rgba8unorm' }, { format: 'rgba16float' }],
-        constants: { has_grains: hasGrains ? 1 : 0 },
+        constants: { ...looks, has_grains: hasGrains ? 1 : 0 },
       },
       // It lies as far away as anything can, so it leaves out every pixel behind which there is no form.
       depthStencil: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'less' },
     });
   };
   const wide = { format: 'rgba16float' } as const;
+  const clearWith = (looks: Looks) => {
+    return device.createRenderPipelineAsync({
+      label: 'specimen: clear',
+      layout: layoutOf(pictureLayout, matterLayout, depthLayout, bricksLayout),
+      vertex: { module: clearShader, entryPoint: 'put', constants: { draws_clear: 1 } },
+      fragment: {
+        module: clearShader,
+        entryPoint: 'clear',
+        targets: [
+          { ...wide, blend: OVER },
+          { format: 'r16float', blend: OVER },
+        ],
+        constants: looks,
+      },
+      primitive: strip,
+    });
+  };
   const [
     foundPipeline,
     shadePipeline,
-    [washedPipeline, grainsPipeline],
-    clearPipeline,
     dotPipeline,
     darkPipeline,
     evenPipeline,
@@ -251,21 +281,6 @@ export async function buildSpecimenStage(
       fragment: { module: formShader, entryPoint: 'shade', targets: [] },
       primitive: strip,
       depthStencil,
-    }),
-    Promise.all([washed(false), washed(true)]),
-    device.createRenderPipelineAsync({
-      label: 'specimen: clear',
-      layout: layoutOf(pictureLayout, matterLayout, depthLayout, bricksLayout),
-      vertex: { module: clearShader, entryPoint: 'put', constants: { draws_clear: 1 } },
-      fragment: {
-        module: clearShader,
-        entryPoint: 'clear',
-        targets: [
-          { ...wide, blend: OVER },
-          { format: 'r16float', blend: OVER },
-        ],
-      },
-      primitive: strip,
     }),
     device.createRenderPipelineAsync({
       label: 'specimen: dots',
@@ -382,6 +397,19 @@ export async function buildSpecimenStage(
   /** What the passes draw on. They only run once something is shown, and that makes it. */
   const now = () => made as Now;
 
+  /** What has been asked for, by the looks that it knows. Many specimens have the same ones. */
+  const asked = new Map<string, Promise<Painters>>();
+  /** What is there, for each specimen that it was asked for. */
+  const painters = new Map<PageName, Painters>();
+  async function paintersFor({ surfaces, block, pieces }: SpecimenOnPage): Promise<Painters> {
+    const looks = knowsOnly(surfaces.map(({ look }) => look));
+    const [washed, clear] = await Promise.all([
+      washedWith(looks, block !== undefined),
+      pieces.some(isClear) ? clearWith(looks) : undefined,
+    ]);
+    return { washed, ...(clear && { clear }) };
+  }
+
   const held = new Map<PageName, Held>();
   let shown: readonly Shown[] = [];
   /** The surface that the first sample is cut from, while it goes on round it: which form it looks like, if it does. */
@@ -429,9 +457,6 @@ export async function buildSpecimenStage(
       if (which(piece)) pass.draw(4, piece.forms[1] * copiesOf(piece), 0, firstOf(place, nth));
     }
   }
-  const isSolid = ({ hasSolid, forms }: PieceOnPage) => hasSolid && forms[1] > 0;
-  const isClear = ({ hasClear, forms }: PieceOnPage) => hasClear && forms[1] > 0;
-
   /** Draws one of the samples: the first one over the whole picture, and the second one where it has opened. */
   function passesFor(place: 0 | 1): Pass[] {
     const isInner = place === 1;
@@ -471,11 +496,11 @@ export async function buildSpecimenStage(
           depthStencilAttachment: { view: now().views.depths, depthReadOnly: true },
         }),
         draw(pass) {
-          const { block, pieces } = (shown[place] as Shown).held.entry;
+          const { held, painters } = shown[place] as Shown;
           // Dots have no outside. Where a sample has nothing else, a chip would look for one at every pixel.
-          if (!pieces.some(isSolid)) return;
+          if (!held.entry.pieces.some(isSolid)) return;
           keepTo(pass);
-          start(pass, block ? grainsPipeline : washedPipeline, 'washed');
+          start(pass, painters.washed, 'washed');
           pass.draw(3);
         },
       },
@@ -489,11 +514,11 @@ export async function buildSpecimenStage(
         : step('light', lightPipeline, 'light', ['light', 'lenses']),
       {
         name: `specimen: clear${over}`,
-        isNeeded: () => shown[place]?.held.entry.pieces.some(isClear) ?? false,
+        isNeeded: () => shown[place]?.painters.clear !== undefined,
         onto: onto(['light', 'lenses'], 'load'),
         draw(pass) {
           keepTo(pass);
-          start(pass, clearPipeline, 'clear');
+          start(pass, (shown[place] as Shown).painters.clear as GPURenderPipeline, 'clear');
           drawPieces(pass, place, isClear);
         },
       },
@@ -561,6 +586,15 @@ export async function buildSpecimenStage(
   ];
 
   const stage: SpecimenStage = {
+    async prepare(page, { entry }) {
+      const { surfaces, block, pieces } = entry;
+      const looks = Object.values(knowsOnly(surfaces.map(({ look }) => look)));
+      const key = [...looks, block !== undefined, pieces.some(isClear)].join();
+      const building = asked.get(key) ?? paintersFor(entry);
+      asked.set(key, building);
+      painters.set(page, await building);
+    },
+    canDraw: ({ samples }) => samples.every(({ page }) => painters.has(page)),
     take({ samples: seen, window }, pages, drawn) {
       const keep = new Set(seen?.samples.map(({ page }) => page));
       for (const page of keep) {
@@ -595,8 +629,8 @@ export async function buildSpecimenStage(
     },
     show(plan, beat, size) {
       shown = (plan?.samples ?? []).flatMap((sample) => {
-        const known = held.get(sample.page);
-        return known ? [{ held: known, seen: sample }] : [];
+        const [known, own] = [held.get(sample.page), painters.get(sample.page)];
+        return known && own ? [{ held: known, painters: own, seen: sample }] : [];
       });
       if (!plan || !below || shown.length === 0) {
         shown = [];
@@ -627,6 +661,9 @@ export async function buildSpecimenStage(
   };
   return stage;
 }
+
+const isSolid = ({ hasSolid, forms }: PieceOnPage) => hasSolid && forms[1] > 0;
+const isClear = ({ hasClear, forms }: PieceOnPage) => hasClear && forms[1] > 0;
 
 /** The number of the first of what one piece of a sample is drawn as. The others follow it. */
 function firstOf(place: number, nth: number): number {

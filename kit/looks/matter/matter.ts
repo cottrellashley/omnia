@@ -74,20 +74,45 @@ export function numberOfMatter(name = 'plain'): number {
   return Math.max(0, (LOOKS as readonly string[]).indexOf(name));
 }
 
+/** A pipeline is told in these which looks it has to know, one bit for each. */
+const KNOWS = ['knows_first', 'knows_rest'] as const;
+const BITS = 32;
+
+/**
+ * What a pipeline is given, so that it knows no looks but these. A chip takes many times longer to build one that knows
+ * them all, and some chips then work out all of them at each pixel, whichever of them it asks for.
+ */
+export function knowsOnly(names: Iterable<string | undefined>): Readonly<Record<string, number>> {
+  const numbers = new Set([...names].map(numberOfMatter));
+  return Object.fromEntries(
+    KNOWS.map((name, nth) => {
+      const own = [...numbers].filter((number) => Math.floor(number / BITS) === nth);
+      return [name, own.reduce((all, number) => all + 2 ** (number % BITS), 0)];
+    }),
+  );
+}
+
 /**
  * The files of all these looks, and the function that asks the right one. A shader that uses them says what a `Stuff` is,
  * and binds the rows of the specimen, because a grain is found among them.
  */
 export function piecesOfMatter(): readonly { readonly file: string; readonly code: string }[] {
-  const patterns = LOOKS.slice(1);
+  const patterns = LOOKS.slice(1).map((name, nth) => {
+    const number = nth + 1;
+    const isKnown = `(${KNOWS[Math.floor(number / BITS)]} & ${2 ** (number % BITS)}u) != 0`;
+    return `    case ${name.toUpperCase()}: { if (${isKnown}) { return ${name}(speck, plainly); } }`;
+  });
   const code = `
 ${LOOKS.map((name, number) => `const ${name.toUpperCase()} = ${number}u;`).join('\n')}
 
+${KNOWS.map((name) => `override ${name} = 0xffffffffu;`).join('\n')}
+
 fn look_of(speck: Speck, plainly: Looked) -> Looked {
   switch speck.stuff.look {
-${patterns.map((name) => `    case ${name.toUpperCase()}: { return ${name}(speck, plainly); }`).join('\n')}
-    default: { return plainly; }
+${patterns.join('\n')}
+    default: {}
   }
+  return plainly;
 }
 `;
   return [

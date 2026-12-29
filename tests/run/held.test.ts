@@ -150,10 +150,10 @@ describe('pages of matter', () => {
   test('stay in the memory of the page, and the one that was in use the longest time ago goes first', () => {
     const held = new HeldPages('matter', PLACES);
     held.onto(madeUpPools().pools);
-    expect(held.hasSpecimens).toBe(false);
+    expect(held.specimens).toEqual([]);
     // Nothing of them is sent to the chip before a picture shows them.
     for (const page of NAMES.slice(0, PLACES.specimens)) expect(letIn(held, page)).toBe(0);
-    expect(held.hasSpecimens).toBe(true);
+    expect(held.specimens.map(({ key }) => key)).toEqual(NAMES.slice(0, PLACES.specimens));
     expect(held.count.specimens).toBe(PLACES.specimens);
     held.start({ directory: [], pages: ['one'] });
     letIn(held, 'five');
