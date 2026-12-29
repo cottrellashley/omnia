@@ -1,4 +1,4 @@
-# D-0216: A landmark is built of solids, and clears its ground
+# D-0225: A landmark is built of solids, and clears its ground
 
 - Date: 29 December 2026
 - Status: accepted
@@ -39,7 +39,7 @@ A whole model of triangles would show more close by. It would need a form of its
 - The Statue is a figure of flat pieces. At 60 m wide she is herself, and at 10 m she looks carved with an axe. She has no face.
 - An arch in a wall is made of steps.
 - What has several solids is several things to whoever points at it. No recipe can say that they are one building ([the gaps](../contract-gaps.md)).
-- What a wall is made of follows from its look, and most plain walls of a city are of something else than copper. So whoever goes on into the Statue does not come into copper yet.
+- What a wall is made of follows from its look, and most plain walls of a city are of something else than copper. So a style of a landmark has to give a colour, by which its walls are known ([D-0226](0226-what-a-colour-tells.md)).
 - A line under `clears` takes away whatever has its middle in it, and nobody is told what that was.
 - A foot has 64 corners at most. That is a proposal.
 

@@ -1,11 +1,16 @@
 import { resolve } from 'node:path';
 import { beforeAll, expect, test } from 'vitest';
-import type { Building } from '../../contract/buildings.ts';
+import type { Building, Style } from '../../contract/buildings.ts';
 import { type Corners, isInside, middleOfArea } from '../../contract/footprints.ts';
 import type { Ground } from '../../contract/ground.ts';
+import type { BuiltOutside } from '../../contract/outside.ts';
 import type { Offset } from '../../contract/plane.ts';
 import { readWorld } from '../../contract/world.ts';
 import { recipesIn, recipesSharedBy } from '../../cook/command/recipes.ts';
+import { builtOn } from '../../cook/outside/outside.ts';
+import { ROOFINGS } from '../../kit/looks/roofs.ts';
+import { WALLS } from '../../kit/looks/walls.ts';
+import { dressIn, dressOf } from '../../kit/templates/building/dress.ts';
 
 /*
  * The Statue of Liberty and the landmarks of New York are built by hand, out of solids that stand on each other. A slip in one
@@ -16,6 +21,7 @@ const COSMOS = resolve(import.meta.dirname, '../../content/cosmos');
 /** The two recipes that build by hand. */
 const BY_HAND = /^content\/new-york\/(landmarks|statue)\.yaml$/;
 
+let town: Ground;
 let solids: readonly Building[] = [];
 
 beforeAll(() => {
@@ -27,19 +33,28 @@ beforeAll(() => {
   const { world, faults } = readWorld(files);
   expect(faults).toBeUndefined();
   const grounds = world?.parts.filter((part): part is Ground => part.kind === 'ground') ?? [];
-  solids = grounds.find(({ of }) => of === 'block:new-york/town')?.buildings ?? [];
+  town = grounds.find(({ of }) => of === 'block:new-york/town') as Ground;
+  solids = town.buildings;
 }, 60_000);
 
-/** The ground of the city with no building on it, so that only what is built by hand is there. */
+/**
+ * The ground of the city with no building on it, so that only what is built by hand is there. Its styles say how many
+ * buildings had them.
+ */
 function withoutBuildings(text: string): string {
-  const [{ layers, crowds, ...ground }] = JSON.parse(text) as [Layered];
+  const [{ layers, crowds, styles, buildings, ...ground }] = JSON.parse(text) as [Told];
   const bare = layers.map((layer) => ({ ...layer, shapes: layer.shapes.slice(0, 1) }));
-  return JSON.stringify([{ ...ground, layers: bare, buildings: [] }]);
+  const counted = new Map<string, number>();
+  for (const { style } of buildings) counted.set(style, (counted.get(style) ?? 0) + 1);
+  const many = styles.map((style) => ({ ...style, many: counted.get(style.name) ?? 0 }));
+  return JSON.stringify([{ ...ground, layers: bare, styles: many, buildings: [] }]);
 }
 
-interface Layered {
+interface Told {
   readonly layers: readonly { readonly shapes: readonly unknown[] }[];
   readonly crowds: unknown;
+  readonly styles: readonly { readonly name: string }[];
+  readonly buildings: readonly { readonly style: string }[];
 }
 
 /** Where each of them ends, in metres over its ground, and a place inside its foot, in metres from the middle of the map. */
@@ -76,6 +91,27 @@ test('the feet of the Statue of Liberty stand on her pedestal', () => {
   }) as [Building[], Building[]];
   expect(below.map(({ style }) => style)).toContain('granite block');
   expect(above.map(({ style }) => style)).toEqual(['copper']);
+});
+
+test('whoever goes on into a landmark comes to what that is really made of', () => {
+  const { walls, roofs, byColour = [] } = builtOn(town).built as BuiltOutside;
+  const styles = new Map(town.styles.map((style) => [style.name, style]));
+  const comes = solids.map((solid) => {
+    const style = styles.get(solid.style) as Style;
+    // This is all that a page holds of it.
+    const dress = dressIn(dressOf(solid, style));
+    const [wall, roof] = [WALLS[dress.walls]?.name ?? '', ROOFINGS[dress.roofing]?.name ?? ''];
+    const ofWall = byColour.find((one) => 'walls' in one && one.walls === wall && one.dye === dress.wallDye);
+    const ofRoof = byColour.find((one) => 'roof' in one && one.roof === roof && one.dye === dress.roofDye);
+    return {
+      told: [style.name, style.material, style.roof.material],
+      found: [style.name, (ofWall ?? walls[wall])?.material, (ofRoof ?? roofs[roof])?.material],
+    };
+  });
+  expect(comes.map(({ found }) => found)).toEqual(comes.map(({ told }) => told));
+  expect(comes.map(({ found }) => found)).toContainEqual(['copper', 'copper', 'copper']);
+  // Most of the city that looks like them is made of something else.
+  expect(walls.plain?.material).toBe('concrete');
 });
 
 /** How high a solid reaches, with its roof. */

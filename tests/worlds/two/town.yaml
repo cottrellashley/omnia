@@ -30,7 +30,13 @@ styles:
   - { name: เจดีย์, walls: plain, material: granite, roof: { shape: pyramid, look: metal, pitch: 60 } }
   - { name: บ้าน, walls: house, roof: { shape: gabled, look: thatch, pitch: 45 }, floor: 2.6, bay: 2 }
   - { name: ห้อง, walls: plain, material: granite, roof: { shape: dome, look: plain } }
-  - { name: ปรางค์, walls: plain, material: granite, roof: { shape: cut, look: plain } }
+  # Nobody says what most roofs that look like this are made of. This one is known by its colour.
+  - {
+      name: ปรางค์,
+      walls: plain,
+      material: granite,
+      roof: { shape: cut, look: plain, material: granite, colour: "#9a8f7c" },
+    }
 buildings:
   - {
       style: เจดีย์,

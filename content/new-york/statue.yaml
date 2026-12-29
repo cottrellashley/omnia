@@ -14,6 +14,10 @@ styles:
   - { name: copper, walls: plain, material: copper, colour: "#86b09b", roof: { shape: cut, look: plain, material: copper, colour: "#86b09b" } }
   - { name: copper dome, walls: plain, material: copper, colour: "#86b09b", roof: { shape: dome, look: plain, material: copper, colour: "#86b09b" } }
   - { name: copper point, walls: plain, material: copper, colour: "#86b09b", roof: { shape: pyramid, look: plain, material: copper, colour: "#86b09b" } }
+  # The flame, which is copper as well, under a skin of gold.
+  - { name: gold leaf, walls: plain, material: copper, colour: "#e2b13c", roof: { shape: cut, look: plain, material: copper, colour: "#eebf4c" } }
+  - { name: gold leaf point, walls: plain, material: copper, colour: "#e2b13c", roof: { shape: pyramid, look: plain, material: copper, colour: "#eebf4c" } }
+  # The pedestal, the fort, and the lawn on top of its walls.
   - { name: granite, walls: plain, material: granite, colour: "#c2b8a6", roof: { shape: cut, look: plain, material: granite, colour: "#c2b8a6" } }
   - { name: dark granite, walls: plain, material: granite, colour: "#4b4741", roof: { shape: cut, look: plain, material: granite, colour: "#4b4741" } }
   - { name: granite block, walls: plain, material: granite, colour: "#c2b8a6", roof: { shape: flat, look: plain, material: granite, colour: "#cbc2b1" } }
@@ -87,9 +91,9 @@ buildings:
   - { style: copper, foot: { at: [-3090.91, -3334.03], across: 1.1, facing: 146.8, corners: 8 }, from: 84.9, height: 87.2 }
   - { style: copper, foot: { at: [-3090.91, -3334.03], across: 2, facing: 146.8, corners: 12 }, from: 86.7, height: 87.4 }
   - { style: copper, foot: { at: [-3090.91, -3334.03], across: 3.3, facing: 146.8, corners: 12 }, from: 87.4, height: 88.3 }
-  - { style: copper, foot: { at: [-3090.91, -3334.03], across: 1.9, facing: 146.8, corners: 10 }, from: 88.3, height: 89.3, wall colour: "#e2b13c", roof colour: "#eebf4c" }
-  - { style: copper, foot: { at: [-3090.91, -3334.03], across: 2.5, facing: 146.8, corners: 10 }, from: 89.3, height: 89.35, roof height: 1.25, roof top: 0.72, wall colour: "#e2b13c", roof colour: "#eebf4c" }
-  - { style: copper point, foot: { at: [-3090.91, -3334.03], across: 1.8, facing: 146.8, corners: 10 }, from: 90.6, height: 90.65, roof height: 2.35, wall colour: "#e2b13c", roof colour: "#eebf4c" }
+  - { style: gold leaf, foot: { at: [-3090.91, -3334.03], across: 1.9, facing: 146.8, corners: 10 }, from: 88.3, height: 89.3 }
+  - { style: gold leaf, foot: { at: [-3090.91, -3334.03], across: 2.5, facing: 146.8, corners: 10 }, from: 89.3, height: 89.35, roof height: 1.25, roof top: 0.72 }
+  - { style: gold leaf point, foot: { at: [-3090.91, -3334.03], across: 1.8, facing: 146.8, corners: 10 }, from: 90.6, height: 90.65, roof height: 2.35 }
   # Her left arm with its sleeve, and the tablet with the date on it.
   - { style: copper, foot: { at: [-3084.63, -3329.56], across: [3.6, 4.6], facing: 146.8, corners: 12, folds: 0.08 }, from: 62, height: 62.05, roof height: 4.45, roof top: 0.893, leans: [-0.15, 0.09] }
   - { style: copper, foot: { at: [-3084.82, -3329.45], across: [3.3, 4], facing: 146.8, corners: 12, folds: 0.08 }, from: 66.5, height: 66.55, roof height: 4.95, roof top: 0.769, leans: [-0.34, 0] }

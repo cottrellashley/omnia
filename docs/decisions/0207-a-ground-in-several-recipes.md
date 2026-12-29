@@ -7,7 +7,7 @@
 
 ## Decision
 
-**A recipe may add to a piece of ground.** It begins with `more ground` and the id of the thing that the ground belongs to. It holds further `layers`, `buildings`, `bridges` and `crowds`, and says in its `evidence` where they are known from ([D-0209](0209-a-bridge-is-told-by-its-deck.md)). It may bring `styles` of its own, and clear the ground that it builds on ([D-0216](0216-a-landmark-is-built-of-solids.md)). It holds nothing else:
+**A recipe may add to a piece of ground.** It begins with `more ground` and the id of the thing that the ground belongs to. It holds further `layers`, `buildings`, `bridges` and `crowds`, and says in its `evidence` where they are known from ([D-0209](0209-a-bridge-is-told-by-its-deck.md)). It may bring `styles` of its own, and clear the ground that it builds on ([D-0225](0225-a-landmark-is-built-of-solids.md)). It holds nothing else:
 
 ```yaml
 more ground: block:good/town

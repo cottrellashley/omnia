@@ -7,7 +7,7 @@
 
 ## Decision
 
-**A pack is a piece of ground that was cooked beforehand.** It holds three things: the finished pages of all that stands on that ground, a list that tells the directory what each page is, and a light recipe of the ground. The light recipe has the heights, the shapes that the map shows from above, and the highest building. It may bring things along, such as a brick that lies in one of the walls, and the sources that have to be named.
+**A pack is a piece of ground that was cooked beforehand.** It holds three things: the finished pages of all that stands on that ground, a list that tells the directory what each page is, and a light recipe of the ground. The light recipe has the heights, the shapes that the map shows from above, the highest building, and how many buildings there are of each style ([D-0226](0226-what-a-colour-tells.md)). It may bring things along, such as a brick that lies in one of the walls, and the sources that have to be named.
 
 **A world takes the light recipe in the place of its own, and is cooked as any other.** Where both tell of the same thing, it keeps what only the world says of it. Its map, its heights, its outside and its directory are made in the same way as ever, and the proof goes over all of it. No other part of the cook knows that there are packs, and neither does the engine.
 

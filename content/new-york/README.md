@@ -9,7 +9,7 @@ The map of New York as it stands today. Our own universe takes this folder in: t
 | `ground.json` | A square of ground 13 km wide, from the harbour to the middle of Manhattan: its heights, 16 layers from water to bridges, 125,644 buildings and 108,976 trees, and the rules by which cars, boats, lamps and people lie along its streets and shores. In wide pictures a whole block stands for its houses. A program wrote it |
 | `bridges.yaml` | The Brooklyn, Manhattan, Williamsburg and Queensboro bridges: where their decks run and how high, and what holds them. Written by hand |
 | `statue.yaml` | The Statue of Liberty, with her pedestal and Fort Wood. Written by hand |
-| `landmarks.yaml` | 14 landmarks with the walls, the roofs and the spires that they really have, from Trinity Church to the Intrepid at her pier. Written by hand. What `ground.json` has in their places gives way ([D-0216](../../docs/decisions/0216-a-landmark-is-built-of-solids.md)) |
+| `landmarks.yaml` | 14 landmarks with the walls, the roofs and the spires that they really have, from Trinity Church to the Intrepid at her pier. Written by hand. What `ground.json` has in their places gives way ([D-0225](../../docs/decisions/0225-a-landmark-is-built-of-solids.md)) |
 | `sources.yaml` | Where all of it is known from, its terms, and the credit that is owed |
 | `before/land.json` | The ground of the same place before there was a town, from 11,400 BC to the summer of 1624, 40 km wide: its heights, the sea as it fills the harbour in 15 steps, marshes, clearings and woods. A program wrote it |
 | `before/sources.yaml` | Where that is known from |

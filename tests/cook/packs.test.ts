@@ -8,7 +8,7 @@ import type { Source } from '../../contract/evidence.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { RecipeFile, World } from '../../contract/world.ts';
 import { pack, packsAsked } from '../../cook/command/pack.ts';
-import { highestOn } from '../../cook/outside/outside.ts';
+import { builtOn, highestOn } from '../../cook/outside/outside.ts';
 import { lightRecipes, packOf, readmeOf } from '../../cook/pack/make.ts';
 import { openPack, type Pack, standsWith, writePack } from '../../cook/pack/pack.ts';
 import {
@@ -191,6 +191,45 @@ test('the light recipe of a ground knows its highest building, whatever a furthe
     expect(highestOn(thin).top).toBe(21);
     expect(highestOn(firstGroundOf(whole)).top).toBe(21);
   }
+});
+
+test('the light recipe of a ground knows what most of its buildings are made of, though it tells of the highest alone', () => {
+  const of = 'block:small/tower';
+  const evidence = [{ source: 'block:small/made-up', sure: 'made up' }];
+  const styleOf = (name: string, material: string, colour: string) => {
+    return { name, walls: 'plain', material, colour, roof: { shape: 'flat', look: 'plain', material } };
+  };
+  const [plain, icy, dark] = [
+    styleOf('plain', 'rock', '#c8c2b4'),
+    styleOf('icy', 'water', '#b9c0c3'),
+    styleOf('dark', 'water', '#7c868c'),
+  ];
+  const house = ({ name: style }: { readonly name: string }, east: number, height: number) => {
+    return { style, foot: { at: [east, 0], across: 6 }, height };
+  };
+  const ground = {
+    part: 'ground',
+    of,
+    across: 100,
+    detail: 1,
+    styles: [icy, dark, plain],
+    buildings: [house(plain, -30, 5), house(plain, -10, 6), house(icy, 10, 40)],
+    evidence,
+  };
+  const own = [fileOf('own.json', [ground])];
+  const whole = worldIn(withOthers(filesOfSmall(), own));
+  const recipes = lightRecipes(whole, of, own);
+  const light = firstGroundOf(worldIn(withOthers(filesOfSmall(), [fileOf('own.json', recipes)])));
+  expect(light.buildings.map(({ style }) => style)).toEqual(['icy']);
+  expect(light.styles.map(({ name, many }) => [name, many])).toEqual([
+    ['icy', 1],
+    ['dark', 0],
+    ['plain', 2],
+  ]);
+  const { built } = builtOn(firstGroundOf(whole));
+  expect(built?.walls).toEqual({ plain: { material: 'rock' } });
+  expect(built?.byColour?.map(({ material }) => material)).toEqual(['water', 'water']);
+  expect(builtOn(light)).toEqual({ built });
 });
 
 test('the bridges of a sample go up together with the ground under them', () => {

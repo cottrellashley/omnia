@@ -118,6 +118,15 @@ styles: [{ name: hut, walls: planks, colour: red, roof: { shape: flat, look: tar
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A style that less than no building has
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, many: -1, roof: { shape: flat, look: tar } }] # says: "many" is -1. Give a whole number, 0 or more.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A water tank on a roof that slopes, a rim as high as a house, and a chance of more than all
 part: ground
 of: block:good/house

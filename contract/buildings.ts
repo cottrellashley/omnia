@@ -51,6 +51,11 @@ export interface Style {
   /** How high a floor is, and how far one window lies from the next, in metres. Without them the walls have no windows. */
   readonly floor?: number;
   readonly bay?: number;
+  /**
+   * How many buildings have it, where a recipe tells of fewer than there are. The light recipe of a pack does, and what most
+   * of the buildings with one look are made of has to be known there too. Without it, they are counted.
+   */
+  readonly many?: number;
 }
 
 export interface RoofStyle {
@@ -121,6 +126,7 @@ const pitch = number('degrees, more than 0 and less than 85', (angle) => angle >
 const rim = number('metres, more than 0 and up to 5', (height) => height > 0 && height <= 5);
 const likely = number('how likely it is, from 0 to 1', (share) => share >= 0 && share <= 1);
 const topShare = number('a share, more than 0 and less than 1', (share) => share > 0 && share < 1);
+const count = number('a whole number, 0 or more', (many) => Number.isSafeInteger(many) && many >= 0);
 
 /** What the walls or the roof of a style are made of. */
 const builtOf = optional(substance('A building is made of something. Name that, or leave "material" out.'));
@@ -169,6 +175,7 @@ export const styles: Reader<readonly Style[]> = eachNamed(
     roof: roofStyle,
     floor: optional(moreThanNothing),
     bay: optional(moreThanNothing),
+    many: optional(count),
   }),
   0,
 );

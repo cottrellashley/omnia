@@ -5,7 +5,7 @@ import type { Id } from '../../contract/names.ts';
 import { readRecipes } from '../../contract/recipes.ts';
 import type { RecipeFile } from '../../contract/world.ts';
 import { needsOnMap } from '../ground/cover.ts';
-import { highestOn } from '../outside/outside.ts';
+import { countedIn, highestOn } from '../outside/outside.ts';
 
 /* Recipes as plain data, for a pack that brings some of its own in the place of those that a world tells. */
 
@@ -109,8 +109,8 @@ export function fileOf(path: string, recipes: readonly Told[]): RecipeFile {
 
 /**
  * The recipe of a ground, with no more of it than the wide pictures are made from: its heights, the shapes that its map
- * shows, and of all its buildings the highest. It keeps the evidence for all of it, because the pages are made from the same
- * sources. `told` are the recipes that it was read from, in the order of their files.
+ * shows, and of all its buildings the highest. So each style says how many there were. It keeps the evidence for all of it,
+ * because the pages are made from the same sources. `told` are the recipes that it was read from, in the order of their files.
  */
 export function thinned(ground: Ground, told: readonly Told[]): Told {
   // The recipe of the ground itself was read before those that add to it, wherever its file lies.
@@ -129,7 +129,10 @@ export function thinned(ground: Ground, told: readonly Told[]): Told {
     ground,
     read.flatMap(({ buildings }) => listIn(buildings)),
   );
-  const styles = read.flatMap(({ styles }) => listIn(styles));
+  const counts = countedIn(ground);
+  const styles = read
+    .flatMap(({ styles }) => listIn(styles))
+    .map((style) => ({ ...style, many: counts.get(`${style.name}`) ?? 0 }));
   const { crowds: _, bridges: __, ...rest } = own;
   const evidence = read.flatMap(({ evidence }) => listIn(evidence));
   return { ...rest, layers, ...(styles.length > 0 && { styles }), buildings, evidence };

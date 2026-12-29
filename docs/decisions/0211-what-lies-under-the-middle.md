@@ -13,7 +13,7 @@
 
 **The sample lies right there,** in the plane of the wall or of the roof, and takes the colour and the light of that. It opens, turns and goes on as every other one does ([D-0112](0112-the-way-into-a-specimen.md)). Its reach may be 0.44 m at most, so that it opens within those 20 m.
 
-**A recipe says what things are made of, by what they look like.** The style of a building names the material of its walls and of its roof, and a layer of the cover names its own. The outside of a ground carries that on: for each look of a wall and of a roof, what most of the buildings with it are made of. So no page of a building grows by it.
+**A recipe says what things are made of, by what they look like.** The style of a building names the material of its walls and of its roof, and a layer of the cover names its own. The outside of a ground carries that on: for each look of a wall and of a roof, what most of the buildings with it are made of. So no page of a building grows by it. What is made of something else is known by the colour that its style gives it ([D-0226](0226-what-a-colour-tells.md)).
 
 **Some parts are drawn by the kit alone,** on every building that has them: the pane of a window, the low wall round a flat roof, the houses for lifts and plant on it, the water tanks, and the road, the stone and the steel of a bridge ([D-0209](0209-a-bridge-is-told-by-its-deck.md)). A ground says once what each of these is made of, under `parts`. The kit has the list of their names, and the check refuses any other.
 
@@ -27,7 +27,7 @@
 
 ## What it gives up
 
-- **Two buildings that look alike are made of the same.** Where walls with one look are made of two things, the look says what most of them are made of.
+- **Two buildings that look alike are made of the same.** Where walls with one look are made of two things, the look says what most of them are made of. Only a colour that a style gives can tell them apart.
 - **A window is not found yet.** Where its pane lies is known only to the shader. So a line that goes through a window finds the wall round it, and opens that. The name `pane` is there for when it is found.
 - Where the line runs right along an edge, a hair to one side decides between two surfaces. The brain and the chip may then say two things.
 - The pages that are held keep the shapes of what stands on them for this. That is some 40 KB each, and 14 MB when all 384 are full. The heights that are held take 4 MB more. Both are counted, and not measured in a browser.
