@@ -79,6 +79,7 @@ function knownRenamed(known: Known): Known {
     children: (inside) => answer(known.children(inside)),
     looks: (page) => answer(known.looks(page)),
     climate: known.climate,
+    knownGround: known.knownGround,
     outlines: known.outlines,
     typical: known.typical,
     here: known.here,

@@ -131,6 +131,7 @@ function besidesTheChip(
 ): readonly ArrayBufferView<ArrayBuffer>[] {
   if ('stays' in content) return [content.stays.shapes, ...Object.values(content.reaches)];
   if ('climate' in content) return [content.climate.cells];
+  if ('known' in content) return Object.values(content.known.maps).flat();
   return 'specimen' in content ? [content.specimen.rows] : [];
 }
 

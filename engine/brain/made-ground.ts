@@ -88,20 +88,30 @@ export function madeGroundsOn(
   const halves = halvesOf(window);
   const grounds = balls.flatMap((ball): GroundOnBall[] => {
     const { outside, metre, wide } = ball;
-    const { typical, climate } = outside;
+    const { typical, climate, known: itsKnown } = outside;
     if (!typical || wide / metre > RULES_FROM) return [];
     if (described.some((on) => on.ball === ball && isInSight(on, halves, view.date))) return [];
     const rules = asked.of(known.typical(typical), typical, { typical });
     const itsClimate =
       climate === undefined ? undefined : asked.of(known.climate(climate), climate, { climate });
+    const knownGround =
+      itsKnown === undefined
+        ? undefined
+        : asked.of(known.knownGround(itsKnown), itsKnown, { knownGround: itsKnown });
     const plate = plateUnder(known, view, ball, asked);
     if (!rules || (climate !== undefined && !itsClimate) || plate === undefined) return [];
+    if (itsKnown !== undefined && !knownGround) return [];
     if (wide / metre > PIECES_FROM || !isAnyMapThere(outside, rules, view.date)) return [];
     const by = {
       ball,
       rules,
       climate: itsClimate,
-      pages: { rules: typical, ...(climate !== undefined && { climate }) },
+      knownGround,
+      pages: {
+        rules: typical,
+        ...(climate !== undefined && { climate }),
+        ...(itsKnown !== undefined && { known: itsKnown }),
+      },
       plate,
       date: dateToMakeFor(known, view),
     };

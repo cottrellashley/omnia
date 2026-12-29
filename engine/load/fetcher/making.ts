@@ -40,14 +40,15 @@ async function toSay(
   by: Pick<Ground, 'rules' | 'radius'>,
   bring: Bring,
 ): Promise<() => Content> {
-  const { of, tile, climate, sheets } = from;
-  const [held, pages] = await Promise.all([
+  const { of, tile, climate, known, sheets } = from;
+  const [warm, ground, pages] = await Promise.all([
     climate === undefined ? undefined : opened(climate, 'climate', bring),
+    known === undefined ? undefined : opened(known, 'known', bring),
     mapsOf(sheets, bring),
   ]);
   return () => ({
     header: { contract: VERSION, holds: 'here', of, tile },
-    here: hereMade(from, { ...by, climate: held?.climate, pages }),
+    here: hereMade(from, { ...by, climate: warm?.climate, known: ground?.known, pages }),
   });
 }
 

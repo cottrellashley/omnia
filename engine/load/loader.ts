@@ -32,6 +32,7 @@ const LEADS_ON: ReadonlySet<WantedContent['holds']> = new Set([
   'outsides',
   'outlines',
   'climate',
+  'known ground',
   'typical',
   'here',
 ] as const);

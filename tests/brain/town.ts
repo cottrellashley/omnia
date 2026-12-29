@@ -76,6 +76,7 @@ export async function townOnBall(standing: readonly Standing[]): Promise<TownOnB
       children: () => undefined,
       looks: () => undefined,
       climate: () => undefined,
+      knownGround: () => undefined,
       outlines: () => undefined,
       typical: () => undefined,
       here: () => undefined,

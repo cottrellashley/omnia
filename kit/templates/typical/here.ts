@@ -1,5 +1,6 @@
 import { type ClimateHeld, climateHeldAt } from '../../../contract/climate-page.ts';
 import type { ClimateHere } from '../../../contract/climates.ts';
+import type { KnownOnPage } from '../../../contract/known-ground.ts';
 import { type HereMade, type HereToMake, PARTS_ACROSS, type Sheet } from '../../../contract/made.ts';
 import { pairOf } from '../../../contract/plane.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
@@ -44,6 +45,7 @@ export interface ToSayWhatIsHere {
   readonly rules: TypicalGround;
   readonly radius: number;
   readonly climate?: ClimateHeld | undefined;
+  readonly known?: KnownOnPage | undefined;
   readonly pages: PagesOfMaps;
 }
 

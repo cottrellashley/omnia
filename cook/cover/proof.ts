@@ -92,6 +92,7 @@ interface Due {
   readonly hasRules: boolean;
   /** The dates on which the pages with the outlines of each of its maps begin, for the maps that have any. */
   readonly outlines: ReadonlyMap<string, readonly ExactDate[]>;
+  readonly hasKnown: boolean;
   /** How the lists of the tiles of its maps are cut by date. Its own page says so, and every other has to say the same. */
   readonly pieces: ReadonlyMap<string, MapPieces>;
 }
@@ -114,6 +115,7 @@ function dueOf(block: Block, id: Id, pieces: Due['pieces']): Due {
     hasClimate: block.climate(id) !== undefined,
     hasRules: rulesOf(block, id) !== undefined,
     outlines: new Map(outlines),
+    hasKnown: block.known(id) !== undefined,
     pieces,
   };
 }
@@ -137,14 +139,15 @@ function pagesNamedIn(
     pieces,
     climate: hasClimate ? held?.climate : undefined,
     typical: hasRules ? held?.typical : undefined,
+    known: held?.known,
     lives: held?.lives,
   };
 }
 
 /** What a thing has, and what its outside names no page for. Nobody could ever ask for that. */
 function notNamedIn(
-  { hasInside, hasClimate, hasRules, outlines }: Due,
-  { id, inside, climate, typical, maps }: Outside,
+  { hasInside, hasClimate, hasRules, hasKnown, outlines }: Due,
+  { id, inside, climate, typical, known, maps }: Outside,
 ): string[] {
   const without = [...outlines.keys()].filter((map) => {
     return !maps.some(({ name, outlines }) => name === map && outlines !== undefined);
@@ -154,6 +157,7 @@ function notNamedIn(
     ...(climate === undefined && hasClimate ? [`the climate of "${id}"`] : []),
     ...(typical === undefined && hasRules ? [`the rules for the ground of "${id}"`] : []),
     ...without.map((name) => `the outlines of the map "${name}" of "${id}"`),
+    ...(known === undefined && hasKnown ? [`the known ground of "${id}"`] : []),
   ];
 }
 

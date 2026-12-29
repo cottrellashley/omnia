@@ -1,5 +1,6 @@
 import type { ClimateHeld } from '../../contract/climate-page.ts';
 import { dot } from '../../contract/directions.ts';
+import type { KnownOnPage } from '../../contract/known-ground.ts';
 import {
   CELL,
   type GridOver,
@@ -43,10 +44,11 @@ import { eachTurned, UPRIGHT } from './vectors.ts';
 /** What such a ground goes by. */
 export interface GoesBy {
   readonly ball: BallSeen;
-  /** The rules of the globe, and its climate, where it has one. */
+  /** The rules of the globe, its climate and its known ground, where it has them. */
   readonly rules: TypicalHeader;
   readonly climate: ClimateHeld | undefined;
-  readonly pages: Pick<HereToMake, 'rules' | 'climate'>;
+  readonly knownGround: KnownOnPage | undefined;
+  readonly pages: Pick<HereToMake, 'rules' | 'climate' | 'known'>;
   /** What carries it. Its places are counted along the axes of that. */
   readonly plate: Carrier;
   /** The date that its pages are made for. While time runs fast that is not quite the date of the picture. */
