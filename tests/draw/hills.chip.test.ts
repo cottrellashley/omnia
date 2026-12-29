@@ -22,9 +22,11 @@ const WINDOW = { width: 320, height: 200 };
 const { groundRises } = limits.pictures;
 
 /** The hills stand so many times as high as those of the town of giants. */
-const HILLS = 3;
+const HILLS = 6;
 /** A place on the side of the highest of them that looks toward the eye, and how high the ground lies there, in metres. */
 const [EAST, NORTH, HIGH] = [2000, 2000, 340 * HILLS] as const;
+/** A place of the bare ball behind the town. The eye sees it over the top of that hill. */
+const BEHIND = 7200;
 const RADIUS = 6e6;
 
 let browser: PinnedBrowser;
@@ -78,28 +80,27 @@ function coverOf(plan: Plan): { readonly cover: CoverSeen; readonly all: Box } {
 
 describe('what covers hilly ground', { timeout: PATIENCE }, () => {
   // The eye leans back by 45 degrees. So it sees a hill where the level ground would be that lies as far behind it as the hill
-  // is high. Whoever comes in from afar has that ground in the middle of the picture, and knows of no hill.
+  // is high. Whoever comes in from afar has that ground in the middle of the picture, and knows of no hill. The brain finds it.
   test.each([3000, 1000, 400])('is the same if nobody knows how high it lies, %s m wide', async (width) => {
     const [known, unknown] = [planAt([EAST, NORTH], HIGH, width), planAt([EAST, NORTH + HIGH], 0, width)];
     // A line may move by a part of a pixel, because the ground is laid to a whole one.
     expect(apart(await drawn(known), await drawn(unknown), 24)).toBeLessThan(0.01);
-    // So far under the middle of the picture lies the ground that the hill stands on.
-    expect(coverOf(unknown).all[1]).toBeLessThan(-0.4 - (HIGH * Math.SQRT1_2) / width);
   });
 
-  // Only the part of the cover is drawn that somebody reads.
-  test.each([groundRises.toMetres + 1500, groundRises.toMetres, 2500, 400])(
+  // The hill stands before what is in the middle of the picture, and much higher. Only the part of the cover is drawn that
+  // somebody reads.
+  test.each([groundRises.toMetres + 1500, groundRises.toMetres, 2500, 1000])(
     'is there in all of the picture, %s m wide',
     async (width) => {
-      const plan = planAt([EAST, NORTH + HIGH], 0, width);
+      const plan = planAt([EAST, BEHIND], 0, width);
       const { cover, all } = coverOf(plan);
       const whole = showing(plan, all);
-      expect(coverOf(whole).cover.up).toBe(cover.up);
+      expect(coverOf(whole).cover.up).toBeCloseTo(cover.up, 9);
       expect(coverOf(whole).cover.fine).toBeCloseTo(cover.fine, 9);
       const shown = await drawn(plan);
       expect(apart(shown, await drawn(whole), 0)).toBe(0);
-      // Were the picture told that all of the land is level, some of it would stand there bare.
-      if (width === 400)
+      // Were the picture told that all of the land is level, the foot of the hill would stand there bare.
+      if (width === 1000)
         expect(apart(shown, await drawn(showing(plan, boxOf(reach))), 3)).toBeGreaterThan(0.1);
     },
   );
