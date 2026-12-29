@@ -105,6 +105,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `tools/past` | Works out what stood in a region before today, from the map of today, dated facts and a way of building. It names no place | `contract` |
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
 | `tools/ride` | Takes the page along the whole way in a real browser, and says how it felt | `tools/browser`, `tools/build`, `apps/rig`, `engine` |
+| `tools/stars` | Turns a catalogue of the stars that an eye sees into their places, their ways and their light. Written in Python | Nothing of ours |
 | `tools/verify` | The one command and its checks | `tools/browser` |
 | `tests/` | The oracles, the list of photographed views, the faults, the two tiny worlds, and the gates as a file that tests read | Everything |
 | `docs/` | This plan, the decisions, the numbers from laptops | Nothing, and it may name any file |

@@ -1,0 +1,96 @@
+# A catalogue that says nothing of its lights
+part: catalogue # says: "look" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "material" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "zero" is missing. Give a year, a date in words, a year with a doubt, as in { year: 1200, doubt: 5 }, or a span, as in { from: 1200, to: 1250 }. # says: "lights" is missing. Give a list of 1 or more.
+of: block:good/all
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One with a name of its own, whose lights are made of nothing
+part: catalogue
+name: stars # says: A thing has one catalogue, so that goes by no name of its own. Leave the "name" out.
+of: block:good/all
+look: stars
+material: nothing # says: "material" is "nothing". That word says that nothing is there. Say what each of the lights is made of.
+zero: 2000-01-01 12:00
+lights: [[1e17, 0, 0, 0, 0, 0, 1e26, 5000]]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Rows that are too short, that hold a word, and that are no rows
+part: catalogue
+of: block:good/all
+look: stars
+material: gas
+zero: 2000-01-01 12:00
+lights:
+  - [1e17, 0, 0, 0, 0, 0, 1e26] # says: Number 1 of "lights" is [100000000000000000,0,0,0,0,0,1e+26]. Give eight numbers: how far it stood from the middle along each of the three axes in metres, how fast it goes along each of them in metres a second, all its light in watts, and the colour of that in kelvin.
+  - [1e17, 0, 0, 0, 0, 0, 1e26, hot] # says: Number 2 of "lights" is [100000000000000000,0,0,0,0,0,1e+26,"hot"]. Give eight numbers: how far it stood from the middle along each of the three axes in metres, how fast it goes along each of them in metres a second, all its light in watts, and the colour of that in kelvin.
+  - { watts: 1e26 } # says: Number 3 of "lights" is {"watts":1e+26}. Give eight numbers: how far it stood from the middle along each of the three axes in metres, how fast it goes along each of them in metres a second, all its light in watts, and the colour of that in kelvin.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A light where the thing itself is, one that outruns light, one that nobody could have found, and one of no colour
+part: catalogue
+of: block:good/all
+look: stars
+material: gas
+zero: 2000-01-01 12:00
+lights:
+  - [0, 0, 0, 0, 0, 0, 1e26, 5000] # says: This light stands in the very middle, where the thing itself is. Give its place, or leave it out.
+  - [1e17, 0, 0, 3e8, 0, 0, 1e26, 5000] # says: This light goes faster than light, and nothing can. Correct the way that it goes, in metres a second.
+  - [1e17, 0, 0, 0, 0, 0, 0, 5000] # says: This light gives out nothing, so nobody could have found it. Give more than 0 watts.
+  - [0, 1e17, 0, 0, 0, 0, 1e26, 0] # says: No light has this colour. Give more than 0 kelvin.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# The same light twice
+part: catalogue
+of: block:good/all
+look: stars
+material: gas
+zero: 2000-01-01 12:00
+lights:
+  - [1e17, 0, 0, 0, 0, 0, 1e26, 5000]
+  - [0, 1e17, 0, 0, 0, 0, 1e26, 5000]
+  - [1e17, 0, 0, 0, 0, 0, 1e26, 5000] # says: This is the same light as number 1. Keep one of the two.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A catalogue of nothing at all
+part: catalogue
+of: block:good/all
+look: stars
+material: gas
+zero: 2000-01-01 12:00
+lights: [] # says: "lights" is []. Give a list of 1 or more.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One that is never there
+part: catalogue
+of: block:good/all
+look: stars
+material: gas
+zero: 2000-01-01 12:00
+there: [{ date: 1900, share: 0 }, { date: 1940, share: 0 }] # says: The share is the same before this and after it. Take this out.
+lights: [[1e17, 0, 0, 0, 0, 0, 1e26, 5000]]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One round a happening
+part: catalogue
+of: block:good/storm # says: "block:good/storm" is a happening, and has no middle that a catalogue could lie round. Name a thing in space.
+look: stars
+material: gas
+zero: 2000-01-01 12:00
+lights: [[1e17, 0, 0, 0, 0, 0, 1e26, 5000]]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One round a thing on the ground
+part: catalogue
+of: block:good/town # says: "block:good/town" lies on the ground, and a catalogue can lie only in space so far. Name a thing in space.
+look: stars
+material: gas
+zero: 2000-01-01 12:00
+lights: [[1e17, 0, 0, 0, 0, 0, 1e26, 5000]]
+evidence: [{ source: block:good/source, sure: made up }]

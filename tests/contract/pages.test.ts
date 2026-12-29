@@ -57,6 +57,7 @@ const CONTENT: readonly ContentHeader[] = [
     models: [HASH],
     shapes: 0,
   },
+  { contract: 0, holds: 'catalogue', of: 'block:up/all', entries: 5000 },
 ];
 
 const DIRECTORY: DirectoryHeader = { contract: 0, address: TILES, hash: HASH, entries: 41 };
