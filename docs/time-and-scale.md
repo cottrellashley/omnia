@@ -8,7 +8,7 @@ What there is to see at each scale in each age, from the Bang to now, and how fa
 
 | Age | All that we can see today, 10²⁶ m | Our galaxy, 10²¹ m | The nearest stars, 10¹⁷ m | The Solar System, 10¹³ m |
 |---|---|---|---|---|
-| The first second | It grows from less than a nucleus to 9 light years. **From a nanosecond on: one glow, everywhere the same** | – | – | – |
+| The first second | **It grows from less than a nucleus to 9 light years: a spark, then a ball of light, then one glow, everywhere the same** | – | – | – |
 | Hot fog, to 372,000 years | **A glow that no light gets through, from white to orange. At its end it clears** | – | – | – |
 | Dark, to 100 million years | **A red glow that fades out of sight. The gas draws together into threads** | – | – | – |
 | First stars and galaxies, to 1 billion years | **Blue points of light along the threads, most of them where those meet.** Bubbles of clear gas grow round them and join | Small clumps of stars fall together | – | – |
@@ -44,13 +44,14 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 
 | Of | From | In one second of watching | Until the next row |
 |---|---|---|---|
-| The whole, 2 minutes in all | The Bang | 1 nanosecond, and from then on as much as its age | 50 s |
-| | 100,000 years after | 100,000 years | 3 s |
-| | 300,000 years after, as the fog clears | 60,000 years | 3 s |
-| | 500,000 years after | 100,000 years | 12 s |
-| | 100 million years after | 50 million years | 10 s |
-| | 1 billion years after | 150 million years | 14 s |
-| | 4 billion years after | 300 million years | 33 s |
+| The whole, one minute in all | The Bang, as space doubles again and again | 2 × 10⁻³⁴ seconds | 4 s |
+| | 8 × 10⁻³⁴ seconds after, as the glow stands still | More and more, up to 35 times its age | 3 s |
+| | 5,000 years after, as the glow takes on a colour | 60,000 years, and then 40,000 | 2 s |
+| | 100,000 years after | 80,000 years | 4 s |
+| | 500,000 years after, the dark | 150,000 years | 10 s |
+| | 100 million years after, the first stars | 60 million years | 10 s |
+| | 1 billion years after | 130 million years | 10 s |
+| | 4 billion years after | 600 million years | 16 s |
 | The nearest stars, 2 and a half minutes in all | 8,500 million years ago | 100 million years | 41 s |
 | | 4,620, a dark cloud | 3 million years | 20 s |
 | | 4,572, the Sun and a thousand stars | 1 million years | 16 s |
@@ -107,7 +108,7 @@ How hot it was, and how far from us everything lay that we can see today. [time-
 | 51,400 years | From here on matter outweighs light, and gas can begin to gather | 9,200 | 1.3 × 10²³ m, 13.6 million light years | Measured |
 | 371,800 years | Whole atoms. The fog clears, and the light of that day still reaches us | 2,970 | 4.0 × 10²³ m, 42 million light years | Measured |
 
-From the first second to 51,400 years the radius goes with the square root of the age, and after that for some billions of years with its power of 2/3. So a reach that `grows: with its age` keeps close to the sum if it has a size at 1 second, at 51,400 years, at 371,800 years, at 100 million, 1 billion and 5 billion years, and now.
+From the first second to 51,400 years the radius goes with the square root of the age, and after that for some billions of years with its power of 2/3. So a reach that `grows: with its age` keeps close to the sum if it has a size at 1 second, at 51,400 years, at 371,800 years, at 100 million, 1 billion and 5 billion years, and now. Until 10⁻³² seconds it `grows: by doubling` ([D-0142](decisions/0142-growth-by-doubling.md)).
 
 The Bang stands at 13,787 million years ago, give or take 20 million. A recipe gives one exact instant, `"-13787000000-01-01 00:00"`, so that a second after it can be named.
 

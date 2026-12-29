@@ -18,8 +18,8 @@ export interface Foot {
 
 /** The scale is a line of a round length, and at the most so long, in pixels. */
 const LONGEST = 190;
-/** How far apart two dates on the line of time stand at the least, in pixels. */
-const BESIDE = 128;
+/** How far apart two dates on the line of time stand at the least, and how wide a letter of their words is, in pixels. */
+const [BESIDE, A_LETTER] = [128, 5.5];
 /** How far one press of a key goes along the line of time, as a share of it. */
 const [A_KEY, A_PAGE] = [1 / 200, 1 / 20];
 
@@ -115,7 +115,8 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
     if (isOther) setTimeout(() => line.classList.remove('other'), 400);
     const ages = agesOf(given);
     drawn = { ages, given, across: size.line };
-    const named = ticksOn(given, ages, dated, BESIDE / Math.max(1, size.line));
+    const long = Math.max(1, size.line);
+    const named = ticksOn(given, ages, dated, { apart: BESIDE / long, letter: A_LETTER / long });
     for (const [at, tick] of fitted(ticks, named.length, () => document.createElement('span')).entries()) {
       const { share = 0, words = '' } = named[at] ?? {};
       write(tick, words);

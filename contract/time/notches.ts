@@ -1,4 +1,4 @@
-import { compareDates, type ExactDate, spanBetween, toNanoseconds } from './dates.ts';
+import { compareDates, type ExactDate, inNanoseconds, spanBetween } from './dates.ts';
 
 /**
  * The dates that a page speaks of, each once and in order. The page is notched at them, as a tally stick is. What it
@@ -26,10 +26,7 @@ export function notchAt(notches: Notches, date: ExactDate): number {
  * chip blends two keys by this share. It says nothing of what is there, which is settled by the notches.
  */
 export function shareGone(from: ExactDate, to: ExactDate, date: ExactDate): number {
-  const [gone, whole] = [spanBetween(from, date), spanBetween(from, to)].map(toNanoseconds) as [
-    bigint,
-    bigint,
-  ];
-  if (whole <= 0n) throw new RangeError('A share is gone from one date to a later one.');
-  return Math.min(1, Math.max(0, Number(gone) / Number(whole)));
+  if (compareDates(from, to) >= 0) throw new RangeError('A share is gone from one date to a later one.');
+  const [gone, whole] = [spanBetween(from, date), spanBetween(from, to)].map(inNanoseconds);
+  return Math.min(1, Math.max(0, (gone ?? 0) / (whole ?? 1)));
 }

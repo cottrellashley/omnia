@@ -1,6 +1,6 @@
 import { type Effect, effect } from './effects.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
-import { type Growth, growth } from './growth.ts';
+import { type Growth, type GrowthInRecipe, growthInRecipe, growthOf } from './growth.ts';
 import { type Id, id } from './names.ts';
 import { type OwnFrame, type OwnFrameInRecipe, ownFrame, type Place, place } from './places.ts';
 import { andThen, list, name, number, optional, type Reader, record, text, under, words } from './reading.ts';
@@ -58,13 +58,13 @@ export interface ThingInRecipe extends Omit<Thing, 'frame'> {
 }
 
 export function thing(terms: Terms): Reader<ThingInRecipe> {
-  const fields = record<Omit<ThingInRecipe, 'flow'> & { readonly flow?: readonly StepInRecipe[] }>({
+  const fields = record<Omit<ThingInRecipe, 'flow' | 'reach'> & CountedFromTheStart>({
     id: { field: 'thing', reader: id },
     names: names(terms),
     life: life(terms),
     parent: optional(id),
     place: optional(place(terms)),
-    reach: optional(growth(terms)),
+    reach: optional(growthInRecipe(terms)),
     frame: optional(ownFrame(terms), {}),
     material: optional(name),
     state: optional(name),
@@ -86,10 +86,20 @@ export function thing(terms: Terms): Reader<ThingInRecipe> {
     ),
     account: optional(name, terms.account),
   });
-  return andThen(fields, ({ flow, ...thing }, given) => {
-    if (!flow) return thing;
-    return { ...thing, flow: flowOf(thing.life.start.date, flow, under(given, 'flow')) };
+  return andThen(fields, ({ flow, reach, ...thing }, given) => {
+    const { start } = thing.life;
+    return {
+      ...thing,
+      ...(reach && { reach: growthOf(start, reach, under(given, 'reach')) }),
+      ...(flow && { flow: flowOf(start, flow, under(given, 'flow')) }),
+    };
   });
+}
+
+/** What a recipe may count from the start of the thing. */
+interface CountedFromTheStart {
+  readonly reach?: GrowthInRecipe;
+  readonly flow?: readonly StepInRecipe[];
 }
 
 /** What something is called in one language, and from when to when it was called so. */

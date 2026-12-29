@@ -131,9 +131,7 @@ test('any round by keys is where the slow and exact sum says', () => {
     for (let at = 0; at < 10; at += 1) {
       const date = any();
       const words = `${JSON.stringify(orbit)} on ${JSON.stringify(date)}`;
-      const { over, under } = turnsSince(orbit, date);
-      const exact = (360 * Number(((over % under) * 2n ** 60n) / under)) / 2 ** 60;
-      expect(Math.abs(asLongitude(degreesRound(orbit, date) - exact)), words).toBeLessThan(1e-9);
+      expect(offTheSum(orbit, date), words).toBeLessThan(1e-9);
       expect(degreesRound(turn, date), words).toBe(degreesRound(orbit, date));
       const radius = toNumber(precise(exactRadius(orbit, date)));
       expect(Math.abs(radiusAt(orbit, date) / radius - 1), words).toBeLessThan(1e-9);
@@ -146,6 +144,35 @@ test('any round by keys is where the slow and exact sum says', () => {
   }
   expect(Math.min(...Object.values(count))).toBeGreaterThan(200);
 });
+
+test('on a date that is told more finely than in nanoseconds, a quick round is where the exact sum says as well', () => {
+  const lot = chances(148n);
+  const nanoseconds = (count: number) => spanOf(BigInt(count));
+  for (let round = 0; round < 300; round += 1) {
+    const start = on(lot.whole(-1e12, 400));
+    const later = addSpan(start, nanoseconds(lot.whole(1, 1e6)));
+    // From a few nanoseconds to a thousandth of a second.
+    const period = () => nanoseconds(Math.round(10 ** lot.between(0.3, 6)));
+    const keys = [start, later].map((date) => ({ date: known(date), period: period() }));
+    for (const turn of [
+      { period: period(), zero: start },
+      { keys, zero: start },
+    ] satisfies Turn[]) {
+      const finer = `${lot.whole(1, 1e9)}`.padStart(lot.whole(9, 46), '0');
+      const date = addSpan(start, { days: 0, nanoseconds: lot.whole(-1e6, 2e6), finer });
+      expect(date.finer).toBeDefined();
+      const words = `${JSON.stringify(turn)} on ${JSON.stringify(date)}`;
+      expect(offTheSum(turn, date), words).toBeLessThan(1e-9);
+    }
+  }
+});
+
+/** By how many degrees something lies off the place that the slow and exact sum gives it. */
+function offTheSum(round: Orbit | Turn, date: ExactDate): number {
+  const { over, under } = turnsSince(round, date);
+  const exact = (360 * Number(((over % under) * 2n ** 60n) / under)) / 2 ** 60;
+  return Math.abs(asLongitude(degreesRound(round, date) - exact));
+}
 
 test('the period at a date is the time of one round there, up to what its pace changes in that time', () => {
   for (const days of [-5, 0.5, 4, 9, 20]) {

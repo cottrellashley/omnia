@@ -3,7 +3,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
 import { isDuring } from './exists.ts';
 import { groundUnder, placeOnGround, thingIn } from './ground.ts';
-import { inOne } from './time.ts';
+import { isBefore } from './time.ts';
 
 /*
  * What a view is about at a date. What is chosen never changes with the date. While the chosen thing is not there, the
@@ -19,7 +19,7 @@ export interface About {
 export function aboutAt(world: World, chosen: Id, date: ExactDate): About {
   const { life, parent, becomes } = thingIn(world, chosen);
   if (isDuring(life, date)) return { state: 'there', about: chosen };
-  const isEarly = inOne(date) < inOne(life.start.date);
+  const isEarly = isBefore(date, life.start.date);
   if (!isEarly && becomes !== undefined) {
     const { state, about } = aboutAt(world, becomes, date);
     return { state: state === 'there' ? 'became another' : state, about };

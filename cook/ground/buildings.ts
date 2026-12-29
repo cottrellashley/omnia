@@ -13,6 +13,7 @@ import { stretchOf } from '../map/keys.ts';
 import { calledPart, fieldsIn } from '../pieces.ts';
 import type { Memory } from '../work/record.ts';
 import { inTurns } from '../work/turns.ts';
+import { yearsUnderDecks } from './decks.ts';
 import { heightsRestOn } from './heights.ts';
 import { groundsOn, type Lying, leastSure, surenessOf } from './lying.ts';
 import { plotsUnder } from './plots.ts';
@@ -50,9 +51,11 @@ export const buildingsOn: Stands = (block, of, memory) => {
               ...heightsRestOn(block, ground),
               ...fieldsIn<Ground>(
                 calledPart(ground),
+                'detail',
                 'heading',
                 'styles',
                 'buildings',
+                'bridges',
                 'clusters',
                 'evidence',
               ),
@@ -87,12 +90,15 @@ async function staysOf(lying: Lying, present: Present, memory: Memory): Promise<
   const styleOf = ({ style }: Building) => styles.get(style) as { at: number; style: Style };
   const shapes = ground.styles.map(shapedStyle);
   const usually = surenessOf(ground.evidence, 'buildings');
-  const houses = ground.buildings.map((building): ToRaise => {
+  const houses = ground.buildings.flatMap((building): ToRaise[] => {
     const { at, style } = styleOf(building);
-    const life = building.life ?? lying.life;
-    const { whole, sure = usually } = building;
+    const all = building.life ?? lying.life;
+    const { sure = usually } = building;
     const own = dressOf(building, style);
-    return { building: shapedOf(building), styled: at, life, ...(whole && { whole }), sure, own };
+    return yearsUnderDecks(lying, building, all).map((life) => {
+      const whole = building.whole ?? (life === all ? undefined : all);
+      return { building: shapedOf(building), styled: at, life, ...(whole && { whole }), sure, own };
+    });
   });
   const raising = { lying, present, memory };
   if (!ground.clusters) return raised(raising, houses, shapes);

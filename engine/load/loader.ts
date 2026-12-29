@@ -130,6 +130,9 @@ export class Loader<Unpacked> {
   #order: Iterator<Wanted | 'pause', void> | undefined;
   /** Whether the order goes on only after the next picture. */
   #isPaused = false;
+  /** Whether the order has come to its end, and whether pages have come in since it began. */
+  #hasEnded = false;
+  #hasTakenIn = false;
   #pictures = 0;
   #isMoving = false;
   /** How many bytes may be asked for while the view moves, and since when that has been counted. */
@@ -202,6 +205,7 @@ export class Loader<Unpacked> {
       // What was asked for before the view went elsewhere may find no place any more, and then it is dropped.
       if (!this.#parts.room.hasPlaceFor(key, wanted)) continue;
       sent += this.#parts.room.letIn(key, wanted, unpacked);
+      this.#hasTakenIn = true;
       // What lies in a thing can have maps, and nobody could ask for their tiles before.
       if ('page' in wanted && wanted.holds === 'outsides') this.wantsElse();
     }
@@ -223,7 +227,10 @@ export class Loader<Unpacked> {
     if (hasJumped) this.#failed.clear();
     this.#pictures += 1;
     const isDue = (isMoving && this.#pictures % ANEW === 1) || now >= this.#nextTry;
-    if (isAnother || isDue) this.#order = undefined;
+    // A page can say what else is wanted once it is held, as a house says what it is made of. An order that began before
+    // that may have passed it over. So whoever has come to its end looks once more.
+    const mayWantMore = this.#hasEnded && this.#hasTakenIn;
+    if (isAnother || isDue || mayWantMore) this.#order = undefined;
     this.#isPaused = false;
     this.#askForMore(now);
   }
@@ -337,7 +344,8 @@ export class Loader<Unpacked> {
       this.#order ??= this.#newOrder(now);
       const { value } = this.#order.next();
       this.#isPaused = value === 'pause';
-      if (!value && !this.#isMissingSome) this.#lineIsFine();
+      this.#hasEnded = !value;
+      if (!value && !this.#isMissingSome && !this.#hasTakenIn) this.#lineIsFine();
       if (!value || value === 'pause') return;
       this.#ask(value, now);
     }
@@ -349,6 +357,7 @@ export class Loader<Unpacked> {
     const { until = now } = this.#dead ?? {};
     this.#nextTry = now < until ? until : Number.POSITIVE_INFINITY;
     this.#isMissingSome = false;
+    [this.#hasEnded, this.#hasTakenIn] = [false, false];
     return this.#parts.order();
   }
 

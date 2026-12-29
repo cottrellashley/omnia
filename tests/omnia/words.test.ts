@@ -16,7 +16,7 @@ import {
   whenInWords,
 } from '../../apps/omnia/words.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
-import { addSpan, type ExactDate, type Span, spanOf } from '../../contract/time/dates.ts';
+import { addSpan, type ExactDate, type Span, spanOf, spanOfSteps } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 
@@ -120,6 +120,12 @@ describe('a moment', () => {
     ['the first instant', start, STILL, 'The Big Bang'],
     ['a second later', old(1), STILL, '1 second after the Big Bang'],
     ['less than a second later', old(2.5e-6), STILL, '2.5 microseconds after the Big Bang'],
+    [
+      'less than a nanosecond later',
+      addSpan(start, spanOfSteps(3n * 10n ** 10n)),
+      STILL,
+      '3 × 10⁻⁴⁴ seconds after the Big Bang',
+    ],
     ['some minutes later', old(1200), STILL, '20 minutes after the Big Bang'],
     [
       '372,000 years later',
@@ -147,6 +153,8 @@ describe('a moment', () => {
 });
 
 test.for([
+  [1e-36, '10⁻³⁶ seconds'],
+  [2.5e-13, '2.5 × 10⁻¹³ seconds'],
   [3e-9, '3 nanoseconds'],
   [0.25, '250 milliseconds'],
   [1, '1 second'],

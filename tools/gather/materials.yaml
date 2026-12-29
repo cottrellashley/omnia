@@ -24,6 +24,12 @@ states: [{ state: dry }]
 evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
 
 ---
+material: turf
+names: [{ name: Turf, language: en }]
+states: [{ state: growing }]
+evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
+
+---
 material: sand
 names: [{ name: Sand, language: en }]
 states: [{ state: dry }]
@@ -38,6 +44,12 @@ evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
 ---
 material: stone
 names: [{ name: Stone, language: en }]
+states: [{ state: solid }]
+evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
+
+---
+material: granite
+names: [{ name: Granite, language: en }]
 states: [{ state: solid }]
 evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
 
@@ -87,4 +99,10 @@ evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
 material: leaf
 names: [{ name: Leaf, language: en }]
 states: [{ state: fresh }]
+evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
+
+---
+material: cloth
+names: [{ name: Cloth, language: en }]
+states: [{ state: worn }]
 evidence: [{ source: block:<SLUG>/made-up, sure: made up }]

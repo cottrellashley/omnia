@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { pacesOf, stepped } from '../../apps/omnia/paces.ts';
 import { paceInWords } from '../../apps/omnia/words.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
-import { type Span, toNanoseconds } from '../../contract/time/dates.ts';
+import { type Span, spanOfSteps, toNanoseconds } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 
 const { value } = calendarOf({ name: 'gregorian', dayZero: '2000-01-01' });
@@ -46,9 +46,10 @@ test('a step back covers exactly as much as the same step on', () => {
 });
 
 describe('faster and slower', () => {
-  const [LATER, EARLY] = [
+  const [LATER, EARLY, FIRST] = [
     { days: 1, nanoseconds: 0 },
     { days: 0, nanoseconds: 86_399_999_999_999 },
+    { days: 0, nanoseconds: 999_999 },
   ];
 
   /** The steps that somebody takes who goes on in one way until there is none, in words. */
@@ -83,6 +84,21 @@ describe('faster and slower', () => {
     const short = { days: 0, nanoseconds: 1000 };
     expect(all(short, 'slower')).toEqual(['It stands still']);
     expect(all(short, 'faster')[0]).toBe('1 second on each second');
+  });
+
+  test('go through the steps below a nanosecond too, in the first thousandth of a second', () => {
+    const finer = ['³⁶', '³³', '³⁰', '²⁷', '²⁴', '²¹', '¹⁸', '¹⁵', '¹²'].map(
+      (power) => `10⁻${power} seconds`,
+    );
+    const [on, back] = ['on', 'back'].map((way) => {
+      return [...finer, ...SHORT, ...STEPS].map((step) => `${step} ${way} each second`);
+    });
+    expect(all(STILL, 'faster', ON, FIRST)).toEqual(on);
+    expect(all(STILL, 'faster', BACK, FIRST)).toEqual(back);
+    // The flow of a recipe may lie between two of them.
+    const byFlow = spanOfSteps(2n * 10n ** 20n);
+    expect(all(byFlow, 'faster', ON, FIRST)[0]).toBe('10⁻³³ seconds on each second');
+    expect(all(byFlow, 'slower', ON, FIRST)).toEqual(['10⁻³⁶ seconds on each second', 'It stands still']);
   });
 
   test('come from a pace of its own to the step beside it', () => {

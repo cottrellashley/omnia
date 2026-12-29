@@ -66,3 +66,13 @@ place: { point: [0, -0.1, 0] }
 material: leaf
 rank: 75
 evidence: [{ source: block:samples/made-up, sure: made up }]
+
+---
+thing: block:samples/cloth
+names: [{ name: Piece of cloth, language: en }]
+life: { start: 1970-01-01 }
+parent: block:samples/table
+place: { point: [-0.1, -0.1, 0] }
+material: cloth
+rank: 74
+evidence: [{ source: block:samples/made-up, sure: made up }]

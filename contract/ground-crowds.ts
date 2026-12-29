@@ -1,3 +1,4 @@
+import { type ShareByDate, sharesByDate } from './amounts.ts';
 import { substance } from './any-part.ts';
 import { metres } from './places.ts';
 import { type Offset, offset } from './plane.ts';
@@ -18,7 +19,7 @@ import {
 } from './reading.ts';
 import type { Terms } from './release.ts';
 import { SECONDS_A_DAY } from './time/dates.ts';
-import { type Life, life } from './time/life.ts';
+import { type Life, lifeOnGround, onWhole } from './time/life.ts';
 
 /**
  * Many things of one sort that stand on a piece of ground or go over it, such as its trees, its cars or its boats. None of
@@ -34,23 +35,33 @@ export interface GroundCrowd {
   readonly material?: string;
   /** When there are any of them. Without this, for as long as the ground is there. */
   readonly life?: Life;
+  /**
+   * How much of it is there by date. So the streets of a city can fill with cars over fifty years, and no recipe tells of
+   * each car when it came. Without this, all of it is there from the start of its life to the end.
+   */
+  readonly there?: readonly ShareByDate[];
   readonly groups: readonly Group[];
 }
 
 export type Group = Stand | File;
 
-/** Some that stand, each at a place of its own. */
-export interface Stand {
-  readonly stand: readonly Stood[];
+interface Lasting {
   /** When they are there. Without this, for as long as their crowd is. */
   readonly life?: Life;
+  /** How much of them is there by date. Without this, as much as of their crowd. */
+  readonly there?: readonly ShareByDate[];
+}
+
+/** Some that stand, each at a place of its own. */
+export interface Stand extends Lasting {
+  readonly stand: readonly Stood[];
 }
 
 /** One that stands: how far to the east and to the north of the middle of the ground, how high it is, and how wide. */
 export type Stood = readonly [east: number, north: number, high: number, wide: number];
 
 /** Some that stand or go along a line, one after the other. */
-export interface File {
+export interface File extends Lasting {
   /** Where the last corner is the first one again, the line is a round, and whoever goes there goes on for good. */
   readonly along: readonly Offset[];
   readonly bends: 'smoothly' | 'sharply';
@@ -63,7 +74,6 @@ export interface File {
   readonly apart: number;
   /** How many metres they go in a second, toward the last corner. Without this they stand. */
   readonly speed?: number;
-  readonly life?: Life;
 }
 
 /** Nothing on a ground goes faster than this, in metres a second. */
@@ -86,16 +96,26 @@ export function groundCrowd(terms: Terms): Reader<GroundCrowd> {
     name,
     look: name,
     material: optional(substance('Where nobody knows what they are made of, leave "material" out.')),
-    life: optional(life(terms)),
+    ...lasting(terms),
     // Without any here, all of them come with further recipes of this ground (`more-ground.ts`).
     groups: optional(list(group(terms)), []),
   });
 }
 
+function lasting(terms: Terms): { [Field in keyof Lasting]-?: Reader<Lasting[Field]> } {
+  return { life: optional(lifeOnGround(terms)), there: optional(sharesOnGround(terms)) };
+}
+
+function sharesOnGround(terms: Terms): Reader<readonly ShareByDate[]> {
+  return andThen(sharesByDate(terms), (keys, given) => {
+    for (const [at, { date }] of keys.entries()) onWhole(inside(given, at, 'date'), date);
+    return keys;
+  });
+}
+
 export function group(terms: Terms): Reader<Group> {
-  const lasting = { life: optional(life(terms)) };
   return oneForm<Group>({
-    stand: record<Stand>({ stand: list(stood), ...lasting }),
+    stand: record<Stand>({ stand: list(stood), ...lasting(terms) }),
     along: andThen(
       record<File>({
         along: list(offset, 2),
@@ -105,7 +125,7 @@ export function group(terms: Terms): Reader<Group> {
         speed: optional(
           number(`metres a second, from 0 up to ${FASTEST}`, (speed) => speed > 0 && speed <= FASTEST),
         ),
-        ...lasting,
+        ...lasting(terms),
       }),
       leadsSomewhere,
     ),

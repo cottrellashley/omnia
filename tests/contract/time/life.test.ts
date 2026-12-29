@@ -9,6 +9,7 @@ import {
   type Life,
   lengthOfTime,
   life,
+  onceRound,
 } from '../../../contract/time/life.ts';
 import { gregorianFrom, LAST, RELEASE } from './made-up.ts';
 
@@ -35,8 +36,9 @@ test.for([
   ['12345.123456789 years', 4_508_963, 65_159_964_547_128],
   // 374,347,972.149511556952 seconds, and the last three digits are less than a nanosecond.
   ['11.862615000001 years', 4_332, 63_172_149_511_556],
-  // A nanosecond is the finest step. Half of one more is rounded down, to the start of the one it falls in.
+  // From a thousandth of a second on, half a nanosecond is rounded down, to the start of the one that it falls in.
   ['0.1234567890123456 seconds', 0, 123_456_789],
+  ['2.5 x 10^3 seconds', 0, 2_500_000_000_000],
   ['0.000000001 seconds', 0, 1],
   ['-0.5 days', -1, 12 * HOUR],
   ['-1 second', -1, 86_399_000_000_000],
@@ -51,9 +53,28 @@ test('a length of time falls to the start of its nanosecond', () => {
   expect(sound(lengthOfTime(DATING), '0.000000001 minutes')).toEqual({ days: 0, nanoseconds: 60 });
 });
 
-test('what comes round takes longer than nothing', () => {
+test.for([
+  ['10^-36 seconds', `${'0'.repeat(26)}1`],
+  ['3 x 10^-36 seconds', `${'0'.repeat(26)}3`],
+  ['5.391247 x 10^-44 seconds', `${'0'.repeat(34)}5391247`],
+  // What is finer than the finest step is rounded down as well.
+  ['1.99 x 10^-54 seconds', `${'0'.repeat(44)}1`],
+])('%s is exact, though it is far shorter than a nanosecond', ([words, finer]) => {
+  expect(sound(lengthOfTime(DATING), words)).toEqual({ days: 0, nanoseconds: 0, finer });
+});
+
+test('what comes round takes longer than nothing, and a nanosecond at least', () => {
   expect(read(duration(DATING), '-3 days').faults?.[0]?.said).toContain('longer than nothing');
   expect(sound(duration(DATING), '3 days')).toEqual({ days: 3, nanoseconds: 0 });
+  expect(sound(duration(DATING), '10^-36 seconds').finer).toHaveLength(27);
+  expect(read(duration(DATING), '10^-60 seconds').faults?.[0]?.said).toContain('longer than nothing');
+
+  expect(read(onceRound(DATING), '10^-36 seconds').faults?.[0]?.said).toContain(
+    'This would come round in less than a nanosecond. Give a longer time, or let it keep still.',
+  );
+  expect(sound(onceRound(DATING), '3 days')).toEqual({ days: 3, nanoseconds: 0 });
+  // Eight turns of a fast star take a whole number of nanoseconds only by chance, so each round is told in whole ones.
+  expect(sound(onceRound(DATING), '0.0000014999 seconds')).toEqual({ days: 0, nanoseconds: 1_499 });
 });
 
 test('a thing is there from its first instant, and gone at the one where it ends', () => {

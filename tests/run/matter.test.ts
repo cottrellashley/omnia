@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { compassAt, pairOf, wayTo } from '../../contract/plane.ts';
 import type { View } from '../../contract/view.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import type { Known } from '../../engine/plan/known.ts';
@@ -6,6 +7,7 @@ import type { Plan } from '../../engine/plan/plan.ts';
 import type { Screen } from '../../engine/run/screen.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { knownFrom } from '../brain/cooked.ts';
+import { WINDOW } from '../brain/views.ts';
 import { type Cooked, cooked } from '../cook/cooked.ts';
 import { worldOfMatter } from '../worlds/worlds.ts';
 import { Host, pagesOn } from './host.ts';
@@ -124,4 +126,29 @@ describe('on the way into a piece of brick', { timeout: 60_000 }, () => {
     visitor.goOn(1_000);
     expect(drawn).toHaveLength((before[0] ?? 0) + 1);
   });
+});
+
+// What lies under the middle is known only once the page with the wall is held, and only then its material is asked for.
+test('a link right before a wall is settled soon, whichever page comes last', {
+  timeout: 60_000,
+}, async () => {
+  const world = worldOfMatter('street');
+  const { name: release, firstView } = world.release;
+  const whole = await cooked(world);
+  const [pages, known] = await Promise.all([pagesOn(whole.shelf), knownFrom(whole)]);
+  // The eye leans back to the south. So it sees the southern wall of the tower, 40 m over the street.
+  const place = pairOf(wayTo(compassAt([20, 30]), [28, 47], 1e6));
+  const first: View = { ...firstView, width: 0.5, angles: { stars: place, ground: place } };
+  const { samples, restsOn, lands } = planOf(known, first, WINDOW);
+  expect(samples?.samples).not.toHaveLength(0);
+  const heights = lands.flatMap(({ tiles }) => tiles.flatMap(({ heights }) => heights?.page ?? []));
+  const shown = new Set([...restsOn.pages, ...heights]);
+  expect(shown.size).toBeGreaterThan(4);
+  for (const last of [undefined, ...shown]) {
+    const host = new Host(pages);
+    host.lateOf = (key) => (key === last ? 500 : 0);
+    const visitor = new Visitor(host, release, { first });
+    expect(visitor.untilSettled(), `the last was ${last}`).toBeLessThan(2_000);
+    expect(visitor.parts.plan).toEqual(planOf(known, visitor.view, visitor.window));
+  }
 });
