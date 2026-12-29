@@ -10,6 +10,7 @@ import { type Plan, SIGN, type ThingSeen } from '../plan/plan.ts';
 import { widthOfArrival } from './flight.ts';
 import { drawnAt, type Extent, throughBall } from './perspective.ts';
 import { placesAhead } from './places.ts';
+import { HIGHEST } from './things.ts';
 import { isOnGround, subjectAt } from './tree.ts';
 import { widestOn } from './whole.ts';
 
@@ -30,12 +31,10 @@ export interface CalledAround {
   readonly name: string;
   readonly width: number;
   readonly isElsewhere?: true;
+  readonly isOnGround?: true;
 }
 
 const { atMost } = limits.pictures.names;
-
-/** So far behind the front of a ball something still lies on it, in radii. The rest is rounded off. */
-const ON_IT = 1e-3;
 
 /**
  * The names in a picture: that of what a click has picked, and then the others by their rank. Whatever has its middle
@@ -92,14 +91,15 @@ export function calledAround(known: Known, view: View): readonly CalledAround[] 
       name,
       width: Math.min(largest, Math.max(smallest, width)),
       ...(isElsewhere && others.includes(way) && { isElsewhere }),
+      ...(isOnGround(way) && { isOnGround: true }),
     };
-    return [{ called, isOnGround: isOnGround(way) }];
+    return [called];
   });
   const onGround = all.filter(({ isOnGround }) => isOnGround);
   return [
     ...all.filter(({ isOnGround }) => !isOnGround),
-    ...onGround.sort((one, other) => other.called.width - one.called.width),
-  ].map(({ called }) => called);
+    ...onGround.sort((one, other) => other.width - one.width),
+  ];
 }
 
 /** What something is called on a date. Where no name of it holds then, it goes by the first that it has. */
@@ -113,6 +113,8 @@ function nameOn(date: ExactDate, names: readonly NameByDate[]): string | undefin
 /**
  * Whether the line of sight to the middle of something goes through a ball before it comes there. Of a ball that is vastly
  * larger than the picture nobody can say to a width whether the eye is still over it or in it, so that makes no difference.
+ *
+ * What lies no further behind the front of a ball than something stands on it, lies on it.
  */
 function isBehind(
   extent: Extent,
@@ -122,7 +124,7 @@ function isBehind(
 ): boolean {
   const [front, back] = throughBall(extent, drawn, at, radius) ?? [];
   if (front === undefined || back === undefined) return false;
-  return front > toward + ON_IT * radius && extent.perspective * back < extent.width;
+  return front > toward + HIGHEST * radius && extent.perspective * back < extent.width;
 }
 
 /** How large the disc of a ball is drawn, in widths. An eye close by sees no more of it than up to its horizon. */

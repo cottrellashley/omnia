@@ -17,7 +17,8 @@ import { type Directory, directoryOf, quarterOf, type Said, type Says } from './
 import type { BallSeen } from './globe.ts';
 import { axesOfPlate } from './layers.ts';
 import { nearest } from './lives.ts';
-import type { Here } from './round.ts';
+import { aliveAt, type Here } from './round.ts';
+import type { Rounds } from './rounds.ts';
 import { halvesOf } from './shares.ts';
 import { pixelOn } from './sharpness.ts';
 import { between } from './standing.ts';
@@ -58,6 +59,8 @@ export interface GroundOnBall {
   readonly outside: Outside;
   readonly ground: GroundOutside;
   readonly place: Extract<Place, { readonly ground: unknown }>;
+  /** How much of it is there: more than 0, and up to 1. Where it begins or ends, it comes and goes while time runs. */
+  readonly there: number;
 }
 
 /** The pieces of ground on some balls that are there at a date. */
@@ -65,13 +68,15 @@ export function groundsOn(
   known: Known,
   things: readonly Here[],
   balls: readonly BallSeen[],
-  date: ExactDate,
+  rounds: Rounds,
 ): readonly GroundOnBall[] {
   return things.flatMap(({ outside }): GroundOnBall[] => {
-    const { ground, place, life } = outside;
-    if (!ground || !place || !('ground' in place) || !isThere(date, ground.life ?? life)) return [];
-    const ball = ballUnder(known, outside, balls);
-    return ball ? [{ ball, outside, ground, place }] : [];
+    const { ground, place } = outside;
+    if (!ground || !place || !('ground' in place)) return [];
+    const life = ground.life ?? outside.life;
+    const there = isThere(rounds.date, life) ? aliveAt(life, rounds) : 0;
+    const ball = there > 0 ? ballUnder(known, outside, balls) : undefined;
+    return ball ? [{ ball, outside, ground, place, there }] : [];
   });
 }
 
@@ -221,11 +226,11 @@ interface TileAsked {
 
 /** Finds the tiles of the net, and the pages that raise it. Where the picture shows none of the ground, there is nothing. */
 function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): Asked | undefined {
-  const { ball, outside, ground, place } = on;
+  const { ball, outside, ground, place, there } = on;
   // The net is made for the one tilt. Where the picture still has depth, the ground is only a mark on the ball.
   if (ball.perspective > 0) return undefined;
   const wide = ball.wide / ball.metre;
-  const [risen, covered] = [risenAt(wide), coveredAt(wide)];
+  const [risen, covered] = [there * risenAt(wide), there * coveredAt(wide)];
   if (risen === 0) return undefined;
   const { date } = view;
   const metre = ball.metre * risen;

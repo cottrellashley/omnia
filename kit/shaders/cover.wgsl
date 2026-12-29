@@ -61,12 +61,6 @@ fn lamplight_at(point: vec3f, eye: Eye) -> f32 {
   return textureSampleLevel(cover_lamps, cover_between, read_at(pixel_on_cover(point, eye), eye), 0).r;
 }
 
-// What that light does to something of this colour. It is warm, and it washes the colours out.
-fn in_lamplight(colour: vec3f, much: f32) -> vec3f {
-  return LAMPLIGHT * sqrt(colour) * much;
-}
-const LAMPLIGHT = vec3f(0.95, 0.6, 0.28);
-
 // The way that something faces, once it leans so much more. `faces` has the length 1, and so has what comes out.
 fn leaning(faces: vec3f, leans: vec2f) -> vec3f {
   return normalize(faces - vec3f(leans, -dot(leans, faces.xy) / max(faces.z, 0.05)));

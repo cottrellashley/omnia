@@ -39,6 +39,19 @@ fn covering(colour: vec3f, gloss: f32, leans: vec2f, lamps: vec2f, much: f32) ->
   );
 }
 
+// What the light of street lamps and cars does to something of this colour. It is warm, and it washes the colours out.
+// `much`: how much of that light falls there, from 0 to 1.
+fn in_lamplight(colour: vec3f, much: f32) -> vec3f {
+  return LAMPLIGHT * sqrt(colour) * much;
+}
+const LAMPLIGHT = vec3f(0.95, 0.6, 0.28);
+
+// How much of that light it takes for ground of this colour to give as much light as it does.
+fn as_street_lamps(gives: vec3f, colour: vec3f) -> f32 {
+  let most = in_lamplight(colour, 1);
+  return saturate(dot(gives, vec3f(1)) / max(dot(most, vec3f(1)), 0.01));
+}
+
 // Where a piece of ground ends. It is round, and what covers it goes over there into the look of its ball.
 struct Rim {
   // The middle of that ground, counted from the middle of the picture, and as high as that.

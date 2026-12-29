@@ -16,7 +16,7 @@ npm run verify
 
 It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy.
 
-GitHub runs the same command on every pull request, and on `main`. There it is split into eight shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each. A pull request that touches nothing of the pages a person gets, or of the cook, leaves the shares for those to `main`. Their machines then say so and are green ([D-0014](docs/decisions/0014-the-one-command.md)).
+GitHub runs the same command on every pull request, and on `main`. There it is split into nine shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each. A pull request that touches nothing of the pages a person gets, or of the cook, leaves the shares for those to `main`. Their machines then say so and are green ([D-0014](docs/decisions/0014-the-one-command.md)).
 
 These commands help on the way.
 
@@ -47,7 +47,7 @@ A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`,
 
 ## Merging
 
-Many pull requests are open at once, and each one that goes in can make others clash. A large one takes the longest to join again. So where two clash, the larger goes first.
+Many pull requests are open at once, and each one that goes in can make others clash. One that is green goes in at once. Where two that are green clash, the larger goes first, because it takes the longest to join again.
 
 ```
 npm run merge -- 105 --wait
@@ -56,9 +56,9 @@ npm run merge -- 105 --wait
 This merges pull request 105 once nothing stands in its way, and says until then what it waits for.
 
 1. It joins `main` without a clash, all its checks are green, and its types fit those of `main` as it is now.
-2. No larger pull request is waiting that would clash with it. The larger one is the one that changes more lines. It goes first while its checks run, and for 10 minutes after that. It loses its turn if a check fails, or if it is a draft.
+2. No larger pull request that would clash with it is green as well. The larger one is the one that changes more lines. It goes first for 10 minutes after its checks have ended.
 
-One that clashes with no larger one never waits for others. While you wait, push nothing small to it, because each push starts its checks again. The command reads GitHub with `gh`, which has to be signed in ([D-0058](docs/decisions/0058-the-larger-one-goes-first.md)).
+One whose checks still run keeps nobody waiting, and neither does a draft. While you wait, push nothing small to it, because each push starts its checks again. The command reads GitHub with `gh`, which has to be signed in ([D-0058](docs/decisions/0058-the-larger-one-goes-first.md)).
 
 ## The software chip
 
@@ -104,7 +104,7 @@ python tools/bodies/bodies.py /path/to/raw content/cosmos mars --look /path/for/
 npm run fold -- content/cosmos
 ```
 
-The second command folds every drawn sheet of a world into one file that is about a tenth as heavy, and writes its name into the recipe. Commit those. The drawn PNG files stay on your machine, and git leaves them out. Each map stays in the history of the repository for good, so look at it from near and far before you commit it. `python tools/bodies/test_bodies.py` tests the tool, and the one command does not.
+The second command folds every drawn sheet of a world into one file that is about a tenth as heavy, and writes its name into the recipe. A sheet may have `times` as well, a third PNG that says [how the ground changes with the date](docs/decisions/0076-the-ground-follows-the-date.md). It is folded into a file of its own, so a sheet that lies there folded can be given one without being drawn again. Commit those. The drawn PNG files stay on your machine, and git leaves them out. Each map stays in the history of the repository for good, so look at it from near and far before you commit it. `python tools/bodies/test_bodies.py` tests the tool, and the one command does not.
 
 ## A real place out of open map data
 
