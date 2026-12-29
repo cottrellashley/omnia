@@ -1,6 +1,6 @@
 # The climate of the Earth by date
 
-`climate.py` writes `content/cosmos/climate.json`. It needs Python with `numpy`, `netCDF4` and `blosc2`, and two folders.
+`climate.py` writes `content/cosmos/climate.json`. It needs Python with `numpy`, `netCDF4`, `blosc2` and `pygplates`, and three folders. It takes some 20 seconds.
 
 **The model of the past.** All files that end in `.nc` from https://zenodo.org/records/6620748, as they are (Pohl and others, 2022, CC BY 4.0).
 
@@ -16,6 +16,8 @@
 |---|---|
 | `land_sea_mask/0.0` | `land` |
 
+**The plates of that model.** `PALEOMAP_PlateModel.rot` and `PALEOMAP_PlatePolygons.gpml` from https://zenodo.org/records/7994000 (Kocsis and Scotese, 2023, after Scotese, CC BY 4.0). They carry each climate to where its land lies today.
+
 ```
-python tools/climate/climate.py /path/to/model /path/to/era5 content/cosmos/climate.json
+python tools/climate/climate.py /path/to/model /path/to/era5 /path/to/plates content/cosmos/climate.json
 ```

@@ -656,8 +656,8 @@ export interface RestsOn {
   /** The pages of the directory. */
   readonly directory: readonly PageAddress[];
   /**
-   * The pages of content: the outsides, the coarse looks, the tiles that are drawn, the heights, what stands on the
-   * ground, and the samples of matter.
+   * The pages of content: the outsides, the coarse looks, the climates, the tiles that are drawn, the heights, what
+   * stands on the ground, and the samples of matter.
    */
   readonly pages: readonly PageName[];
 }
@@ -667,6 +667,7 @@ export type Need =
   | { readonly directory: PageAddress }
   | { readonly outsides: PageName }
   | { readonly looks: PageName }
+  | { readonly climate: PageName }
   | { readonly tile: PageName; readonly bytes: number }
   | { readonly picture: PageName; readonly bytes: number }
   | { readonly heights: PageName; readonly bytes: number }

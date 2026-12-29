@@ -1,6 +1,6 @@
-import { type Climate, type ClimateHere, climateAt } from '../../../contract/climates.ts';
-import { dateOfPart, type HereMade, type HereToMake, PARTS_ACROSS, type Sheet } from '../../../contract/made.ts';
-import type { TypicalHeader } from '../../../contract/pages.ts';
+import { type ClimateHeld, climateHeldAt } from '../../../contract/climate-page.ts';
+import type { ClimateHere } from '../../../contract/climates.ts';
+import { type HereMade, type HereToMake, PARTS_ACROSS, type Sheet } from '../../../contract/made.ts';
 import { pairOf } from '../../../contract/plane.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
 import type { ExactDate } from '../../../contract/time/dates.ts';
@@ -39,23 +39,26 @@ const NO_CLIMATE: ClimateHere = { coldest: 0, warmest: 0, rain: 0 };
 /** A part lies all in one surface where no line comes so near to it, in metres: what is there reaches a little over it. */
 const NEAR = 500 + 2 * STRAYS;
 
+/** What it goes by. The radius is that of the globe, in metres. */
 export interface ToSayWhatIsHere {
   readonly rules: TypicalGround;
-  readonly climate?: Climate;
+  readonly radius: number;
+  readonly climate?: ClimateHeld | undefined;
   readonly pages: PagesOfMaps;
 }
 
 export function hereMade(
   { tile, when, sheets }: Pick<HereToMake, 'tile' | 'when' | 'sheets'>,
-  { radius, steps }: Pick<TypicalHeader, 'radius' | 'steps'>,
-  { rules, climate, pages }: ToSayWhatIsHere,
+  { rules, radius, climate, pages }: ToSayWhatIsHere,
 ): HereMade {
   const found = surfacesOn(tile, sheets, rules, radius, pages);
-  const date = dateOfPart(steps, when);
+  // The climate is told on the ground as its plates carry it, just as this piece is.
   const climates = CORNERS.map(([x, y]) => {
-    return climate ? climateAt(climate, date, pairOf(directionIn(tile, x, y))) : NO_CLIMATE;
+    return climate ? climateHeldAt(climate, when, pairOf(directionIn(tile, x, y))) : NO_CLIMATE;
   });
-  const told = new Map([...found.all].map((is) => [is, surfaceHere(SURFACES[is] as Surface, rules, climates, date)]));
+  const told = new Map(
+    [...found.all].map((is) => [is, surfaceHere(SURFACES[is] as Surface, rules, climates, when)]),
+  );
   const surfaces = [...told.values()];
   const alone = [...told.entries()];
   return {

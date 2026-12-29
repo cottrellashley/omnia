@@ -4,40 +4,45 @@ import { noiseAt } from './noise.ts';
  * The noise behind every line on made ground: where one kind of ground ends, where a patch does, and how a coast runs.
  *
  * It is one noise with finer and finer ones over it, each half as strong as the one before. So a line has bends upon its
- * bends, however close the eye comes. Whoever can tell places only so far apart leaves out what is too fine for that. So
- * the same line comes out rougher on the way in, and never lies anywhere else.
+ * bends, however close the eye comes. Patches lie closer together here than there, so there are some coarser ones as well.
+ *
+ * Whoever tells places only so far apart leaves out what is too fine for that. What is left is told as strongly as all of it
+ * would be. So the same share of the ground lies in patches at every level: far off in a few large ones, and close by in
+ * the many that those fall into.
  */
 
 /** So many of the cubes of the noise go to one patch. */
 const CUBES_A_PATCH = 0.6;
 /** How much finer each noise is than the one before it, and how much weaker. */
 const [FINER, WEAKER] = [2.03, 0.5] as const;
-/** No line has more of them than this. */
-const MOST = 14;
+/** How strong the coarser ones are, from the coarsest on, where there are any. */
+const COARSER = [0.35, 0.45, 0.6] as const;
+/** What is weaker than this nobody sees. */
+const WEAKEST = 0.01;
+
+/** How far one such noise lies from 0 in the mean, as a standard deviation. Measured over a million places. */
+const SPREAD = 0.27;
 
 /**
- * Below which number of that noise a share of all places lies. Measured, and the same for every seed. Above 0 lies as much
- * as below it, so the other half of the shares follows from this one.
+ * Below which number of the sum a share of all places lies, in standard deviations. Measured, and the same for every seed.
+ * Above 0 lies as much as below it, so the other half of the shares follows from this one.
  */
 const MARKS = [
-  [0, -1.35],
-  [0.001, -0.885],
-  [0.005, -0.761],
-  [0.01, -0.698],
-  [0.02, -0.626],
-  [0.05, -0.512],
-  [0.1, -0.406],
-  [0.15, -0.331],
-  [0.2, -0.27],
-  [0.3, -0.17],
-  [0.4, -0.082],
+  [0, -4.4],
+  [0.001, -2.86],
+  [0.005, -2.45],
+  [0.01, -2.25],
+  [0.02, -2.02],
+  [0.05, -1.65],
+  [0.1, -1.31],
+  [0.15, -1.07],
+  [0.2, -0.87],
+  [0.3, -0.55],
+  [0.4, -0.265],
   [0.5, 0],
 ] as const;
 
-/** How far that noise lies from 0 in the mean, as a standard deviation. Measured as well. */
-export const SPREAD = 0.31;
-
-/** The number of the noise that a share of all places lies below. */
+/** The number that a share of all places lies below. */
 export function markOf(share: number): number {
   if (share > 0.5) return -markOf(1 - share);
   const above = Math.max(
@@ -48,38 +53,65 @@ export function markOf(share: number): number {
   return low + ((Math.max(0, share) - from) / (to - from)) * (high - low);
 }
 
-type Mark = readonly [share: number, noise: number];
+type Mark = readonly [share: number, number: number];
 
 /** A number for each place, told in metres from the middle of the globe. */
 export type NumberAt = (x: number, y: number, z: number) => number;
+
+/** What is narrower than this many steps cannot be told at all, and what is twice as wide is told in full. */
+const FEWEST_STEPS = 2;
 
 /** How much of something is told that is so wide, by places that lie so far apart: all of it, some or nothing. */
 export function toldAt(wide: number, apart: number): number {
   return apart === 0 ? 1 : Math.min(1, Math.max(0, wide / apart / FEWEST_STEPS - 1));
 }
 
-/** What is narrower than this many steps cannot be told at all, and what is twice as wide is told in full. */
-export const FEWEST_STEPS = 2;
+/** How far apart places may lie at most to tell in full whatever is so wide. */
+export function tellsAll(wide: number): number {
+  return wide / (2 * FEWEST_STEPS);
+}
 
-/** The noise for patches that are so wide, as far as places can tell it that lie so far apart. With 0 it has all of it. */
-export function roughOf(seed: number, across: number, apart: number): NumberAt {
-  const all: { readonly seed: number; readonly cube: number; readonly much: number }[] = [];
-  let [cube, strong] = [across / CUBES_A_PATCH, 1];
-  for (let at = 0; at < MOST; at += 1) {
+/**
+ * The noise for patches that are so wide in the mean, as far as places can tell it that lie so far apart. With 0 it has all
+ * of it. There is none where they cannot tell anything of it.
+ */
+export function patchesOf(seed: number, across: number, apart: number): NumberAt | undefined {
+  const coarsest = (across / CUBES_A_PATCH) * FINER ** COARSER.length;
+  return sumOf(seed, coarsest, [...COARSER, ...finerFrom(1)], apart);
+}
+
+/** The noise for the bends of a line, of which the longest take in so many metres. */
+export function bendsOf(seed: number, across: number, apart: number): NumberAt | undefined {
+  return sumOf(seed, across / CUBES_A_PATCH, finerFrom(1), apart);
+}
+
+function finerFrom(strong: number): readonly number[] {
+  const all = [];
+  for (let left = strong; left > WEAKEST; left *= WEAKER) all.push(left);
+  return all;
+}
+
+function sumOf(
+  seed: number,
+  coarsest: number,
+  strengths: readonly number[],
+  apart: number,
+): NumberAt | undefined {
+  const all = strengths.flatMap((strong, at) => {
+    const cube = coarsest / FINER ** at;
     const much = strong * toldAt(cube, apart);
-    if (much > 0) all.push({ seed: seed + at, cube, much });
-    cube /= FINER;
-    strong *= WEAKER;
-    if (strong < 0.01) break;
-  }
+    return much > 0 ? [{ seed: seed + at, cube, much }] : [];
+  });
+  const strays = Math.sqrt(all.reduce((sum, { much }) => sum + much * much, 0)) * SPREAD;
+  if (all.length === 0) return undefined;
   return (x, y, z) => {
     let sum = 0;
     for (const { seed, cube, much } of all) sum += much * noiseAt(seed, x / cube, y / cube, z / cube);
-    return sum;
+    return sum / strays;
   };
 }
 
-/** So many metres on the ground go to a change of 1 in the noise for patches that are so wide. */
+/** So many metres on the ground go to one standard deviation of the noise for patches that are so wide. */
 export function metresIn(across: number): number {
-  return across / 2;
+  return 0.16 * across;
 }

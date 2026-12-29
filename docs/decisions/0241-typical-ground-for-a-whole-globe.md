@@ -9,7 +9,7 @@
 
 **1. A globe may have one record of its typical ground.** A recipe that begins with `typical ground` gives the covers and the things that the globe has, and its kinds of ground. A kind says what it lies on, in which years, in which climates, how it rises and falls, what covers it, and which sorts of things stand on it (`contract/typical.ts`).
 
-**2. A globe may have a climate.** A recipe that begins with `climate` gives maps by date. Each cell has three numbers: the mean of the coldest month, the mean of the warmest month, and the rain of a year (`contract/climates.ts`).
+**2. A globe may have a climate.** A recipe that begins with `climate` gives maps by date. Each cell has three numbers: the mean of the coldest month, the mean of the warmest month, and the rain of a year (`contract/climates.ts`). A map lies on the ground of today, so each piece of land keeps its own cells while it drifts ([D-0242](0242-the-climate-has-a-page.md)).
 
 **3. One plain function chooses.** `kindsAt` in `kit/typical.ts` takes what the maps show at a place, the climate and the date. It gives the kinds that lie there, each with a share. The shares go over smoothly, so no line runs through the land where one kind ends. Where somebody knows which kind was there, that comes before the climate.
 

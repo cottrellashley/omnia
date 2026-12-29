@@ -43,9 +43,9 @@ export interface Places {
   /** Tiles of the pictures that lie under the layers of maps. */
   readonly pictures: number;
   /**
-   * Pages with all that lies in a thing, or with the coarse look or the outlines of a map. A picture rests on one of the
-   * first sort for each thing on its two ways at most, and on one of the second for each map with a long history. The third
-   * is asked for only until it is known which plate lies under a place.
+   * Pages with all that lies in a thing, with the coarse look or the outlines of a map, or with a climate. A picture rests
+   * on one of the first sort for each thing on its two ways at most, on one of the second for each map with a long
+   * history, and on one of the last. The third is asked for only until it is known which plate lies under a place.
    */
   readonly outsides: number;
   /** Pages with the heights of the ground. */
@@ -66,8 +66,8 @@ export interface Places {
  * coarser ones over them (D-0172). Of the heights and of what stands on the ground there is room for two pictures, so that
  * the next one can come while this one stands. The pages of the others lie in the memory of the page, and share what the
  * limits give the directory. The 32 with things or outlines take 6 MB in the two tiny worlds, at most (D-0054), and have
- * 8 MiB of it. One with looks takes 256 KiB at most (D-0155). So does one of the 16 with samples of matter, which have
- * 4 MiB. All the rest is for the directory (D-0163).
+ * 8 MiB of it. One with looks takes 256 KiB at most (D-0155), and one with a climate 486 KiB (D-0242). One of the 16 with
+ * samples of matter takes 256 KiB as well, and they have 4 MiB. All the rest is for the directory (D-0163).
  */
 export const PLACES: Places = {
   tiles: 1024,
@@ -161,7 +161,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   #pictures: Pool<HeldPicture>;
   /** The slots of pictures on the chip where nothing changes. Nothing has to be sent there for one more such tile. */
   readonly #unchanging = new Set<number>();
-  readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'>>;
+  readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'> | PageOf<'climate'>>;
   #heights: Pool<HeldHeights>;
   #stays: PiecedPool<HeldStays>;
   readonly #specimens: Pool<PageOf<'specimen'>>;
@@ -410,7 +410,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   hasPlaceFor(key: string, wanted: Wanted): boolean {
     if ('address' in wanted) return key === this.#root || this.#directory.hasPlaceFor(key);
     const { holds = 'tile' } = wanted;
-    if (holds === 'outsides' || holds === 'looks' || holds === 'outlines')
+    if (holds === 'outsides' || holds === 'looks' || holds === 'outlines' || holds === 'climate')
       return this.#outsides.hasPlaceFor(key);
     if (holds === 'specimen') return this.#specimens.hasPlaceFor(key);
     const { pool, heaviest } = {
@@ -627,6 +627,10 @@ export class HeldPages implements Room<CookedPage>, Held {
       looks: (name) => {
         const page = this.#outsides.get(name);
         return page && 'looks' in page ? page.looks : undefined;
+      },
+      climate: (name) => {
+        const page = this.#outsides.get(name);
+        return page && 'climate' in page ? page.climate : undefined;
       },
       tiles: (of, part, tile, piece) => {
         const page = said({ holds: 'tiles', of, part, tile, ...(piece !== undefined && { piece }) });

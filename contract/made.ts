@@ -36,8 +36,8 @@ export interface HereToMake {
   /** The page with the rules of the globe, and the one with its climate, where it has one. */
   readonly rules: PageName;
   readonly climate?: PageName;
-  /** Which part of the dates it is, by `partAt`. */
-  readonly when: number;
+  /** The date that stands for all dates in the same part of a step, by `whenAt`. */
+  readonly when: ExactDate;
   /** What the maps show there, from the highest down. The first that covers a place says what it is. */
   readonly sheets: readonly Sheet[];
   /** A piece of the globe at the level `CELL`, cut along the axes of what carries the ground. */
@@ -126,20 +126,16 @@ export function madeFrom(name: PageName): Made {
 /** The dates between two steps are cut into so many parts, and what is there is told anew for each. */
 export const PARTS_OF_A_STEP = 4;
 
-/** Which part of the dates a date lies in. What comes before the first of the steps, and after the last, is one part each. */
-export function partAt(steps: readonly ExactDate[], date: ExactDate): number {
+/**
+ * The date that stands for all dates in one part of a step: its middle. The steps are the dates on which the climate or the
+ * rules change, in order. All that comes before the first of them is one part, and so is all that comes after the last.
+ */
+export function whenAt(steps: readonly ExactDate[], date: ExactDate): ExactDate {
   const step = notchAt(steps, date);
   const [from, to] = [steps[step], steps[step + 1]];
-  const part = from && to ? Math.floor(PARTS_OF_A_STEP * shareGone(from, to, date)) : 0;
-  return PARTS_OF_A_STEP * (step + 1) + Math.min(PARTS_OF_A_STEP - 1, part);
-}
-
-/** The date that stands for a part: its middle. */
-export function dateOfPart(steps: readonly ExactDate[], when: number): ExactDate {
-  const step = Math.floor(when / PARTS_OF_A_STEP) - 1;
-  const [from, to] = [steps[step], steps[step + 1]];
-  if (!from) return to ? rightBefore(to) : { day: 0, nanoseconds: 0 };
+  if (!from) return to ? rightBefore(to) : date;
   if (!to) return from;
-  const halves = BigInt(2 * (when % PARTS_OF_A_STEP) + 1);
+  const part = Math.min(PARTS_OF_A_STEP - 1, Math.floor(PARTS_OF_A_STEP * shareGone(from, to, date)));
+  const halves = BigInt(2 * part + 1);
   return addSpan(from, spanOf(toNanoseconds(spanBetween(from, to)) * halves, BigInt(2 * PARTS_OF_A_STEP)));
 }

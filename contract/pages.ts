@@ -46,6 +46,7 @@ export type ContentHeader =
   | OutsidesHeader
   | LooksHeader
   | OutlinesHeader
+  | ClimateHeader
   | StaysHeader
   | SpecimenHeader
   | TypicalHeader;
@@ -125,6 +126,15 @@ export interface OutlinesHeader {
   readonly entries: number;
 }
 
+/** The head of a page that holds the climate of a globe on all dates. `climate-page.ts` says how. */
+export interface ClimateHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'climate';
+  readonly of: Id;
+  /** How many maps there are. */
+  readonly entries: number;
+}
+
 /** The head of a page that holds some of what stands on the ground, each with its years. `lives.ts` says how. */
 export interface StaysHeader {
   readonly contract: typeof VERSION;
@@ -182,7 +192,7 @@ export interface TypicalHeader {
   readonly radius: number;
   /** A date that lies before all such ground. */
   readonly since: ExactDate;
-  /** The dates on which the rules or the climate change, in order. */
+  /** The dates on which the rules change, in order: something that they tell of begins or ends there. */
   readonly steps: readonly ExactDate[];
   /** The layers of its maps that say what is there, by their names. */
   readonly layers: readonly string[];
@@ -191,6 +201,12 @@ export interface TypicalHeader {
   readonly sets: readonly TypicalSet[];
   /** What each of its covers is made of, in the order of the rules. */
   readonly covers: readonly Substance[];
+  /** What the parts of all that stands on it are made of, such as the leaves of a tree. */
+  readonly parts: readonly PartOnPage[];
+}
+
+export interface PartOnPage extends Substance {
+  readonly name: string;
 }
 
 /** The head of a page that says what is there on a piece of a globe (`made.ts`). It is made by the visitor's machine alone. */
@@ -216,6 +232,7 @@ const contentSort = oneOf(
   'outsides',
   'looks',
   'outlines',
+  'climate',
   'stays',
   'specimen',
   'typical',
@@ -275,6 +292,13 @@ const outlinesHeader = record<OutlinesHeader>({
   entries: count,
 });
 
+const climateHeader = record<ClimateHeader>({
+  contract: version,
+  holds: oneOf('climate'),
+  of: id,
+  entries: count,
+});
+
 const stayOfThing = record<StayOfThing>({ row: count, id });
 
 const staysHeader = record<StaysHeader>({
@@ -326,10 +350,8 @@ const typicalHeader = record<TypicalHeader>({
     }),
     0,
   ),
-  covers: list(
-    record<Substance>({ material: name, state: optional(name) }),
-    0,
-  ),
+  covers: list(record<Substance>({ material: name, state: optional(name) }), 0),
+  parts: list(record<PartOnPage>({ name, material: name, state: optional(name) }), 0),
 });
 
 const contentHeaders = {
@@ -339,6 +361,7 @@ const contentHeaders = {
   outsides: outsidesHeader,
   looks: looksHeader,
   outlines: outlinesHeader,
+  climate: climateHeader,
   stays: staysHeader,
   specimen: specimenHeader,
   typical: typicalHeader,

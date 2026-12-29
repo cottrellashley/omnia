@@ -290,6 +290,13 @@
       "howItIsMeasured": "The cook refuses a larger one (D-0150)",
       "atMostKiB": 128
     },
+    "climate": {
+      "limit": "The page with the climate of a globe",
+      "proposed": "128 KiB or less, and 48 maps or fewer",
+      "howItIsMeasured": "The cook refuses a larger one (D-0242)",
+      "atMostKiB": 128,
+      "atMostMaps": 48
+    },
     "pageOfDirectory": {
       "limit": "A page of the directory, once it is unpacked",
       "proposed": "256 KiB or less. A long history of a map is cut by date into several pages",

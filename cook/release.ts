@@ -21,6 +21,7 @@ import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
 import type { DrawnLayer, TilePage } from './map/entries.ts';
 import { drawnPicture, pictureRestsOn } from './map/pictures.ts';
 import { type MapToCut, mapsToCut, restsOf } from './map/sheets.ts';
+import { climateTooLarge, pageOfClimate } from './outside/climate.ts';
 import { type Looks, looksOf, looksTooLarge, pageOfLooks } from './outside/looks.ts';
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
@@ -224,16 +225,18 @@ async function makeOutsides(
       inside = write('outsides', page, [...new Set(from)]);
     }
     const outlines = await writeOutlines(id);
+    const climate = await writeClimate(id);
     const standing = lives.get(id);
     const { pieces, from: ofPieces } = cutOf(id);
     const { value, from } = madeFrom(block, (block) => {
-      return naming(outsideOf(block, id), { inside, outlines, pieces, lives: standing?.value });
+      return naming(outsideOf(block, id), { inside, outlines, pieces, climate, lives: standing?.value });
     });
-    // Where nothing lies in it, its outside would come out otherwise if something did.
+    // Where nothing lies in it, its outside would come out otherwise if something did. So it is with its climate.
     const named = [...outlines.values()].flatMap((pages) => pages.map(({ page }) => page));
     const rests = [
       ...from,
       inside ?? ofWhat(id, 'children'),
+      climate ?? ofWhat(id, 'climate'),
       ...named,
       ...ofPieces,
       ...(standing?.from ?? []),
@@ -284,6 +287,15 @@ async function makeOutsides(
       if (links.length > 0) written.set(map.name, links);
     }
     return written;
+  }
+  /** Writes the climate of a globe, where a recipe tells of one. */
+  async function writeClimate(id: Id): Promise<PageName | undefined> {
+    const { value, from } = madeFrom(block, (block) => ({ maps: block.climate(id)?.maps }));
+    if (!value.maps) return undefined;
+    const page = await pageOfClimate(id, value.maps);
+    const fault = climateTooLarge(id, value.maps, page);
+    if (fault !== undefined) wrong.push(fault);
+    return write('climate', page, from);
   }
   /** How the lists of the tiles of a thing are cut by date, by the name of the map, and what that rests on. */
   function cutOf(id: Id) {
