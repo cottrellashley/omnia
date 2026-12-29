@@ -69,11 +69,14 @@ export const buildingsOn: Stands = (block, of, memory) => {
   );
 };
 
-/** What one memory knows of each ground. The cook asks for a town, and its proof asks for the same one again. */
-const TOWNS = new WeakMap<Memory, Map<Ground, Promise<readonly Stay[]>>>();
+/**
+ * What one memory knows of each ground, for as long as anybody else has that ground. The cook asks for a town, and its
+ * proof asks for the same one again.
+ */
+const TOWNS = new WeakMap<Memory, WeakMap<Ground, Promise<readonly Stay[]>>>();
 
 function townOn(lying: Lying, present: Present, memory: Memory): Promise<readonly Stay[]> {
-  const known = TOWNS.get(memory) ?? new Map<Ground, Promise<readonly Stay[]>>();
+  const known = TOWNS.get(memory) ?? new WeakMap<Ground, Promise<readonly Stay[]>>();
   TOWNS.set(memory, known);
   const town = known.get(lying.ground) ?? staysOf(lying, present, memory);
   known.set(lying.ground, town);
