@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { CROWDS, type SortOfCrowd } from '../../../kit/looks/crowds.ts';
-import { KINDS, modelsForChip } from '../../../kit/templates/crowd/models.ts';
+import { CROWDS, isStreetLamp, type SortOfCrowd } from '../../../kit/looks/crowds.ts';
+import { ABOUT_A_SORT, KINDS, modelsForChip } from '../../../kit/templates/crowd/models.ts';
 
 /*
  * The shapes that the chip gets for all that goes along a line. They are read back here straight from the words above the
@@ -16,6 +16,9 @@ const length = (row: number, at: number) => view.getFloat32(row * BYTES_A_ROW + 
 
 type Corner = readonly [right: number, ahead: number, up: number];
 type Reach = readonly [least: number, most: number];
+
+/** What a face shows that gives white light by night, by its place in the list of the models. */
+const WHITE_LAMP = 3;
 
 /** The four corners of a face, in metres. */
 function cornersOf(row: number): readonly Corner[] {
@@ -43,12 +46,16 @@ function outOf([one, two, three, four]: readonly Corner[]): Corner {
   return [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
 }
 
-const sorts = CROWDS.map((sort: SortOfCrowd, look) => ({ ...sort, look, first: look * (1 + KINDS) }));
+const sorts = CROWDS.map((sort: SortOfCrowd, look) => ({
+  ...sort,
+  look,
+  first: look * (ABOUT_A_SORT + KINDS),
+}));
 const goers = sorts.filter(({ measures }) => measures !== 'its own');
 
 /** Every shape of a sort, with how many times as high as that it is drawn. The rows of its faces come with it. */
 function shapesOf(first: number): { far: 0 | 1 | 2; high: number; faces: readonly number[] }[] {
-  return Array.from({ length: KINDS }, (_, kind) => first + 1 + kind).flatMap((row) => {
+  return Array.from({ length: KINDS }, (_, kind) => first + ABOUT_A_SORT + kind).flatMap((row) => {
     return ([0, 1, 2] as const).map((far) => {
       const [begins, many] = [word(row, far) % 2 ** 20, Math.floor(word(row, far) / 2 ** 20)];
       const faces = Array.from({ length: many }, (_, at) => begins + ROWS_A_FACE * at);
@@ -64,13 +71,41 @@ test('there is room for every sort, and trees have no shape here', () => {
   }
 });
 
-describe.each(goers)('$name', ({ look, first, measures, foam = 0 }) => {
+test('nobody leaves foam and throws light, because the chip counts one of the two for each', () => {
+  expect(sorts.filter(({ foam, light }) => foam && light)).toEqual([]);
+  expect(sorts.filter(({ look }) => isStreetLamp(look)).map(({ name }) => name)).toEqual(['lamp']);
+});
+
+describe.each(goers)('$name', ({ look, first, measures, foam = 0, light }) => {
   const shapes = shapesOf(first);
   const [long, wide, high] = measures as readonly [number, number, number];
 
   test('is told with its measures, and with how strongly it stirs up the water', () => {
     const told = [0, 1, 2, 3].map((at) => length(first, at));
     for (const [at, one] of [long, wide, high, foam].entries()) expect(told[at]).toBeCloseTo(one, 5);
+  });
+
+  test('is told with the light that it throws, from where its lamp is', () => {
+    const [right, ahead, up, beam] = [0, 1, 2, 3].map((at) => length(first + 1, at)) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    if (!light) {
+      expect([right, ahead, up, beam]).toEqual([0, 0, 0, 0]);
+      return;
+    }
+    for (const [at, part] of light.lamp.entries()) expect([right, ahead, up][at]).toBeCloseTo(part, 5);
+    expect(beam).toBe(light.beam ?? 0);
+    // Close by, one of its lamps shows there: a face that is white by night, and none that is red.
+    const shown = shapes.filter(({ far }) => far === 0).flatMap(({ faces }) => faces);
+    const white = shown.filter((row) => Math.floor(word(row + 1, 2) / 2 ** 24) === WHITE_LAMP);
+    const corners = white.flatMap(cornersOf);
+    const nearest = Math.min(...corners.map((corner) => Math.hypot(corner[1] - ahead, corner[2] - up)));
+    expect(nearest).toBeLessThan(0.5);
+    const middle = corners.reduce((sum, corner) => sum + corner[0], 0) / corners.length;
+    expect(Math.abs(middle - right)).toBeLessThan(0.3);
   });
 
   test('has faces for each kind from every distance, and no more of them than are drawn', () => {

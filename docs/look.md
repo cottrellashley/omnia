@@ -52,7 +52,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 **What takes over looks like what was there, only sharper.** It has the same average colour, the same edges and the same shade. So nothing jumps when one form gives its place to the next ([D-0170](decisions/0170-who-draws-what-on-the-way-down.md)).
 
-**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 4.3 m and 18 cm. Along the shorter side that is 2.4 m to 10 cm. It takes four and a half doublings of the width, because a theme may paint as at night what stands in the Sun ([D-0193](decisions/0193-a-theme-ends-slowly-before-a-wall.md)).
+**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 4.3 m and 18 cm. Along the shorter side that is 2.4 m to 10 cm. It takes four and a half doublings of the width, because a theme may paint as at night what stands in the Sun ([D-0193](decisions/0193-a-theme-ends-slowly-before-a-wall.md)). An eye so close looks through hardly any air, so the brick keeps its own colour.
 
 ## Washes
 
@@ -70,7 +70,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 - **Glass is a dark blue wash** with two slanted lights across it.
 - **From afar woods and towns get back their own colour.** A satellite sees them through the air, and sees leaves, roofs and streets through each other, so both come out grey. `kit/shaders/living.wgsl` says how much they get back, from space and in ink ([D-0075](decisions/0075-the-ground-round-new-york.md)).
 
-**Water is laid in long strokes in the way of the wind.** Broad ones are about 0.6 of the picture long and fine ones 0.08, at every width. They go between #446E82 and #5F8D9C. Along a shore the water is paler, up to #6796A2, for about ten pixels. A ship draws a white wake.
+**Water is laid in long strokes in the way of the wind.** Broad ones are about 0.6 of the picture long and fine ones 0.08, at every width. They go between #446E82 and #5F8D9C. Along a shore the water is paler, up to #6796A2, for about ten pixels. The strokes move on the beat, in 12 drawings a second as in a film that is drawn by hand: they grow, shrink and give way to others in the place where they lie ([D-0177](decisions/0177-water-moves-on-the-beat.md)). A ship draws a white wake.
 
 ## Shade and the hours
 
@@ -82,7 +82,8 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 - **All shade is one wash of cool blue,** #A0ADD8, laid over the colour. It is never black and never grey.
 - **Between walls that stand close it is a little darker,** by how much of the sky is seen from there.
 - **Night is a deep blue wash,** #3F4C74, laid over every colour. Then the lamps are lit: windows, streets and bridges.
-- **Every street has lamps, by rule,** because no source says where they stand: 24 m apart on both sides in turn, 6 m high. From afar a street is one even band of light.
+- **Each lamp lays its own light on the ground:** a warm pool under a street lamp, and a beam ahead of a car that drives. The houses and trees beside the street have some of it too, most at the foot of a wall ([D-0178](decisions/0178-each-lamp-lays-its-own-light.md)).
+- **Every street has lamps, by rule,** because no source says where they stand: 40 m apart, or 34 m on a large street, and 8 m high. They stand along one side of a street up to 9 m wide, and along both sides of a wider one. Where a picture is too wide to show them, the street is as light as they would make it, and from afar that is one even band.
 - **Hills show best in slanting light.** So for them the lamp never stands higher than half of the way up. Level ground is equally light at every hour of the day, as on a map.
 
 ## Lines
@@ -114,7 +115,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 *The middle of Cusco in Peru, 700 m across, by the same rules as New York. Of the 75,178 buildings on the map there, 39 have a known height. © OpenStreetMap contributors, Overture Maps Foundation.*
 
-Most of the world is known by outlines alone. Heights, roofs, colours and windows then come from the way of building of that place and that time, and from one number for chance that belongs to the building ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). A town looks right as a town. A single house in it is a guess.
+Most of the world is known by outlines alone. Heights, roofs, colours and windows then come from the way of building of that place and that time, and from one number for chance that belongs to the building ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). Where a map has no more than a word for a colour, such as blue, the wall gets a paint, a brick or a glass that people call by that word. No map tells what stands on a flat roof, so in New York that is a guess too: a low wall round it, and here and there the house of a lift, machines, or a water tank on legs ([D-0218](decisions/0218-what-stands-on-a-flat-roof.md)). A town looks right as a town. A single house in it is a guess.
 
 ## A part has three looks
 
@@ -234,7 +235,7 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 
 - **The four marks, names, people and the changes of time** in this look.
 - **Other materials close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster, metal, asphalt, leaves, grass and water.
-- **Other parts close by** than a brick front: iron stairs, shops, tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
+- **Other parts close by** than a brick front with its shops and iron stairs, and a level roof: tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
 - Deserts, high mountains and snow at the fixed tilt. Seasons and weather.
 - A thing of uneven shape that a person turns freely, such as a sample.
 - Any script but Latin capitals.

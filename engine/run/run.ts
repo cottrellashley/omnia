@@ -3,6 +3,7 @@ import type { Quality, View } from '../../contract/view.ts';
 import type { AboutLine, Notice, Settled } from '../act/notices.ts';
 import type { Asked, Opening, ToEngine } from '../act/threads.ts';
 import { isChanging } from '../brain/clock.ts';
+import { phaseFor, runOn } from './beat.ts';
 import { paceNow } from './going.ts';
 import { everyPicture, type PictureTime } from './loop.ts';
 import type { Held, Parts } from './parts.ts';
@@ -32,7 +33,7 @@ export function runEngine(port: MessagePort, partsFor: (opening: Opening) => Par
 
 function runVisit(
   port: MessagePort,
-  { first, size: opened, picture, theme: chosen }: Opening,
+  { first, size: opened, picture, theme: chosen, isStill }: Opening,
   parts: Parts,
 ): void {
   const tell = (notice: Notice) => port.postMessage(notice);
@@ -41,7 +42,9 @@ function runVisit(
   let asked: readonly Asked[] = first;
   // Nobody knows any more what a person did before a breakdown. So only an answer to the last picture still counts.
   let visit: Visit = { picture, touched: picture, waits: [] };
-  let shown: { readonly view: View; readonly quality: Quality; readonly theme: Theme } | undefined;
+  let shown: LastShown | undefined;
+  /** How far the beat has gone, from 0 up to 1. */
+  let beat = 0;
   /** For how many pictures' time the view has stood. */
   let stood = Number.POSITIVE_INFINITY;
   let isOpened = false;
@@ -107,30 +110,37 @@ function runVisit(
       drawing === shown.view &&
       theme === shown.theme &&
       isSame(quality, shown.quality);
+    const isAsked = !isAsBefore || hasNews || next.done.length > 0;
+    // A chip that is too slow for all the pixels rests while the view does, and so does the beat. Later that goes on from there.
+    const isSlow = parts.drawnAt(size, true).across < best.across;
+    if (!isStill && (isMoving || !isSlow)) beat = runOn(beat, time.passed / time.aSecond);
+    const phase = phaseFor(parts.loops, beat);
     let notice: Notice | undefined;
-    if (view && drawing && (!isAsBefore || hasNews || next.done.length > 0)) {
-      // Nothing moves on the beat yet.
-      const held = parts.show(drawing, { ...size, quality, beat: 0 }, theme);
+    if (view && drawing && (isAsked || (parts.loops !== undefined && phase !== shown?.phase))) {
+      const held = parts.show(drawing, { ...size, quality, beat: phase }, theme);
       const settled = settledAs(held, {
         isOnItsWay: Boolean(glide ?? flight),
         isRunning: Boolean(run),
         isEased: drawn.across < best.across,
         leansBack: parts.leansBack === true,
       });
-      const lineOfTime = moves.timeAt(view);
-      notice = {
-        picture: next.visit.picture,
-        view,
-        quality,
-        chosen: moves.aboutAt(view),
-        pace: moves.paceOf(view),
-        settled,
-        names: parts.names ?? [],
-        around: moves.aroundAt(view),
-        ...(lineOfTime && { time: lineOfTime }),
-        done: next.done,
-      };
-      shown = { view: drawing, quality, theme };
+      // Where only the beat has gone on, the page has heard all of it.
+      if (isAsked || settled !== shown?.settled) {
+        const lineOfTime = moves.timeAt(view);
+        notice = {
+          picture: next.visit.picture,
+          view,
+          quality,
+          chosen: moves.aboutAt(view),
+          pace: moves.paceOf(view),
+          settled,
+          names: parts.names ?? [],
+          around: moves.aroundAt(view),
+          ...(lineOfTime && { time: lineOfTime }),
+          done: next.done,
+        };
+      }
+      shown = { view: drawing, quality, theme, phase, settled };
     }
     // From here on all of it is done.
     stood = view === visit.view ? stood + time.passed : 0;
@@ -140,6 +150,16 @@ function runVisit(
     if (notice) tell(notice);
     parts.moved(stood < A_MOMENT * time.aSecond, next.hasJumped, flight?.flight.end);
   }
+}
+
+/** The last picture that was shown. */
+interface LastShown {
+  readonly view: View;
+  readonly quality: Quality;
+  readonly theme: Theme;
+  /** How far the beat had gone in it. */
+  readonly phase: number;
+  readonly settled: Settled;
 }
 
 function isSame(one: Quality, other: Quality): boolean {

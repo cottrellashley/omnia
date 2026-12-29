@@ -41,6 +41,14 @@ struct CloseTree {
   chance: u32,
   // How many of its leaves have come out, from 0 to 1.
   out: f32,
+  // How much of the light of the lamps falls on the ground round its stem.
+  lamps: f32,
+}
+
+// How much of that light reaches a leaf, which lies so high in its crown, from -1 to 1. The lamps of a street hang lower than
+// most crowns reach, so those are lit from below and from the side.
+fn from_below(high: f32) -> f32 {
+  return mix(0.12, 0.95, smoothstep(0.55, -0.75, high));
 }
 
 // How many of the leaves of a crown are drawn by themselves, from 0 to 1, where it is so many pixels wide. The picture of a

@@ -100,6 +100,32 @@ describe('on the ground close by', { timeout: PATIENCE }, () => {
     }
   });
 
+  test('the strokes on water move on the beat, and nothing on the land does', async () => {
+    // Land in the upper part, and the river in the lower one.
+    const plan = planAt([-1700, -1650], 700);
+    const [began, later] = [
+      await pictureOf(plan),
+      await pictureOf({ ...plan, window: { ...plan.window, beat: 0.25 } }),
+    ];
+    const isLand = (x: number, y: number) => ROWS.slice(0, y + 12).every((row) => began(x, row) > 0.6);
+    let [land, water] = [0, 0];
+    let [moved, changed] = [0, 0];
+    for (const x of COLUMNS) {
+      for (const y of [10, 40, 70, 100]) {
+        if (!isLand(x, y)) continue;
+        land += 1;
+        moved = Math.max(moved, Math.abs(later(x, y) - began(x, y)));
+      }
+      for (const y of [240, 260, 280]) {
+        water += 1;
+        if (Math.abs(later(x, y) - began(x, y)) > 0.01) changed += 1;
+      }
+    }
+    expect(land).toBeGreaterThan(500);
+    expect(moved).toBeLessThan(0.005);
+    expect(changed / water).toBeGreaterThan(0.5);
+  });
+
   test('a line of ink lies along a shore, on its land', async () => {
     const seen = await pictureOf(planAt([-1700, -1650], 700));
     // The picture shows light land above and the darker river below, and its shore runs through all of it. The line is one

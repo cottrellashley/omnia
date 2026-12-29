@@ -208,6 +208,8 @@ export function wire({
         on = screen?.();
         drawn = undefined;
         held.onto(on?.pools);
+        // There is other room now, so what found none before is asked for.
+        loader.wantsElse();
       }
       loader.takeIn();
       if (held.hasSpecimens) on?.prepareForSamples();
@@ -241,6 +243,9 @@ export function wire({
     late: () => on?.late(),
     get leansBack() {
       return on?.leansBack === true;
+    },
+    get loops() {
+      return on?.loops;
     },
     show(view, window, theme) {
       plan = planOf(known(), view, window);

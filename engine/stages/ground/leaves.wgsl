@@ -6,6 +6,13 @@
 // The leaves of each crown that show from outside. `crowns.wgsl` has laid them down.
 @group(0) @binding(2) var<storage, read> shown: array<vec4u>;
 
+// The kit names these for the light of the lamps. How much of it falls on a tree has been read before, so nothing is bound
+// to them.
+@group(0) @binding(3) var cover_lamps: texture_2d<f32>;
+@group(0) @binding(4) var cover_between: sampler;
+@group(0) @binding(5) var cover_colours: texture_2d<f32>;
+@group(0) @binding(6) var cover_rest: texture_2d<f32>;
+
 // There is room for so many leaves of each crown.
 override SHOWN: u32;
 
@@ -20,6 +27,8 @@ struct Seen {
   @location(4) @interpolate(flat) own: vec3f,
   // The thing that the tree stands on, and which sort of leaf it is.
   @location(5) @interpolate(flat) which: vec2u,
+  // How much of the light of the lamps reaches it.
+  @location(6) @interpolate(flat) lamps: f32,
 }
 
 @vertex
@@ -57,6 +66,7 @@ fn leaf(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32)
   seen.colour = tree.colour * light * vec3f(1 + warm, 1 + 0.4 * warm, 1);
   seen.own = vec3f(f32(told.y >> 24) / 255, shaped, pixels);
   seen.which = vec2u(tree.thing, sort);
+  seen.lamps = tree.lamps * from_below(place.y);
   return seen;
 }
 
@@ -86,7 +96,7 @@ fn blade(seen: Seen) -> Filled {
     faces,
     colour,
     0,
-    vec3f(0),
+    in_lamplight(colour, seen.lamps),
     1,
   );
   return packed(surface);

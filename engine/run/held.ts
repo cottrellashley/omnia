@@ -54,6 +54,8 @@ export interface Places {
   readonly specimens: number;
   /** How many bytes the pages of the directory may take, as they lie in the memory of the page. */
   readonly directory: number;
+  /** How many bytes may wait there for a chip while none is open, where that is not what the limits give. */
+  readonly waiting?: number;
 }
 
 /**
@@ -130,7 +132,7 @@ interface HeldHeights extends HeightsHeld {
 /** A page with what stands on the ground. Its table and its faces are kept here in the same way. */
 interface HeldStays extends StaysHeld {
   readonly page: PageName;
-  readonly faces: Pick<FacesOfPage, 'seen' | 'all' | 'high'>;
+  readonly faces: Omit<FacesOfPage, 'first' | 'pieces'>;
   readonly cover: CoverOnPage;
   readonly crowds: CrowdsInSlot;
   readonly waits: StaysPage | undefined;
@@ -383,7 +385,7 @@ export class HeldPages implements Room<CookedPage>, Held {
       picture: { pool: this.#pictures, heaviest: BYTES_ON_CHIP },
       stays: { pool: this.#stays, heaviest: HEAVIEST_STAYS },
     }[holds];
-    if (!this.#onChip && this.#waiting + heaviest > WAITING) return false;
+    if (!this.#onChip && this.#waiting + heaviest > (this.places.waiting ?? WAITING)) return false;
     return pool.hasPlaceFor(key);
   }
 
@@ -460,8 +462,9 @@ export class HeldPages implements Room<CookedPage>, Held {
   #letInStays(page: PageName, content: StaysPage): void {
     const { header, stays, buildings, cover: layers, crowds, reaches } = content;
     const { dates, table } = stays;
-    const faces = { seen: buildings.seen, all: buildings.many, high: buildings.high };
-    const cover = { behind: buildings.many, layers };
+    const { seen, many: all, onRoofs, high } = buildings;
+    const faces = { seen, all, onRoofs, high };
+    const cover = { behind: all, layers };
     const waits = this.#usesChip && !this.#onChip ? content : undefined;
     const held: HeldStays = {
       page,

@@ -15,6 +15,12 @@
 
 **Bricks come in by themselves.** Their rows show once a pixel is smaller than half of a row, then the tone of each brick. Close by, each brick has a worn outline, a face that stands 5 mm before the mortar, a side that shows, pores and grains of sand. One row in six shows the short ends. Which brick lies where follows from the house and the place in the wall, so it is the same at every visit. The wall keeps its mean colour as they come.
 
+**Shops, iron stairs and level roofs are worked out in the same way.** None of them has a shape or a byte of its own.
+
+- **A shop** takes about two and a half bays. It has panes between two pillars, goods or figures behind them on a floor of their own, a door that lies 85 cm back at one end, and a sign over it. Every second letter on a sign is a vowel, so a word sounds like a name and means nothing. In about one shop of four a blind of cloth comes 1.15 m out over the street. It hides much of its shop, so it has one form from afar and close by.
+- **Iron stairs** stand on two of three houses of four to eight floors. They have a platform under the windows of each floor, a rail round it, a flight up to the next, and a ladder at either end. Somebody looks through iron, so each pixel works out how much of its way is covered. From afar each piece covers what it does in the mean.
+- **A level roof is a wall that lies on its back.** Pipes, vents, windows over a stair, hatches and boxes with fans stand on it as blocks. A place is 3.7 by 3.2 m large, and six of ten have one of these.
+
 **There are two pipelines, and a city uses the plain one.** The close one is taken for a whole picture, where its pixels are smaller than 7 cm.
 
 **The light has two as well.** One is for pictures in which something stands on a ground, and the other for globes alone. So a globe takes no work for walls, for their shadows or for the shares of the sky that they leave. In the views of [D-0071](0071-the-speed-that-was-liked.md) it takes 3 to 7% less work than before there was a close form.
@@ -33,21 +39,22 @@
 
 ## What it gives up
 
-- What stands out of a wall ends at the edge of that wall. A sill never shows past the corner of its house, and no hood throws a shade on the house next door.
-- Only shapes with square corners. A round arch or a carved head needs a way of its own.
-- Iron stairs are still flat, and so are shops and roofs.
+- What stands out of a wall ends at the edge of that wall. A sill never shows past the corner of its house, and no hood throws a shade on the house next door. A blind of cloth ends at the corner too, and a box that stands within 60 cm of the far edge of its roof loses its top there.
+- No shade of a blind or of iron stairs falls on the street.
+- Only shapes with square corners, slanted cloth and thin bars. A round arch or a carved head needs a way of its own.
+- Roofs that slope have nothing on them yet, and no chimneys.
 - Each pixel of the close form takes more work than one of the plain form. How much, no laptop has measured.
 
 ## What it changes
 
-`kit/looks/bricks.wgsl` and `kit/looks/walls-close.wgsl` are new, and the other files of walls choose between the two forms. `kit/shaders/filled.wgsl` packs the two shares with `sky_and_lamp`. `engine/shared/light.wgsl` reads them, and has a switch for pictures of globes alone. `engine/stages/ground/buildings.ts` has the two pipelines, and `engine/plan/eye.ts` the span of depth. [look.md](../look.md), [design.md](../design.md) and [D-0170](0170-who-draws-what-on-the-way-down.md) say that it is there.
+`kit/looks/bricks.wgsl`, `walls-close.wgsl`, `shops.wgsl`, `stairs.wgsl` and `roofs-close.wgsl` are new, and the other files of walls and roofs choose between the two forms. `kit/shaders/filled.wgsl` packs the two shares with `sky_and_lamp`. `engine/shared/light.wgsl` reads them, and has a switch for pictures of globes alone. `engine/stages/ground/buildings.ts` has the two pipelines, and `engine/plan/eye.ts` the span of depth. [look.md](../look.md), [design.md](../design.md) and [D-0170](0170-who-draws-what-on-the-way-down.md) say that it is there.
 
 ## How it is tested
 
 `tests/kit/walls.chip.test.ts` asks the chip for numbers and holds them against [a slow way](../../tests/oracles/blocks.ts) that follows one straight line at a time.
 
-- A block hides what a line to the eye says, and throws the shade that a line to the lamp says. An opening shows its back, its floor and one side in the same way.
-- On the way from pixels of 10 cm to 1.5 mm, in 36 steps, no step changes the mean colour of a square of wall by more than 0.02.
+- A block hides what a line to the eye says, and throws the shade that a line to the lamp says. An opening shows its back, its floor and one side in the same way. A blind of cloth hangs where [a line followed in small steps](../../tests/oracles/cloth.ts) meets it.
+- On the way from pixels of 10 cm to 1.5 mm, in 36 steps, no step changes the mean colour of a square by more than 0.02. That holds before windows, pillars, boards, iron stairs, the panes of a shop, its door and its sign, and on a roof.
 - The two pipelines give the same picture where the one takes over from the other.
 - The same brick lies at a spot from every distance, the wall keeps its colour as its bricks come in, and no two stretches of clay are alike.
 

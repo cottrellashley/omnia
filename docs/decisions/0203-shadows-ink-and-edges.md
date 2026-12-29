@@ -1,7 +1,7 @@
 # D-0203: Shadows from a picture of the lamp, ink beside the nearer thing, and edges that a face tells
 
 - Date: 28 December 2026
-- Status: accepted. The look itself is the owner's, who chose ink and colour on 28 December 2026
+- Status: accepted. The look itself is the owner's, who chose ink and colour on 28 December 2026. [D-0176](0176-the-lamp-shows-what-the-eye-sees.md) says anew what the picture of the lamp covers, and in which order the passes stand
 - Decided by: the agent that builds change 0020
 - Raised by: change 0020. The design says that near buildings are drawn into a small picture from the lamp, and that one pen draws all strokes
 

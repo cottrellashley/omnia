@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
 import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import { BEGINS_AFTER, COMES_OUT } from '../../engine/brain/coming.ts';
@@ -9,6 +10,8 @@ import { goTo } from '../../engine/brain/time.ts';
 import { widestOn } from '../../engine/brain/whole.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known } from '../../engine/plan/known.ts';
+import { PLACES } from '../../engine/run/held.ts';
+import type { Screen } from '../../engine/run/screen.ts';
 import { JUMP, pixelsApart } from '../brain/apart.ts';
 import { knownFrom } from '../brain/cooked.ts';
 import { type Lots, lotsOf, WINDOW, wayToGo } from '../brain/views.ts';
@@ -19,6 +22,7 @@ import { clicked, dated, zoomed } from '../oracles/moves.ts';
 import { pictureOf } from '../oracles/picture.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { Host, pagesOn } from './host.ts';
+import { madeUpPools } from './made-up-pools.ts';
 import { Visitor } from './visitor.ts';
 
 /*
@@ -262,6 +266,38 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(other.parts.plan).toEqual(visitor.parts.plan);
     // The root speaks of the first thing, so nobody asked for the page of that before. A link asks beside the root.
     expect(host.asked.filter(({ key }) => key !== thingPage(firstView.chosen))).toEqual([]);
+  });
+
+  test('what found no room to wait in for a chip comes as soon as there is one, though nobody moves the view', () => {
+    const screen: Screen = {
+      pools: madeUpPools().pools,
+      drawnAt: (size) => size,
+      often: 'as a rule',
+      leansBack: false,
+      late: () => {},
+      isWhole: true,
+      hasMore: false,
+      draw: () => {},
+      canDraw: () => true,
+      prepareForSamples: () => {},
+    };
+    const lots = lotsOf(world, 1105n);
+    let without = 0;
+    for (let nth = 0; nth < 6; nth += 1) {
+      const visitor = new Visitor(new Host(pages), release, {
+        first: viewOfGround(lots),
+        screen,
+        opensAfter: 1_500,
+        // One tile finds room, and no other.
+        places: { ...PLACES, waiting: 1.5 * NUMBERS_IN_TILE },
+      });
+      visitor.goOn(1_400);
+      expect(visitor.shown?.settled).toBe('not here yet');
+      without += visitor.parts.plan?.needs.length ?? 0;
+      expect(visitor.untilSettled()).toBeLessThan(1_500);
+      expectWhole(visitor);
+    }
+    expect(without).toBeGreaterThan(10);
   });
 
   test('a larger window has what it shows more, though nobody moves the view', () => {

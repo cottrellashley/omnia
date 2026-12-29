@@ -2,6 +2,7 @@ import type { Theme } from '../../contract/theme.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Size } from '../act/threads.ts';
 import { buildDrawing, type Held, type Pools } from '../draw/draw.ts';
+import type { Loops } from '../draw/loops.ts';
 import type { Chip } from '../gpu/chip.ts';
 import { unlessLost } from '../gpu/keep.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
@@ -25,6 +26,8 @@ export interface Screen {
   draw(plan: Plan, held: Held, theme: Theme, follows?: boolean): void;
   /** Whether the last picture took something over from the one before. At rest it has to be drawn anew. */
   readonly leansBack: boolean;
+  /** How the last picture goes on moving on the beat, or nothing where all of it stands still. */
+  readonly loops?: Loops | undefined;
   /** Whether all is built that a plan asks for. Once it is, a picture that lacked something has to be drawn anew. */
   canDraw(plan: Plan): boolean;
   /** Told that a picture may soon come to a sample of matter. What draws those is built only then. */
@@ -81,6 +84,9 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     prepareForSamples() {
       if (!isPreparing) void unlessLost(chip, drawing.prepareForSamples());
       isPreparing = true;
+    },
+    get loops() {
+      return drawing.loops;
     },
     get isWhole() {
       return drawing.isWhole;
