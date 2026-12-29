@@ -9,7 +9,7 @@ import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { coarser, cooked } from '../cook/cooked.ts';
 import { cookedLives } from '../cook/stays.ts';
-import { townsfolk } from '../cook/town.ts';
+import { townsfolk, wideCity } from '../cook/town.ts';
 import { pagesOn } from '../run/host.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { knownFrom } from './cooked.ts';
@@ -61,40 +61,46 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   });
 });
 
-test('the pages for what stands in a town say of each other whether they are there, but for the coarsest level', async () => {
-  const { directory, outside } = await cookedLives(townsfolk(30_000));
-  const entries = new Map(directory.map(({ address, entries }) => [keyOf({ address }), entries[0]]));
-  const lives = (of: string, part: string, tile: Tile, piece: number) => {
-    const address: PageAddress = {
-      release: directory[0]?.address.release ?? '',
-      holds: 'lives',
-      of,
-      part,
-      tile,
-      piece,
+test.each([
+  ['a town', () => townsfolk(30_000)],
+  ['a city that is cut by date where the tiles are wide', wideCity],
+])(
+  'the pages for what stands in %s say of each other whether they are there, but for the coarsest level',
+  async (_, standing) => {
+    const { directory, outside } = await cookedLives(standing());
+    const entries = new Map(directory.map(({ address, entries }) => [keyOf({ address }), entries[0]]));
+    const lives = (of: string, part: string, tile: Tile, piece: number) => {
+      const address: PageAddress = {
+        release: directory[0]?.address.release ?? '',
+        holds: 'lives',
+        of,
+        part,
+        tile,
+        piece,
+      };
+      return (entries.get(keyOf({ address })) as LivesEntry | undefined) ?? 'none';
     };
-    return (entries.get(keyOf({ address })) as LivesEntry | undefined) ?? 'none';
-  };
-  const known = { lives } as unknown as Known;
-  const count = { there: 0, 'not there': 0, 'nobody says so': 0 };
-  for (const { address } of directory) {
-    const { face, level, x, y } = address.tile as Tile;
-    // The tile itself, the three beside it in the tile over it, and all in it.
-    const beside = [0, 1, 2, 3].map((at) => ({ face, level, x: x ^ (at & 1), y: y ^ (at >> 1) }));
-    for (const tile of [...beside, ...inIt({ face, level, x, y })]) {
-      const other = { ...address, tile };
-      const [isThere, isSaid] = [entries.has(keyOf({ address: other })), isNamed(known, other)];
-      if (tile.level === outside.coarsest && isThere && !isSaid) count['nobody says so'] += 1;
-      else {
-        expect(isSaid, JSON.stringify(other)).toBe(isThere);
-        count[isThere ? 'there' : 'not there'] += 1;
+    const known = { lives, outside: () => ({ lives: [outside] }) } as unknown as Known;
+    const count = { there: 0, 'not there': 0, 'nobody says so': 0 };
+    for (const { address } of directory) {
+      const { face, level, x, y } = address.tile as Tile;
+      // The tile itself, the three beside it in the tile over it, and all in it.
+      const beside = [0, 1, 2, 3].map((at) => ({ face, level, x: x ^ (at & 1), y: y ^ (at >> 1) }));
+      for (const tile of [...beside, ...inIt({ face, level, x, y })]) {
+        const other = { ...address, tile };
+        const [isThere, isSaid] = [entries.has(keyOf({ address: other })), isNamed(known, other)];
+        if (tile.level === outside.coarsest && isThere && !isSaid) count['nobody says so'] += 1;
+        else {
+          expect(isSaid, JSON.stringify(other)).toBe(isThere);
+          count[isThere ? 'there' : 'not there'] += 1;
+        }
       }
     }
-  }
-  expect(count.there).toBeGreaterThan(50);
-  expect(count['not there']).toBeGreaterThan(100);
-  expect(count['nobody says so']).toBeLessThan(count.there / 10);
-});
+    expect(count.there).toBeGreaterThan(50);
+    expect(count['not there']).toBeGreaterThan(100);
+    expect(count['nobody says so']).toBeLessThan(count.there / 10);
+  },
+);
 
 test('the heights of a ground that no map covers have pages down to their own finest level', () => {
   const from = { day: 0, nanoseconds: 0 };

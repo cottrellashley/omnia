@@ -1,3 +1,4 @@
+import type { LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { MapOutside } from '../../contract/outside.ts';
 import { type PageAddress, tileOver } from '../../contract/pages.ts';
@@ -21,7 +22,10 @@ export function isNamed(known: Known, { holds, of, part, tile, piece }: PageAddr
   // Every thing that a page tells of has a page of its own.
   if (holds === 'thing') return known.outside(of) !== undefined;
   if (part === undefined || !tile) return false;
-  if (holds === 'lives' && piece !== undefined) return isNamedOfLives(known, of, part, tile, piece);
+  if (holds === 'lives' && piece !== undefined) {
+    const lives = known.outside(of)?.lives?.find(({ plate }) => plate === part);
+    return lives !== undefined && isNamedOfLives(known, of, lives, tile, piece);
+  }
   const map = holds === 'tiles' && tiledOf(known, of, part);
   return map ? isNamedOfTiles(known, of, map, tile, piece) : false;
 }
@@ -53,7 +57,12 @@ function isNamedOfTiles(known: Known, of: Id, map: Tiled, tile: Tile, piece?: nu
 }
 
 /** The pieces of the dates of the page over one tile that share a date with a piece of the page over another. */
-function piecesWith({ pieces }: Tiled, over: Tile, tile: Tile, piece = 0): (number | undefined)[] {
+function piecesWith(
+  { pieces }: Pick<Tiled, 'pieces'>,
+  over: Tile,
+  tile: Tile,
+  piece = 0,
+): (number | undefined)[] {
   if (!pieces) return [undefined];
   const [wide, own] = [over, tile].map(({ level }) => pieces.together[level] ?? 1) as [number, number];
   const first = Math.floor((piece * own) / wide);
@@ -62,16 +71,29 @@ function piecesWith({ pieces }: Tiled, over: Tile, tile: Tile, piece = 0): (numb
 }
 
 /**
- * The page of the tile over a tile says whether that has one. And where a quarter of a tile has one, so has the tile. At
- * the coarsest level nothing else says so.
+ * The page of the tile over a tile says whether that has one. And where a quarter of a tile has one for the same dates, so
+ * has the tile. At the coarsest level nothing else says so.
  */
-function isNamedOfLives(known: Known, of: Id, plate: string, tile: Tile, piece: number): boolean {
+function isNamedOfLives(
+  known: Known,
+  of: Id,
+  { plate, pieces }: LivesOutside,
+  tile: Tile,
+  piece: number,
+): boolean {
+  const entryOf = (tile: Tile, piece: number) => {
+    const entry = known.lives(of, plate, tile, piece);
+    return entry === 'none' ? undefined : entry;
+  };
   const over = quarterOf(tile);
-  const above = over && known.lives(of, plate, over, piece);
-  if (above && above !== 'none' && above.below[(tile.x & 1) + 2 * (tile.y & 1)]) return true;
-  return quartersOf(tile).some((quarter) => {
-    return typeof known.lives(of, plate, quarter, piece) === 'object';
+  const above = over ? piecesWith({ pieces }, over, tile, piece) : [];
+  const isSaid = above.some((piece = 0) => {
+    return over && entryOf(over, piece)?.below[(tile.x & 1) + 2 * (tile.y & 1)];
   });
+  if (isSaid) return true;
+  const { together } = pieces;
+  if (together[tile.level] !== together[tile.level + 1]) return false;
+  return quartersOf(tile).some((quarter) => entryOf(quarter, piece) !== undefined);
 }
 
 function quartersOf({ face, level, x, y }: Tile): [Tile, Tile, Tile, Tile] {

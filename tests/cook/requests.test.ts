@@ -7,7 +7,7 @@ import type { MapOutside, Outside } from '../../contract/outside.ts';
 import { unpacked } from '../../contract/page-file.ts';
 import { nameAt, type PageName, tileOver } from '../../contract/pages.ts';
 import { FACES, type Tile } from '../../contract/tiles.ts';
-import { pieceAt } from '../../contract/tiles-by-date.ts';
+import { pieceAt, pieceBelow } from '../../contract/tiles-by-date.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
@@ -75,7 +75,7 @@ async function turnsTo(world: Cooked, chosen: Id): Promise<Map<PageName, number>
             );
             below.push(
               ...quartersOf(tile).flatMap((quarter, at) =>
-                entry.below[at] ? [{ tile: quarter, piece }] : [],
+                entry.below[at] ? [{ tile: quarter, piece: pieceBelow(on.pieces, piece, tile.level) }] : [],
               ),
             );
           }

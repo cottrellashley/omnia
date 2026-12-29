@@ -1,10 +1,11 @@
 import { beforeAll, expect, test } from 'vitest';
-import { levelOfStay, type StaysPage } from '../../contract/lives.ts';
+import type { StaysPage } from '../../contract/lives.ts';
 import type { Direction } from '../../contract/tiles.ts';
 import { addSpan, compareDates, type ExactDate, spanOf } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import { directoryOn } from '../../cook/directory/reader.ts';
 import { livesOn } from '../../cook/lives/lives.ts';
+import { levelKept } from '../../cook/lives/place.ts';
 import { directoryPage } from '../../cook/page.ts';
 import { shelfInMemory } from '../../cook/shelf.ts';
 import { randomWholes } from '../random.ts';
@@ -124,7 +125,7 @@ test('everybody round the poles, the edges and the corners is found where and wh
   let many = 0;
   for (const one of standing) {
     const { life, on, plate, size } = one;
-    const level = levelOfStay(RADIUS, size) + whole(0, 3);
+    const level = levelKept(RADIUS, size, 0) + whole(0, 3);
     const tile = tileAt(on, level);
     // The instant at which it comes or goes, and one nanosecond before it.
     for (const date of [life.start.date, ...(life.end ? [life.end.date] : [])]) {
@@ -135,7 +136,7 @@ test('everybody round the poles, the edges and the corners is found where and wh
         expect(numbers.filter((number) => numbered.get(number)?.plate !== plate)).toEqual([]);
         expect(numbers.filter((number) => !isThere(numbered.get(number) as Placed, at))).toEqual([]);
         const expected = standing.filter((other) => {
-          if (other.plate !== plate || !isThere(other, at) || levelOfStay(RADIUS, other.size) > level)
+          if (other.plate !== plate || !isThere(other, at) || levelKept(RADIUS, other.size, 0) > level)
             return false;
           const its = tileAt(other.on, level);
           return its.face === tile.face && its.x === tile.x && its.y === tile.y;
@@ -150,7 +151,7 @@ test('everybody round the poles, the edges and the corners is found where and wh
 
 test('each of them stands as the recipe says there: its place, its height and the way that it faces', async () => {
   for (const { life, on, plate, size, number, way, height, facing } of standing) {
-    const there = await found(plate, on, levelOfStay(RADIUS, size), life.start.date);
+    const there = await found(plate, on, levelKept(RADIUS, size, 0), life.start.date);
     const told = there.find((one) => one.number === number) as Told;
     expect(Math.abs(told.height - height)).toBeLessThanOrEqual(1 / 1_024);
     const at = directionAt(told.face, told.across, told.up);

@@ -2,20 +2,22 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import {
   FACES_A_PAGE,
   type LivesEntry,
-  levelOfStay,
   REACH,
   SHAPES_A_PAGE,
   STAYS_A_PAGE,
   type Stays,
   type StaysPage,
 } from '../../contract/lives.ts';
+import { asWritten } from '../../contract/page-file.ts';
 import type { PageLink, StaysHeader } from '../../contract/pages.ts';
 import { type Direction, pixelAt, type Tile } from '../../contract/tiles.ts';
 import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import { CannotCook } from '../../cook/cannot.ts';
+import { MOST_UNPACKED } from '../../cook/directory/heavy.ts';
 import { livesOn, pagesOfStays } from '../../cook/lives/lives.ts';
+import { levelKept } from '../../cook/lives/place.ts';
 import type { Shape, Standing, Stands } from '../../cook/lives/standing.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { randomWholes } from '../random.ts';
@@ -33,6 +35,7 @@ import {
   townCarried,
   townsfolk,
   wayTo,
+  wideCity,
 } from './town.ts';
 
 const whole = randomWholes(1_818n);
@@ -96,7 +99,7 @@ async function thereIn({ onShelf, pages }: Opened, tile: Tile, date: ExactDate):
 async function foundFromBeside(town: readonly InTown[], known: Opened, rounds: number): Promise<void> {
   for (let round = 0; round < rounds; round += 1) {
     const one = town[whole(0, town.length)] as InTown;
-    const tile = tileAt(shareOf(besides(one.way, one.reach)), levelOfStay(RADIUS, one.size) + whole(0, 6));
+    const tile = tileAt(shareOf(besides(one.way, one.reach)), levelKept(RADIUS, one.size, 0) + whole(0, 6));
     const there = await thereIn(known, tile, one.life.start.date);
     expect(there.map(({ number }) => number)).toContain(one.number);
   }
@@ -113,7 +116,7 @@ async function foundAgain(town: readonly InTown[], known: Opened, rounds: number
   };
   let found = 0;
   for (let round = 0; round < rounds; round += 1) {
-    const level = whole(coarsest - 2, finest + 3);
+    const level = whole(coarsest, finest + 3);
     const tile = tileAt(places[whole(0, town.length)] as Told, level);
     const { life } = town[whole(0, town.length)] as InTown;
     // The very instant at which something comes or goes, one nanosecond before it, and one after.
@@ -163,9 +166,8 @@ describe('the town', { timeout: 60_000 }, () => {
     }
     expect(copies.every((many) => many >= 1 && many <= 3)).toBe(true);
     expect(copies.reduce((sum, many) => sum + many, 0) / town.length).toBeLessThan(1.5);
-    for (const { entries } of known.onShelf.directory) {
-      const [entry] = entries as readonly LivesEntry[];
-      expect(entry?.pages.length).toBeLessThanOrEqual(256);
+    for (const { address, entries } of known.onShelf.directory) {
+      expect(JSON.stringify(asWritten(address, entries)).length).toBeLessThan(MOST_UNPACKED);
     }
   });
 
@@ -230,6 +232,30 @@ test('a town whose pages were made at three times is found again as one that was
   await foundFromBeside(town, known, 500);
 }, 60_000);
 
+test('a city whose wide tiles are cut by date, and whose narrow ones are not, is found again as well', async () => {
+  const city = wideCity();
+  const known = await opening(await cookedLives(city));
+  const { together, starts } = known.onShelf.outside.pieces;
+  expect(starts.length).toBeGreaterThan(1);
+  expect(new Set(together).size).toBeGreaterThan(1);
+  expect(await foundAgain(city, known, 400)).toBeGreaterThan(1_000);
+  await foundFromBeside(city, known, 500);
+}, 60_000);
+
+test('whatever comes out in every picture that shows the ground is kept under tiles of one level', async () => {
+  const life = { start: { date: dateOf(1_800), doubt } };
+  const model = { page: 'a'.repeat(32), bytes: 100 };
+  // From 50 metres to 3 km, a hundred of each size.
+  const large = townsfolk(3_000)
+    .slice(0, 700)
+    .map(({ shape: _, ...one }, at): Standing => {
+      const size = 50 * 2 ** (at % 7);
+      return { ...one, life, size, reach: size, model };
+    });
+  const { coarsest, finest } = (await cookedLives(large)).outside;
+  expect([coarsest, finest]).toEqual([levelKept(RADIUS, 50, 50), levelKept(RADIUS, 50, 50)]);
+});
+
 describe('where faces of the cube meet', { timeout: 60_000 }, () => {
   test('everybody is found from the other face too', async () => {
     const corners: readonly Direction[] = [
@@ -260,7 +286,7 @@ describe('where faces of the cube meet', { timeout: 60_000 }, () => {
     for (const [number, { way, size, life }] of standing.entries()) {
       for (let round = 0; round < 20; round += 1) {
         const at = shareOf(besides(way, size));
-        const tile = tileAt(at, levelOfStay(RADIUS, size) + whole(0, 4));
+        const tile = tileAt(at, levelKept(RADIUS, size, 0) + whole(0, 4));
         const named = await staysNamed(read, lives, tile, life.start.date);
         expect(named.flatMap(({ page }) => numbers.get(page))).toContain(number);
         if (at.face !== shareOf(way).face) across += 1;
@@ -508,7 +534,7 @@ describe('a world with a town on it', { timeout: 60_000 }, () => {
     const outside = entry?.way.find(({ id }) => id === 'block:small/globe');
     expect(outside?.lives).toHaveLength(1);
     const first = standing.map(({ life }) => life.start.date).sort(compareDates)[0];
-    expect(outside?.lives?.[0]?.pieces[0]).toEqual(first);
+    expect(outside?.lives?.[0]?.pieces.starts[0]).toEqual(first);
     expect(outside?.lives?.[0]?.plate).toBe('none');
   });
 
