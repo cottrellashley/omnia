@@ -119,7 +119,8 @@ interface Laying {
 async function fetched(address: string): Promise<Blob> {
   for (let tried = 1; ; tried += 1) {
     try {
-      const answer = await fetch(address, { priority: 'low' });
+      // The browser may have kept the word that there is no such file. So from the second time on the host itself is asked.
+      const answer = await fetch(address, { priority: 'low', cache: tried === 1 ? 'default' : 'reload' });
       if (!answer.ok) throw new Error(`${address} gave ${answer.status}.`);
       return await answer.blob();
     } catch (error) {

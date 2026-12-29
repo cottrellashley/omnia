@@ -1,7 +1,9 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import type { Page } from 'playwright-core';
 import { PNG } from 'pngjs';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { linkOf, readLink } from '../../contract/link.ts';
 import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { openSite, PATIENCE_AT_FIRST, type Site } from '../published.ts';
@@ -30,11 +32,18 @@ afterAll(async () => {
 /** Opens the page, and waits until all that it shows is here and its address holds a link to that. */
 async function opened(path: string) {
   const { page, faults } = await browser.open(path, WINDOW);
-  await page.waitForFunction(
-    () => document.querySelector('#settled')?.textContent === 'It is settled.' && location.hash !== '',
-    undefined,
-    { timeout: PATIENCE },
-  );
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('#settled')?.textContent === 'It is settled.' && location.hash !== '',
+      undefined,
+      { timeout: PATIENCE },
+    );
+  } catch (cause) {
+    const says = await page.locator('#told').innerText();
+    throw new Error(`${path} did not settle. It says: "${says}" The browser says: "${faults.join(' ')}"`, {
+      cause,
+    });
+  }
   const { value: view } = readLink(new URL(page.url()).hash.slice(1));
   return { page, faults, view };
 }
@@ -216,6 +225,76 @@ test('a page that stands open while the site is published anew gives way to the 
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => 'isMarked' in globalThis)).toBe(true);
   await page.close();
+});
+
+describe('a host that does not have the code of the page', () => {
+  /** What it answers for a file, with one it has and with one it lacks. A browser keeps both for a year. */
+  const TOLD = [
+    'content-type',
+    'cache-control',
+    'cross-origin-opener-policy',
+    'cross-origin-embedder-policy',
+  ];
+  let close: () => void;
+  afterEach(() => close());
+
+  /** The site behind a host that lacks some of its files. It notes all that it is asked for. */
+  async function hostThat(lacks: (path: string) => boolean): Promise<{ address: string; asked: string[] }> {
+    const asked: string[] = [];
+    const host = createServer(async ({ url = '/' }, response) => {
+      const isLacking = lacks(url);
+      asked.push(url);
+      const answer = await fetch(new URL(url, site.address));
+      const headers = TOLD.flatMap((name): [string, string][] => {
+        const value = answer.headers.get(name);
+        return value === null ? [] : [[name, value]];
+      });
+      const bytes = Buffer.from(await answer.arrayBuffer());
+      response.writeHead(isLacking ? 404 : answer.status, Object.fromEntries(headers));
+      response.end(isLacking ? undefined : bytes);
+    });
+    await new Promise<void>((ready) => host.listen(0, '127.0.0.1', ready));
+    close = () => {
+      host.close();
+      host.closeAllConnections();
+    };
+    return { address: `http://127.0.0.1:${(host.address() as AddressInfo).port}/`, asked };
+  }
+
+  test.for([
+    ['the workers', /^\/assets\/worker/],
+    ['everything', /^\/assets\//],
+  ] as const)(
+    'opens it by itself once it has the code of %s',
+    { timeout: 2 * PATIENCE },
+    async ([, files]) => {
+      const lacked = new Set<string>();
+      const { address, asked } = await hostThat((path) => {
+        if (!files.test(path) || lacked.has(path)) return false;
+        lacked.add(path);
+        return true;
+      });
+      const wanted = { ...tinyWorld('one').release.firstView, width: 1e9 };
+      const { page, view } = await opened(`${address}omnia/#${linkOf(wanted)}`);
+      expect(lacked.size).toBeGreaterThan(0);
+      // Whatever was missed was asked for at the host once more, though the browser had been told to keep the word.
+      for (const file of lacked)
+        expect(asked.filter((path) => path === file).length, file).toBeGreaterThan(1);
+      expect(view).toEqual(wanted);
+      await page.close();
+    },
+  );
+
+  test('says that it has not started where the code never comes, and is not opened for ever', {
+    timeout: PATIENCE,
+  }, async () => {
+    const { address, asked } = await hostThat((path) => path.startsWith('/assets/page-'));
+    const { page } = await browser.open(`${address}omnia/?world=one`, WINDOW);
+    await page.locator('#unstarted').waitFor({ timeout: PATIENCE / 2 });
+    await page.waitForTimeout(2000);
+    expect(asked.filter((path) => path.startsWith('/omnia/'))).toHaveLength(5);
+    await page.close();
+  });
 });
 
 describe('the host', () => {
