@@ -36,8 +36,14 @@ const SOON = 0.06;
 
 const LAGS = 2 * Math.PI * SEASON.leaves;
 
-/** Says of a body what the year does on its ground in the middle of the picture. Without a lamp nothing is said. */
-export function yearsIn(here: readonly Here[], stand: Stand): (of: Id) => YearSeen | undefined {
+/** What everything that follows a year goes by, at one place: the sine of its latitude, and the season of its body. */
+export interface YearHere {
+  readonly north: number;
+  readonly season: Pick<Season, 'season' | 'evened'>;
+}
+
+/** Says of a body what time of its year it is on its ground in the middle of the picture. Without a lamp nothing is said. */
+export function yearsIn(here: readonly Here[], stand: Stand): (of: Id) => YearHere | undefined {
   const things = new Map(here.map((one) => [one.outside.id, one]));
   const { lamps } = lightIn(here, stand.width, () => false);
   return (of) => {
@@ -50,15 +56,12 @@ export function yearsIn(here: readonly Here[], stand: Stand): (of: Id) => YearSe
     const far = Math.hypot(...out);
     if (far === 0) return undefined;
     const north = (out[0] * pole[0] + out[1] * pole[1] + out[2] * pole[2]) / far;
-    return yearAt(north, seasonOver(body, lamps, things, stand));
+    return { north, season: seasonOver(body, lamps, things, stand) };
   };
 }
 
-/** The same for a place, by the sine of its latitude and the season of its body. */
-export function yearAt(
-  north: number,
-  { season: [now, before], evened }: Pick<Season, 'season' | 'evened'>,
-): YearSeen {
+/** What the year does at such a place to all that grows there. */
+export function yearAt(north: number, { season: [now, before], evened }: YearHere['season']): YearSeen {
   const [cos, sin] = [Math.cos(LAGS), Math.sin(LAGS)];
   const light = lightOfDay(north, now * cos + before * sin);
   /** Whether the days were growing longer. */

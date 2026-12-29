@@ -436,8 +436,18 @@ export interface LandSeen {
   readonly shown: Box;
   /** Where it ends. */
   readonly rim: RimSeen;
+  /** What the winter lays over it, and over all that stands on it. Left out where nothing is white. */
+  readonly winter?: WinterSeen;
   /** All of one level, from the middle of the picture outward. */
   readonly tiles: readonly LandTile[];
+}
+
+/** What a winter does at a date to the ground in the middle of a picture. Each is a share from 0 to 1. */
+export interface WinterSeen {
+  /** How much of whatever faces the sky lies under snow. */
+  readonly snow: number;
+  /** How much of its open water is ice. */
+  readonly frozen: number;
 }
 
 /**

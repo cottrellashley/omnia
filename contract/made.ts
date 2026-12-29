@@ -72,7 +72,15 @@ export interface HereMade {
   readonly land?: LandMade;
   /** The towns that reach into the piece, where any does. */
   readonly towns?: TownsMade;
+  /**
+   * The number of snow, as `ground-by-date.ts` has it, for each corner between its parts, by rows from the bottom up. It is
+   * no part of any name, so snow and ice come and go with the season without a new page. Left out where none ever does.
+   */
+  readonly snow?: Uint8Array<ArrayBuffer>;
 }
+
+/** So many corners lie between the parts of a piece each way, with those along its edges. */
+export const CORNERS_ACROSS = PARTS_ACROSS + 1;
 
 /** How much of the land of a piece people work, and what goes for it. */
 export interface LandMade {

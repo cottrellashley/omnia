@@ -15,8 +15,12 @@ struct Body {
   // How far that ground has risen out of the picture from above, and how much what covers it counts by then, from 0 to 1.
   risen: f32,
   covered: f32,
+  // How much of whatever faces the sky there lies under the snow of its season, from 0 to 1.
+  snow: f32,
   // How flat it is, as kit/shaders/pressed.wgsl reads it.
   pressed: vec3f,
+  // How much of the open water on that ground is ice, from 0 to 1.
+  frozen: f32,
 }
 
 struct Lamp {
@@ -142,14 +146,52 @@ fn stands_before(body: Body, point: vec3f, way: vec3f) -> f32 {
 }
 
 // The light that comes from what a pixel holds, as far as that covers it.
-fn given_by(surface: Surface, place: vec2f, far: f32) -> Given {
+fn given_by(held: Surface, place: vec2f, far: f32) -> Given {
   let way = way_at(place, eye);
   let point = vec3f(place, 0) + far * way;
+  var surface = held;
+  if IS_BUILT && held.thing >= ON_GROUND {
+    let body = bodies[thing_under(held) - 1];
+    if max(body.snow, body.frozen) > 0 { surface = in_winter(held, body, point); }
+  }
   var given = Given(vec3f(0), vec3f(0));
   if eye.drawn < 1 { given.seen = surface.cover * lit(surface, point, -normalize(way)); }
   if IS_DRAWN && eye.drawn > 0 { given.drawn = surface.cover * washed(surface, point); }
   return given;
 }
+
+// What a winter lays over a ground and over all that stands there. Snow lies on whatever faces the sky, so a roof is white and
+// a wall is not, and of a tree the upper side. It comes and goes in patches, which are fixed to the ground. Open water gets
+// ice with snow on it, and has no waves then.
+fn in_winter(held: Surface, body: Body, point: vec3f) -> Surface {
+  var seen = held;
+  let is_land = (held.thing & LAND) != 0;
+  let patchy = strokes_of(point).x - 0.5;
+  if is_land && wet_in(held.gloss) > 0 {
+    let ice = wet_in(held.gloss) * in_patches(body.frozen, patchy);
+    seen.colour = mix(held.colour, ICE_ON_WATER, ice);
+    seen.gloss = mix(held.gloss, 0.12, ice);
+    seen.spot.y = held.spot.y * (1 - ice);
+    return seen;
+  }
+  var lies = in_patches(body.snow, patchy);
+  if !is_land {
+    let up = up_from(point - body.middle, body.pressed);
+    lies *= smoothstep(LIES_ON.x, LIES_ON.y, dot(held.faces, up));
+  }
+  seen.colour = mix(held.colour, max(held.colour, SNOW), lies);
+  seen.gloss = held.gloss * (1 - lies);
+  return seen;
+}
+// How much of a spot is covered where so much of the ground is. At none and at all of it nothing is patchy.
+fn in_patches(share: f32, patchy: f32) -> f32 {
+  return smoothstep(0.35, 0.65, share + 3.2 * share * (1 - share) * patchy);
+}
+// The colours that `kit/shaders/by-date.wgsl` and the globe have for them.
+const SNOW = vec3f(0.80, 0.855, 0.91);
+const ICE_ON_WATER = vec3f(0.74, 0.82, 0.88);
+// The steepest side that any snow holds on, and the first that has all of it, by how far each faces the sky.
+const LIES_ON = vec2f(0.35, 0.72);
 
 // What a pixel holds, if it holds anything: at which place of the picture, and how far off.
 struct Held {

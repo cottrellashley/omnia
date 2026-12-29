@@ -7,6 +7,7 @@ import {
   type ShareOfKind,
 } from '../../../contract/known-ground.ts';
 import {
+  CORNERS_ACROSS,
   type DaysOfTowns,
   type HereMade,
   type HereToMake,
@@ -23,7 +24,7 @@ import { SURFACES, type Surface, type TypicalGround } from '../../../contract/ty
 import { type Facts, kindsAt, standingOn } from '../../typical.ts';
 import { landMadeOn } from './land/here.ts';
 import { villagesInParts } from './land/villages.ts';
-import { inFewWords } from './pictured.ts';
+import { inFewWords, snowOver } from './pictured.ts';
 import { type PagesOfMaps, placeIn, STRAYS, surfacesIn } from './surfaces.ts';
 import { townsInParts } from './town/near.ts';
 
@@ -98,6 +99,11 @@ export function hereMade(
   const toTell = sheets.map((sheet) => {
     return 'picture' in sheet ? inFewWords(sheet, tile, radius, STRAYS, pages) : sheet;
   });
+  const between = Array.from({ length: CORNERS_ACROSS * CORNERS_ACROSS }, (_, at) => {
+    const [column, row] = [at % CORNERS_ACROSS, Math.floor(at / CORNERS_ACROSS)];
+    return placeIn(tile, column / PARTS_ACROSS, row / PARTS_ACROSS);
+  });
+  const snow = snowOver(sheets, between, radius, pages);
   return {
     parts: Uint8Array.from(found.parts, (is) =>
       is < 0 ? 0 : alone.findIndex(([other]) => other === is) + 1,
@@ -108,6 +114,7 @@ export function hereMade(
     ],
     ...(land && { land: { ...land, on: [0, alone.findIndex(([is]) => is === DRY) + 1] } satisfies LandMade }),
     ...(settled && { towns: settled }),
+    ...(snow && { snow }),
   };
 }
 

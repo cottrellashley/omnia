@@ -54,7 +54,13 @@ export class LightNumbers {
       this.#counts.set([this.#used.lamps, 0, this.#used.shadows, 0], row + 12);
       const under = plan.lands.filter(({ on }) => on === thing).map((land) => land.under);
       const { risen, covered } = comeOutIn(plan, thing);
-      this.#bodies.set([Math.max(0, ...under), risen, covered, 0, ...pressedOf(ball)], row + 16);
+      // The look of the ball that lies under the ground until then has the snow of its date by itself.
+      const { snow = 0, frozen = 0 } = plan.lands.find(({ on }) => on === thing)?.winter ?? {};
+      const white = [covered * snow, covered * frozen] as const;
+      this.#bodies.set(
+        [Math.max(0, ...under), risen, covered, white[0], ...pressedOf(ball), white[1]],
+        row + 16,
+      );
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);

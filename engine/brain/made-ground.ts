@@ -4,6 +4,7 @@ import { HEIGHTS } from '../../contract/heights.ts';
 import { firstStepFrom, type Heights, sizeOfStep, stepOfSize } from '../../contract/lives.ts';
 import {
   CELL,
+  CORNERS_ACROSS,
   type GroundToMake,
   type HereMade,
   type LandMade,
@@ -14,7 +15,7 @@ import type { GroundOutside, LayerOutside, Outside } from '../../contract/outsid
 import type { PageName, PartOnPage, TypicalHeader, TypicalSet } from '../../contract/pages.ts';
 import { type Carrier, NO_PLATE, type Pair } from '../../contract/places.ts';
 import { pairOf } from '../../contract/plane.ts';
-import type { Tile } from '../../contract/tiles.ts';
+import type { Direction, Tile } from '../../contract/tiles.ts';
 import {
   addSpan,
   type ExactDate,
@@ -41,7 +42,7 @@ import type { MayStandIn } from './rising.ts';
 import { highestOver } from './season.ts';
 import { halvesOf } from './shares.ts';
 import { plateOfPair } from './stand.ts';
-import type { Sight } from './tiles.ts';
+import { placeIn, type Sight, tileUnder } from './tiles.ts';
 import { wayTo } from './tree.ts';
 import { into, lengthOf, times } from './vectors.ts';
 
@@ -72,6 +73,8 @@ export interface MadeGround {
   /** Notes that this picture shows a page for a tile, and gives all that were noted. */
   shows(sort: SortOfMade, tile: Tile, page: PageName): void;
   readonly shown: ReadonlyMap<string, PageName>;
+  /** The number of snow under the middle of the picture, or nothing where none ever lies, or while nobody knows it. */
+  snow(): number | undefined;
 }
 
 /** The made grounds of a picture, with what they were worked out from. */
@@ -268,8 +271,27 @@ function groundOn(known: Known, ball: BallSeen, { rules, page, plate, pieces, da
       before: (sort, tile) => known.made?.get(keyOf(sort, tile)),
       shows: (sort, tile, page) => shown.set(keyOf(sort, tile), page),
       shown,
+      snow: () => snowAt(pieces, directionOf(middle)),
     },
   };
+}
+
+/** The number of snow at a place, as it goes over from each corner between the parts of a piece to the next. */
+function snowAt(pieces: PiecesHere, way: Direction): number | undefined {
+  const tile = tileUnder(CELL, way);
+  const { snow } = pieces.over(tile) ?? {};
+  if (!snow) return undefined;
+  const at = (placeIn(tile, way) ?? [0, 0]).map((share) => {
+    return Math.min(PARTS_ACROSS - 1e-9, Math.max(0, share * PARTS_ACROSS));
+  });
+  const [across, up] = at as [number, number];
+  const [column, row] = [Math.floor(across), Math.floor(up)];
+  const number = (right: number, above: number) => {
+    return snow[(row + above) * CORNERS_ACROSS + column + right] as number;
+  };
+  const along = (above: number) =>
+    number(0, above) + (across - column) * (number(1, above) - number(0, above));
+  return along(0) + (up - row) * (along(1) - along(0));
 }
 
 /** The names of the pages for each piece whose page is held. They are long, and every picture asks for them. */

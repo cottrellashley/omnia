@@ -8,7 +8,7 @@ import {
   snowOf,
   tellsDepth,
 } from '../../../contract/ground-by-date.ts';
-import type { PictureOver, TileOfPicture } from '../../../contract/made.ts';
+import type { PictureOver, Sheet, TileOfPicture } from '../../../contract/made.ts';
 import {
   ACROSS_COLOUR,
   ACROSS_GROUND,
@@ -195,6 +195,31 @@ export function inFewWords(
       return pixelOfChange(radius, tile) * by > -strays;
     });
   return { ...rest, picture, ice: isIcy || isWhite ? sheet.ice : 0, ...(isWhite && { snow }) };
+}
+
+/**
+ * The number of snow at some places, just as the globe reads it there. Nothing, where no snow and no ice ever lies on any of
+ * them, or where no picture tells of that.
+ */
+export function snowOver(
+  sheets: readonly Sheet[],
+  places: readonly PlaceOnGlobe[],
+  radius: number,
+  pages: PagesOfMaps,
+): Uint8Array<ArrayBuffer> | undefined {
+  const tiles = sheets.flatMap((sheet) => {
+    if (!('picture' in sheet)) return [];
+    return sheet.picture.map(({ tile, page }) => ({
+      tile,
+      read: readFrom(pages.pictureOf(page), tile, radius),
+    }));
+  });
+  if (tiles.length === 0) return undefined;
+  const numbers = Uint8Array.from(places, (place) => {
+    const read = tiles.find(({ tile }) => liesOn(tile, place))?.read;
+    return Math.round(read?.number('times', 0, place) ?? 0);
+  });
+  return numbers.some((number) => number > 0) ? numbers : undefined;
 }
 
 /** The sine of the latitude that comes nearest to the equator on a piece. */
