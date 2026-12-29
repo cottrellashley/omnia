@@ -34,8 +34,8 @@ function write(folder: string, name: string, ...maps: readonly number[]): string
 }
 
 /** One town, far from the woods. */
-const TOWNS = `name,longitude,latitude,first year,from,reach in metres in that year and in each of the years that follow
-Farthing,120,-30,,1500,400 800
+const TOWNS = `name,longitude,latitude,first year,last year,from,reach in metres in that year and in each of the years that follow
+Farthing,120,-30,,,1500,400 800
 `;
 
 /** The small world with rules for its ground, where 6 of 10 parts of all land were farmed in 1700, and none in 1500. */
