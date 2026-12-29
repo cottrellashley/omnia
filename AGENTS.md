@@ -1,10 +1,12 @@
 # Instructions for an agent working on Omnia
 
-**Omnia is the vision.** One place to explore all human knowledge. A visitor travels through the **Block Universe with Views** and explores ideas in **Pages**, a website in its own window. The aim is for a View to open a subject and for a Story started in Pages to guide a journey. Either part is useful on its own. Read [what Omnia is for](docs/why-omnia.md) first.
+**Omnia is the vision.** One place to explore all human knowledge. A visitor travels through the **Block Universe with Views** and explores ideas in **Pages**, a website in its own window. A View can lead to a subject, and a subject can offer a visit. Either part is useful on its own. Read [what Omnia is for](docs/why-omnia.md) first.
 
 The engine is a core part of how we make this possible. It draws a world from facts, rules and reusable assets at the requested date and scale. The world must give the same answer whether someone arrives directly or by travelling. Keep subjects and explanations in content and the site. Keep the engine able to serve the next author.
 
 **Working on Omnia** means following the owner's current priority. Explain what a visitor can discover or what another author can now add or replace. A beautiful example should show how the next example works. Check [what exists and what is missing](docs/handoff/knowledge.md) before treating an example in the vision as a feature, a task or a promise already met.
+
+**A guided tour is a script using the public controls of the Block Universe.** The website, an agent and a test harness are peers. The script can come from outside the site or be generated as it runs. Keep it usable with Pages absent. Any explanation or audio is optional.
 
 ## Start here, every session
 

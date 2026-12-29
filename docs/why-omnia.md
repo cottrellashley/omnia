@@ -11,11 +11,13 @@ This is the experience we are building towards. [What works today](handoff/knowl
 ## Two parts of one experience
 
 1. **The Block Universe, with Views.** Where are we, when, how big is this, what exists here and what changes? Travel from the observable universe to the Planck length, from the Big Bang to the present. Move time at any scale. Stay with a galaxy as the Earth forms, then arrive at the Earth as it is on the date you chose. A View draws attention to something you could otherwise miss, such as the range of a species, a life, the course of a battle or where a law applied. Its meaning depends on place, time and scale.
-2. **Pages, the website inside Omnia.** What does this mean, how do we know, and what else might explain it? Follow what you see, pin an article, search for an idea, compare accounts, read a source or run an experiment. Dock the window beside the world, move and resize it, or give it the whole screen. Pages has its own history. A Story can guide the world when you ask. You can take over at any moment.
+2. **Pages, the website inside Omnia.** What does this mean, how do we know, and what else might explain it? Follow what you see, pin an article, search for an idea, compare accounts, read a source or run an experiment. Dock the window beside the world, move and resize it, or give it the whole screen. Pages has its own history. If you ask for a guided tour, you can take over at any moment.
 
 **The Mind is the connected world of ideas you explore through Pages.** A doorway can lead from a dated event to an idea, from that idea to many other events, or from an idea to another idea. An argument can have a history in places and languages. Its validity has no latitude. You can start with logic without choosing a point on Earth.
 
 The same question can belong to many fields. Light leads through cosmology, relativity, mechanics, quantum and materials physics to chemistry, biology and perception. A tooth can connect palaeontology, geology, archaeology and anthropology. A word can lead from language to neuroscience and psychology. A boundary can lead into law, politics, economics and history, past and present. Mathematics, logic and philosophy can reach all of them. A subject can belong to many lines of inquiry.
+
+**A guided tour is simply a script driving the Block Universe.** The website can start it. So can a teacher’s tool, an agent or a test harness. Imagine a guide creating the path in response to your question. It can take you through an orbit even if no lesson has been written. Pages can add an explanation as the journey unfolds. Nothing about the tour has to be stored in the website.
 
 ## How one place gets richer
 
@@ -30,7 +32,7 @@ A person should feel they are travelling through **one world**. The people makin
 
 ## The engine serves the vision
 
-The engine has a demanding job. Draw the right world at the chosen date and scale, keep travel continuous, tell the rest of Omnia what is in view and honour the same controls for a visitor or a Story. Authors supply evidence, rules, art and explanations. They should never have to learn how to stream a city, how to hide one roof behind another, or how to keep a planet centred as a lesson opens.
+The engine has a demanding job. Draw the right world at the chosen date and scale, keep travel continuous, tell the rest of Omnia what is in view and honour the same controls for a visitor, a website or an agent. Authors supply evidence, rules, art and explanations. They should never have to learn how to stream a city, how to hide one roof behind another, or how to keep a planet centred as a lesson opens.
 
 The engine can change. The promise to the learner and the author endures.
 

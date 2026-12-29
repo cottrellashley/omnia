@@ -47,7 +47,7 @@ What is said here of the state of the work is that of 28 December 2026. [status.
 
 ## Omnia in two minutes
 
-**A way in through an idea.** A visitor can start with a letter or a theorem. A View might show a writer’s journeys. Pages might follow an argument into logic without moving the map at all. An invitation to play a Story can take the visitor back into the world. The paragraphs below describe the intended experience. [The handoff](handoff/knowledge.md#what-works-today) separates it from what works today.
+**A way in through an idea.** A visitor can start with a letter or a theorem. A View might show a writer’s journeys. Pages might follow an argument into logic without moving the map at all. A guided tour can bring the visitor back into the world. A script can also drive the same tour without the reader. The paragraphs below describe the intended experience. [The handoff](handoff/knowledge.md#what-works-today) separates it from what works today.
 
 **A way in.** It begins with everything that can be seen: a web of galaxies that turns under the hand. The wheel goes in, and one galaxy grows out of the web, golden in the middle and blue along its arms. Its stars come apart and pass by on all sides. One of them is the Sun, with planets on faint trails of light. One blue point becomes a globe, with clouds, a thin rim of air and a dark side. Over New York the globe lays itself flat and turns into a drawing. The harbour comes up, then the streets, then the towers with their shadows. One house fills the picture, then one wall, then one brick. The brick opens, and the way goes on through its grains, its crystals and its molecules to one atom, and past it.
 
@@ -1031,7 +1031,7 @@ Everything that is drawn is of one of **eleven kinds**: a map on a globe, ground
 |---|---|
 | Pages | The independent website inside Omnia. A visitor follows the world or pins an article, explores ideas and sources, runs a model or starts a guided journey. The proposed Spotlight chooses a relevant cue inside Pages |
 | Views | A life, a battle, animal migration, the reach of a law or a changing border, shown where place, date and scale support it. A lens selects the layers. A feature can lead to its sources and subjects |
-| Stories | A journey through scale, angle and time, with explanations and optional audio. A visitor can start it in Pages and take control back at any time |
+| Guided tours and Stories | A script drives the public controls. A website, an agent or a harness can start it. A Story can accompany it, with or without sound. The visitor can take over |
 | A small map | A chart in a corner, by scale and by how complex things are. Whoever points at a sort of thing on it finds its kinds, and goes there with one click |
 | Sets of data | Anything with a place, a time and a source, laid over the ground. Two sets by strangers meet by place and date alone |
 | Guides and agents | They use the same actions as everybody else, so an agent can show somebody round |

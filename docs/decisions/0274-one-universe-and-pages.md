@@ -3,13 +3,15 @@
 - Date: 29 December 2026
 - Status: accepted for the purpose and division of work. The examples in the handoff are proposals.
 - Decided by: the owner
-- Raised by: [R71 to R76](../requirements.md#how-the-parts-serve-the-goal), answering question 19
+- Raised by: [R71 to R77](../requirements.md#how-the-parts-serve-the-goal), answering question 19
 
 ## Decision
 
 Omnia is the undertaking to make all human knowledge explorable. Its engine is a core part of the implementation. A visitor has two places to work. The Block Universe carries Views that make relationships visible at the relevant place, scale and date. Pages is a website in a window. The Mind is the world of connected ideas reached through Pages. A visitor can enter it from the universe or begin there.
 
-A physical thing can lead to many subjects. A subject can lead to many dated places or have none. A View, a link between an event and a subject, and a Story are authored content. The site owns their meaning. The engine draws the requested layers and exposes state and controls common to all subjects. The visitor chooses whether to follow, stay with an article or give a Story control. Ordinary reading keeps the [independence of Pages](0273-the-pages-window.md).
+A physical thing can lead to many subjects. A subject can lead to many dated places or have none. The site gives meaning to a View and links its features to subjects. The engine draws the requested layers and exposes state and controls common to all subjects. Ordinary reading keeps the [independence of Pages](0273-the-pages-window.md).
+
+A guided tour is a script that drives the public controls of the Block Universe. A website, an agent or a harness can supply the commands. The website has no special authority and need not keep a copy of the script. A caller can make up the next move in response to what the engine reports. Explanations and media can accompany a journey independently.
 
 ## Why
 
@@ -17,7 +19,7 @@ A journey can be seen on a map. A philosophical question raised by a letter writ
 
 ## What it gives up
 
-A world link alone cannot describe the reader, a selection of Views and a Story in progress. Sharing those together will need a site address that preserves the world link. A single id for both a thing and an article, as in the first four lessons, will no longer be enough.
+A world link alone cannot describe the reader, a selection of Views or a caller’s place in a tour. A caller that wants to resume is responsible for retaining its progress. A single id for both a thing and an article, as in the first four lessons, will no longer be enough.
 
 ## What it changes
 

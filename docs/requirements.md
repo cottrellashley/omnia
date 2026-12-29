@@ -22,10 +22,11 @@ Given on 29 December 2026. These refine R1, R3, R21 to R26 and R67 to R70. The e
 |---|---|
 | R71 | The owner wrote “Omnia is the VISION”. Its engine is a core part of the implementation. Omnia has two parts for the visitor. The Block Universe carries Views over what can be seen at a place, scale and date. Pages is an independent website inside Omnia. Together they must be able to hold all human knowledge |
 | R72 | Views can show physical processes, people, journeys, battles, societies and the reach of laws through time. A place or event can be a doorway into the world of ideas, the Mind. Pages can connect whole subjects through words, sources, pictures, diagrams, simulations and stories. An idea can be explored on its own |
-| R73 | A visitor can search in Pages and explicitly start a Story. It can guide the universe through time, scale, focus and the permitted angles while Pages explains what is happening. A lesson on the seasons is an example. Sound and music can come later |
+| R73 | A visitor can search in Pages and explicitly start a guided tour through time, scale, focus and the permitted angles. Pages can explain what is happening. A lesson on the seasons is an example. Sound and music can come later |
 | R74 | A node for a place, range of scales and time can gain or replace an experience independently. A better Earth and Moon impact can take the place of an early version. A choice of grass, brick, glass, a plant or an animal leads to the detail of that particular thing and can gain deeper detail over time |
 | R75 | Start with what is known and use rules to fill gaps. As evidence of the past arrives, let it replace the reconstruction for the part and time it covers. Keep compact facts separate from the shared assets, rules and animations, so a whole city can change by date without a stored film |
 | R76 | Make this purpose and the way it can grow clear to every contributor. Controls and access to world state make many experiences possible. Graphics and efficiency can keep improving as the contents grow |
+| R77 | A guided tour is scripted control of the Block Universe through its public API. The website can start it. An agent or a harness can do the same. The tour needs no article, website storage or website player. Given on 29 December 2026 |
 
 ## The core
 
@@ -179,7 +180,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R68 | [D-0272](decisions/0272-buildings-by-date.md) and the [building stage](../engine/stages/ground/buildings.ts). The chip works with the corners at the current date. |
 | R69 | [Pages](handoff/pages.md) has its own module. The building stage has no part in it. |
 | R71, R72 | [What Omnia is for](why-omnia.md), [D-0274](decisions/0274-one-universe-and-pages.md) and [the design](design.md#what-sits-on-top) |
-| R73 | [Stories](design.md#on-top-stories) and [what a Story still needs](handoff/knowledge.md) |
+| R73, R77 | [Scripted control](design.md#on-top-stories) and [the same tour from two callers](handoff/knowledge.md#what-would-prove-the-design) |
 | R74, R75 | [How an experience grows](why-omnia.md#how-one-place-gets-richer) and [the tests for replacement](handoff/knowledge.md) |
 | R76 | [Agent instructions](../AGENTS.md), [the build plan](plan.md) and [the handoff](handoff/README.md) |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |

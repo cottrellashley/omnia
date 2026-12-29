@@ -653,13 +653,13 @@ Two things that looked as if they sat on top belong to the engine in part.
 
 ## What sits on top
 
-[Pages](decisions/0273-the-pages-window.md) reads public notices in a separate window. Its links, history and figures stay independent. A dock changes the space the engine draws into. Today the reader follows the world. The controls for the opposite direction are a design target ([D-0274](decisions/0274-one-universe-and-pages.md)).
+[Pages](decisions/0273-the-pages-window.md) reads public notices in a separate window. Its links, history and figures stay independent. A dock changes the space the engine draws into. Today the reader follows the world. It can become a caller of the same control API available to a harness ([D-0274](decisions/0274-one-universe-and-pages.md)).
 
 **A View** expresses a subject through layers and dated features. A feature can lead to several articles. A subject in **Pages** has meaning independently of any camera state. An explicit visit or Story can lead from the subject to a place and date. Simply following a citation, reading or touching a diagram leaves the world alone. Keep the engine's camera record `View` and the reader's notion of a subject separate. See [the glossary](glossary.md#omnia-and-the-engine).
 
 Everything from here to the promises sits on top of the engine and its contents, and is part of neither. The requirement on the engine is only that such things can be built with the notices and the actions, and with nothing else.
 
-| The core gives | It makes possible |
+| Intended capabilities, including proposed extensions | It makes possible |
 |---|---|
 | Notices of the view, of what is in the picture, and of what is pointed at or picked | The Spotlight, a reading page, a spoken account of the picture |
 | Actions to open a view, zoom, turn, choose, travel, follow a journey, set the date and the pace, show layers and mark things | Stories, guides and agents |
@@ -667,7 +667,7 @@ Everything from here to the promises sits on top of the engine and its contents,
 | A link for any view | A place in a story that can be shared |
 | A look for speed at any pace, and a notice of what was passed | A story that races and still reads, and the offer to go back and watch |
 
-The test is the one used for assets. A Spotlight, a lens and a story are built in the site, and nothing in the engine changes. The two sections that follow describe what could be built, to show that the core is enough.
+The test is the one used for assets. Build a cue, a lens and a story in the site using the public interface, leaving the engine unchanged. Run the same guided tour from a harness with the site absent. The following sections describe the intended use.
 
 Three things that the first design placed on top are engine work, and are named so: loading ahead along a known path, holding a path to a clock given from outside, and the ring of light that marks a thing.
 
@@ -690,25 +690,22 @@ The engine draws the universe, and the page draws about it. A tree of descent, a
 
 ## On top: stories
 
-A Story lets a visitor choose a guided path through the universe while Pages shows an explanation. A journey might follow a battle, an animal lineage or the making of the Moon. This is the intended design. The first local seasons animation has no authority over the world.
+**A guided tour is scripted control of the Block Universe** (R77). A caller sends ordinary actions and can use the resulting notices to decide what to do next. The website can initiate the script, an agent can generate it in response to a question, and a harness can replay it. The tour requires no article, site storage, player in Pages or special camera. The engine never has to know why the visitor is watching.
 
-The path and explanation share a Story clock. Sound can join later. The making of the Moon might have five stops, moving from the galaxy through the birth of the Sun, the young Earth and the collision to the Moon today.
+| What | Where it belongs |
+|---|---|
+| The current world state and commands | The engine exposes [`act` and `listen`](../engine/act/engine.ts). The same actions apply to all callers |
+| The sequence, timing and choice of the next action | The caller or a script it invokes. Actions can be generated one by one. A prepared [journey](../contract/journeys.ts) with stops and leg times is convenient when the path is known |
+| The Story someone tells during the tour | Any interested client. Pages can follow notices to display sources, words, diagrams or audio. The same journey also works in silence with no reader |
 
-| Part | What the author gives | What plays it |
-|---|---|---|
-| The path | A journey: stops, each a whole view, with the time of each leg and how it eases | The engine, asked through the action that follows a journey |
-| Optional audio | Narration or music, timing and rights | The site |
-| Pages | Explanations, figures and sources for each stop. Which View applies and what to mark | The site |
+The current API accepts [individual actions](../engine/act/actions.ts). There is no public command for a whole timed journey. A script can already drive the individual controls. A general facility to follow a known path against an external clock, hold, resume or load ahead is a proposed optimisation. It can serve all clients. Keep it optional for scripts whose next step is still unknown.
 
-Five rules make stories safe to open to everybody.
+- **Time in a script and time in the block differ.** A few seconds of a tour may cross a million years. The date comes from the requested view or pace. Optional narration must be able to join late without changing the world.
+- **The visitor can take over.** Direct input ends the guided movement within one picture. Stop submitting future actions and discard stale replies. A caller may retain a position to resume when asked. No background action may reclaim the controls.
+- **A tour uses the ordinary limits.** It cannot edit the block, bypass the fixed ground tilt or change which objects exist. A stop can be shared as a normal world link.
+- **The author has choices.** A recorder can collect stops from notices. An agent can work out a path on demand. A teacher can reuse one path with different explanations. None of these requires a second implementation of travel.
 
-- **A story is data, and uses only actions.** It can do nothing that a person could not do by hand, and it cannot change the block. Its path is a journey, which is a record in the contract, because the engine loads ahead along it.
-- **The person can take over at any moment.** Any input stops the story at once, and the view is theirs. One press returns to where the story was.
-- **The Story clock is separate from the date of the block.** The path sets the date at each stop and along each leg. A late frame must not shift the rest of the telling. The same stops work in silence.
-- **The path is known ahead, so it is loaded ahead.** Loading ahead is the work of the engine. A journey made while the site runs can never be checked beforehand, so the engine takes any journey and lets detail give way. The stories that the site ships are checked when the site is released: a leg that asks for more bytes or tiles than the limits allow is refused, with its name.
-- **A story is recorded by travelling.** The author goes to a view, adds a stop and writes its words. The recorder is one more listener to the notices, so an agent can draft a story in the same way.
-
-A place in a story is a link, like any view. The rig measures the engine by playing journeys with no music and no words, so one format serves telling, testing and measuring.
+The [worked check](handoff/knowledge.md#what-would-prove-the-design) uses the seasons. The [rig](../apps/rig/journeys/ride.ts) is an example of an independent caller using journeys. The longer term design applies the same public controls to all of them.
 
 ## What must always hold
 

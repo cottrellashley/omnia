@@ -124,7 +124,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 
 **Start with the owner's current task.** Use [the purpose](../why-omnia.md) to judge how it helps a visitor or an author. The following list orders engineering work within the existing route. A blocked data import does not hold up work on the rest of Omnia.
 
-**The connection between knowledge and the world** is a shared concern throughout. Pages can already follow a named subject. Independent subject links and search, dated Views with sources, and Stories that guide the world and return control are still ahead. [What would prove the design](knowledge.md#what-would-prove-the-design) gives concrete examples. The availability of an example does not set the next assignment.
+**The connection between knowledge and the world** is a shared concern throughout. Pages can already follow a named subject. Independent subject links and search, dated Views with sources, and initiating a guided tour from the reader are still ahead. The same controls are available to scripts independently of Pages. [What would prove the design](knowledge.md#what-would-prove-the-design) gives concrete examples. The availability of an example does not set the next assignment.
 
 **Engineering work on the existing route**
 

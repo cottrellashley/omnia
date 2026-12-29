@@ -206,7 +206,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The Spotlight | The proposed choice of what to point out in the current view. It belongs in Pages |
 | A cue | What the Spotlight can show, and where and when it applies |
 | A lens | The design term for the layers and site behaviour of a View |
-| A story | A guided journey with an explanation in Pages, started by the visitor. A Story may also include sound |
+| A guided tour | Scripted control of the Block Universe through the public API. The website, an agent or a harness can initiate it. A prepared journey is one way to supply the script |
+| A story | What a guide tells along a journey. Explanations, illustrations and sound can accompany the same tour independently |
 
 ## The work
 

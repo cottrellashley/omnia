@@ -10,6 +10,8 @@ This plan follows [design.md](design.md). The pass marks are in [gates.md](gates
 
 ## What the engine is for
 
+A guided tour is a script using the same public controls as any caller. The site, a harness and an agent can each initiate it. The authored data described later is one option for accompanying a tour. No tour storage in the website is required ([R77](requirements.md#how-the-parts-serve-the-goal)).
+
 The engine exists so that everyone after it can forget the mechanics and think only about data and assets. Seven goals say what that means, and each has a test that decides whether it is met.
 
 | Goal | What it asks of the engine | The test |

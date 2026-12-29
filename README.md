@@ -2,7 +2,7 @@
 
 **One place to explore all human knowledge.** Follow a beam of light from the Sun into a leaf. Follow a journey across a map into the life of a person, then follow an idea from a letter into philosophy. Keep the thread of the question even when it takes you somewhere a map cannot go.
 
-[The vision](docs/why-omnia.md) brings two experiences together. Explore the **Block Universe** at any scale and date, with **Views** that reveal patterns, events and lives. Open **Pages** beside it to read, experiment and follow ideas. The aim is for a Story to guide a journey when you choose. The purpose-built browser engine is one part of making that possible.
+[The vision](docs/why-omnia.md) brings two experiences together. Explore the **Block Universe** at any scale and date, with **Views** that reveal patterns, events and lives. Open **Pages** beside it to read, experiment and follow ideas. A guided tour uses the same public controls whether a website, agent or harness starts it. The purpose-built browser engine is one part of making that possible.
 
 **[Try Omnia](https://omnia-zeta-six.vercel.app/omnia/).** Open Pages by Search. Move the Earth’s seasons diagram to December. Read about the Moon and return. The article stays pinned while you travel to New York. [What works and what remains](docs/handoff/knowledge.md) separates this visit from the longer ambition.
 
