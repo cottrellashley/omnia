@@ -53,7 +53,7 @@ At 5 km one picture took 8.4 ms at 120 a second, and 2.2 of those went into the 
 
 ## What it gives up
 
-While the view moves between 12 and 4 km, the ground between the houses is a little softer than it could be. In the made-up town no more than 2 pixels in 100 differ by more than 40 steps of 255, and the light of the whole picture stays the same to half a step. The three pictures that it needs take up to 12 MiB of the chip.
+While the view moves between 12 and 4 km, the ground between the houses is a little softer than it could be. In the made-up town no more than 2 pixels in 100 differ by more than 40 steps of 255, and the whole picture is lighter by no more than 0.6 of a step. At ten places of that town it was 0.26 to 0.51, at 8 and 9 km. The three pictures that it needs take up to 12 MiB of the chip.
 
 Two more shaders for the ball, which are built behind the pictures together with all that draws the ground close by.
 

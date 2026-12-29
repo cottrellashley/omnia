@@ -1,6 +1,7 @@
 import { acrossGrid, asDifferences, LOOK_PIXELS } from '../../contract/grids.ts';
+import type { LooksLink } from '../../contract/looks.ts';
 import type { LookEntry } from '../../contract/outside.ts';
-import { VERSION } from '../../contract/pages.ts';
+import { type PageLink, VERSION } from '../../contract/pages.ts';
 import type { MapOnGlobe } from '../../contract/parts.ts';
 import { FACES } from '../../contract/tiles.ts';
 import type { Calendar } from '../../contract/time/calendar.ts';
@@ -12,7 +13,7 @@ import { squareOf } from '../globe/square.ts';
 import { cutsOf, type Shown } from '../map/cuts.ts';
 import type { MapWithKeys } from '../map/draw.ts';
 import { endOf, type Key, levelsInTime } from '../map/keys.ts';
-import { type MapToCut, plateOf, type Sheet } from '../map/sheets.ts';
+import { plateOf } from '../map/sheets.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { hashOf } from '../pieces.ts';
 import { inKiB } from '../words.ts';
@@ -80,11 +81,31 @@ const ON_A_PAGE = 0.75 * limits.line.looks.atMostKiB * 1024;
 /** The grids of such a page take no more than this once they are unpacked. So 32 pages fit in the 8 MiB of D-0163. */
 const IN_MEMORY = 256 * 1024;
 
+/** All that the coarse look of a map follows from, in plain data. So any processor can work it out. */
+export interface FromAfar extends Pick<MapOnGlobe, 'of' | 'name'> {
+  readonly lasts: Stretch;
+  readonly isOver: boolean;
+  /** How a page names each sheet, from the lowest layer to the highest, and the keys that it has at this size. */
+  readonly sheets: readonly (Pick<LookEntry, 'layer' | 'plate'> & { readonly keys: readonly Key[] })[];
+}
+
+export function fromAfar({ map: { of, name }, lasts, isOver, sheets, looks }: MapWithKeys): FromAfar {
+  return {
+    of,
+    name,
+    lasts,
+    isOver,
+    sheets: sheets.map((sheet, at) => {
+      return { layer: sheet.layer.name, ...plateOf(sheet), keys: looks[at] ?? [] };
+    }),
+  };
+}
+
 /** Draws the coarse look of a map at all the keys that its sheets have at this size, and shares it out. */
-export function looksOf(map: MapWithKeys): LooksOfMap {
+export function looksOf(map: FromAfar): LooksOfMap {
   const grids = emptyGrids();
   const shownBy = drawnOnce(grids);
-  const faces = map.sheets.flatMap((sheet, at) => facesOf(map, sheet, map.looks[at] ?? [], shownBy));
+  const faces = map.sheets.flatMap((sheet) => facesOf(map, sheet, shownBy));
   const [weigh, weighAlone] = [weighing(grids.all, false), weighing(grids.all, true)];
   const inTime = (halved: number) => faces.map((levels) => levels[halved] ?? (levels.at(-1) as LookEntry));
 
@@ -124,9 +145,8 @@ function drawnOnce(grids: Grids): (shows: OnTheWay) => readonly OnFace[] {
 
 /** What a page says of each face of a sheet, by level in time. */
 function facesOf(
-  { map, lasts }: MapToCut,
-  sheet: Sheet,
-  keys: readonly Key[],
+  { name, lasts }: FromAfar,
+  { keys, ...named }: FromAfar['sheets'][number],
   shownBy: (shows: OnTheWay) => readonly OnFace[],
 ): LookEntry[][] {
   const drawn = keys.map(({ shows }) => shownBy(shows));
@@ -135,9 +155,8 @@ function facesOf(
   return [...FACES.keys()].map((face) => {
     const shown = drawn.map((faces) => faces[face] as OnFace);
     return inTime.map((kept) => ({
-      map: map.name,
-      layer: sheet.layer.name,
-      ...plateOf(sheet),
+      map: name,
+      ...named,
       face,
       cuts: cutsOf(keys, kept, shown),
       end,
@@ -247,6 +266,53 @@ function during(entry: LookEntry, from: ExactDate, to?: ExactDate): LookEntry {
   return { ...entry, cuts: [...told, then], end: addSpan(next.from, { days: 0, nanoseconds: 1 }) };
 }
 
+/** The coarse look of a map once its pages are made, in plain data. */
+export interface LooksMade {
+  /** What the page of the parent holds. Each grid is text in base 64. */
+  readonly inside: { readonly entries: readonly LookEntry[]; readonly grids: readonly string[] };
+  /** The pages for all dates before that, as in `LooksOfMap`. */
+  readonly earlier?: {
+    readonly until: ExactDate;
+    readonly levels: readonly (readonly (LooksLink & PageLink)[])[];
+  };
+}
+
+/** Draws the coarse look of a map, and makes the pages with that of its earlier dates. */
+export async function makeLooks(
+  map: FromAfar,
+): Promise<{ readonly made: LooksMade; readonly files: readonly PageFile[] }> {
+  const {
+    inside: { entries, grids },
+    earlier,
+  } = looksOf(map);
+  const inside = { entries, grids: grids.map((grid) => Buffer.from(grid).toString('base64')) };
+  if (!earlier) return { made: { inside }, files: [] };
+  const levels = await Promise.all(
+    earlier.levels.map((pages) => {
+      return Promise.all(
+        pages.map(async (onPage) => ({ from: onPage.from, page: await pageOfLooks(map, onPage) })),
+      );
+    }),
+  );
+  return {
+    made: {
+      inside,
+      earlier: {
+        until: earlier.until,
+        levels: levels.map((pages) => {
+          return pages.map(({ from, page: { name, file } }) => ({ from, page: name, bytes: file.length }));
+        }),
+      },
+    },
+    files: levels.flat().map(({ page }) => page),
+  };
+}
+
+/** What the page of the parent holds of a map, out of what was made of it. */
+export function insideOf({ inside: { entries, grids } }: LooksMade): Looks {
+  return { entries, grids: grids.map((grid) => Uint8Array.from(Buffer.from(grid, 'base64'))) };
+}
+
 /** A page with the coarse look of a map for some of its dates. */
 export function pageOfLooks(
   { of, name: part }: Pick<MapOnGlobe, 'of' | 'name'>,
@@ -266,12 +332,12 @@ const MOST_KIB = limits.line.looks.atMostKiB;
 export function looksTooLarge(
   { of, name }: Pick<MapOnGlobe, 'of' | 'name'>,
   from: ExactDate,
-  { file }: PageFile,
+  bytes: number,
   calendar: Calendar | undefined,
 ): string | undefined {
-  if (file.length <= MOST_KIB * 1024) return undefined;
+  if (bytes <= MOST_KIB * 1024) return undefined;
   return [
-    `The coarse look of the map "${name}" of "${of}" takes ${inKiB(file.length)} on ${calendar?.inWords(from)}, and one page of it may take no more than ${MOST_KIB} KiB.`,
+    `The coarse look of the map "${name}" of "${of}" takes ${inKiB(bytes)} on ${calendar?.inWords(from)}, and one page of it may take no more than ${MOST_KIB} KiB.`,
     'Let fewer plates carry its layers. Or put some of the layers into a map of their own.',
   ].join('\n');
 }

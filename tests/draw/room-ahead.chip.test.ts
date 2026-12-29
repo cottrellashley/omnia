@@ -46,7 +46,7 @@ test('they are made one by one before the ground comes, and the picture is the s
   const atOnce = await town.page.screenshot();
 
   // Another drawing on the same chip, which has never shown a ground.
-  const another = { style: {} };
+  const another = { byAnother: true };
   expect(largeIn((await town.draw(far, another)).held)).toEqual([]);
   for (let count = 1; count <= all.length; count += 1) {
     const { held } = await town.draw(far, { ...another, isGroundNear: true });

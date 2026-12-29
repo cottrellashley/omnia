@@ -282,6 +282,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         },
       },
       { isIn: asksForAllLooks, build: surface.more.whole },
+      { isIn: () => false, build: light.more.quicker },
       { isIn: () => false, build: surface.more.quicker },
       // Few pictures come to a sample of matter. But whoever comes to one is on the way, and would see the pictures stand. A
       // software chip takes half a minute for it, in which it draws hardly anything else. There a sample has to come first.

@@ -1,5 +1,6 @@
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
 import type { Plan } from '../../../engine/plan/plan.ts';
+import { NATURAL } from '../../../engine/shared/finish.ts';
 import type { Painted } from '../../../engine/shared/theme.ts';
 import { type How as Built, type Drawer, openDrawer } from '../../../tools/prove/page/drawer.ts';
 import { buildPlain } from './plain.ts';
@@ -19,6 +20,8 @@ export interface How extends Built {
   readonly follows?: boolean;
   /** Whether the engine expects a ground close by soon. */
   readonly isGroundNear?: boolean;
+  /** Whether a drawing of its own shows it, on the same chip. That one has shown nothing but such pictures. */
+  readonly byAnother?: boolean;
 }
 
 export interface Drawn {
@@ -34,15 +37,16 @@ declare global {
 }
 
 const canvas = document.querySelector('canvas') as HTMLCanvasElement;
-/** What draws, by how it was built. All of it is on one chip, which builds no shader twice. */
+/** What draws, by how it was built. Each builds all of its shaders, and that takes most of the time of a test. */
 const drawers = new Map<string, Drawer>();
 let plain: ReturnType<typeof buildPlain> | undefined;
 let times: PictureTimes | undefined;
 
 globalThis.drawing = {
-  async draw(plan, { theme, follows, isGroundNear, ...how } = {}) {
+  async draw(plan, { theme, follows, style, isGroundNear, byAnother, ...how } = {}) {
     fitToWindow();
-    const { chip, drawing, hold } = await drawerFor(how);
+    const { chip, drawing, hold, style: own } = await drawerFor(how, byAnother);
+    Object.assign(own, NATURAL, style);
     const held = await hold(plan);
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     if (isGroundNear) drawing.prepareForGround();
@@ -62,8 +66,8 @@ globalThis.drawing = {
 };
 
 /** What draws the pictures. It is built where none has been built in this way yet. */
-async function drawerFor(how: Built): Promise<Drawer> {
-  const asked = JSON.stringify(how);
+async function drawerFor(how: Built, byAnother = false): Promise<Drawer> {
+  const asked = JSON.stringify({ ...how, byAnother });
   const [any] = drawers.values();
   const tell = (told: PictureTimes) => {
     times = told;

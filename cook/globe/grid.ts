@@ -76,17 +76,51 @@ export function makeDrawer(across: number): (square: Square, rings: FaceRings) =
     isInside: new Uint8Array(across * across),
     changes: new Int32Array(across * across),
   };
+  const ways: Ways = {
+    x: new Float64Array(across * across),
+    y: new Float64Array(across * across),
+    z: new Float64Array(across * across),
+    isKnown: new Uint8Array(across),
+  };
+  let last: Square | undefined;
   return (square, rings) => {
     const near = nearTo(square, rings);
     if (near.every(({ edges }) => edges.length === 0)) return sideOf(square, rings);
+    if (square !== last) ways.isKnown.fill(0);
+    last = square;
     room.nearest.fill(Number.POSITIVE_INFINITY);
     room.isInside.fill(0);
     for (const ring of near) {
-      for (const edge of ring.edges) measureFrom(edge, square, room.nearest);
+      for (const edge of ring.edges) measureFrom(edge, square, ways, room.nearest);
       fillInside(ring, square, room);
     }
     return numbersOf(square, room);
   };
+}
+
+/**
+ * The way from the middle of the globe to each pixel of the square that was drawn last. A row of them is worked out once
+ * an edge comes near to it. All the looks of a map are drawn on the same six squares, and a coast has some hundred edges.
+ */
+interface Ways {
+  readonly x: Float64Array;
+  readonly y: Float64Array;
+  readonly z: Float64Array;
+  readonly isKnown: Uint8Array;
+}
+
+function findWays(row: number, { across, columns, rows }: Square, { x, y, z, isKnown }: Ways): void {
+  if (isKnown[row] === 1) return;
+  isKnown[row] = 1;
+  const up = rows[row] as number;
+  for (let column = 0; column < across; column += 1) {
+    const right = columns[column] as number;
+    const depth = 1 / Math.sqrt(1 + right * right + up * up);
+    const at = row * across + column;
+    x[at] = depth;
+    y[at] = right * depth;
+    z[at] = up * depth;
+  }
 }
 
 interface Room {
@@ -109,9 +143,10 @@ function isNear({ middle, radius, pixel }: Square, { from, to, aside, ahead, bac
 }
 
 /** Tells every pixel near an edge how far away the edge is, where nothing nearer was told before. */
-function measureFrom(edge: Edge, square: Square, nearest: Float64Array): void {
+function measureFrom(edge: Edge, square: Square, ways: Ways, nearest: Float64Array): void {
   const { from, to, aside, ahead, back } = edge;
-  const { across, columns, rows, depth, pixel } = square;
+  const { across, columns, rows, depth, pixel, steps } = square;
+  const { x: xs, y: ys, z: zs } = ways;
   // Each of these is read for every pixel below, and this is where the cook spends its time. So each has a name here.
   const [fromX, fromY, fromZ] = from;
   const [toX, toY, toZ] = to;
@@ -121,10 +156,26 @@ function measureFrom(edge: Edge, square: Square, nearest: Float64Array): void {
   const box = boxRound(edge, square);
   // A pixel that is near the edge is near the plane of it, which cuts a short piece out of each row.
   const reach = FURTHEST * pixel * depth;
+  // And it lies in a circle round the middle of the edge, which cuts a piece out of each row as well. The circle reaches as
+  // far as half of the edge and the furthest number together. These are the squares of the sines of the two, and the cosine
+  // of their sum.
+  const [middleX, middleY, middleZ] = halfway(from, to);
+  const [far, halfEdge] = [steps[LAST_STEP + 1] as number, dot(minus(to, from), minus(to, from)) / 4];
+  const cosine = Math.sqrt((1 - far) * (1 - halfEdge)) - Math.sqrt(far * halfEdge) - ROUNDED;
+  const width = cosine * cosine - middleY * middleY;
+  const isCut = cosine > 0 && width > A_LITTLE;
   for (let row = box.bottom; row < box.top; row += 1) {
     const up = rows[row] as number;
     const height = asideX + up * asideZ;
     let [first, end] = [box.left, box.right];
+    if (isCut) {
+      const toward = middleX + up * middleZ;
+      const inside = toward * toward - (1 + up * up) * width;
+      if (toward <= 0 || inside < 0) continue;
+      const [centre, half] = [toward * middleY, cosine * Math.sqrt(inside)];
+      first = Math.max(first, countUpTo(columns, (centre - half) / width) - 1);
+      end = Math.min(end, countUpTo(columns, (centre + half) / width) + 1);
+    }
     if (Math.abs(height) > reach || Math.abs(asideY) > reach) {
       // Along a row that runs beside the plane the height does not change, so all of it is near, or nothing is.
       if (asideY === 0) continue;
@@ -132,12 +183,14 @@ function measureFrom(edge: Edge, square: Square, nearest: Float64Array): void {
       first = Math.max(first, countUpTo(columns, Math.min(one, other)));
       end = Math.min(end, countUpTo(columns, Math.max(one, other)));
     }
+    if (first >= end) continue;
+    findWays(row, square, ways);
     const start = (across - 1 - row) * across;
+    const startOfWays = row * across;
     for (let column = first; column < end; column += 1) {
-      const right = columns[column] as number;
-      const x = 1 / Math.sqrt(1 + right * right + up * up);
-      const y = right * x;
-      const z = up * x;
+      const x = xs[startOfWays + column] as number;
+      const y = ys[startOfWays + column] as number;
+      const z = zs[startOfWays + column] as number;
       const aX = x - fromX;
       const aY = y - fromY;
       const aZ = z - fromZ;
@@ -152,6 +205,11 @@ function measureFrom(edge: Edge, square: Square, nearest: Float64Array): void {
     }
   }
 }
+
+/** A cosine is told less than this wrong, so the circle is a little wider than it has to be. */
+const ROUNDED = 1e-9;
+/** Where a circle comes this near to the far end of a row, nothing is cut out of the rows by it. */
+const A_LITTLE = 1e-3;
 
 interface Box {
   readonly left: number;
