@@ -3,7 +3,7 @@ release: bad
 chosen: block:bad/x
 angles: { stars: [0, 0] }
 width: 1
-date: 1200 # says: "date" is 1200. Give a record with "day" and "nanoseconds".
+date: 1200 # says: "date" is 1200. Give a record with "day", "nanoseconds" and "finer".
 
 ---
 # A view with no release, and with layers and marks that have no sound names
@@ -20,7 +20,7 @@ release: bad
 chosen: block:bad/x
 angles: { stars: [0, 0] }
 width: 1
-date: { day: 5, hours: 3, nanoseconds: 0 } # says: There is no "hours" here. The fields are "day" and "nanoseconds".
+date: { day: 5, hours: 3, nanoseconds: 0 } # says: There is no "hours" here. The fields are "day", "nanoseconds" and "finer".
 
 ---
 # A click whose rest has two lengths where three are needed, is turned too far, and was made at no width

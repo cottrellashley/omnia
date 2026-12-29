@@ -8,7 +8,7 @@ import type { World } from '../../contract/world.ts';
 import { isDuring } from './exists.ts';
 import { ballAt, thingIn } from './ground.ts';
 import { exactly, minus, NOTHING, plus, precise, times, toNumber } from './precise.ts';
-import { inOne } from './time.ts';
+import { inFinest } from './time.ts';
 
 /* How much light everything in a thing gives together, found by asking every lamp in the world in turn. */
 
@@ -76,10 +76,13 @@ function inKelvin(light: Light | PureLight): Light {
 
 /** The share that is there at a date. It goes evenly from each to the next, and one without a date is there at the start. */
 function shareThere(there: readonly ShareByDate[], start: ExactDate, date: ExactDate): number {
-  const keys = there.map(({ date, share }) => ({ from: inOne(date?.date ?? start), share: exactly(share) }));
-  const last = keys.findLast(({ from }) => from <= inOne(date));
-  const next = keys.find(({ from }) => from > inOne(date));
+  const keys = there.map(({ date, share }) => ({
+    from: inFinest(date?.date ?? start),
+    share: exactly(share),
+  }));
+  const last = keys.findLast(({ from }) => from <= inFinest(date));
+  const next = keys.find(({ from }) => from > inFinest(date));
   if (!last || !next) return toNumber(precise((last ?? next ?? { share: NOTHING }).share));
-  const gone = { over: inOne(date) - last.from, under: next.from - last.from };
+  const gone = { over: inFinest(date) - last.from, under: next.from - last.from };
   return toNumber(precise(plus(last.share, times(gone, minus(next.share, last.share)))));
 }

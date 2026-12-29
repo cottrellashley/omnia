@@ -43,6 +43,13 @@ test('10,000 random views go to a link and back unchanged, whatever order its wo
   }
 });
 
+test('a view of the first instants goes to a link and back with every digit of its date', () => {
+  const date = { day: -5_040_347_000_000, nanoseconds: 0, finer: `${'0'.repeat(26)}125` };
+  const link = LINK.replace(',86399999999999&', `,0.${'0'.repeat(26)}125&`);
+  expect(linkOf({ ...VIEW, date })).toBe(link);
+  expect(readLink(link)).toEqual({ value: { ...VIEW, date } });
+});
+
 test('a link opens on a still', () => {
   const moving = { ...VIEW, pace: { days: 365, nanoseconds: 1 } };
   expect(linkOf(moving)).toBe(LINK);
@@ -76,7 +83,7 @@ test.for([
   ],
   [
     LINK.replace('date=-5040347000000,86399999999999', 'date=-12,5,9'),
-    '"date" is "-12,5,9". Give a record with "day" and "nanoseconds".',
+    '"date" is "-12,5,9". Give the day and the nanoseconds since its start, as in 0,43200000000000.',
   ],
   [
     LINK.replace(',3e22,-45', ',-45'),

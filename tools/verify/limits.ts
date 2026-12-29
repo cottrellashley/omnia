@@ -418,7 +418,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'The end of the ruler on a date': [
       'pictures.whole',
       {
-        'Over the first #th of the doublings by which the whole grows': 'standsForPartOf',
+        'Over the first #th of the doublings by which the whole grows, and over # of them at most': [
+          'standsForPartOf',
+          'standsForDoublings',
+        ],
         'within # times of the end': 'goesAlongWithin',
       },
     ],

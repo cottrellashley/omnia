@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
+import type { World } from '../../contract/world.ts';
 import { widened } from '../../engine/brain/moves.ts';
 import { wideOn, widestOn } from '../../engine/brain/whole.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -9,39 +10,58 @@ import { HAND } from '../oracles/by-hand.ts';
 import { largestSize, ownWidth, sizeAt, widestOn as slowly, wideWith } from '../oracles/growth.ts';
 import { grownTo } from '../oracles/moves.ts';
 import { toNumber } from '../oracles/precise.ts';
-import { dateIn, inOne } from '../oracles/time.ts';
-import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { dateInFinest, inFinest } from '../oracles/time.ts';
+import { filesOf, type TinyWorld, tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 import { JUMP, pixelsApart } from './apart.ts';
 import { blockOf, knownIn, made, wayTo } from './known.ts';
 import { lotsOf } from './views.ts';
 
 /* Where the ruler ends on a date, and what a whole that grows makes of the width of a view, by decision note D-0192. */
 
-const { standsForPartOf, goesAlongWithin } = limits.pictures.whole;
+const { standsForPartOf, standsForDoublings, goesAlongWithin } = limits.pictures.whole;
 
-describe.for(WORLDS)('in tiny world %s', { timeout: 60_000 }, (name) => {
-  const world = tinyWorld(name);
+/** The first tiny world, with a whole that doubles 87 times in its first instants, as ours did in inflation. */
+const INFLATED = 'one, inflated';
+
+function worldNamed(name: TinyWorld | typeof INFLATED): World {
+  if (name !== INFLATED) return tinyWorld(name);
+  const sizes = 'grows: with its age\n  sizes:\n';
+  const first = `${sizes}
+    - { metres: 3.4e-28, grows: by doubling }
+    - { after: 10^-32 seconds, metres: 0.034 }
+    - { after: 1 second, metres: 8.0e16 }
+`;
+  return worldIn(filesOf('one').map(({ path, text }) => ({ path, text: text.replace(sizes, first) })));
+}
+
+describe.for([...WORLDS, INFLATED] as const)('in tiny world %s', { timeout: 60_000 }, (name) => {
+  const world = worldNamed(name);
   const known = knownIn(blockOf(world));
   const { ruler, start, present, firstView } = world.release;
   const root = wayTo(world, firstView.chosen)[0] as Id;
   const size = (date: ExactDate) => toNumber(sizeAt(world, root, date));
-  const [born, all] = [inOne(start), Number(inOne(present) - inOne(start))];
-  /** The date at a share of all doublings of the age. */
-  const atAge = (share: number) => dateIn(born + BigInt(Math.round(all ** share)));
+  const [born, all] = [inFinest(start), Number(inFinest(present) - inFinest(start))];
+  /** The date at a share of all doublings of the age, which begins at the finest step of time. */
+  const atAge = (share: number) => dateInFinest(born + BigInt(Math.round(all ** share)));
+  /** From there on the whole is another size on each date: from some 60,000 years on, or from its first instants. */
+  const grows = name === INFLATED ? 0.27 : 0.925;
 
   test('the whole swells until it is as large in the widest picture as it is today, and stays so from then on', () => {
     const lots = lotsOf(world, 1920n);
     const [least, most] = [size(start), largestSize(world, root)];
+    const swells = Math.min(Math.log2(most / least) / standsForPartOf, standsForDoublings);
+    expect(swells === standsForDoublings).toBe(name === INFLATED);
     const count = { swells: 0, stays: 0 };
     let last = 0;
-    const dates = Array.from({ length: 600 }, () => (lots.isSo() ? lots.date() : atAge(lots.share())));
-    dates.sort((one, other) => Number(inOne(one) - inOne(other)));
+    const early = () => atAge(grows + (1 - grows) * lots.share() ** 3);
+    const dates = Array.from({ length: 600 }, () => (lots.isSo() ? lots.date() : early()));
+    dates.sort(compareDates);
     for (const date of dates) {
       const widest = widestOn(known, lots.thing(), date);
       expect(widest / slowly(world, root, date)).toBeCloseTo(1, 11);
       const large = (size(date) / widest) * (ruler.largest / most);
       expect(large).toBeGreaterThan(last * (1 - 1e-9));
-      const isSwelling = Math.log2(size(date) / least) * standsForPartOf < Math.log2(most / least);
+      const isSwelling = Math.log2(size(date) / least) < swells;
       if (!isSwelling) expect(large).toBeCloseTo(1, 9);
       count[isSwelling ? 'swells' : 'stays'] += 1;
       last = large;
@@ -56,7 +76,7 @@ describe.for(WORLDS)('in tiny world %s', { timeout: 60_000 }, (name) => {
     for (let walk = 0; walk < 400; walk += 1) {
       const chosen = lots.thing();
       const dates = Array.from({ length: 4 }, () => {
-        return lots.isSo() ? lots.date() : atAge(lots.between(0.8, 1));
+        return lots.isSo() ? lots.date() : atAge(lots.between(grows, 1));
       });
       const [first] = dates as [ExactDate];
       const wide = lots.isSo() ? lots.width(chosen) : ruler.largest * 2 ** -lots.between(0, 12);

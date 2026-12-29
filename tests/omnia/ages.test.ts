@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { agesOf, ticksOn } from '../../apps/omnia/ages.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
-import { addSpan, compareDates, type ExactDate, inSeconds, spanBetween } from '../../contract/time/dates.ts';
+import {
+  addSpan,
+  compareDates,
+  type ExactDate,
+  inSeconds,
+  spanBetween,
+  spanOfSteps,
+} from '../../contract/time/dates.ts';
 import type { FlowStep } from '../../contract/time/flow.ts';
 import type { LineOfTime } from '../../engine/act/notices.ts';
 import { chances } from '../brain/views.ts';
@@ -31,6 +38,11 @@ const FROM_THE_BANG: LineOfTime = {
     { date: addSpan(START, inYears(3e8)), pace: inYears(3e8) },
   ],
 };
+/** The same from a billionth of a billionth of a billionth of a nanosecond a second on. */
+const FROM_THE_FIRST_INSTANTS: LineOfTime = {
+  ...FROM_THE_BANG,
+  flow: [{ date: START, pace: spanOfSteps(10n ** 18n) }, ...FROM_THE_BANG.flow.slice(1)],
+};
 const OF_A_PLANET = line(addSpan(PRESENT, inYears(-4.567e9)), [
   [0, 1e6],
   [4e9, 5e7],
@@ -38,6 +50,7 @@ const OF_A_PLANET = line(addSpan(PRESENT, inYears(-4.567e9)), [
 ]);
 const LINES: readonly (readonly [string, LineOfTime])[] = [
   ['from the Bang', FROM_THE_BANG],
+  ['from the first instants after the Bang', FROM_THE_FIRST_INSTANTS],
   ['of a planet', OF_A_PLANET],
 ];
 
@@ -60,10 +73,10 @@ describe.for(LINES)('a line of time %s', ([, given]) => {
   test('has a place for each date, and gives the date at each place', () => {
     const lots = chances(401n);
     let before = { share: 0, date: given.from };
-    // Right after the Bang a second of watching is a nanosecond, and no date is finer than that.
-    for (const share of Array.from({ length: 300 }, () => lots.between(0.15, 1)).toSorted((a, b) => a - b)) {
+    for (const share of Array.from({ length: 300 }, () => lots.between(0, 1)).toSorted((a, b) => a - b)) {
       const date = ages.dateAt(share);
-      expect(ages.shareOf(date)).toBeCloseTo(share, 9);
+      // From a thousandth of a second after the start on, a date is rounded to the nanosecond.
+      expect(ages.shareOf(date)).toBeCloseTo(share, 8);
       expect(compareDates(before.date, date)).toBeLessThanOrEqual(0);
       before = { share, date };
     }
@@ -89,6 +102,9 @@ test('the first second after the Bang has a good part of its line', () => {
   expect(ages.shareOf(addSpan(START, inYears(1e9)))).toBeLessThan(0.7);
 });
 
+/** A line some 1,160 pixels long. */
+const ON_A_LAPTOP = { apart: 0.11, letter: 0.0047 };
+
 describe('the dates that a line names', () => {
   test.for([
     [
@@ -96,11 +112,24 @@ describe('the dates that a line names', () => {
       FROM_THE_BANG,
       [
         'The Big Bang',
-        '1 second after the Big Bang',
-        '1 year after the Big Bang',
-        '1 million years after the Big Bang',
+        '1 second after',
+        '1 year after',
+        '1 million years after',
         '10 billion years ago',
         '5 billion years ago',
+        'Now',
+      ],
+    ],
+    [
+      'from the first instants after the Bang',
+      FROM_THE_FIRST_INSTANTS,
+      [
+        'The Big Bang',
+        '10⁻²⁰ seconds after',
+        '10⁻¹⁰ seconds after',
+        '1 second after',
+        '1,000 years after',
+        '10 billion years ago',
         'Now',
       ],
     ],
@@ -115,7 +144,7 @@ describe('the dates that a line names', () => {
       ['753 BC', 'AD 1', 'AD 500', '1000', '1500', 'Now'],
     ],
   ] as const)('are its ends and round ones between them: %s', ([, given, words]) => {
-    const ticks = ticksOn(given, agesOf(given), DATED, 0.11);
+    const ticks = ticksOn(given, agesOf(given), DATED, ON_A_LAPTOP);
     expect(ticks.map((tick) => tick.words)).toEqual(words);
   });
 
@@ -123,11 +152,28 @@ describe('the dates that a line names', () => {
     for (const [, given] of LINES) {
       const ages = agesOf(given);
       for (const apart of [0.05, 0.1, 0.2, 0.5]) {
-        const ticks = ticksOn(given, ages, DATED, apart);
+        const ticks = ticksOn(given, ages, DATED, { apart, letter: 0 });
         expect([ticks[0]?.share, ticks.at(-1)?.share]).toEqual([0, 1]);
         for (const [at, { share }] of ticks.entries()) {
           const next = ticks[at + 1];
           if (next) expect(next.share - share).toBeGreaterThanOrEqual(apart);
+        }
+      }
+    }
+  });
+
+  test('have words that lie beside each other, and never over each other', () => {
+    for (const [, given] of LINES) {
+      const ages = agesOf(given);
+      for (const letter of [0.002, 0.005, 0.01]) {
+        const ends = ticksOn(given, ages, DATED, { apart: 0.02, letter }).map(({ share, words }) => {
+          const wide = words.length * letter;
+          const from = share === 0 ? 0 : share === 1 ? 1 - wide : share - wide / 2;
+          return [from, from + wide] as const;
+        });
+        for (const [at, [, end]] of ends.entries()) {
+          const next = ends[at + 1];
+          if (next) expect(next[0] - end).toBeGreaterThan(2 * letter);
         }
       }
     }

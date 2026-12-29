@@ -725,8 +725,9 @@
     },
     "whole": {
       "limit": "The end of the ruler on a date",
-      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, the end stands still. A view within 8 times of the end goes along with it",
+      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. A view within 8 times of the end goes along with it",
       "standsForPartOf": 7,
+      "standsForDoublings": 7,
       "goesAlongWithin": 8
     },
     "changeOfPace": {

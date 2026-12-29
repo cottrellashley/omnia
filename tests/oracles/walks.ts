@@ -11,7 +11,7 @@ import { clicked, instantsOf, zoomed } from './moves.ts';
 import { drawnAt, facesEye, type Picture, pictureOf, placeAt } from './picture.ts';
 import { frameOf, middleOf } from './pin.ts';
 import { toNumber } from './precise.ts';
-import { dateIn, inOne } from './time.ts';
+import { dateInFinest, inFinest, toldIn } from './time.ts';
 
 /* Views of a world in which a person might stand, and what makes two of them the same. */
 
@@ -56,11 +56,11 @@ export function randomViews(world: World): View[] {
   const share = () => whole(0, 2 ** 53) / 2 ** 53;
   const pair = (): Pair => [share() * 360 - 180, share() * 180 - 90];
   const { things, parts, release } = world;
-  const instants = [...instantsOf(world), inOne(release.present)].sort((a, b) => (a < b ? -1 : 1));
+  const instants = [...instantsOf(world), inFinest(release.present)].sort((a, b) => (a < b ? -1 : 1));
   const moment = () => {
     const at = whole(1, instants.length);
     const [from = 0n, to = 0n] = instants.slice(at - 1, at + 1);
-    return dateIn(from + ((to - from) * BigInt(whole(0, 1_000))) / 1_000n);
+    return dateInFinest(from + toldIn((to - from) * BigInt(whole(0, 1_000)), 1_000n));
   };
   return things.flatMap(({ id: chosen }) => {
     const { body } = groundUnder(world, chosen, release.present) ?? {};

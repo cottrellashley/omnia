@@ -40,4 +40,5 @@
 
 - `tests/specimen/wall.chip.test.ts` holds the brick against the wall round it, in the Sun and in the shade, as before.
 - The cook refuses a sample to which no way leads, and the whole block of our universe cooks with all of them.
+- `check` refuses a town with a material that has none ([D-0213](0213-nothing-on-a-ground-is-a-dead-end.md)).
 - Each sample was looked at from several sides, from the wall down to a fiftieth of its reach.

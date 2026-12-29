@@ -1,4 +1,4 @@
-import { type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
+import { type ExactDate, inSteps, spanBetween } from '../../contract/time/dates.ts';
 import { isStill, type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -41,5 +41,5 @@ export function runToRest(known: Known, view: View, speed: Pace, aSecond: number
 
 /** How long time takes to come to rest at a date, if its speed goes down evenly. Of a date that lies behind, less than 0. */
 function secondsInto(from: ExactDate, rest: ExactDate, speed: Pace): number {
-  return (2 * Number(toNanoseconds(spanBetween(from, rest)))) / Number(toNanoseconds(speed));
+  return (2 * Number(inSteps(spanBetween(from, rest)))) / Number(inSteps(speed));
 }

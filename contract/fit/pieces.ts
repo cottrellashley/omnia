@@ -4,6 +4,7 @@ import { type Ground, heightAt, statesAtOnce } from '../ground.ts';
 import { NO_PLATE } from '../places.ts';
 import type { Path } from '../reading.ts';
 import type { Terms } from '../release.ts';
+import type { Thing, ThingInRecipe } from '../things.ts';
 import { finestPixel } from '../tiles.ts';
 import { WIDEST_LEAN } from '../tilt.ts';
 import type { Life } from '../time/life.ts';
@@ -124,10 +125,10 @@ export function* standOnTheirGround(records: Records): Faults {
   for (const held of piecesOfGround(records)) {
     const { of, heights } = held.value;
     const { place } = byId.get(of) ?? {};
-    if (!heights || !place || !('ground' in place)) continue;
-    const [there, given] = [heightAt(heights, [0, 0]), place.height ?? 0];
+    if (!heights || !place || !('ground' in place) || place.height === undefined) continue;
+    const [there, given] = [heightAt(heights, [0, 0]), place.height];
     if (Math.abs(there - given) <= NEAR) continue;
-    const said = `In its middle this ground lies at ${there.toFixed(1)} m, and "${of}" is placed at ${given} m. Give that thing the "height" of its ground.`;
+    const said = `In its middle this ground lies at ${there.toFixed(1)} m, and "${of}" is placed at ${given} m. Leave the "height" of that thing out, and it stands on its ground.`;
     yield held.wrong(['heights'], said);
   }
 }
@@ -138,24 +139,66 @@ export function* standOnTheirGround(records: Records): Faults {
  * sideways may lie higher, because it is in a wall that stands there.
  */
 export function* standOnPieces(records: Records): Faults {
-  const { under } = groundsIn(records);
-  const pieces = piecesLaid(records);
-  const owners = new Set(pieces.map(({ held }) => held.value.of));
+  const groundsOf = groundsUnder(records);
   for (const held of records.things) {
-    const { id, place, life } = held.value;
-    // One with a ground of its own stands on that. Whether the two grounds agree is another question.
-    if (!place || !('ground' in place) || owners.has(id)) continue;
-    const { ground, height = 0, plate = NO_PLATE, faces } = place;
-    const way = directionOf(ground);
-    for (const piece of pieces) {
-      const at = piece.plate === plate && areThereTogether(piece.life, life) && within(piece, way);
-      if (!at || piece.body !== under(id)) continue;
-      const there = heightOf(piece, at);
-      if (Math.abs(there - height) <= NEAR || (faces !== undefined && height > there)) continue;
-      const lies = `${inTenths(Math.abs(there - height))} m ${height < there ? 'under' : 'over'} it`;
-      const said = `The ground of "${piece.held.value.of}" lies ${inTenths(there)} m above the ball here. This is placed at ${height} m, and so ${lies}. A height counts from the ball, so give this "height: ${inTenths(there)}".`;
+    const { place } = held.value;
+    if (!place || !('ground' in place)) continue;
+    const [first, ...others] = groundsOf(held.value);
+    if (!first) continue;
+    const { height = first.lies, faces } = place;
+    for (const ground of [first, ...others]) {
+      if (Math.abs(ground.lies - height) <= NEAR || (faces !== undefined && height > ground.lies)) continue;
+      const said = place.height === undefined ? onTwoHeights(first, ground) : offTheGround(ground, height);
       yield held.wrong(['place', 'height'], said);
       break;
     }
   }
+}
+
+function offTheGround({ of, lies }: Under, height: number): string {
+  const off = `${inTenths(Math.abs(lies - height))} m ${height < lies ? 'under' : 'over'} it`;
+  return `The ground of "${of}" lies ${inTenths(lies)} m above the ball here. This is placed at ${height} m, and so ${off}. A height counts from the ball, so give this "height: ${inTenths(lies)}". Or leave the height out, and it stands on the ground.`;
+}
+
+function onTwoHeights(first: Under, { of, lies }: Under): string {
+  return `This stands on two grounds, one after the other, and they lie at two heights here: that of "${first.of}" at ${inTenths(first.lies)} m, and that of "${of}" at ${inTenths(lies)} m. Give two things, each with the life of its ground.`;
+}
+
+/** A thing of a sound world, as high as the ground that it stands on where its recipe gives no height. */
+export function standingOnGround(records: Records): (thing: Thing) => Thing {
+  const groundsOf = groundsUnder(records);
+  const owned = new Map(piecesLaid(records).map((piece) => [piece.held.value.of, piece]));
+  return (thing) => {
+    const { place } = thing;
+    if (!place || !('ground' in place) || place.height !== undefined) return thing;
+    const own = owned.get(thing.id);
+    const height = own ? heightOf(own, [0, 0]) : groundsOf(thing)[0]?.lies;
+    return height ? { ...thing, place: { ...place, height } } : thing;
+  };
+}
+
+/** A piece of ground under something: whose it is, and how high it lies there above the ball. */
+interface Under {
+  readonly of: string;
+  readonly lies: number;
+}
+
+/**
+ * The pieces of ground that carry a thing while it is there. One with a ground of its own stands on that, and on no
+ * other. Whether the two grounds agree is another question.
+ */
+function groundsUnder(records: Records): (thing: Pick<ThingInRecipe, 'id' | 'place' | 'life'>) => Under[] {
+  const { under } = groundsIn(records);
+  const pieces = piecesLaid(records);
+  const owners = new Set(pieces.map(({ held }) => held.value.of));
+  return ({ id, place, life }) => {
+    if (!place || !('ground' in place) || owners.has(id)) return [];
+    const { ground, plate = NO_PLATE } = place;
+    const [way, body] = [directionOf(ground), under(id)];
+    return pieces.flatMap((piece): Under[] => {
+      const isThere = piece.plate === plate && piece.body === body && areThereTogether(piece.life, life);
+      const at = isThere ? within(piece, way) : undefined;
+      return at ? [{ of: piece.held.value.of, lies: heightOf(piece, at) }] : [];
+    });
+  };
 }

@@ -5,16 +5,28 @@ import {
   compareDates,
   compareSpans,
   type ExactDate,
+  goneOn,
+  inNanoseconds,
+  inSeconds,
+  inSteps,
   isDuring,
+  nanosecondsInDigits,
+  reversed,
+  rightBefore,
+  type Span,
   spanBetween,
   spanOf,
+  spanOfSteps,
   toNanoseconds,
 } from '../../../contract/time/dates.ts';
-import { inOne } from '../../oracles/time.ts';
-import { LAST, RELEASE, randomDates } from './made-up.ts';
+import { dateInFinest, FINEST, inFinest, inOne } from '../../oracles/time.ts';
+import { LAST, RELEASE, randomDates, randomFiner } from './made-up.ts';
 
 const TICK = { days: 0, nanoseconds: 1 };
 const TICK_BACK = { days: -1, nanoseconds: LAST };
+
+/** The last digit that a date can have, and the date right before a whole nanosecond. */
+const [FIRST_DIGIT, NINES] = [`${'0'.repeat(44)}1`, '9'.repeat(45)];
 
 test.for<[string, ExactDate, ExactDate]>([
   ['a change of day', { day: 4, nanoseconds: LAST }, { day: 5, nanoseconds: 0 }],
@@ -42,6 +54,38 @@ test('order, difference and sum agree with plain arithmetic on one whole number'
     expect(toNanoseconds(span)).toBe(inOne(span));
     expect(spanOf(toNanoseconds(span))).toEqual(span);
   }
+});
+
+test('order, difference and sum are exact as well where a date is finer than a nanosecond', () => {
+  const [dates, others, finer, more] = [
+    randomDates(12n),
+    randomDates(13n),
+    randomFiner(14n),
+    randomFiner(15n),
+  ];
+  for (const [at, whole] of dates.entries()) {
+    const date: ExactDate = { ...whole, ...finer[at] };
+    // Every other pair lies in one nanosecond, so that what is finer settles the order.
+    const other: ExactDate = { ...(at % 2 === 0 ? whole : (others[at] ?? whole)), ...more[at] };
+    const span = spanBetween(date, other);
+    expect(Math.sign(compareDates(date, other))).toBe(Number(inFinest(date) - inFinest(other) > 0n) * 2 - 1);
+    expect(inFinest(span)).toBe(inFinest(other) - inFinest(date));
+    expect(inSteps(span)).toBe(inFinest(span));
+    expect(inFinest(reversed(span))).toBe(-inFinest(span));
+    expect(addSpan(date, span)).toEqual(other);
+    expect(addSpan(other, reversed(span))).toEqual(date);
+    expect(rightBefore(date)).toEqual(dateInFinest(inFinest(date) - 1n));
+  }
+});
+
+test('what lies right before a date is as close as time is fine, across the start of a day as well', () => {
+  expect(rightBefore({ day: 5, nanoseconds: 0 })).toEqual({ day: 4, nanoseconds: LAST, finer: NINES });
+  expect(rightBefore({ day: 5, nanoseconds: 7, finer: FIRST_DIGIT })).toEqual({ day: 5, nanoseconds: 7 });
+  expect(rightBefore({ day: 5, nanoseconds: 7, finer: '1' })).toEqual({
+    day: 5,
+    nanoseconds: 7,
+    finer: `0${'9'.repeat(44)}`,
+  });
 });
 
 test('a thing is there from its first tick, and gone at the tick of its end', () => {
@@ -73,6 +117,18 @@ test('a happening one tick long is there for that tick alone', () => {
 test('spans are ordered by their length, and one that runs back comes first', () => {
   const [back, none, tick, day] = [TICK_BACK, { days: 0, nanoseconds: 0 }, TICK, { days: 1, nanoseconds: 0 }];
   expect([day, tick, back, none].sort(compareSpans)).toEqual([back, none, tick, day]);
+  const short = (finer: string): Span => ({ ...none, finer });
+  const inOrder = [
+    back,
+    { ...back, finer: '9' },
+    none,
+    short(FIRST_DIGIT),
+    short('09'),
+    short('1'),
+    short('12'),
+    tick,
+  ];
+  expect(inOrder.toReversed().sort(compareSpans)).toEqual(inOrder);
 });
 
 test('a part of a nanosecond is rounded down, before day 0 as well as after', () => {
@@ -80,6 +136,53 @@ test('a part of a nanosecond is rounded down, before day 0 as well as after', ()
   expect(spanOf(-7n, 2n)).toEqual({ days: -1, nanoseconds: LAST - 3 });
   expect(spanOf(-8n, 2n)).toEqual({ days: -1, nanoseconds: LAST - 3 });
   expect(spanOf(0n, 2n)).toEqual({ days: 0, nanoseconds: 0 });
+});
+
+test('a span is counted in the finest steps while it is shorter than a thousandth of a second, whichever way it runs', () => {
+  expect(spanOfSteps(1n)).toEqual({ days: 0, nanoseconds: 0, finer: FIRST_DIGIT });
+  expect(spanOfSteps(-1n)).toEqual({ days: -1, nanoseconds: LAST, finer: NINES });
+  expect(spanOfSteps(FINEST, 3n)).toEqual({ days: 0, nanoseconds: 0, finer: '3'.repeat(45) });
+  expect(spanOfSteps(-FINEST, 3n)).toEqual({ days: -1, nanoseconds: LAST, finer: `${'6'.repeat(44)}6` });
+  const thousandth = 1_000_000n * FINEST;
+  expect(spanOfSteps(thousandth - 1n)).toEqual({ days: 0, nanoseconds: 999_999, finer: NINES });
+  expect(spanOfSteps(thousandth + 1n)).toEqual({ days: 0, nanoseconds: 1_000_000 });
+  expect(spanOfSteps(1n - thousandth)).toEqual({
+    days: -1,
+    nanoseconds: LAST - 999_999,
+    finer: FIRST_DIGIT,
+  });
+  expect(spanOfSteps(-thousandth - 1n)).toEqual({ days: -1, nanoseconds: LAST - 1_000_000 });
+});
+
+test('a date that has gone on for a thousandth of a second does without what is finer than a nanosecond', () => {
+  const from: ExactDate = { day: 5, nanoseconds: 7, finer: '25' };
+  expect(goneOn(from, { days: 0, nanoseconds: 999_999, finer: '5' })).toEqual({
+    day: 5,
+    nanoseconds: 1_000_006,
+    finer: '75',
+  });
+  expect(goneOn(from, { days: 0, nanoseconds: 1_000_000 })).toEqual({ day: 5, nanoseconds: 1_000_007 });
+  expect(goneOn(from, reversed({ days: 0, nanoseconds: 1, finer: '25' }))).toEqual({
+    day: 5,
+    nanoseconds: 6,
+  });
+});
+
+test('a span as one decimal number is right to its last digits, however short it is', () => {
+  const short: Span = { days: 0, nanoseconds: 0, finer: `${'0'.repeat(26)}3` };
+  const seconds = [short, reversed(short), { days: 2, nanoseconds: 500_000_000 }].map(inSeconds);
+  expect(seconds.map((number) => number.toPrecision(15))).toEqual(
+    [3e-36, -3e-36, 172_800.5].map((number) => number.toPrecision(15)),
+  );
+  const nanoseconds = [short, reversed(short), { days: 0, nanoseconds: 7, finer: '25' }].map(inNanoseconds);
+  expect(nanoseconds.map((number) => number.toPrecision(15))).toEqual(
+    [3e-27, -3e-27, 7.25].map((number) => number.toPrecision(15)),
+  );
+});
+
+test('the nanoseconds of a date stand in digits, and what is finer after a point', () => {
+  expect(nanosecondsInDigits({ nanoseconds: 7 })).toBe('7');
+  expect(nanosecondsInDigits({ nanoseconds: 7, finer: '025' })).toBe('7.025');
 });
 
 // This is the one place in the repository where a date stands in a single decimal number, to show what that would lose.
@@ -108,6 +211,10 @@ test('a date from outside is checked', () => {
   const link = JSON.parse(JSON.stringify(RELEASE.first));
   expect(checkDate(link)).toEqual({ value: RELEASE.first });
   expect(checkDate({ day: -0, nanoseconds: 0 })).toEqual({ value: { day: 0, nanoseconds: 0 } });
+  expect(checkDate({ day: 5, nanoseconds: 7, finer: '2500' })).toEqual({
+    value: { day: 5, nanoseconds: 7, finer: '25' },
+  });
+  expect(checkDate({ day: 5, nanoseconds: 7, finer: '00' })).toEqual({ value: { day: 5, nanoseconds: 7 } });
 });
 
 test.for<[unknown, string]>([
@@ -119,6 +226,11 @@ test.for<[unknown, string]>([
   [{ day: 5 }, 'The nanoseconds are missing. Give a whole number from 0 to 86,399,999,999,999'],
   [{ day: 5, nanoseconds: -1 }, 'The nanoseconds are -1. Give a whole number from 0 to 86,399,999,999,999'],
   [{ day: 5, nanoseconds: LAST + 1 }, 'The nanoseconds are 86400000000000.'],
+  [
+    { day: 5, nanoseconds: 0, finer: 25 },
+    'What is finer than a nanosecond is 25. Give the digits after the point, and 45 of them at most.',
+  ],
+  [{ day: 5, nanoseconds: 0, finer: '1'.repeat(46) }, 'and 45 of them at most.'],
 ])('a wrong date gets a plain message: %j', ([given, fault]) => {
   expect(checkDate(given).fault).toContain(fault);
 });
