@@ -19,6 +19,8 @@ interface SheetTold {
   readonly across: number;
   readonly up: number;
   readonly folded: string;
+  /** From which year to which it is seen. The usual look has none. */
+  readonly life?: { readonly start?: number; readonly end?: number };
 }
 
 export interface Sheet extends SheetTold {
@@ -26,18 +28,22 @@ export interface Sheet extends SheetTold {
   readonly tiles: readonly Uint8Array[];
 }
 
-/** The sheets of a body at one level. */
-export function sheetsOf(body: string, wanted: number): readonly Sheet[] {
+/** The sheets of a body at one level: those of its usual look, or those that belong to a year alone. */
+export function sheetsOf(body: string, wanted: number, year?: number): readonly Sheet[] {
   const recipe = parseAllDocuments(readFileSync(resolve(FOLDER, `${body}.yaml`), 'utf8'));
   const { sheets = [] } = recipe.map((one) => one.toJS()?.picture).find((one) => one) ?? {};
   return (sheets as readonly SheetTold[])
-    .filter(({ level }) => level === wanted)
+    .filter(({ level, life }) => level === wanted && (year === undefined ? !life : isWithin(year, life)))
     .map((told) => {
       const file = new Uint8Array(readFileSync(resolve(FOLDER, told.folded)));
       const { value = [], fault } = tilesInFolded(file, told.across * told.up, BYTES_IN_PICTURE);
       if (fault) throw new Error(`${told.folded}: ${fault}`);
       return { ...told, tiles: value.map((tile) => fromFolded(tile).value?.colour ?? new Uint8Array()) };
     });
+}
+
+function isWithin(year: number, life: SheetTold['life']): boolean {
+  return life !== undefined && year >= (life.start ?? year) && year < (life.end ?? year + 1);
 }
 
 /** The face that a place lies on, and how far it is from its left edge and from its top, as shares of it. */

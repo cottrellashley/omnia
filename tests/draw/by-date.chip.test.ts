@@ -26,18 +26,24 @@ import { type DrawnWorld, openDrawing } from './drawn.ts';
 /*
  * A ground that changes with its date (D-0076), drawn out of a cooked world with one lamp. Its globe is land on which snow
  * lies while the lamp stands on the other side of the equator, and only its northern half has lamps of its own. Beside the
- * equator lies a belt to the north that old ice reaches, and one to the south that is a shallow sea without any snow.
+ * equator lies a belt to the north that old ice reaches, and one to the south that is a shallow sea without any snow. Round
+ * its south pole lies water of which nothing is told. It has the numbers of land with lamps, as a light old look has them.
  */
 
 const PATIENCE = 120_000;
 const [ACROSS, DOWN] = [120, 80] as const;
 const BELT = Math.sin((18 * Math.PI) / 180);
+const FAR_SOUTH = Math.sin((-60 * Math.PI) / 180);
 const ground: MadeUpGround = ([, , north]) => {
-  const [isIced, isSea] = [north > 0 && north < BELT, north < 0 && north > -BELT];
-  const deep = isSea ? numberOfDepth(40) : numberOfLamps(north > 0 ? 0.03 : 0);
+  const [isIced, isSea, isUntold] = [
+    north > 0 && north < BELT,
+    north < 0 && north > -BELT,
+    north < FAR_SOUTH,
+  ];
+  const deep = isSea ? numberOfDepth(40) : numberOfLamps(north > 0 || isUntold ? 0.03 : 0);
   return {
     colour: [90, 105, 60],
-    shore: isSea ? -1 : 1,
+    shore: isSea || isUntold ? -1 : 1,
     river: 1,
     road: 1,
     lean: [0, 0],
@@ -130,6 +136,19 @@ describe('a ground that changes with its date', { timeout: PATIENCE }, () => {
     const [sea, floor] = [await seenAt(0, -8), await seenAt(ICE_AGE, -8)];
     expect(sea[2]).toBeGreaterThan(sea[0] + 20);
     expect(floor[0]).toBeGreaterThan(floor[2] + 10);
+  });
+
+  test('has no ice and no lamps on water of which nothing is told', async () => {
+    // On the first day the most ice lies on water in the south, and the lamp has come up again.
+    const frozen = YEAR * (3 / 4 + SEASON.ice);
+    const [sea, night] = [
+      await colourAt(frozen, -64, 'day', NATURAL),
+      await colourAt(NORTH_WHITE, -64, 'night', NATURAL),
+    ];
+    // Ice is as bright as snow. Deep water is dark and blue.
+    expect(Math.max(...sea)).toBeLessThan(100);
+    expect(sea[2]).toBeGreaterThan(1.5 * sea[0]);
+    expect(Math.max(...night)).toBeLessThan(30);
   });
 
   test('shines by night where it has lamps, and is dark where it has none', async () => {

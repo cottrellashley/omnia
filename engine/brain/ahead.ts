@@ -199,7 +199,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
     const directory = kept(directories, pages, () => directoryOf(known, of, map, date));
     return kept(saysOf, `${pages}\n${layer.name}\n${plate}`, () => {
       const says = directory.tilesOf(layer.name, plate, nearTo(circle));
-      return isPicture(shown) ? saysOfPicture(says) : says;
+      return isPicture(shown) ? saysOfPicture(says, date) : says;
     });
   }
 

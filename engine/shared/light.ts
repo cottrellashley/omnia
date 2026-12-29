@@ -125,10 +125,11 @@ export function riseInTheMiddle({
 }: Pick<Plan, 'centre' | 'things' | 'lamps'>): number {
   const body = things.find(({ thing }) => thing === centre?.thing);
   const lamp = body && brightestOn(body.thing, body.at, lamps);
-  if (!lamp) return -1;
-  const [x, y, z] = body.at;
+  const [x, y, z] = body?.at ?? [0, 0, 0];
+  const far = Math.hypot(x, y, z);
+  if (!lamp || far === 0) return -1;
   const way = [lamp.at[0] - x, lamp.at[1] - y, lamp.at[2] - z] as const;
-  return -(way[0] * x + way[1] * y + way[2] * z) / (Math.hypot(...way) * Math.hypot(x, y, z));
+  return -(way[0] * x + way[1] * y + way[2] * z) / (Math.hypot(...way) * far);
 }
 
 /**

@@ -6,6 +6,7 @@ import {
   ACROSS_GROUND,
   asFolded,
   BYTES_IN_PICTURE,
+  BYTES_IN_SMOOTH_TIMES,
   BYTES_IN_TIMES,
   fromFolded,
   numberOfSlope,
@@ -124,6 +125,29 @@ test('what changes with the date is read nearly as it was written, beside the pi
   }
 });
 
+test('what changes with the date and has no sharp edge takes far fewer bytes, and is read as well', async () => {
+  const picture = smooth(89n);
+  // Snow that thins out over a plain, and the light of a town that fades into the land.
+  const plain = pixels(ACROSS_GROUND, (column, row) => {
+    return [90 + column / 4, 128, 150 + 40 * Math.exp(-((column - 60) ** 2 + (row - 70) ** 2) / 3000), 0];
+  });
+  const [ground, short] = [asFolded(picture), timesAsFolded(plain)];
+  expect(short.length).toBe(BYTES_IN_SMOOTH_TIMES);
+  const { value: read } = fromFolded(together([ground, short]));
+  const { mean, most } = apart(plain, read?.times as Uint8Array);
+  expect(mean).toBeLessThan(1);
+  expect(most).toBeLessThanOrEqual(6);
+  const [without, beside] = [
+    await contentPage(HEADER, [], [ground]),
+    await contentPage(HEADER, [], [ground, short]),
+  ];
+  expect(beside.file.length).toBeLessThan(without.file.length + 250);
+  // One sharp edge, and all of it is written.
+  const edge = plain.slice();
+  for (let at = 0; at < edge.length / 2; at += 4) edge[at] = 0;
+  expect(timesAsFolded(edge).length).toBe(BYTES_IN_TIMES);
+});
+
 test('a page with what changes with the date comes back as it was written, and one without tells nothing of it', async () => {
   const [picture, times] = [smooth(88n), dated(98n)];
   const parts = [asFolded(picture), timesAsFolded(times)];
@@ -140,8 +164,8 @@ function together(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
 }
 
 test('a page that holds more or less than a picture is refused', async () => {
-  const both = BYTES_IN_PICTURE + BYTES_IN_TIMES;
-  for (const length of [0, BYTES_IN_PICTURE - 1, BYTES_IN_PICTURE + 1, both - 1, both + 1]) {
+  const [short, both] = [BYTES_IN_PICTURE + BYTES_IN_SMOOTH_TIMES, BYTES_IN_PICTURE + BYTES_IN_TIMES];
+  for (const length of [0, ...[BYTES_IN_PICTURE, short, both].flatMap((right) => [right - 1, right + 1])]) {
     const page = layOut(HEADER, [], [new Uint8Array(length)]);
     const { value, fault } = await contentIn(await hashOf(page), page);
     expect(value).toBeUndefined();

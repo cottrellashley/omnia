@@ -17,9 +17,11 @@ const PAST_SHORE = 2.8;
 fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> FromAbove {
   var seen = as_told;
   let numbers = seen.dated;
-  // Lamps stand closest along the main roads, and none on land where ice lies in every summer.
+  // Lamps stand on land, closest along its main roads, and over water only where such a road crosses it. None stand where
+  // ice lies in every summer.
   let lamps = lamps_by_night(numbers.z, dot(own, dated.lamp), pixel, dated);
-  seen.gives = select(lamps * (1 + 0.8 * seen.lines.y), vec3f(0), numbers.x > LASTING);
+  let stand = max(seen.land, seen.lines.y) * (1 + 0.8 * seen.lines.y);
+  seen.gives = select(lamps * stand, vec3f(0), numbers.x > LASTING);
   let depth = depth_of_water(numbers.z);
   // Close by only the shore itself makes water paler, as it does where the ground is drawn by itself.
   seen.shoal = shoal(depth) * smoothstep(CLOSE_BY.x, CLOSE_BY.y, pixel * min(eye.pixels.x, eye.pixels.y));
@@ -81,7 +83,8 @@ fn under_old_ice(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> Fr
   return seen;
 }
 
-// Water at its date, out of what the body looks like by itself. What does not shine like water is left as it is.
+// Water at its date, out of what the body looks like by itself. What does not shine like water is left as it is. Where the
+// number of a place tells of lamps, nothing is said of its water: it is deep, and never freezes.
 fn water_at_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> Skin {
   if ground.gloss <= 0.5 { return ground; }
   var water = ground;
@@ -90,7 +93,7 @@ fn water_at_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pi
   let by = lies_by(seen.dated.x, lamp_stood(dated, ICE_LAGS, own.z), dated);
   var ragged = 0.0;
   if is_at_edge(by, ICE_RAGGED) { ragged = ragged_at(own.yzx + 3.1, pixel); }
-  let much = covers(by, ragged, ICE_RAGGED, dated);
+  let much = covers(by, ragged, ICE_RAGGED, dated) * (1 - smoothstep(0.494, 0.518, seen.dated.z));
   if much <= 0 { return water; }
   // Floes lie at its edge, with dark water between them.
   var lies = much;

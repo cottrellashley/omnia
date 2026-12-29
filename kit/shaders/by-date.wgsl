@@ -95,7 +95,7 @@ fn shoal(depth: f32) -> f32 {
 // While only few are lit, those are in the largest towns.
 fn lamps_by_night(number: f32, rise: f32, pixel: f32, dated: Dated) -> vec3f {
   let night = 1 - smoothstep(-0.12, 0.03, rise);
-  let few = 0.92 * (1 - dated.lit);
+  let few = 0.75 * (1 - dated.lit);
   let told = (255 * number - 128) / 127;
   // A tile comes back a little uneven once it was folded, so the faintest numbers tell of no lamp.
   let half_way = smoothstep(0.04, 0.12, told) * saturate((told - few) / (1 - few));

@@ -52,6 +52,7 @@
 - The lists by date stand in what the parent holds of a thing, so they have to stay short. All ice ages of the last 800,000 years take 298 dates, and with them the root of the directory would be 262 KiB, where 256 are allowed. So the picture of today begins in 10,000 BC with 9 dates, and [the maps of the ice](../log/2026-12-28-the-ice-of-all-ages.md) serve before it.
 - The land that comes up when the sea falls has a made-up colour.
 - Heavy tiles lose more of their faintest detail, so that all three parts fit into 24 KB. Over a dense city the lamps of single streets run together.
+- While one old look of a place goes over into the next, both share the line, and hardly any room is left for this part. So where nothing in it is sharp it is written without its last three folds, and adds some 200 bytes to a page. An old look is given such numbers: snow and lamps as today, with no edge at the shore. Water with the numbers of land counts as deep. It never freezes, and lamps shine over it only where a road crosses it.
 - The chip reads one more texture for each pixel of ground, and works a pattern out where the edge of snow or ice runs. On a software chip the difference drowned in the noise of the machine, which was about a fifth. It is not measured on a real chip.
 
 ## What it changes

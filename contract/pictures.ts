@@ -1,7 +1,7 @@
 import type { Checked } from './checked.ts';
 import { acrossGrid } from './grids.ts';
 import { type GroundByDate, groundByDate } from './ground-by-date.ts';
-import { tooSoon, turnsOf } from './pictures-by-date.ts';
+import { changesOf, tooSoon } from './pictures-by-date.ts';
 import {
   andThen,
   type Given,
@@ -122,7 +122,8 @@ export interface TilesOfSheet extends Tile {
   readonly timesHash?: string;
   /**
    * From when to when the ground looks like this. Without a start it has done so since its map began, and without an end it
-   * still does. A sheet without a life shows how the ground usually looks: on each date for which no other one does.
+   * still does. A sheet without a life shows how the ground usually looks: on each date for which no other one does, and on
+   * which the tile over it has its usual look as well. So an old look that is told coarsely stays what it is from close by.
    */
   readonly life?: LifeOfSheet;
   /**
@@ -245,7 +246,7 @@ export function mapPicture(dating: Dating): Reader<MapPicture> {
 
 /**
  * Refuses sheets that show on one tile at one time, and those that show ground which no coarser one shows. On every date
- * something has to show, and no change may begin before the last one is over.
+ * something has to show at the coarsest level, and no change may begin before the last one is over.
  */
 function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readonly PictureSheet[] {
   const held = new Map<string, number[]>();
@@ -276,15 +277,16 @@ function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readon
   const sound = [...held].filter(([called]) => !clashing.has(called));
   const together = new Map(sound.map(([called, own]) => [own.join(' '), { called, own }]));
   for (const { called, own } of together.values()) {
-    const turns = turnsOf(own.map((at) => sheets[at] as PictureSheet));
+    const changes = changesOf(own.map((at) => sheets[at] as PictureSheet));
     const [first = 0] = own;
-    if (turns.some(({ sheet }) => sheet === undefined)) {
+    // Elsewhere the tile over it shows in its place.
+    if (sheets[first]?.level === 0 && changes.some(({ sheet }) => sheet === undefined)) {
       say(
         inside(given, first),
         `On some dates no sheet says how ${called} looks. Give one without a "life", which shows whenever no other does. Or let the first leave "start" out and the last "end", and each of the others start as the one before it ends.`,
       );
     }
-    const soon = tooSoon(turns)?.sheet;
+    const soon = tooSoon(changes)?.sheet;
     if (soon === undefined) continue;
     say(
       inside(given, own[soon] ?? first),
@@ -362,17 +364,30 @@ type Planes<Name extends string> = Readonly<Record<Name, Plane>>;
 /** The numbers of such planes. */
 type Numbers<Name extends string> = Readonly<Record<Name, Float32Array>>;
 
-/** How many numbers planes have together. */
-function manyIn(planes: Readonly<Record<string, Plane>>): number {
-  return Object.values(planes).reduce((sum, { across }) => sum + across ** 2, 0);
+/** How many numbers planes have together, without those of the last folds. */
+function manyIn(planes: Readonly<Record<string, Plane>>, leftOut = 0): number {
+  return Object.values(planes).reduce((sum, { across }) => sum + lengthAfter(across, leftOut) ** 2, 0);
 }
 
 /** How many bytes the two parts of a picture take in a page. Each number takes two. */
 export const BYTES_IN_PICTURE = 2 * manyIn(PICTURED);
 export const BYTES_IN_TIMES = 2 * manyIn(TIMED);
 
+/**
+ * So many of the folds are left out where they tell nothing: snow over a plain and the open sea have no sharp edges. Even
+ * numbers that are all 0 take 200 bytes in a page, and where one old look goes over into the next there is no room for them.
+ */
+const LEFT_OUT = 3;
+export const BYTES_IN_SMOOTH_TIMES =
+  2 * Object.keys(TIMED).length * lengthAfter(ACROSS_GROUND, LEFT_OUT) ** 2;
+
 /** Where a number is written as so many whole steps, it was as much and some more. This much more is read. */
 const SOME_MORE = 0.4;
+
+/** How many numbers a line of a plane has once it was folded so many times. */
+function lengthAfter(across: number, folds: number): number {
+  return Math.ceil(across / 2 ** folds);
+}
 
 /** How many numbers a line of a plane has before each fold, and at last after all of them. */
 function lengthsOf(across: number): number[] {
@@ -445,12 +460,13 @@ interface Piece {
   readonly step: number;
 }
 
-/** The pieces of a folded plane in the order in which they are written, the coarsest first. */
-function piecesOf({ across, step }: Plane): Piece[] {
+/** The pieces of a folded plane in the order in which they are written, the coarsest first. Some of the finest can be left out. */
+function piecesOf({ across, step }: Plane, leftOut = 0): Piece[] {
   const lengths = lengthsOf(across);
   const least = lengths[FOLDS] as number;
   const pieces: Piece[] = [{ left: 0, top: 0, right: least, bottom: least, step: SHARES[FOLDS] * step }];
   for (const at of [4, 3, 2, 1, 0] as const) {
+    if (at < leftOut) break;
     const [length, half, own] = [lengths[at] as number, lengths[at + 1] as number, SHARES[at] * step];
     pieces.push(
       { left: half, top: 0, right: length, bottom: half, step: own },
@@ -466,21 +482,22 @@ const NEXT = 6;
 
 /**
  * Writes planes as a page holds them. The low bytes of all numbers come first, and then the high ones, nearly all 0. What
- * tells the finest pixels apart is left out where it is less than `least` steps.
+ * tells the finest pixels apart is left out where it is less than `least` steps, and with it the last `leftOut` folds.
  */
 function written<Name extends string>(
   planes: Planes<Name>,
   numbers: Numbers<Name>,
   least: number,
+  leftOut = 0,
 ): Uint8Array<ArrayBuffer> {
-  const many = manyIn(planes);
+  const many = manyIn(planes, leftOut);
   const written = new Uint8Array(2 * many);
   let at = 0;
   for (const name of Object.keys(planes) as Name[]) {
     const [own, plane] = [numbers[name], planes[name]];
     fold(own, plane.across);
     const finest = Math.ceil(plane.across / 2);
-    for (const { left, top, right, bottom, step } of piecesOf(plane)) {
+    for (const { left, top, right, bottom, step } of piecesOf(plane, leftOut)) {
       const place = Math.max(left, top);
       const needs = place >= finest ? least : place >= Math.ceil(finest / 2) ? least / NEXT : 1;
       for (let row = top * plane.across; row < bottom * plane.across; row += plane.across) {
@@ -499,7 +516,7 @@ function written<Name extends string>(
 }
 
 /** Reads planes out of the bytes that `written` gave. */
-function readIn<Name extends string>(planes: Planes<Name>, written: Uint8Array): Numbers<Name> {
+function readIn<Name extends string>(planes: Planes<Name>, written: Uint8Array, leftOut = 0): Numbers<Name> {
   // Nearly all numbers are 0, so they are looked at four at a time. That takes bytes that begin at a multiple of four.
   const bytes = written.byteOffset % 4 === 0 ? written : written.slice();
   const fours = new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
@@ -508,7 +525,7 @@ function readIn<Name extends string>(planes: Planes<Name>, written: Uint8Array):
   const planeOf = (plane: Plane): Float32Array => {
     const numbers = new Float32Array(plane.across ** 2);
     let isEmpty = true;
-    for (const { left, top, right, bottom, step } of piecesOf(plane)) {
+    for (const { left, top, right, bottom, step } of piecesOf(plane, leftOut)) {
       for (let row = top; row < bottom; row += 1) {
         const before = row * plane.across + left - at;
         for (const end = at + right - left; at < end; at += 1) {
@@ -540,22 +557,35 @@ export function asFolded(picture: Picture, least = 1): Uint8Array<ArrayBuffer> {
   return written(PICTURED, planesOf(picture), least);
 }
 
-/** Writes what of a picture changes with the date, in the same way. In a page it follows after its ground. */
+/**
+ * Writes what of a picture changes with the date, in the same way. In a page it follows after its ground. Where nothing in
+ * it is sharp it is written without its last folds.
+ */
 export function timesAsFolded(times: Uint8Array, least = 1): Uint8Array<ArrayBuffer> {
-  const [snow, leaves, deep, ice] = apart(times, ACROSS_GROUND);
-  return written(TIMED, { snow, leaves, deep, ice }, least);
+  const without = (leftOut: number) => {
+    const [snow, leaves, deep, ice] = apart(times, ACROSS_GROUND);
+    return written(TIMED, { snow, leaves, deep, ice }, least, leftOut);
+  };
+  const [whole, smooth] = [without(0), without(LEFT_OUT)];
+  return saying(whole) === saying(smooth) ? smooth : whole;
+}
+
+/** How many of some bytes say something. */
+function saying(bytes: Uint8Array): number {
+  return bytes.reduce((sum, byte) => (byte === 0 ? sum : sum + 1), 0);
 }
 
 /** Reads a picture out of its page. */
 export function fromFolded(written: Uint8Array): Checked<Picture> {
-  const hasTimes = written.length === BYTES_IN_PICTURE + BYTES_IN_TIMES;
-  if (written.length !== BYTES_IN_PICTURE && !hasTimes) {
-    const fault = `This page should hold a picture of ${BYTES_IN_PICTURE} bytes, or of ${BYTES_IN_PICTURE + BYTES_IN_TIMES} with what changes in it, and it holds ${written.length} bytes.`;
+  const more = written.length - BYTES_IN_PICTURE;
+  if (more !== 0 && more !== BYTES_IN_TIMES && more !== BYTES_IN_SMOOTH_TIMES) {
+    const fault = `This page should hold a picture of ${BYTES_IN_PICTURE} bytes, and after it nothing, or ${BYTES_IN_TIMES} or ${BYTES_IN_SMOOTH_TIMES} bytes of what changes in it. It holds ${written.length} bytes.`;
     return { fault };
   }
   const picture = pictureOf(readIn(PICTURED, written.subarray(0, BYTES_IN_PICTURE)));
-  if (!hasTimes) return { value: picture };
-  const { snow, leaves, deep, ice } = readIn(TIMED, written.subarray(BYTES_IN_PICTURE));
+  if (more === 0) return { value: picture };
+  const leftOut = more === BYTES_IN_TIMES ? 0 : LEFT_OUT;
+  const { snow, leaves, deep, ice } = readIn(TIMED, written.subarray(BYTES_IN_PICTURE), leftOut);
   return { value: { ...picture, times: together([snow, leaves, deep, ice], ACROSS_GROUND) } };
 }
 

@@ -24,11 +24,11 @@ export function foldedFile(tiles: readonly Uint8Array[]): Uint8Array<ArrayBuffer
   return file;
 }
 
-/** The tiles in a file, which should hold so many of so many bytes each, or what is wrong with it. */
+/** The tiles in a file, or what is wrong with it. It should hold so many, and each can have one of these lengths in bytes. */
 export function tilesInFolded(
   file: Uint8Array<ArrayBuffer>,
   count: number,
-  bytes: number,
+  ...bytes: readonly number[]
 ): Checked<readonly Uint8Array[]> {
   const tiles: Uint8Array[] = [];
   const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
@@ -37,7 +37,7 @@ export function tilesInFolded(
     const length = view.getUint32(at, true);
     const packed = file.subarray(at + LENGTH, at + LENGTH + length);
     const tile = packed.length === length ? inflated(packed) : undefined;
-    if (tile?.length !== bytes) {
+    if (!tile || !bytes.includes(tile.length)) {
       return {
         fault: `Tile ${tiles.length + 1} in it is broken off, or was folded by another version of this tool.`,
       };
