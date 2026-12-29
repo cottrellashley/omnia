@@ -6,7 +6,7 @@ import type { World } from '../../contract/world.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { heightOf } from '../oracles/heights.ts';
-import { riseOf, TownFromAbove, townToDraw, WIDTH, WINDOW } from './from-above.ts';
+import { type Picture, riseOf, TownFromAbove, townToDraw, WIDTH, WINDOW } from './from-above.ts';
 import { startBrowser } from './kept.ts';
 
 /*
@@ -42,7 +42,7 @@ function withNewStreet(world: World): World {
     const roads = part.layers.find(({ look }) => look === 'road');
     const [long] = roads?.shapes ?? [];
     if (!roads || !long) throw new Error('This town has no road.');
-    const street = { ...roads, look: 'asphalt', shapes: [{ ...long, width: 14, life: comes }] };
+    const street = { ...roads, look: 'asphalt', shapes: [{ ...long, width: 20, life: comes }] };
     return { ...part, layers: [...part.layers.filter((layer) => layer !== roads), street], heading: 0 };
   });
   return { ...world, parts };
@@ -96,4 +96,30 @@ test('the lamps of a street light the houses beside it, most at their feet', {
   expect(more[0]).toBeGreaterThan(50);
   for (const [nth, higher] of more.slice(1).entries()) expect(higher).toBeLessThan(more[nth] as number);
   expect(more.at(-1)).toBeLessThan(0.5 * (more[0] as number));
+});
+
+// The street reaches a little under the house. A house that has only just come out of the ground looks like that ground, and
+// lamps light it. What is sunk in full lies under the ground by a tenth of its height.
+test('a house that rises by night begins with the light of its ground', { timeout: PATIENCE }, async () => {
+  const plan = town.planAt(MIDDLE, town.midnightOf(comes.start.date.day + 200, MIDDLE), NARROW, HIGH);
+  const pages = plan.stays.flatMap(({ pages }) => pages);
+  const withHouse = (sunk: number): Plan => ({
+    ...plan,
+    stays: plan.stays.map((stays) => {
+      return { ...stays, pages: stays.pages.map((page) => (page === pages[0] ? { ...page, sunk } : page)) };
+    }),
+  });
+  expect(pages.length).toBe(2);
+  const [under, begun, risen] = [
+    await town.pictureOf(withHouse(0.92)),
+    await town.pictureOf(withHouse(0.908)),
+    await town.pictureOf(plan),
+  ];
+  /** The share of all numbers of a picture that differ from those of another by more than so many of 255 steps. */
+  const apart = (one: Picture, other: Picture, steps: number) => {
+    return one.filter((light, at) => Math.abs(light - (other[at] as number)) > steps).length / one.length;
+  };
+  expect(apart(under, risen, 30)).toBeGreaterThan(0.1);
+  // Were it as dark as a roof without a lamp, a dark patch would lie on the street at once, five times as large as this.
+  expect(apart(under, begun, 12)).toBeLessThan(0.01);
 });

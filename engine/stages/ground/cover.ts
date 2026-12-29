@@ -11,7 +11,7 @@ import type { DrawPass } from '../../gpu/passes.ts';
 import { type BufferPool, giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Box } from '../../plan/eye.ts';
-import { comeOutIn, coverShown, type Reach, showsThrough } from '../../plan/land.ts';
+import { coverShown, isAnyRising, type Reach, showsThrough } from '../../plan/land.ts';
 import type { Plan, StaysPageSeen } from '../../plan/plan.ts';
 import coverCode from './cover.wgsl?raw';
 import type { CrowdsHeld } from './crowds.ts';
@@ -55,9 +55,9 @@ export interface CoverStage {
    * Takes in the cover of a plan, for a picture of so many pixels across and down. It is drawn until the next plan comes.
    *
    * `tall` is how far the lowest and the highest buildings lie over the ground in the middle of the picture, in widths. While
-   * those come up with their ground, they ask for the cover at their feet. They ask for the light there too, as soon as any
-   * of the lamps are lit, and `lit` says how many are. `isMoving` is for a picture that others follow at once, so nobody
-   * looks at it for long.
+   * any of those come up, they ask for the cover at their feet. They ask for the light there too, as soon as any of the
+   * lamps are lit, and `lit` says how many are. `isMoving` is for a picture that others follow at once, so nobody looks at
+   * it for long. With `isLate` the balls are laid under all of the cover, and not only where it goes over into them.
    */
   take(
     plan: Plan,
@@ -67,6 +67,7 @@ export interface CoverStage {
       readonly tall?: readonly [low: number, high: number] | undefined;
       readonly lit?: number | undefined;
       readonly isMoving?: boolean;
+      readonly isLate?: boolean;
     },
   ): void;
   /** Whether the balls under the cover were worked out with fewer pixels. A view at rest has to be drawn anew then. */
@@ -97,6 +98,9 @@ const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear
 const ROWS_A_PIECE = (FACES_A_PIECE * BYTES_A_FACE) / BYTES_A_ROW;
 const ROWS_A_FACE = BYTES_A_FACE / BYTES_A_ROW;
 
+/** So many numbers `OnPattern` in `cover.wgsl` has for each page, with room so that the next one begins where a chip wants it. */
+const ON_PATTERN = 6;
+
 /** Some rows of a page that are drawn in one go. */
 interface Go {
   readonly pipeline: GPURenderPipeline;
@@ -118,7 +122,7 @@ export async function buildCover(
   const { device } = chip;
   const patterns = makeBufferPool(chip, 'patterns of the ground', {
     slots: 1,
-    bytes: 16 * most,
+    bytes: 4 * ON_PATTERN * most,
     usage: GPUBufferUsage.STORAGE,
   });
   const file = 'engine/stages/ground/cover.wgsl';
@@ -196,7 +200,7 @@ export async function buildCover(
     });
   });
 
-  const places = new Float32Array(4 * most);
+  const places = new Float32Array(ON_PATTERN * most);
   let goes: readonly Go[] = [];
   let isNeeded = false;
   let isWhole = true;
@@ -223,13 +227,8 @@ export async function buildCover(
   };
 
   /** All that is drawn of one layer on one page. */
-  function goesOf(
-    place: number,
-    { behind }: CoverOnPage,
-    layer: LayerOnPage,
-  ): Record<'edges' | 'fills', Go[]> {
-    const { shelf, row } = onShelf(place, ROWS_A_PIECE);
-    const first = row + behind * ROWS_A_FACE + layer.first;
+  function goesOf(place: number, cover: CoverOnPage, layer: LayerOnPage): Record<'edges' | 'fills', Go[]> {
+    const { shelf, first } = rowsFrom(place, cover, layer);
     const { triangles, stretches } = layer;
     const ways = { shelf, many: stretches, first: first + triangles };
     const sides = { shelf, many: 3 * triangles, first: 3 * first };
@@ -246,13 +245,13 @@ export async function buildCover(
   }
 
   return {
-    take(plan, held, [across, down], { tall, lit = 0, isMoving = false } = {}) {
+    take(plan, held, [across, down], { tall, lit = 0, isMoving = false, isLate = false } = {}) {
       isNeeded = plan.lands.length > 0 || plan.stays.length > 0;
       const short = Math.min(across, down);
       const half: Reach = [across / 2 / short, down / 2 / short];
-      isWhole = !showsThrough(plan, reachOfCover(half));
+      isWhole = !isLate && !showsThrough(plan, reachOfCover(half));
       isCoarse = isMoving && isNeeded && !isWhole;
-      const areAskedAtFeet = comeOutIn(plan).risen < 1 || lit > 0;
+      const areAskedAtFeet = isAnyRising(plan) || lit > 0;
       read = readIn(coverShown(plan, half, areAskedAtFeet ? tall : undefined), [across, down]);
       view = viewOnCover([across, down]);
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
@@ -265,8 +264,9 @@ export async function buildCover(
           const row = standing.rowOf(seen.page);
           const [faces, cover] = [held.faces(seen.page), held.cover(seen.page)];
           if (row === undefined || !faces || !cover) continue;
-          const own = lampsOut(held.crowds(seen.page)?.blocks, metre / seen.comesOut);
-          places.set([...onPattern(seen, radius), high - seen.radius, own], 4 * row);
+          const lamps = lampsOut(held.crowds(seen.page)?.blocks, metre / seen.comesOut);
+          const own = [high - seen.radius, lamps, endOfLowest(faces.first, cover)];
+          places.set([...onPattern(seen, radius), ...own], ON_PATTERN * row);
           for (const layer of cover.layers) {
             const { edges, fills } = goesOf(faces.first, cover, layer);
             const all = layers.get(layer.order) ?? { edges: [], fills: [] };
@@ -382,6 +382,19 @@ export async function buildCover(
 /** How far the pictures of the cover reach, for a picture that reaches so far. */
 export function reachOfCover([aside, up]: Reach): Reach {
   return [aside * LAID.reaches, up * LAID.reaches];
+}
+
+/** On which shelf the cover of a page stands, and the first row of a layer there. */
+function rowsFrom(place: number, { behind }: CoverOnPage, layer: LayerOnPage) {
+  const { shelf, row } = onShelf(place, ROWS_A_PIECE);
+  return { shelf, first: row + behind * ROWS_A_FACE + layer.first };
+}
+
+/** Before which row of its shelf the lowest layer of the ground ends on a page, or 0 where the page holds none of that. */
+function endOfLowest(place: number, cover: CoverOnPage): number {
+  const [lowest] = cover.layers;
+  if (lowest?.order !== 0) return 0;
+  return rowsFrom(place, cover, lowest).first + lowest.triangles + lowest.stretches;
 }
 
 /**

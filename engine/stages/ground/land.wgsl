@@ -11,6 +11,9 @@ struct Land {
   // Where the rim of the ground ends, as in Rim.
   rim_ends: f32,
   out: vec3f,
+  // 1 while some of its cover is late, and else 0. Until all of that is out, the ground has the look of its ball where it is
+  // missing, and it is drawn there too. So it does not rise by itself as its cover comes.
+  is_late: f32,
   // The corner of the net that lies nearest to the middle of the picture, in widths from there, and how far that is from
   // the middle of the ball. It has the height that the page counts from.
   near: vec3f,
@@ -66,6 +69,7 @@ struct Drawn {
   @location(3) @interpolate(flat) covered: f32,
   // How much there is of the ground: less than 1 along its rim.
   @location(4) left: f32,
+  @location(5) @interpolate(flat) is_late: f32,
 }
 
 // Each row of squares is one strip. Its corners come from below and from above in turn.
@@ -96,6 +100,7 @@ fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -
   drawn.faces = mix(way.out, normalize(cross(to_right, to_top)), drawn.left);
   drawn.ball = land.ball;
   drawn.covered = land.covered;
+  drawn.is_late = land.is_late;
   return drawn;
 }
 
@@ -105,7 +110,9 @@ fn fill(drawn: Drawn) -> Filled {
   // A pixel shows the land or the ball, and never half of each. The line of ink that goes there hides the steps. Along the
   // rim the land has the look of the ball by then, so nobody sees where it ends. A chip may tell a pixel on the edge of a
   // square a little less than nothing of what is left.
-  if cover.own <= 0.5 * drawn.covered * max(drawn.left, 0) { discard; }
+  let is_covered = cover.own > 0.5 * drawn.covered * max(drawn.left, 0);
+  let is_laid = drawn.is_late > 0 && drawn.left > 0 && cover.much > 0.5;
+  if !is_covered && !is_laid { discard; }
   // The look of the ball may lie on it still, and that says by itself how the ground leans.
   let faces = leaning(normalize(drawn.faces), cover.leans);
   let laid = textureSampleLevel(cover_lamps, cover_between, cover.at, 0).rg;
@@ -117,8 +124,9 @@ fn fill(drawn: Drawn) -> Filled {
     ink = max(ink, SHORE_INK * shore.ink * cover.own);
     if shore.near > 0 { gloss = mix(gloss, gloss_near_shore(shore.near), eye.drawn); }
   }
-  // It sees all of the sky, and no shape of its own hides the lamp from it.
-  let is = drawn.ball | ON_GROUND | LAND | select(0, GOES_OVER, drawn.left < 1);
+  // It sees all of the sky, and no shape of its own hides the lamp from it. Where it has the look of the ball, whether along
+  // its rim or under a cover that comes late, no line may show where it ends.
+  let is = drawn.ball | ON_GROUND | LAND | select(0, GOES_OVER, drawn.left < 1 || !is_covered);
   return packed(Surface(is, vec2f(1, ink), faces, cover.colour, gloss, gives, 1));
 }
 // How strong the ink of a shore is.

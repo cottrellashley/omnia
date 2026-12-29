@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import { linkOf, readLink } from '../../contract/link.ts';
 import type { Id } from '../../contract/names.ts';
 import { faultsOnWay } from '../../contract/opened.ts';
-import type { Swarm } from '../../contract/swarms.ts';
 import type { Thing } from '../../contract/things.ts';
 import { addSpan, compareDates, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
@@ -22,67 +21,17 @@ import { divide, ONE, toNumber } from '../oracles/precise.ts';
 import { dot, scaled, subtract, type Vector } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { JUMP, PIXELS, pixelsApart } from './apart.ts';
+import { farMoons } from './far-moons.ts';
 import { blockOf, knownIn, made } from './known.ts';
 import { CLOSEST, spotsIn } from './spots.ts';
 import { type Lots, lotsOf } from './views.ts';
 
 /* A flight, by decision note D-0091: over any two things, with time at rest and while it runs. */
 
-const { arrival, flight: takes } = limits.pictures;
+const { arrival, flight: takes, straight: turns } = limits.pictures;
 
 /** How much of a way is done after so much of its time. It starts and stops gently. */
 const softly = (share: number) => share * share * (3 - 2 * share);
-
-/**
- * The first tiny world with two planets as far out as Jupiter and Saturn, and a moon round each. From the one moon to the
- * other it is 1.65 billion km at the most of times: the distance of the paper on the scene graph of OpenSpace. Rings of
- * ice go round both planets.
- */
-function farMoons(): World {
-  const world = tinyWorld('one');
-  const [giant, moon] = ['giant', 'moon'].map((name) => {
-    return world.things.find(({ id }) => id === `block:one/${name}`);
-  }) as [Thing, Thing];
-  const placed = (thing: Thing, id: Id, parent: Id, radius: number, days: number): Thing => {
-    if (!thing.place || !('orbit' in thing.place)) throw new Error(`"${thing.id}" goes round something.`);
-    // The moon of this world draws away from its planet by date. These keep where they are.
-    const { keys: _, ...lies } = { keys: [], ...thing.place.orbit };
-    const orbit = { ...lies, radius, period: { days, nanoseconds: 0 } };
-    return { ...thing, id, parent, place: { orbit } };
-  };
-  const { parent = '' } = giant;
-  const more = [
-    placed(giant, 'block:one/ringed', parent, 1.4335e12, 10_759),
-    placed(moon, 'block:one/ringed-moon', 'block:one/ringed', 1.222e9, 16),
-    placed(moon, 'block:one/giant-moon', giant.id, 6.71e8, 4),
-  ];
-  const balls = more.map(({ id }) => {
-    const like = id === 'block:one/ringed' ? giant.id : moon.id;
-    const part = world.parts.find(({ kind, of }) => kind === 'body' && of === like) as World['parts'][number];
-    return { ...part, of: id };
-  });
-  const rings = [giant.id, 'block:one/ringed'].map((of) => ringsRound(world, of, giant.id));
-  return { ...world, things: [...world.things, ...more], parts: [...world.parts, ...balls, ...rings] };
-}
-
-/** Rings round something that is as large as a ball of a world. They reach from two radii of that out to four. */
-function ringsRound({ parts }: World, of: Id, like: Id): Swarm {
-  const swarm = parts.find((part) => part.kind === 'swarm') as Swarm;
-  const body = parts.find((part) => part.kind === 'body' && part.of === like);
-  const radius = Math.max(...((body?.kind === 'body' && body.phases) || []).map(({ radius }) => radius));
-  const { life: _, there: __, rounds: ___, ...plain } = swarm;
-  return {
-    ...plain,
-    name: 'rings',
-    of,
-    look: 'ice rings',
-    material: 'ice',
-    count: 200_000,
-    greatest: 20_000,
-    each: { radius: { least: 0.0005 * radius, most: 0.005 * radius } },
-    spread: { disc: { radius: 4 * radius, hole: 2 * radius, thick: 0.001 * radius } },
-  };
-}
 
 const CASES: readonly [string, () => World][] = [
   ...WORLDS.map((name): [string, () => World] => [`tiny world ${name}`, () => tinyWorld(name)]),
@@ -151,7 +100,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
         }
         const lamp = brightestFor(about, end);
         // Over a ground that is in front already, the eye stays where it is.
-        if (!lamp || !flight.turn) continue;
+        if (!lamp || !(flight.turn || flight.straight)) continue;
         const way = subtract(middleOf(world, lamp, end.date), middle);
         const [, , up] = starAxes(world, about);
         const [toLamp, toEye] = [scaled(way, divide(ONE, lengthOf(way))), picture.eye[2]];
@@ -446,12 +395,23 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
   test('it takes longer the further it leads, and never too long', () => {
     const lots = lotsOf(world, 1508n);
     for (let at = 0; at < 200; at += 1) {
-      const { flight } = anyFlight(lots);
-      expect(flight.seconds).toBeGreaterThanOrEqual(takes.seconds);
-      expect(flight.seconds).toBeLessThanOrEqual(takes.atMostSeconds);
-      const { from, end } = flight;
+      const { from: view, to, flight } = anyFlight(lots);
+      const { from, end, seconds, straight } = flight;
+      // One that leads straight turns first to where it goes. From close over a ground it rises before that.
+      const { sets = 0, rises: { clear, rests } = { clear: 0, rests: 0 } } = straight ?? {};
+      const [waits, rising] = [seconds * sets, seconds * rests];
+      expect(waits - seconds * clear).toBeLessThan(
+        (turns.turnsInSeconds * turns.setsOffAtPercent) / 100 + 1e-9,
+      );
+      expect(rising).toBeLessThan(takes.atMostSeconds + 1e-9);
+      if (rests > 0) expect(waits).toBeLessThan(rising);
+      const words = inWords(view, to, 1);
+      expect(seconds - waits, words).toBeGreaterThan(takes.seconds - 1e-9);
+      expect(seconds - waits, words).toBeLessThan(takes.atMostSeconds + 1e-9);
+      // A straight one goes by how far the eye is from both things, and not by how wide the picture is.
+      if (straight) continue;
       const least = Math.abs(Math.log2(end.width / from)) / takes.doublings;
-      expect(flight.seconds).toBeGreaterThan(Math.min(takes.atMostSeconds, takes.seconds + least) - 1e-9);
+      expect(seconds, words).toBeGreaterThan(Math.min(takes.atMostSeconds, takes.seconds + least) - 1e-9);
     }
   });
 

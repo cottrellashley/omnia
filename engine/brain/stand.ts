@@ -52,6 +52,7 @@ import {
   rightOfTop,
   shorterWay,
   sideFrom,
+  sideOf,
   times,
   turnedLeft,
   UPRIGHT,
@@ -357,6 +358,18 @@ function hourOut({ ball: { phase, from = phase, share } }: Ground, width: number
 export function lookingAmongStars(side: Pair, chosenWay: Way): Axes {
   const { axes } = fixedAlong(chosenWay).at(-1) as Fixed;
   return eachOutOf(axes, lookingFrom(side));
+}
+
+/**
+ * The eye that looks from some direction at something in space, with the top that a view of so many metres has there.
+ *
+ * With the ground in front an eye looks straight down with its north at the top. No turn of the top is left by then, so the
+ * two are the same.
+ */
+export function lookingAt(way: Way, fixed: readonly Fixed[], toEye: Vector, width: number): Axes {
+  const { axes } = fixed.at(-1) as Fixed;
+  const own = eachOutOf(axes, lookingFrom(sideOf(axes, toEye)));
+  return turnedLeft(own, topOnTheWay(own, way, way, fixed, width).turned);
 }
 
 /**

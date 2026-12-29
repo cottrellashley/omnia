@@ -13,7 +13,7 @@ import { MOST_LANDS } from '../plan/land.ts';
 import type { LandSeen, LandTile, Need, RestsOn, RimSeen } from '../plan/plan.ts';
 import { shareNear } from './circles.ts';
 import { linksAt } from './cuts.ts';
-import { type Directory, directoryOf, quarterOf, type Said, type Says } from './entries.ts';
+import { type Directory, directoryOf, overAt, quarterOf, type Said, type Says } from './entries.ts';
 import type { BallSeen } from './globe.ts';
 import { axesOfPlate } from './layers.ts';
 import { nearest } from './lives.ts';
@@ -286,12 +286,6 @@ const FLAT = { lowest: 0, highest: 0, coarsest: Number.POSITIVE_INFINITY, finest
 
 function plateIn(plate: string): string | undefined {
   return plate === NO_PLATE ? undefined : plate;
-}
-
-/** The tile of a level that lies over a tile. */
-function overAt({ face, level, x, y }: Tile, coarser: number): Tile {
-  const wider = 2 ** (level - coarser);
-  return { face, level: coarser, x: Math.floor(x / wider), y: Math.floor(y / wider) };
 }
 
 /** The page with the heights of a tile, as far as the directory is held. A ground has the same heights on every date. */

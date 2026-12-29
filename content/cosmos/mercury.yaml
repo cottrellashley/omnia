@@ -23,6 +23,7 @@ of: block:cosmos/mercury
 detail: 3742
 life: { start: { year: -3500000000, doubt: 500000000 } }
 picture:
+  takes: 500000000 years
   sheets:
     - {
         face: 0,
