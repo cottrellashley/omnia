@@ -368,7 +368,7 @@ export function pagesOfMade(
   known: Known,
   { rules, pageFor, before, ...made }: MadeGround,
   seenFrom: number,
-  tilesOf: (level: number, heights: Heights, reach: number) => readonly Tile[],
+  tilesOf: (level: number, reach: number) => readonly Tile[],
 ): readonly StaysOnMade[] {
   const { covers, crowds } = rules.levels;
   const least = sizeOfStep(firstStepFrom(seenFrom));
@@ -379,7 +379,7 @@ export function pagesOfMade(
   ];
   return all.flatMap(({ sort, ...set }) => {
     if (set.largest < least) return [];
-    return tilesOf(set.level, made.heights, set.reach).flatMap((tile) => {
+    return tilesOf(set.level, set.reach).flatMap((tile) => {
       // Until it is known what is there now, the picture shows what the one before it did.
       const page = pageFor(sort, tile) ?? heldOf(known, before(sort, tile));
       return page === undefined ? [] : [staysOf(made, sort, set, tile, page)];

@@ -19,6 +19,11 @@ export function between(sight: Sight, [low, high]: Heights, metre: number): Sigh
   return { ...sight, radius: sight.radius + ((low + high) / 2) * metre, halves: [along(0), along(1)] };
 }
 
+/** The heights that two stretches of them take in together. */
+export function bothHeights(one: Heights, other: Heights): Heights {
+  return [Math.min(one[0], other[0]), Math.max(one[1], other[1])];
+}
+
 /** How wide the picture is where the ground comes nearest to the eye, so high over the ball. Its middle counts as 1. */
 function wideAt({ at, radius, perspective }: Sight, high: number): number {
   return Math.max(NEAREST, 1 - perspective * (at[2] + radius + high));

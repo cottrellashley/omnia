@@ -20,10 +20,10 @@ import type { Known } from '../plan/known.ts';
 import { quarterOf } from './entries.ts';
 import { paceOf } from './flow.ts';
 import type { BallSeen } from './globe.ts';
-import type { GroundOnBall } from './land.ts';
+import { type GroundOnBall, heightsShown } from './land.ts';
 import { axesOfPlate } from './layers.ts';
 import { inPlaceOfMade, type MadeGround, pagesOfMade, type StaysOnMade } from './made-ground.ts';
-import { between, reachedBy } from './reach.ts';
+import { between, bothHeights, reachedBy } from './reach.ts';
 import { isNextInTime, type Rising, risingIn } from './rising.ts';
 import { halvesOf } from './shares.ts';
 import { type Among, beginsAt, isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
@@ -96,7 +96,7 @@ export function standingOn(
   const halves = halvesOf(window);
   // The table of a page tells how long something lasts as a small number, so the two are held against each other as such.
   const shortest = Math.fround(TOO_SHORT * Math.abs(inSeconds(paceOf(known, view))));
-  const onMade = grounds.flatMap((on) => standingOnMade(known, on, { date, halves, shortest }) ?? []);
+  const onMade = grounds.flatMap((on) => standingOnMade(known, view, window, on, shortest) ?? []);
   const onBalls = balls.flatMap((ball) => {
     const { outside, at, radius, perspective, wide, metre, gone } = ball;
     const risen = risenAt(wide / metre);
@@ -121,22 +121,32 @@ export function standingOn(
   return [...onMade, ...onBalls];
 }
 
-/** What lies and stands on a made ground. The rules say it for every tile, so nobody asks the directory. */
+/**
+ * What lies and stands on a made ground. The rules say it for every tile, so nobody asks the directory. A page of it may
+ * hold any height that the rules can make. To an eye that leans back that would be a long row of tiles, up in the picture and
+ * down out of it, and close by more than a picture may have. So the tiles are found by the heights of the land that it
+ * shows.
+ */
 function standingOnMade(
   known: Known,
-  { ball, place, made }: GroundOnBall,
-  { date, halves, shortest }: Pick<Sight, 'halves'> & Pick<View, 'date'> & Pick<Standing, 'shortest'>,
+  view: View,
+  window: Window,
+  on: GroundOnBall,
+  shortest: number,
 ): Standing | undefined {
+  const { ball, place, made } = on;
   const { outside, at, radius, perspective, wide, metre, gone } = ball;
   const risen = risenAt(wide / metre);
   if (!made || gone === 0 || risen === 0) return undefined;
   const plate = place.plate ?? NO_PLATE;
   const seenFrom = (COMES_OUT * wide) / metre;
-  const sight = { axes: axesOfPlate(plate, outside, ball.axes, date), at, radius, halves, perspective };
-  const pages = pagesOfMade(known, made, seenFrom, (level, heights, reach) => {
+  const axes = axesOfPlate(plate, outside, ball.axes, view.date);
+  const sight = { axes, at, radius, halves: halvesOf(window), perspective };
+  const heights = heightsShown(known, view, window, on);
+  const pages = pagesOfMade(known, { ...made, heights }, seenFrom, (level, reach) => {
     return tilesUpTo(reachedBy({ heights, reach }, sight, metre, risen), level, FEW) ?? [];
   });
-  const { heights, dates } = made;
+  const { dates } = made;
   const pieces = { starts: [dates.from], together: [] };
   const lives = { plate, radius: radius / metre, heights, coarsest: 0, finest: FINEST, pieces };
   const entries: readonly LivesEntry[] = [{ pages, heights, below: [false, false, false, false] }];
@@ -193,10 +203,6 @@ function foundIn(
     heights = [low, high];
   }
   return undefined;
-}
-
-function bothHeights(one: Heights, other: Heights): Heights {
-  return [Math.min(one[0], other[0]), Math.max(one[1], other[1])];
 }
 
 /** What is known of all that stands in one tile. */
