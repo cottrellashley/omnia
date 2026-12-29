@@ -1,10 +1,21 @@
 import { STEPS_ACROSS } from '../../../contract/lives.ts';
 import { LAYERS_A_LEVEL } from '../../../contract/made.ts';
 import type { PageName } from '../../../contract/pages.ts';
-import { LOOKS_OF_GROUNDS, looksBuiltLate } from '../../../kit/looks/cover.ts';
+import { LOOKS_OF_GROUNDS, looksBuiltLate, WINTER_OF_GROUNDS } from '../../../kit/looks/cover.ts';
 import { isStreetLamp, sizeOfCrowd } from '../../../kit/looks/crowds.ts';
 import { drawnLikeLate, GROUNDS, hasEdge, isWet } from '../../../kit/looks/grounds.ts';
-import { EYE, KEPT, LAID, LIVES, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
+import {
+  BY_DATE,
+  CUBE,
+  EYE,
+  KEPT,
+  LAID,
+  LIVES,
+  LIVING,
+  NOISE,
+  STRIPES,
+  WINTER,
+} from '../../../kit/shaders/pieces.ts';
 import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_ROW, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
 import type { Chip } from '../../gpu/chip.ts';
@@ -124,6 +135,9 @@ const ROWS_A_FACE = BYTES_A_FACE / BYTES_A_ROW;
 /** So many numbers `OnPattern` in `cover.wgsl` has for each page. */
 const ON_PATTERN = 10;
 
+/** Where that shader is given the winter. */
+const WINTER_AT = 15;
+
 /** Some rows of a page that are drawn in one go. */
 interface Go {
   readonly pipeline: GPURenderPipeline;
@@ -135,7 +149,11 @@ interface Go {
 export async function buildCover(
   chip: Chip,
   sight: GPUBufferBinding,
-  { stays, rims }: { readonly stays: BufferPool; readonly rims: GPUBufferBinding },
+  {
+    stays,
+    rims,
+    winter,
+  }: { readonly stays: BufferPool } & Readonly<Record<'rims' | 'winter', GPUBufferBinding>>,
   standing: Standing,
   bricks: readonly GPUTexture[],
   most: number,
@@ -149,18 +167,22 @@ export async function buildCover(
     usage: GPUBufferUsage.STORAGE,
   });
   const file = 'engine/stages/ground/cover.wgsl';
-  const pieces = [EYE, LAID, KEPT, LIVES, NOISE, STRIPES];
+  const season = [LIVING, BY_DATE, CUBE, WINTER, WINTER_OF_GROUNDS];
+  const pieces = [EYE, LAID, KEPT, LIVES, NOISE, STRIPES, ...season];
   const module = await buildShader(chip, file, coverCode, ...pieces, LOOKS_OF_GROUNDS);
 
   const [corners, pixels] = [GPUShaderStage.VERTEX, GPUShaderStage.FRAGMENT];
   const list = { visibility: corners, buffer: { type: 'read-only-storage' } } as const;
   const layout = device.createBindGroupLayout({
     entries: [
-      { visibility: corners | pixels, buffer: { type: 'uniform' } } as const,
-      ...[list, list, list, list, list],
-      { visibility: pixels, sampler: {} },
-      ...bricks.map(() => ({ visibility: pixels, texture: { viewDimension: '3d' } }) as const),
-    ].map((entry, binding) => ({ binding, ...entry })),
+      ...[
+        { visibility: corners | pixels, buffer: { type: 'uniform' } } as const,
+        ...[list, list, list, list, list],
+        { visibility: pixels, sampler: {} },
+        ...bricks.map(() => ({ visibility: pixels, texture: { viewDimension: '3d' } }) as const),
+      ].map((entry, binding) => ({ binding, ...entry })),
+      { binding: WINTER_AT, visibility: pixels, buffer: { type: 'uniform' } },
+    ],
   });
   const pipelineOf = (
     module: GPUShaderModule,
@@ -224,7 +246,10 @@ export async function buildCover(
     const lists = [sight, { buffer: stays.buffer }, faces, standing.pages, pageOfPiece, ...looks];
     return device.createBindGroup({
       layout,
-      entries: lists.map((resource, binding) => ({ binding, resource })),
+      entries: [
+        ...lists.map((resource, binding) => ({ binding, resource })),
+        { binding: WINTER_AT, resource: winter },
+      ],
     });
   });
 

@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, test } from 'vitest';
-import { numberOfDepth, numberOfOldIce, numberOfSnow } from '../../contract/ground-by-date.ts';
+import { numberOfDepth, numberOfOldIce, numberOfSnow, snowOf } from '../../contract/ground-by-date.ts';
 import { type HereToMake, isMade, madeFrom, type PictureOver } from '../../contract/made.ts';
 import type { DrawnSheet } from '../../contract/pictures.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { Direction, Tile } from '../../contract/tiles.ts';
 import type { Window } from '../../contract/view.ts';
-import { tileUnder } from '../../engine/brain/tiles.ts';
+import { placeIn, tileUnder } from '../../engine/brain/tiles.ts';
+import { SNOW_ACROSS } from '../../engine/plan/plan.ts';
 import type { Here } from '../../kit/templates/typical/here.ts';
 import { openRelease } from '../../tools/prove/release.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
@@ -176,38 +177,26 @@ describe('ground that is made under a picture', { timeout: PATIENCE }, () => {
     expect(surfaces).toEqual([is]);
   });
 
-  /** How white something is, as `kit/shaders/by-date.wgsl` has it for the globe over the ground. */
-  const covers = (by: number) => {
-    const share = Math.min(1, Math.max(0, (by + 0.025) / 0.05));
-    return share * share * (3 - 2 * share);
-  };
-
-  test('has snow and ice on the days on which the globe over it has them', async () => {
-    const met = new Set<string>();
-    for (const [place, number] of [
-      [PLAIN, 0.3],
-      [LAKE, -1],
-      [SHELF, -1],
-    ] as const) {
-      for (const day of [0, 40, 80, 120, 160, 200, 240, 280, 320]) {
-        const { plan } = await planAt(place, day);
-        const { season, evened, ice } = plan.globes[0]?.dated ?? { season: [0, 0], evened: 1, ice: 0 };
-        expect(evened).toBe(0);
-        const north = Math.min(1, Math.max(-1, 12 * toDirection(place as Pair)[2]));
-        const stood = (cos: number, sin: number) => north * (season[0] * cos + season[1] * sin);
-        const [snow, frozen] = [
-          covers(number + 0.25 * ice - stood(0.7660444, 0.6427876)),
-          covers(number + 0.35 * ice - stood(0.258819, 0.9659258)),
-        ];
-        const { winter = { snow: 0, frozen: 0 } } = plan.lands[0] ?? {};
-        // A picture of the globe tells the number of a place in whole steps, and there are 255 of them.
-        expect(Math.abs(winter.snow - snow), `snow on day ${day}`).toBeLessThan(0.3);
-        expect(Math.abs(winter.frozen - frozen), `ice on day ${day}`).toBeLessThan(0.3);
-        if (number > -1) met.add(snow > 0.9 ? 'white' : snow < 0.1 ? 'green' : 'between');
+  test('says of each picture where snow lies on it, as the picture of the globe has it', async () => {
+    for (const day of [0, 180]) {
+      const { plan } = await planAt(PLAIN, day);
+      const { snow } = plan.lands[0] ?? {};
+      expect(snow?.numbers).toHaveLength(SNOW_ACROSS ** 2);
+      // The globe tells the number of a place in whole steps, and there are 255 of them.
+      for (const number of snow?.numbers ?? []) expect(Math.abs(snowOf(number) - 0.3)).toBeLessThan(0.02);
+      // The place in the middle lies between the four corners in the middle.
+      const way = toDirection(PLAIN as Pair);
+      const face = tileUnder(0, way);
+      expect(snow?.face).toBe(face.face);
+      for (const [axis, share] of (placeIn(face, way) ?? [0, 0]).entries()) {
+        const past = share * (snow?.squares ?? 0) - (snow?.first[axis as 0 | 1] ?? 0);
+        expect(Math.abs(past - (SNOW_ACROSS - 1) / 2)).toBeLessThanOrEqual(0.5);
       }
     }
-    expect(met).toContain('white');
-    expect(met).toContain('green');
+    // Where none ever does, nobody has to ask.
+    for (const place of [LAKE, SHELF]) {
+      expect((await planAt(place, 0)).plan.lands[0]).not.toHaveProperty('snow');
+    }
   });
 
   test('names each tile of the picture once, and the finest first', async () => {

@@ -28,7 +28,7 @@ import { isThere } from '../../contract/time/life.ts';
 import type { View, Window } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
-import type { Need, RestsOn } from '../plan/plan.ts';
+import { type Need, type RestsOn, SNOW_ACROSS, type SnowSeen } from '../plan/plan.ts';
 import { COMES_OUT } from './coming.ts';
 import { type Directory, overAt, type Said } from './entries.ts';
 import { dateToMakeFor, stepToMakeFor } from './flow.ts';
@@ -73,8 +73,8 @@ export interface MadeGround {
   /** Notes that this picture shows a page for a tile, and gives all that were noted. */
   shows(sort: SortOfMade, tile: Tile, page: PageName): void;
   readonly shown: ReadonlyMap<string, PageName>;
-  /** The number of snow under the middle of the picture, or nothing where none ever lies, or while nobody knows it. */
-  snow(): number | undefined;
+  /** Where snow lies round the middle of the picture, or nothing where none ever does, or while nobody knows it. */
+  snow(): SnowSeen | undefined;
 }
 
 /** The made grounds of a picture, with what they were worked out from. */
@@ -271,27 +271,41 @@ function groundOn(known: Known, ball: BallSeen, { rules, page, plate, pieces, da
       before: (sort, tile) => known.made?.get(keyOf(sort, tile)),
       shows: (sort, tile, page) => shown.set(keyOf(sort, tile), page),
       shown,
-      snow: () => snowAt(pieces, directionOf(middle)),
+      snow: () => snowRound(pieces, directionOf(middle)),
     },
   };
 }
 
-/** The number of snow at a place, as it goes over from each corner between the parts of a piece to the next. */
-function snowAt(pieces: PiecesHere, way: Direction): number | undefined {
-  const tile = tileUnder(CELL, way);
-  const { snow } = pieces.over(tile) ?? {};
-  if (!snow) return undefined;
-  const at = (placeIn(tile, way) ?? [0, 0]).map((share) => {
-    return Math.min(PARTS_ACROSS - 1e-9, Math.max(0, share * PARTS_ACROSS));
+/**
+ * The numbers of snow at the corners round a place, between the parts of its pieces. A corner on a piece that is not held,
+ * or past the edge of the face, has the number of the nearest one on the piece in the middle.
+ */
+function snowRound(pieces: PiecesHere, way: Direction): SnowSeen | undefined {
+  const middle = tileUnder(CELL, way);
+  const own = pieces.over(middle);
+  if (!own) return undefined;
+  const { face } = middle;
+  const nearest = (placeIn(middle, way) ?? [0, 0]).map((share) => Math.round(share * PARTS_ACROSS));
+  const [across, up] = nearest as [number, number];
+  const beside = (SNOW_ACROSS - 1) / 2;
+  const on = ({ snow }: HereMade, column: number, row: number) => snow?.[row * CORNERS_ACROSS + column] ?? 0;
+  const onItsPiece = (corner: number) => (corner < 0 ? -1 : corner > PARTS_ACROSS ? 1 : 0);
+  const onThisOne = (corner: number) => Math.min(PARTS_ACROSS, Math.max(0, corner));
+  const numbers = Array.from({ length: SNOW_ACROSS * SNOW_ACROSS }, (_, at) => {
+    const column = across - beside + (at % SNOW_ACROSS);
+    const row = up - beside + Math.floor(at / SNOW_ACROSS);
+    const [x, y] = [onItsPiece(column), onItsPiece(row)];
+    const piece = pieces.over({ ...middle, x: middle.x + x, y: middle.y + y });
+    if (!piece) return on(own, onThisOne(column), onThisOne(row));
+    return on(piece, column - x * PARTS_ACROSS, row - y * PARTS_ACROSS);
   });
-  const [across, up] = at as [number, number];
-  const [column, row] = [Math.floor(across), Math.floor(up)];
-  const number = (right: number, above: number) => {
-    return snow[(row + above) * CORNERS_ACROSS + column + right] as number;
+  if (numbers.every((number) => number === 0)) return undefined;
+  return {
+    face,
+    squares: PARTS_ACROSS * 2 ** CELL,
+    first: [middle.x * PARTS_ACROSS + across - beside, middle.y * PARTS_ACROSS + up - beside],
+    numbers,
   };
-  const along = (above: number) =>
-    number(0, above) + (across - column) * (number(1, above) - number(0, above));
-  return along(0) + (up - row) * (along(1) - along(0));
 }
 
 /** The names of the pages for each piece whose page is held. They are long, and every picture asks for them. */

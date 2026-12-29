@@ -15,12 +15,8 @@ struct Body {
   // How far that ground has risen out of the picture from above, and how much what covers it counts by then, from 0 to 1.
   risen: f32,
   covered: f32,
-  // How much of whatever faces the sky there lies under the snow of its season, from 0 to 1.
-  snow: f32,
   // How flat it is, as kit/shaders/pressed.wgsl reads it.
   pressed: vec3f,
-  // How much of the open water on that ground is ice, from 0 to 1.
-  frozen: f32,
 }
 
 struct Lamp {
@@ -59,8 +55,10 @@ struct Shadow {
 @group(0) @binding(12) var<uniform> paint: Paint;
 @group(0) @binding(13) var round_again: sampler;
 @group(0) @binding(14) var brick: texture_3d<f32>;
-@group(0) @binding(15) var ranges: texture_3d<f32>;
-@group(0) @binding(16) var cells: texture_3d<f32>;
+// The winter on the ground close by. What covers that ground has it already, and here it comes to all that stands on it.
+@group(0) @binding(15) var<uniform> winter: Winter;
+@group(0) @binding(16) var ranges: texture_3d<f32>;
+@group(0) @binding(17) var cells: texture_3d<f32>;
 
 // Whether anything stands on a ground in this picture. For a globe alone all the work for that falls away.
 override IS_BUILT: bool;
@@ -150,9 +148,8 @@ fn given_by(held: Surface, place: vec2f, far: f32) -> Given {
   let way = way_at(place, eye);
   let point = vec3f(place, 0) + far * way;
   var surface = held;
-  if IS_BUILT && held.thing >= ON_GROUND {
-    let body = bodies[thing_under(held) - 1];
-    if max(body.snow, body.frozen) > 0 { surface = in_winter(held, body, point); }
+  if IS_BUILT && winter.ball > 0 && is_standing(held) && thing_under(held) == winter.ball {
+    surface = with_snow_on_top(held, point);
   }
   var given = Given(vec3f(0), vec3f(0));
   if eye.drawn < 1 { given.seen = surface.cover * lit(surface, point, -normalize(way)); }
@@ -160,38 +157,21 @@ fn given_by(held: Surface, place: vec2f, far: f32) -> Given {
   return given;
 }
 
-// What a winter lays over a ground and over all that stands there. Snow lies on whatever faces the sky, so a roof is white and
-// a wall is not, and of a tree the upper side. It comes and goes in patches, which are fixed to the ground. Open water gets
-// ice with snow on it, and has no waves then.
-fn in_winter(held: Surface, body: Body, point: vec3f) -> Surface {
-  var seen = held;
-  let is_land = (held.thing & LAND) != 0;
-  let patchy = strokes_of(point).x - 0.5;
-  if is_land && wet_in(held.gloss) > 0 {
-    let ice = wet_in(held.gloss) * in_patches(body.frozen, patchy);
-    seen.colour = mix(held.colour, ICE_ON_WATER, ice);
-    seen.gloss = mix(held.gloss, 0.12, ice);
-    seen.spot.y = held.spot.y * (1 - ice);
-    return seen;
-  }
-  var lies = in_patches(body.snow, patchy);
-  if !is_land {
-    let up = up_from(point - body.middle, body.pressed);
-    lies *= smoothstep(LIES_ON.x, LIES_ON.y, dot(held.faces, up));
-  }
-  seen.colour = mix(held.colour, max(held.colour, SNOW_LIES), lies);
-  seen.gloss = held.gloss * (1 - lies);
-  return seen;
+// What stands on a ground in its winter. Snow lies on whatever faces the sky: on a roof and not on a wall, and on the upper
+// side of a tree.
+fn with_snow_on_top(held: Surface, point: vec3f) -> Surface {
+  let up = normalize(point - winter.middle);
+  let holds = smoothstep(HOLDS.x, HOLDS.y, dot(held.faces, up));
+  if holds <= 0 { return held; }
+  let much = holds * snow_lies(point, pixel_at(point.z, eye));
+  if much <= 0 { return held; }
+  var surface = held;
+  surface.colour = mix(held.colour, max(held.colour, WHITE_SNOW), much);
+  surface.gloss = held.gloss * (1 - much);
+  return surface;
 }
-// How much of a spot is covered where so much of the ground is. At none and at all of it nothing is patchy.
-fn in_patches(share: f32, patchy: f32) -> f32 {
-  return smoothstep(0.35, 0.65, share + 3.2 * share * (1 - share) * patchy);
-}
-// The colours that `kit/shaders/by-date.wgsl` and the globe have for them.
-const SNOW_LIES = vec3f(0.80, 0.855, 0.91);
-const ICE_ON_WATER = vec3f(0.74, 0.82, 0.88);
-// The steepest side that any snow holds on, and the first that has all of it, by how far each faces the sky.
-const LIES_ON = vec2f(0.35, 0.72);
+// Nothing holds any snow that faces the sky less than this, and from the second on it holds all of it. Both are sines.
+const HOLDS = vec2f(0.45, 0.8);
 
 // What a pixel holds, if it holds anything: at which place of the picture, and how far off.
 struct Held {

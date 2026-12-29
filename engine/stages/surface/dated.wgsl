@@ -54,12 +54,9 @@ fn with_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, radiu
   if seen.land > 0 {
     let numbers = seen.dated;
     seen.colour = thinned(by_season(seen.colour, numbers.y, dated), numbers.x, dated);
-    let by = lies_by(numbers.x, lamp_stood(dated, SNOW_LAGS, own.z), SNOW_COLDER, dated);
-    var ragged = 0.0;
-    if is_at_edge(by, SNOW_RAGGED) { ragged = ragged_at(own, pixel); }
     // Less of it holds where the ground is steep.
     let steep = smoothstep(0.25, 1.1, length(seen.rises));
-    let snow = covers(by, ragged, SNOW_RAGGED, dated) * (1 - 0.55 * steep);
+    let snow = snow_on_land(numbers.x, own, pixel, dated) * (1 - 0.55 * steep);
     // On paper snow is what is left of the paper, and it takes shade like any other wash.
     seen.colour = snowed(seen.colour, snow);
     seen.leans *= 1 - 0.25 * snow;
@@ -70,14 +67,7 @@ fn with_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, radiu
 const LASTING = 0.75;
 // Widths of the picture, against the radius of the ball.
 const CLOSE_BY = vec2f(0.003, 0.012);
-const SNOW_RAGGED = 0.055;
-const ICE_RAGGED = 0.10;
 const OLD_RAGGED = 0.28;
-
-// What breaks up an edge, from -1 to 1: hills of 200 km on a body like a small planet, down to those of a few.
-fn ragged_at(own: vec3f, pixel: f32) -> f32 {
-  return hills_on_hills(33 * own, 33 * pixel, 3, 0.55).w;
-}
 
 // Where the sea stands lower, what was its floor is land. `told`: how deep it lies where the picture has the sea. Beyond a
 // shore a tile keeps the colour of the land beside it, and so that land goes on over the plain which has come up.
@@ -183,11 +173,8 @@ fn water_with_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, 
   if much <= 0 { return water; }
   // Floes lie at its edge, with dark water between them. Nothing drifts under a glacier.
   let floe = mud(140 * own, 140 * pixel);
-  let gap = 0.30 * (1 - much);
-  let apart = smoothstep(gap - 0.03, gap + 0.05, floe.x) * smoothstep(-0.12, 0.12, 1.25 * much - floe.z);
-  let drifts = 0.85 * smoothstep(0.30, 0.10, 140 * pixel) * (1 - smoothstep(0.8, 1, much));
-  let lies = mix(much, apart, drifts * select(1, deep, stays > 0));
-  var ice = Skin(vec3f(0.74, 0.82, 0.88) * (0.93 + 0.14 * floe.z), 0.12, vec3f(0), 1, vec3f(0), 0);
+  let lies = mix(much, on_floe(much, floe, 140 * pixel), select(1, deep, stays > 0));
+  var ice = Skin(WHITE_ICE * (0.93 + 0.14 * floe.z), 0.12, vec3f(0), 1, vec3f(0), 0);
   // Where it stays for good it grows together, snow lies on it, and it goes over into the ice on land.
   let grown = smoothstep(0, mix(0.02, 0.12, deep), old);
   if grown > 0 {

@@ -40,6 +40,8 @@ struct OnPattern {
 @group(0) @binding(12) var under_rest: texture_2d<f32>;
 @group(0) @binding(13) var under_lamps: texture_2d<f32>;
 @group(0) @binding(14) var between_pixels: sampler;
+// The winter on that ground, for `winter.wgsl` in the kit.
+@group(0) @binding(15) var<uniform> winter: Winter;
 
 // How many rows a piece of a shelf has room for.
 override ROWS_A_PIECE: u32;
@@ -255,7 +257,6 @@ fn paint(piece: Piece) -> Cover {
     much *= covered;
   }
   if much <= 0.002 { discard; }
-  if IS_EDGE { return painted(level(EDGES[piece.look], 0, 1), piece, 0, much); }
 
   var spot: Spot;
   spot.at = piece.on_ground;
@@ -268,6 +269,7 @@ fn paint(piece: Piece) -> Cover {
   spot.further = piece.further.zw;
   spot.year = piece.year;
   spot.rows = piece.told.zw;
+  if IS_EDGE { return painted(in_its_winter(level(EDGES[piece.look], 0, 1), spot, piece), piece, 0, much); }
   if is_way {
     spot.own = piece.own + vec2f(piece.stretch.z, 0);
     spot.fine = abs(right) + abs(down);
@@ -277,7 +279,14 @@ fn paint(piece: Piece) -> Cover {
   // By day nobody asks for the light of the lamps.
   var lamps = 0.0;
   if eye.lit > 0 { lamps = piece.told.y * lamps_over(piece.look, spot, piece.told.x); }
-  return painted(look_at(piece.look, spot), piece, lamps, much);
+  return painted(in_its_winter(look_at(piece.look, spot), spot, piece), piece, lamps, much);
+}
+
+// The same ground with the snow or the ice that lies there at the date.
+fn in_its_winter(ground: Ground, spot: Spot, piece: Piece) -> Ground {
+  if winter.ball == 0 { return ground; }
+  let point = on_level_ground(held_at(piece.at.xy, eye), winter.middle);
+  return in_winter(ground, spot, point, pixel_at(point.z, eye));
 }
 
 fn painted(ground: Ground, piece: Piece, lamps: f32, much: f32) -> Cover {

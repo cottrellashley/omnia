@@ -120,10 +120,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     ...space,
     ...(listed.catalogue && { catalogue: listed.catalogue }),
     globes: [...read.globes.values()].map(({ globe }) => atItsDate(globe, light.lamps, named, stand)),
-    lands: land.lands.map((seen) => {
-      const winter = scene.winterOn(seen.on);
-      return winter ? { ...seen, winter } : seen;
-    }),
+    lands: land.lands,
     stays: standing.stays.map((stays) => {
       const [year, lit] = [scene.yearOn(stays.of), lampsOn(named.get(stays.of), view.date)];
       return { ...stays, ...(year && { year }), ...(lit < 1 && { lit }) };

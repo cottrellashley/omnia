@@ -3,7 +3,7 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { madeFrom } from '../../contract/made.ts';
 import type { View } from '../../contract/view.ts';
-import type { Plan, StaysPageSeen } from '../../engine/plan/plan.ts';
+import type { Plan, StaysPageSeen, WinterSeen } from '../../engine/plan/plan.ts';
 import { sizeOfCovers } from '../../kit/templates/typical/sets.ts';
 import { type OpenRelease, openRelease } from '../../tools/prove/release.ts';
 import { openScreen, type Screen } from '../../tools/prove/screen.ts';
@@ -16,6 +16,8 @@ import { worldWithMadeGround } from '../worlds/worlds.ts';
 const REPOSITORY = resolve(import.meta.dirname, '../..');
 const PATIENCE = 120_000;
 const HOME = 'block:one/home';
+/** A place far from any land. */
+const SEA = [150, 10] as const;
 
 let release: OpenRelease;
 let screen: Screen;
@@ -70,6 +72,49 @@ test('the first picture of a plant has its crown', { timeout: PATIENCE }, async 
   const plan = await release.planned(viewOf([-12, 30], 300), WINDOW);
   const [grown, bare] = [await pixelsOf(plan), await pixelsOf(withCovers(plan, (page) => page))];
   expect(apart(grown, bare).length).toBeGreaterThan(grown.length / 20);
+});
+
+describe('a winter', { timeout: PATIENCE }, () => {
+  /** The same picture in a winter that covers so much of the ground, and of its water. */
+  const inWinter = (plan: Plan, winter: WinterSeen): Plan => {
+    return { ...plan, lands: plan.lands.map((land) => ({ ...land, winter })) };
+  };
+  /** The share of a picture that is light and has hardly any colour. */
+  const whiteIn = (pixels: Buffer) => {
+    let white = 0;
+    for (let at = 0; at < pixels.length; at += 4) {
+      const [red, green, blue] = pixels.subarray(at, at + 3) as unknown as [number, number, number];
+      const [least, most] = [Math.min(red, green, blue), Math.max(red, green, blue)];
+      if (least > 130 && most - least < 45) white += 1;
+    }
+    return white / (pixels.length / 4);
+  };
+
+  test('lays snow on the ground and on the upper side of what stands there', async () => {
+    const plan = await release.planned(viewOf([-12, 30], 300), WINDOW);
+    const none = await pixelsOf(plan);
+    const [zero, half, whole] = [
+      await pixelsOf(inWinter(plan, { snow: 0, frozen: 1 })),
+      await pixelsOf(inWinter(plan, { snow: 0.5, frozen: 0 })),
+      await pixelsOf(inWinter(plan, { snow: 1, frozen: 0 })),
+    ];
+    // Ice on water is no snow on land.
+    expect(apart(none, zero).length).toBe(0);
+    expect(whiteIn(none)).toBeLessThan(0.05);
+    expect(whiteIn(whole)).toBeGreaterThan(0.5);
+    // The trees have a dark side still, and in between snow lies in patches.
+    expect(whiteIn(whole)).toBeLessThan(0.98);
+    expect(whiteIn(half)).toBeGreaterThan(whiteIn(none) + 0.05);
+    expect(whiteIn(half)).toBeLessThan(whiteIn(whole) - 0.05);
+  });
+
+  test('turns open water into ice, and snow on land leaves that as it is', async () => {
+    const plan = await release.planned(viewOf(SEA, 300), WINDOW);
+    const none = await pixelsOf(plan);
+    expect(whiteIn(none)).toBeLessThan(0.05);
+    expect(apart(none, await pixelsOf(inWinter(plan, { snow: 1, frozen: 0 }))).length).toBe(0);
+    expect(whiteIn(await pixelsOf(inWinter(plan, { snow: 0, frozen: 1 })))).toBeGreaterThan(0.95);
+  });
 });
 
 describe('a finer level of made ground', { timeout: PATIENCE }, () => {

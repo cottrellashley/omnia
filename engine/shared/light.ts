@@ -1,7 +1,20 @@
 import type { Id } from '../../contract/names.ts';
 import { airRound } from '../../kit/looks/looks.ts';
 import { colourOfWarmth } from '../../kit/looks/warmth.ts';
-import { DRAWN, EYE, FILLED, NOISE, PAINT, PRESSED, SHADE } from '../../kit/shaders/pieces.ts';
+import {
+  BY_DATE,
+  CUBE,
+  DRAWN,
+  EYE,
+  FILLED,
+  LAID,
+  LIVING,
+  NOISE,
+  PAINT,
+  PRESSED,
+  SHADE,
+  WINTER,
+} from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import { Forms } from '../gpu/forms.ts';
 import type { DrawPass } from '../gpu/passes.ts';
@@ -17,6 +30,7 @@ import type { PaintOnChip } from './paint.ts';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 import type { ShadePass } from './shade.ts';
 import type { ThemeOnChip } from './theme.ts';
+import type { WinterOnChip } from './winter.ts';
 
 /* The pass that works out light from the picture that the stages have filled. */
 
@@ -54,13 +68,7 @@ export class LightNumbers {
       this.#counts.set([this.#used.lamps, 0, this.#used.shadows, 0], row + 12);
       const under = plan.lands.filter(({ on }) => on === thing).map((land) => land.under);
       const { risen, covered } = comeOutIn(plan, thing);
-      // The look of the ball that lies under the ground until then has the snow of its date by itself.
-      const { snow = 0, frozen = 0 } = plan.lands.find(({ on }) => on === thing)?.winter ?? {};
-      const white = [covered * snow, covered * frozen] as const;
-      this.#bodies.set(
-        [Math.max(0, ...under), risen, covered, white[0], ...pressedOf(ball), white[1]],
-        row + 16,
-      );
+      this.#bodies.set([Math.max(0, ...under), risen, covered, 0, ...pressedOf(ball)], row + 16);
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);
@@ -188,8 +196,14 @@ export async function buildLight(
   {
     theme,
     paint,
+    winter,
     brick,
-  }: { readonly theme: ThemeOnChip; readonly paint: PaintOnChip; readonly brick: GPUTexture },
+  }: {
+    readonly theme: ThemeOnChip;
+    readonly paint: PaintOnChip;
+    readonly winter: Pick<WinterOnChip, 'numbers'>;
+    readonly brick: GPUTexture;
+  },
   drawn: () => readonly [width: number, height: number],
 ): Promise<LightPass> {
   const { device } = chip;
@@ -200,7 +214,8 @@ export async function buildLight(
   const shadows = makeBufferPool(chip, 'shadows on bodies', { slots: 1, bytes: 4 * SHADOWS * SHADOW, usage });
   const withAir = makeBufferPool(chip, 'bodies with air', { slots: 1, bytes: 4 * (1 + WITH_AIR), usage });
   const air = { file: 'engine/shared/air.wgsl', code: airCode };
-  const pieces = [EYE, FILLED, PRESSED, DRAWN, SHADE, NOISE, PAINT, air];
+  const season = [LAID, LIVING, BY_DATE, CUBE, WINTER];
+  const pieces = [EYE, FILLED, PRESSED, DRAWN, SHADE, NOISE, PAINT, air, ...season];
   const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, ...pieces);
   // A globe alone is spared the work for what stands on a ground, and whatever has no palette the work for that.
   const forms = new Forms(device);
@@ -244,7 +259,7 @@ export async function buildLight(
     over({ things, rest, depths, light }) {
       const lists = [bodies, lamps, shadows, withAir].map((pool) => pool.at(0));
       const pictures = [things, rest, depths, shade.numbers, shade.picture, plain];
-      const paints = [theme.numbers, paint.numbers, roundAgain, brick.createView()];
+      const paints = [theme.numbers, paint.numbers, roundAgain, brick.createView(), winter.numbers];
       onto = { colorAttachments: [{ view: light, loadOp: 'clear', storeOp: 'store' }] };
       forms.over(sight, ...lists, ...pictures, ...paints);
     },

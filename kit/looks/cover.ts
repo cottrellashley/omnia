@@ -15,6 +15,7 @@ import sharedCode from './wilds/shared.wgsl?raw';
 import stonesCode from './wilds/stones.wgsl?raw';
 import tundraCode from './wilds/tundra.wgsl?raw';
 import grassCode from './wilds/wild-grass.wgsl?raw';
+import winterCode from './winter.wgsl?raw';
 import workedCode from './worked.wgsl?raw';
 
 /*
@@ -86,6 +87,12 @@ export const LOOKS_OF_GROUNDS = {
     LIST,
   ].join('\n'),
 };
+
+/**
+ * What a winter lays over any of these grounds, by the name `in_winter`. It needs `WINTER` of the kit too, and all that this
+ * needs.
+ */
+export const WINTER_OF_GROUNDS = { file: 'kit/looks/winter.wgsl', code: winterCode };
 
 const WILD_CODES: { readonly [name in NameOfGround]?: readonly string[] } = {
   ice: [iceCode],

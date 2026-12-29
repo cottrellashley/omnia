@@ -42,17 +42,6 @@ export function snowOf(number: number): number {
 }
 
 /**
- * How far a place is from white, at a date: more than 0 where snow lies there, or ice on its water. `stood`: how high the
- * lamp stood toward the pole on the side of the place, as long before as `SEASON` says. `ice`: how much of the most ice lies
- * on the world.
- */
-export function liesBy(number: number, stood: number, colder: number, ice: number): number {
-  return snowOf(number) + colder * ice - stood;
-}
-/** On either side of 0 it takes this much to go over from none at all to all of it. */
-export const EDGE_OF_SNOW = 0.025;
-
-/**
  * A world with old ice on it is colder. So snow comes sooner there and goes later, and a sea freezes that never does so now.
  * With the most ice on that world, this much is added to the number of a place, for snow on land and for ice on water.
  */
@@ -66,11 +55,6 @@ export function highestAt(north: number, highest: number): number {
   return highest * Math.min(1, SIDES * Math.abs(north));
 }
 const SIDES = 12;
-
-/** How high the lamp stands toward the pole on the side of a place, by how high it stands over the equator to the north. */
-export function towardPole(north: number, stands: number): number {
-  return stands * bounded(SIDES * north, -1, 1);
-}
 
 /**
  * The number of how much green a place loses in its other half of the year, from 0 to 1. It is more than 0 where the ground
