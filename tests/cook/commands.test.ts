@@ -135,7 +135,7 @@ evidence: [{ source: block:small/made-up, sure: made up }]
   });
   const strange = [
     `${own}/world.yaml:39`,
-    `  There is no look "open sea", so this would show as plain grey ground. Did you mean "sea", "shallow sea" or "green sea"? ${ALL_LOOKS}`,
+    `  There is no look "open sea", so this would show as plain grey ground. Did you mean "sea", "shallow sea", "green sea" or "sea under smoke"? ${ALL_LOOKS}`,
     '',
     `${own}/world.yaml:49`,
     `  There is no look "lnad", so this would show as plain grey ground. Did you mean "land"? ${ALL_LOOKS}`,
