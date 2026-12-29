@@ -129,7 +129,9 @@ function* pagesAhead(
   if (soon.some(({ grounds }) => grounds.length > 0)) {
     orders.push(nextLands(known, window, { after, wider }, isComing));
   }
-  const hasStays = soon.some(({ balls }) => balls.some(({ outside }) => outside.lives?.length));
+  const hasStays = soon.some(({ balls, grounds }) => {
+    return balls.some(({ outside }) => outside.lives?.length) || grounds.some(({ made }) => made);
+  });
   if (hasStays) orders.push(nextStays(known, window, { after, wider }, isComing));
   const places = placesAhead(known, first).missing.map((page) => ({ outsides: page }));
   orders.push(missingOf([...soon.flatMap(({ besides }) => besides), ...places], isComing));

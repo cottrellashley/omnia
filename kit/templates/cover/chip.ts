@@ -1,6 +1,6 @@
 import { NO_MODEL, STAY_BYTES, type Stays } from '../../../contract/lives.ts';
 import type { Offset } from '../../../contract/plane.ts';
-import { coverAt, MOST_DOUBLED, type PieceOfCover, shapeAt, stepOf } from './packed.ts';
+import { coverAt, layerIn, MOST_DOUBLED, type PieceOfCover, shapeAt, stepOf } from './packed.ts';
 import { trianglesIn } from './triangles.ts';
 
 /*
@@ -25,8 +25,8 @@ const LENGTH_STEP = 1 / 16;
 const [MOST_WIDE, MOST_ALONG, MOST_LONG] = [2 ** 12 - 1, 2 ** 20 - 1, 2 ** 19 - 1] as const;
 const FURTHEST = 32_767;
 
-/** Where the two bytes of a stay stand that say what its cover looks like, and which layer it belongs to. */
-const [LOOK_AT, LAYER_AT] = [27, 28] as const;
+/** Where the bytes of a stay begin that say what its cover looks like, and which layer it belongs to. */
+const OWN_AT = 27;
 
 /** All that a page holds of one layer of a ground. */
 export interface LayerOnPage {
@@ -91,7 +91,7 @@ function* coverIn(table: Uint8Array, shapes: Uint8Array): Generator<Piece> {
     if (table[from + 7] !== NO_MODEL) continue;
     const { isCover, next } = shapeAt(shapes, at);
     if (isCover) {
-      const [look, order] = [table[from + LOOK_AT] as number, table[from + LAYER_AT] as number];
+      const [look, order] = [table[from + OWN_AT] as number, layerIn(table, from + OWN_AT)];
       yield { ...coverAt(shapes, at), row, look, order };
     }
     at = next;
@@ -107,10 +107,10 @@ class RowsOfCover {
     this.#into = new DataView(rows.buffer);
   }
 
-  addPatch({ line, row }: Piece): void {
+  addPatch({ line, cuts, row }: Piece): void {
     const doubled = doubledFor(line);
     const corners = inSteps(line, doubled);
-    for (const { corners: three, onLine } of trianglesIn(corners)) {
+    for (const { corners: three, onLine } of trianglesIn(corners, cuts)) {
       const sides = onLine.reduce((sum, isOn, side) => sum + (isOn ? 2 ** side : 0), 0);
       const [a, b, c] = three.map((at) => corners[at]) as [Offset, Offset, Offset];
       this.#add(a, b, pair(c), row + doubled * 2 ** DOUBLED_AT + sides * 2 ** REST_AT);

@@ -2,7 +2,7 @@ import { SQUARES } from '../../contract/heights.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageName } from '../../contract/pages.ts';
 import { FACES, type Face } from '../../contract/tiles.ts';
-import type { Box } from './eye.ts';
+import type { Box, CoverSeen, Sight } from './eye.ts';
 import { seenBy } from './lives.ts';
 import type { LandSeen, LandTile, Plan, RimSeen, Spot } from './plan.ts';
 import { Rows } from './rows.ts';
@@ -57,57 +57,98 @@ export function isAnyRising({ lands, stays }: Pick<Plan, 'lands' | 'stays'>): bo
 
 /**
  * Whether anything of the balls in a picture shows through what covers their ground, or of one ball: while that comes out of
- * the picture from above, and where a picture that reaches so far to the right and up has the rim of a piece in it.
+ * the picture from above, and where a picture that holds so much has the rim of a piece in it.
  */
-export function showsThrough(
-  plan: Pick<Plan, 'lands' | 'stays' | 'things'>,
-  reach: Reach,
-  ball?: Id,
-): boolean {
+export function showsThrough(plan: Pick<Plan, 'lands' | 'stays' | 'things'>, holds: Box, ball?: Id): boolean {
   const { risen, covered } = comeOutIn(plan, ball);
   if (Math.min(risen, covered) < 1) return true;
   return plan.lands.some(({ on, rim }) => {
     const at = plan.things.find(({ thing }) => thing === on)?.at;
-    return at !== undefined && (ball === undefined || on === ball) && isRimIn(rim, at, reach);
+    return at !== undefined && (ball === undefined || on === ball) && isRimIn(rim, at, holds);
   });
 }
 
 /** Half of a picture, to the right and up, in widths. */
 export type Reach = readonly [aside: number, up: number];
 
+/** The box of all that a picture shows which reaches so far. */
+export function boxOf([aside, up]: Reach): Box {
+  return [-aside, -up, aside, up];
+}
+
+/**
+ * Where all that a picture shows of ground between such heights has its place on level ground that is as high as the middle
+ * of the picture. High ground is seen further up than its place there, so that lies further down, and may lie past the edge.
+ * The heights are counted from that middle, and `ball` is where the middle of the ball lies.
+ */
+export function levelUnder(ball: Spot, reach: Reach, heights: readonly number[]): Box {
+  const far = Math.hypot(...ball);
+  const along = (axis: 0 | 1): readonly [from: number, to: number] => {
+    // The way straight up leans by so much in the middle of the picture, and by a little more or less at its edges.
+    const [leans, round] = [-ball[axis] / far, reach[axis] / far];
+    const moves = heights.flatMap((high) => [high * (leans - round), high * (leans + round)]);
+    return [-reach[axis] - Math.max(...moves), reach[axis] - Math.min(...moves)];
+  };
+  const [[left, right], [bottom, top]] = [along(0), along(1)];
+  return [left, bottom, right, top];
+}
+
+/** The box round some others. */
+export function boxRoundAll(boxes: readonly Box[]): Box {
+  const least = (axis: 0 | 1) => Math.min(...boxes.map((box) => box[axis]));
+  const most = (axis: 2 | 3) => Math.max(...boxes.map((box) => box[axis]));
+  return [least(0), least(1), most(2), most(3)];
+}
+
 /**
  * Which part of the cover a picture shows that reaches so far, as a box in widths from its middle. The cover is drawn as if
- * all ground lay as high as that middle. High land is seen further up than that, so what covers it lies further down, past
- * the edge of the picture. `tall` is how far the lowest and the highest of what else asks for the cover under it lie over
- * the middle.
+ * all ground were level, and as high as that middle. `tall` is how far the lowest and the highest of what else asks for the
+ * cover under it lie over the middle.
  */
 export function coverShown(
   { lands, things }: Pick<Plan, 'lands' | 'things'>,
-  [aside, up]: Reach,
-  tall: readonly [low: number, high: number] = [0, 0],
+  reach: Reach,
+  tall?: readonly [low: number, high: number],
 ): Box {
-  const box = [-aside, -up, aside, up] as [number, number, number, number];
-  for (const { on, between } of lands) {
-    const ball = things.find(({ thing }) => thing === on);
-    if (!ball) continue;
-    const far = Math.hypot(...ball.at);
-    const heights = [...between.map((high) => ball.radius + high - far), ...tall];
-    for (const axis of [0, 1] as const) {
-      const half = [aside, up][axis] as number;
-      // The way straight up leans by so much in the middle of the picture, and by a little more or less at its edges.
-      const [leans, round] = [-ball.at[axis] / far, half / ball.radius];
-      const moves = heights.flatMap((high) => [high * (leans - round), high * (leans + round)]);
-      box[axis] = Math.min(box[axis], -half - Math.max(...moves));
-      box[axis + 2] = Math.max(box[axis + 2] as number, half - Math.min(...moves));
-    }
-  }
-  return box;
+  const boxes = lands.flatMap(({ on, shown }): Box[] => {
+    const ball = tall && things.find(({ thing }) => thing === on);
+    return ball ? [shown, levelUnder(ball.at, reach, tall)] : [shown];
+  });
+  return boxes.length > 0 ? boxRoundAll(boxes) : boxOf(reach);
+}
+
+/**
+ * How the pictures of the cover lie, so that they hold all that a picture shows of its ground. They reach so many times as
+ * far as the picture, and for as long as that is enough they lie in the same place. Then they go up or down with the ground,
+ * by whole pixels, and no further than they have to. Only where even that does not do, they are coarser up and down. Whoever
+ * reads them looks so many pixels beside its own place.
+ */
+export function coverOver(
+  plan: Pick<Plan, 'lands' | 'things'>,
+  { reach, pixels }: Pick<Sight, 'reach' | 'pixels'>,
+  { reaches, beside }: { readonly reaches: number; readonly beside: number },
+): CoverSeen {
+  const short = Math.min(...pixels);
+  const [, bottom, , top] = coverShown(plan, reach);
+  const [room, half] = [reach[1] * reaches - beside / short, (top - bottom) / 2];
+  const up = half > room ? (top + bottom) / 2 : Math.min(Math.max(0, top - room), bottom + room);
+  return { up: Math.round(up * short) / short, fine: Math.min(1, room / half) };
+}
+
+/** What the pictures of the cover hold of that level ground, if they reach so many times as far as the picture. */
+export function heldByCover(
+  { reach: [aside, up], cover }: Pick<Sight, 'reach' | 'cover'>,
+  reaches: number,
+): Box {
+  const { up: middle, fine } = cover ?? { up: 0, fine: 1 };
+  const [wide, high] = [aside * reaches, (up * reaches) / fine];
+  return [-wide, middle - high, wide, middle + high];
 }
 
 /** A ground is round, and a picture has four corners. So where none of those lies past its rim, nothing between them does. */
-function isRimIn({ middle, begins }: RimSeen, ball: Spot, [aside, up]: Reach): boolean {
-  return [-aside, aside].some((x) => {
-    return [-up, up].some((y) => {
+function isRimIn({ middle, begins }: RimSeen, ball: Spot, [left, bottom, right, top]: Box): boolean {
+  return [left, right].some((x) => {
+    return [bottom, top].some((y) => {
       const place = onLevelGround([x, y], ball);
       return !place || Math.hypot(...place.map((part, axis) => part - (middle[axis] ?? 0))) > begins;
     });

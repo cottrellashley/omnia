@@ -14,7 +14,16 @@ import type { BallSeen } from '../../engine/brain/globe.ts';
 import { type GroundOnBall, landsRead, pagesOfLand } from '../../engine/brain/land.ts';
 import { axesOfPlate } from '../../engine/brain/layers.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import { coverShown, isAnyRising, isCoverLate, MOST_LANDS, showsThrough } from '../../engine/plan/land.ts';
+import {
+  boxOf,
+  coverOver,
+  coverShown,
+  heldByCover,
+  isAnyRising,
+  isCoverLate,
+  MOST_LANDS,
+  showsThrough,
+} from '../../engine/plan/land.ts';
 import type {
   AxesSeen,
   LandTile,
@@ -48,6 +57,8 @@ interface Look {
   readonly width: number;
   readonly heading: number;
   readonly tilt: number;
+  /** How far over the ball the middle of the picture lies, in metres. Without it, that lies on the ground. */
+  readonly high?: number;
 }
 
 const dot = (one: Direction | Spot, other: Direction | Spot) => {
@@ -87,9 +98,12 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
   }
 
   /** The middle of the picture, as the way to it from the middle of the ball and how far that is. */
-  function middleOf({ spot }: Look): { readonly way: Direction; readonly far: number } {
+  function middleOf({ spot, high }: Look): { readonly way: Direction; readonly far: number } {
     const { ground, flat, radius } = laid;
-    return { way: wayTo(compass, spot, radius), far: radius + heightOf(ground as Ground, flat, spot) };
+    return {
+      way: wayTo(compass, spot, radius),
+      far: radius + (high ?? heightOf(ground as Ground, flat, spot)),
+    };
   }
 
   /** What the brain is given: the ball as the eye sees it, with the ground on it. */
@@ -173,6 +187,18 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
     const reach = 1.4 * look.width;
     const by = () => (random(-1000, 1001) / 1000) * reach;
     return [look.spot[0] + by(), look.spot[1] + by()];
+  }
+
+  /** One that it may show also where the ground lies far over its middle, or under it: some place on a line of sight. */
+  function placeSeenFrom(look: Look, random: ReturnType<typeof randomWholes>): Offset {
+    const [x, y] = [ASIDE, ABOVE].map((half) => (random(-1000, 1001) / 1000) * half) as [number, number];
+    const { heights } = outside.ground;
+    const [lowest, highest] = [heights?.lowest ?? 0, heights?.highest ?? 0];
+    const height = lowest + (random(0, 1001) / 1000) * (highest - lowest);
+    // Ground so high over the middle is seen where the level one lies that is so much further down in the picture.
+    const down =
+      ((laid.radius + height - middleOf(look).far) * Math.sin((look.tilt * Math.PI) / 180)) / look.width;
+    return shownAt(look, x, y - down);
   }
 
   test('every place that a picture shows lies on one tile of the net, as high as the recipe says', async () => {
@@ -267,12 +293,13 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
         });
       });
       const plan = { lands, stays: [], things };
-      expect(showsThrough(plan, [ASIDE, ABOVE]), JSON.stringify(look)).toBe(isPast);
-      expect(showsThrough(plan, [ASIDE, ABOVE], land.on)).toBe(isPast);
-      expect(showsThrough(plan, [ASIDE, ABOVE], 'block:one/another')).toBe(false);
+      const picture = boxOf([ASIDE, ABOVE]);
+      expect(showsThrough(plan, picture), JSON.stringify(look)).toBe(isPast);
+      expect(showsThrough(plan, picture, land.on)).toBe(isPast);
+      expect(showsThrough(plan, picture, 'block:one/another')).toBe(false);
       for (const onItsWay of [{ risen: 0.9 }, { covered: 0.9 }]) {
         const coming = { ...plan, lands: lands.map((one) => ({ ...one, ...onItsWay })) };
-        expect(showsThrough(coming, [ASIDE, ABOVE], land.on)).toBe(true);
+        expect(showsThrough(coming, picture, land.on)).toBe(true);
       }
       count[isPast ? 'through' : 'whole'] += 1;
     }
@@ -354,6 +381,67 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
     }
     expect(count.checked).toBeGreaterThan(1500);
     expect(count.pastTheEdge).toBeGreaterThan(20);
+  });
+
+  // Who comes in from afar to a place that nobody has told of has the middle of the picture on the ball, under all hills.
+  test('the pictures of the cover hold all the ground that a picture shows, however far over its middle that lies', () => {
+    const [lots, random] = [chances(312n), randomWholes(313n)];
+    const [lowest, highest] = [outside.ground.heights?.lowest ?? 0, outside.ground.heights?.highest ?? 0];
+    const [reach, pixels] = [[ASIDE, ABOVE] as const, [WINDOW.across, WINDOW.down] as const];
+    const made = { reaches: 1.25, beside: 9 };
+    const count = { checked: 0, inTheMiddle: 0, moved: 0, coarser: 0 };
+    const tooTall: number[] = [];
+    for (let round = 0; round < 600; round += 1) {
+      const more = highest - lowest;
+      const high = lots.isSo() ? lots.between(lowest - more, highest + more) : undefined;
+      const look = { ...randomLook(lots, random), width: 10 ** lots.between(0, 3.3), ...(high && { high }) };
+      const { view, on } = asked(look);
+      const { lands } = landsRead(known, view, WINDOW, [on]);
+      const [land] = lands;
+      if (!land) continue;
+      const plan = {
+        lands,
+        things: [{ thing: land.on, at: on.ball.at, radius: on.ball.radius } as ThingSeen],
+      };
+      const cover = coverOver(plan, { reach, pixels }, made);
+      const [left, bottom, right, top] = heldByCover({ reach, cover }, made.reaches);
+      const beside = made.beside / WINDOW.down / cover.fine;
+      const { far } = middleOf(look);
+      const ups: number[] = [];
+      let isAllGround = true;
+      for (let place = 0; place < 400 && ups.length < 20; place += 1) {
+        const at = placeSeenFrom(look, random);
+        if (Math.hypot(...at) > laid.ground.across / 2) {
+          isAllGround = false;
+          continue;
+        }
+        const height = heightOf(laid.ground as Ground, laid.flat, at);
+        const [x, y] = raisedTo(look, at, laid.radius + height);
+        if (Math.abs(x) > ASIDE || Math.abs(y) > ABOVE) continue;
+        const [across, up] = raisedTo(look, at, far);
+        // They are laid to a whole pixel, so half a one may be gone from what is left beside the ground.
+        const least = beside - 0.51 / WINDOW.down;
+        expect(Math.min(across - left, right - across), JSON.stringify(look)).toBeGreaterThan(0);
+        expect(Math.min(up - bottom, top - up), JSON.stringify(look)).toBeGreaterThan(least);
+        ups.push(up);
+      }
+      count.checked += ups.length;
+      if (isAllGround && ups.length === 20) {
+        tooTall.push((land.shown[3] - land.shown[1]) / (Math.max(...ups) - Math.min(...ups)));
+      }
+      if (cover.up === 0 && cover.fine === 1) count.inTheMiddle += 1;
+      else if (cover.fine === 1) count.moved += 1;
+      else count.coarser += 1;
+      expect(cover.up * WINDOW.down).toBeCloseTo(Math.round(cover.up * WINDOW.down), 6);
+    }
+    expect(count.checked).toBeGreaterThan(4000);
+    // The larger it is told, the coarser they are drawn. Of 20 places the outermost lie a tenth within what is shown.
+    expect(tooTall.length).toBeGreaterThan(50);
+    expect(tooTall.reduce((sum, one) => sum + one, 0) / tooTall.length).toBeLessThan(1.3);
+    expect(
+      Math.min(count.inTheMiddle, count.moved, 5 * count.coarser),
+      JSON.stringify(count),
+    ).toBeGreaterThan(20);
   });
 
   test('the finest heights that are held stand in for those that are missing, and only those are asked for', async () => {

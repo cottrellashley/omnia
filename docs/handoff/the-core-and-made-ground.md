@@ -1,6 +1,6 @@
 # The core of the engine, and ground that is made by rule
 
-State of 29 December 2026, 06:10 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
+State of 29 December 2026, 08:10 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
 
 ## What works, in `main`
 
@@ -15,7 +15,7 @@ State of 29 December 2026, 06:10 UTC. For whoever goes on with this work and has
 All of it goes through one branch, `claude/project-thread-vqwm65`, one pull request after the other.
 
 1. **Made ground. This page came into `main` with it.** The engine lays the ground that `typical.yaml` describes wherever no recipe tells of any, from 12 km wide down to a few metres. It works in the kit (`kit/templates/typical/`), the brain (`engine/brain/made-ground.ts`, `made-here.ts`), the loader (`engine/load/fetcher/making.ts`), the room (`engine/run/held.ts`) and the cook (`cook/outside/typical.ts`). Its names and its two sorts of pages are in `contract/made.ts`. [D-0253](../decisions/0253-ground-that-is-made-where-it-is-seen.md) says how it works and what it gives up. With it came a mend for every hill: its cover is there in all of the picture ([D-0254](../decisions/0254-the-cover-lies-where-the-shown-ground-is.md)).
-2. **The proof of the way down to a wall.** `npm run prove -- content/cosmos <id of a town>` draws every width from 1,400 km down to 5 m and compares each picture with the next. It is one commit, "Prove the way down to a wall by its pictures". Over the real New York it came down to 2.5 km. From 1.4 km to 58 m, in an earlier run, nothing moved. Above that, what fills a place moved by less than half a pixel, and one line of ink along some piers by 0.68 at a width of 4.3 km, where it may move by 1.
+2. **The jumps on the way down to a wall.** A proof that draws every width from 1,400 km down to 50 m and compares each picture with the next is one commit, "Prove the way down to a wall by its pictures", in a pull request of its own after this one. Over the New York of early that morning it found that what fills a place moved by up to 1.34 pixel where the ground rises, between 12.8 km and 3.2 km wide, and gate 4 allows 0.25. The worst widths were 8,126 m, 5,550 m and 7,849 m. The cause is found: a picture shows at most 192 pages of what stands there (`staysAsked` in `engine/brain/standing.ts`), and the size from which a house comes out went down by up to a third from one picture to the next. With the pack of New York that came later on that day it goes down evenly, by 7% at most in the middle of the picture. Nobody has drawn the proof again with that pack. It takes an hour or more.
 3. **Change 13** ([its page](../changes/0013-system-and-first-crossings.md)) still lacks bodies that go clear when the eye would fly into them, the third step of what gives way on a slow laptop, a journey for the rig through both crossings, and the owner's test in three steps.
 
 ## The next steps, in this order
@@ -24,8 +24,12 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 2. Join the typical towns and the fields. They are functions that make more covers and houses for a tile, over the natural ones. [Adding to made ground](adding-to-made-ground.md) says how.
 3. Extend the proof from "a town" to "a place and a date", so that every kind of made ground is proved like New York.
 4. Made ground beside a described one in one picture. Today a picture that shows any of a described ground has no made one, so New York ends at its rim. `madeGroundsOn` in `engine/brain/made-ground.ts` is the place where that is decided.
-5. A soft change between two levels of the heights of made ground. Covers and trees come in softly already.
+5. A soft change between two levels of heights, for described and for made ground alike. Finer heights come in at once today, and on steep ground they move whatever lies there. `engine/brain/land.ts` chooses the level, and `engine/stages/ground/land.wgsl` reads the heights. Covers and trees come in softly already.
 6. Pictures between 200 km and 12 km wide. There a place without a map of its own shows only the blurred picture of the globe.
+7. Rivers. The globe draws them as lines, and made ground does not know of them, so a river goes away on the way in. What is there (`here.ts`) would have to tell where they run.
+8. The colours of the globe and of made ground. On savanna and steppe the globe is brown and the ground green, and in the Sahara the globe is a stronger orange than the ground. They have to agree on the way from 8 km to 4 km wide, where the one goes over into the other.
+9. Snow and ice by the season. In winter the globe shows snow on the land and floes on the sea, and made ground shows neither. The page of what is there would have to know how low the sun stands, in a few steps a year. `lies_by` in `kit/shaders/by-date.wgsl` is the rule, and `kit/templates/typical/pictured.ts` is where made ground reads the same numbers.
+10. High mountains. The maps of the climate and of the known ground tell one thing for a cell of some 50 km, and a peak and its valley lie in the same one. So north of Mount Everest the globe has snow and the ground below has a wood. `here.ts` would have to know how high the land lies, and take a place for colder the higher it is. A first step is at hand: the picture of the globe says where snow lies all year (`snowOf` in `contract/ground-by-date.ts`), and made ground could be ice there.
 
 ## How to run and check it
 
@@ -33,7 +37,7 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 - `npm run cook -- content/cosmos` cooks the real world. It takes about five minutes and three cores.
 - `npm run look -- cooked/cosmos <a file with places>` draws any place on any day at any width, with the sun at a good height. `tools/prove/look.ts` says how the file with places is written. It needs no graphics chip.
 - `npm run film -- --cooked cooked/cosmos --link '<the words of a link>' --from 20000 --to 40 --each 1 --software` draws a way through the page as a visitor has it.
-- Tests of made ground: `tests/kit/made` (hills, patches, coasts and covers against slow and plain answers), `tests/brain/made-ground.test.ts` (from the view to the pages), `tests/contract/made.test.ts` (the names).
+- Tests of made ground: `tests/kit/made` (hills, patches, coasts and covers against slow and plain answers), `tests/run/made-ground.test.ts` (from the view to the pages), `tests/run/made-under-a-picture.test.ts` (shores and ice as the globe has them), `tests/contract/made.test.ts` (the names).
 
 ## What was decided, and what was tried in vain
 
