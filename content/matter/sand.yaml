@@ -15,6 +15,7 @@ names: [{ name: Sand, language: en }]
 shows: picture
 reach: 0.0059
 top: 0.001
+surface: { wash: "#c4b08e", rough: 0.9, look: sandy, wide: 5.0e-5 }
 next: { specimen: block:matter/granite/quartz, at: [0, 0, 9.1e-4] }
 medium: { dark: "#0a0908", light: "#595350" }
 pieces:

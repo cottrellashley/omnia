@@ -384,7 +384,7 @@ export async function buildSpecimenStage(
 
   const held = new Map<PageName, Held>();
   let shown: readonly Shown[] = [];
-  /** The surface that the first sample is cut from, while it goes on round it: of which form it has its look, if of any. */
+  /** The surface that the first sample is cut from, while it goes on round it: which form it looks like, if it does. */
   let bed: { readonly like?: SpecimenOnPage['cutOut'] } | undefined;
   let drawn: Size = { width: 1, height: 1 };
 
@@ -607,10 +607,10 @@ export async function buildSpecimenStage(
       const { opening, perspective, lamp } = plan;
       // Where the outer one of two is not held yet, the inner one is not cut from anything either.
       const cut = shown[0]?.seen === plan.samples[0] ? plan.cut : undefined;
-      const like = shown[0]?.held.entry.cutOut;
+      const { cutOut: like, round } = shown[0]?.held.entry ?? {};
       bed = cut?.sunk === undefined ? undefined : { ...(like && { like }) };
       const numbers = { ...drawn, perspective, beat, lamp, opening, cut };
-      const looks = like ? 'as the block' : 'plain';
+      const looks = like || round !== undefined ? 'with a look' : 'plain';
       pictures.write(eyeSlot, pictureNumbers({ ...numbers, bed: bed && looks }));
       pictures.write(lampSlot, lampNumbers(numbers, SHADE_PIXELS));
       const [outer, inner] = shown.map(({ held, seen }) => fillingOf(held, seen));

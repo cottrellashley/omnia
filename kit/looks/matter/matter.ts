@@ -1,3 +1,4 @@
+import bedsCode from './beds.wgsl?raw';
 import builtCode from './built.wgsl?raw';
 import clothCode from './cloth.wgsl?raw';
 import crystalCode from './crystal.wgsl?raw';
@@ -59,6 +60,9 @@ const LOOKS = [
   'woven',
   'spun',
   'stranded',
+  'gravelly',
+  'sandy',
+  'grassy',
 ] as const;
 
 /** The number that shaders know a look by. One that the kit does not have shows as the plain one. */
@@ -102,6 +106,7 @@ ${patterns.map((name) => `    case ${name.toUpperCase()}: { return ${name}(speck
     { file: 'kit/looks/matter/cloth.wgsl', code: clothCode },
     { file: 'kit/looks/matter/strands.wgsl', code: strandsCode },
     { file: 'kit/looks/matter/drop.wgsl', code: dropCode },
+    { file: 'kit/looks/matter/beds.wgsl', code: bedsCode },
     { file: 'kit/looks/matter/matter.ts', code },
   ];
 }

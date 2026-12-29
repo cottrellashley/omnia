@@ -78,8 +78,8 @@ export interface PictureNumbers {
   readonly lamp: Point;
   readonly opening?: Opening | undefined;
   readonly cut?: Cut | undefined;
-  /** What the surface looks like that goes on round the first sample: as the block that was cut out of it, or plain. */
-  readonly bed?: 'as the block' | 'plain' | undefined;
+  /** Whether the surface that goes on round the first sample has a look: that of the block, or one of its own. */
+  readonly bed?: 'with a look' | 'plain' | undefined;
 }
 
 /** The picture as the eye sees it. */
@@ -87,7 +87,9 @@ export function pictureNumbers(numbers: PictureNumbers) {
   const { width, height, perspective, beat, lamp, opening, cut, bed } = numbers;
   const short = Math.min(width, height);
   const [middle, out] = [cut?.middle ?? NOWHERE, cut?.out ?? NOWHERE];
-  const spread = bed === 'as the block' ? (cut?.spread ?? 0) : bed ? -1 : 0;
+  const looksLikeIt = bed === 'with a look';
+  const spread = looksLikeIt ? (cut?.spread ?? 0) : bed ? -1 : 0;
+  const sunk = (cut?.sunk ?? 0) - (looksLikeIt ? (cut?.lifted ?? 0) : 0);
   return new Written(BYTES.picture)
     .numbers(width, height, width / short / 2, height / short / 2)
     .numbers(perspective, 1 / short, 1 / 720, beat)
@@ -98,7 +100,7 @@ export function pictureNumbers(numbers: PictureNumbers) {
     .numbers(middle[0], middle[1], cut?.radius ?? 0, cut?.shows ?? 0)
     .numbers(...out, dot(middle, out))
     .numbers(...lightOf(cut?.wash ?? '#000000'), cut?.rough ?? 1)
-    .numbers(cut?.sunk ?? 0, cut?.stays ?? 0, spread, cut?.dusk ?? 0).view;
+    .numbers(sunk, cut?.stays ?? 0, spread, cut?.dusk ?? 0).view;
 }
 
 /** How far to each side of the middle the lamp sees, in widths. */
@@ -195,7 +197,7 @@ export function sampleNumbers(
 ) {
   // Without a surface nothing has the colour that is told, because a colour is never less than 0.
   const [told, takenOn] = cutFrom ? [lightOf(cutFrom.wash), colourOf(cutFrom)] : [NOTHING_HAS, NOTHING_HAS];
-  const { middle, block } = entry;
+  const { middle, block, round } = entry;
   const [x, y, z] = axes;
   const first = slot * MOST_ROWS;
   return new Written(BYTES.sample)
@@ -205,7 +207,8 @@ export function sampleNumbers(
     .numbers(...light, block?.each ?? 1)
     .whole(first + sides, first + copies, first + grains, first + cells)
     .whole(slot * PIECES, slot * STUFFS, (slot * SORTS) / SORTS_A_ROW, slot * CLOUDS)
-    .numbers(...middle, 0)
+    .numbers(...middle)
+    .whole(round === undefined ? 0 : round + 1)
     .numbers(...(block?.box ?? [1, 1, 1]), 0)
     .whole(...(block?.cells ?? [1, 1, 1]), first)
     .numbers(...told, 0, ...takenOn, 0).view;

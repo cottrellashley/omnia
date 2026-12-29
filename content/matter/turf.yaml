@@ -1,6 +1,6 @@
 # A piece of turf, 5 cm across, as a spade cuts it out of a lawn: soil that is held together by roots, and the grass that
-# stands on it. The ground between the blades is the surface that it is cut from, and the blades stand up to 3 cm over it. In
-# the middle a leaf has laid itself down on the ground, and drops of water lie on it as they do early in the morning.
+# stands on it. The blades stand up to 3 cm over the ground. The surface of the lawn lies where most of them end, 2.4 cm over
+# it. In the middle a leaf has laid itself down on the ground, and drops of water lie on it as they do early in the morning.
 #
 # The blades are 1 to 2.4 mm wide. Those of a ryegrass are 2 to 3 mm wide at first, and 1 to 1.5 mm once the sward is thick.
 # A blade of tall fescue has about ten thick veins across, each in a rib, and so have these. The cells of the skin are 0.15 to
@@ -13,7 +13,8 @@ specimen: block:matter/turf/block
 names: [{ name: Turf, language: en }]
 shows: picture
 reach: 4.5e-2
-top: 2.0e-3
+top: 2.4e-2
+surface: { wash: "#5d7a36", rough: 0.9, look: grassy, wide: 1.0e-3 }
 medium: { dark: "#0a0908", light: "#595350" }
 pieces:
   - name: block
