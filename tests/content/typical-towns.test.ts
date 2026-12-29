@@ -797,18 +797,43 @@ describe('no street in any part of the world and any age is a lawn', () => {
     for (let year = -9000; year <= 2020; year += 20) {
       for (const reach of [100, 500, 1500]) {
         const met = streets.filter((one) => isMetOn(one, dayOf(year), reach));
-        const [bare, laid] = [false, true].map((isLaid) => {
-          return met
-            .filter(({ of }) => (of.cover !== 'soil') === isLaid)
-            .reduce((sum, one) => sum + one.share, 0);
-        }) as [number, number];
+        const shareOf = (all: typeof met) => all.reduce((sum, { share }) => sum + share, 0);
+        const paved = shareOf(met.filter(({ of }) => of.cover !== 'soil'));
         const isGreen = met.some(({ of }) => of.cover.includes('grass'));
         // Where people paved their streets, hardly a town is without. Everywhere else a street is trodden earth.
-        if (isGreen || bare + laid === 0 || (laid > 0 && bare > laid / 100))
-          wrong.push(`${year}, ${reach} m`);
+        const isBare = shareOf(met) - paved > (paved > 0 ? paved / 100 : 1);
+        if (met.length === 0 || isGreen || isBare) wrong.push(`${year}, ${reach} m`);
       }
     }
     expect(wrong).toEqual([]);
+  });
+});
+
+describe('an old house stays until another one takes its place', () => {
+  test.for(rules.regions)('%s', (region) => {
+    const [at, coldest, warmest, rain] = PLACES[region] as readonly [Pair, number, number, number];
+    const town = laid(
+      {
+        at,
+        region,
+        climate: [coldest, warmest, rain],
+        grew: grew([1000, 200], [1500, 1300], [1850, 4000], [1900, 9000], [2020, 25_000]),
+        year: 2020,
+      },
+      23,
+    );
+    // The part that was built between 1300 and 1500, whose narrow plots have no room for most houses of today.
+    const suited = suitedIn(rules.houses, town.town.of);
+    const quarters = town.quartersIn({ left: 900, right: 1150, low: -125, high: 125 });
+    const manyIn = (year: number) => {
+      const asked = { from: dayOf(year), to: dayOf(year) + 1 };
+      return quarters.flatMap((quarter) => {
+        const blocks = quarter.blocks.filter(({ isSquare }) => !isSquare);
+        return blocks.flatMap((block) => housesIn(town.town, quarter, block, suited, styles, asked));
+      }).length;
+    };
+    const [then, now] = [manyIn(1900), manyIn(2020)];
+    expect(now).toBeGreaterThan(0.9 * then);
   });
 });
 
