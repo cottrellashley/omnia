@@ -127,7 +127,7 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, standing, many) => {
       const given: PageName[] = [];
       for (const need of nextStays(known, WINDOW, zoom, () => false)) {
         if (need === 'pause') break;
-        if ('stays' in need) given.push(need.stays);
+        if (need !== 'breath' && 'stays' in need) given.push(need.stays);
       }
       const [now, soon, later] = [0, 150, 1_200].map((ms) => wantedIn(zoom.after(ms))) as [
         readonly PageName[],

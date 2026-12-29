@@ -24,7 +24,7 @@ import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.ts';
 import { Loader } from '../load/loader.ts';
 import type { Known } from '../plan/known.ts';
-import { isSettled, type Need, type Plan } from '../plan/plan.ts';
+import { isSettled, type Need, type Plan, type Stop } from '../plan/plan.ts';
 import type { Painted } from '../shared/theme.ts';
 import { HeldPages, type Places } from './held.ts';
 import type { Moves, Parts } from './parts.ts';
@@ -312,7 +312,7 @@ export function wire({
   };
 
   /** What is wanted now, first things first. */
-  function* wantedNow(): Generator<Wanted | 'pause', void> {
+  function* wantedNow(): Generator<Wanted | Stop, void> {
     if (!held.known) {
       yield { address: { release, holds: 'root' } };
       for (const of of thingsIn(link)) yield { address: { release, holds: 'thing', of } };
@@ -349,7 +349,7 @@ export function wire({
       return loader.isComing(wanted);
     };
     for (const need of nextPages(held.known, shown.view, shown.window, { going, wait, end }, isComing)) {
-      yield need === 'pause' ? need : wantedFor(need);
+      yield typeof need === 'string' ? need : wantedFor(need);
     }
     yield theTimes;
   }
