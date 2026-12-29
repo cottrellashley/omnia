@@ -599,8 +599,8 @@
     },
     "wayIn": {
       "limit": "The way in to a thing from what lies round it",
-      "proposed": "The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance",
-      "fromTimes": 4,
+      "proposed": "The middle of the picture goes from the one to the other between 8 times and 1 times the distance between them. It goes by the width itself, and not by its doublings. The top starts to turn with it, and is done at a 32nd of that distance",
+      "fromTimes": 8,
       "toTimes": 1,
       "topAtPartOf": 32
     },
@@ -677,10 +677,10 @@
     },
     "fastScreen": {
       "limit": "A screen that can show more than 60 pictures a second",
-      "proposed": "It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture",
+      "proposed": "It gets up to 120 while something moves and the chip needs no more than 8.33 ms for one picture",
       "moreThan": 60,
       "upTo": 120,
-      "chipAtMostMs": 6.75
+      "chipAtMostMs": 8.33
     },
     "leftOver": {
       "limit": "What a click leaves over",
@@ -700,6 +700,18 @@
       "proposed": "100 pixels of it change the width by 4.9%",
       "pixels": 100,
       "percent": 4.9
+    },
+    "pointer": {
+      "limit": "The wheel over a ground",
+      "proposed": "On the way in, what lies under the pointer stays under it. That comes in between a width of 8 and of 4 radii of the ball. It holds in full up to 60 degrees from the middle of the disc, and not at all at its edge. On the way out it goes again between a width of 0.1 and of 0.5 radii. Between 40 and 10 m it begins to come to the middle on the way in, and each time the width halves, 0.33 of its way is left",
+      "inFromRadii": 8,
+      "inToRadii": 4,
+      "edgeDegrees": 60,
+      "outFromRadii": 0.1,
+      "outToRadii": 0.5,
+      "middleFromMetres": 40,
+      "middleToMetres": 10,
+      "halvingLeaves": 0.33
     },
     "glide": {
       "limit": "The glide",
@@ -741,9 +753,21 @@
     },
     "changeOfPace": {
       "limit": "A change of pace",
-      "proposed": "It comes in over 1 s, and a pause over 0.5 s. At speed a pause takes a little longer or shorter, because it ends on a date that looks the same",
+      "proposed": "It comes in over 1 s, and a pause over 0.5 s. At speed a pause takes a little longer or shorter, because it ends on a date that looks the same. Where the light has to go round to the hour of another pace, it takes 0.5 s for half of the way round, and less for less. Where time comes to an end of the release, it slows down over 2 s",
       "comesInSeconds": 1,
-      "stopsInSeconds": 0.5
+      "stopsInSeconds": 0.5,
+      "turnsInSeconds": 0.5,
+      "endsInSeconds": 2
+    },
+    "closeBy": {
+      "limit": "Time from close by",
+      "proposed": "Where a flow says how slowly time runs from close by, that comes in evenly from 2 times the width that counts as close on, and is there in full at that width. In a narrower picture time runs as many times slower as that is narrower, and no slower than the clock on the wall",
+      "fromTimes": 2
+    },
+    "changeOfTheme": {
+      "limit": "A change of theme",
+      "proposed": "One theme goes over into another in 0.5 s, and nothing else about the picture changes",
+      "seconds": 0.5
     },
     "standing": {
       "limit": "Something that stands on the ground",

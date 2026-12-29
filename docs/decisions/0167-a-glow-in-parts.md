@@ -13,7 +13,7 @@
 
 **Where the matter lay is worked out for each pixel.** From outside, the light of a galaxy comes from where a line of sight crosses its disc. From inside it comes from far away, so only a turn of the eye moves it. A thing without a disc counts as if all of it lay at its middle.
 
-**A picture at rest has every pixel worked out,** and so has the first one after a jump. When a move ends, one more picture comes with all of the glow. Until then a picture says that it is on its way.
+**A picture at rest has every pixel worked out,** and so has the first one after a jump. The first picture of a move takes over from the one that stood. When a move ends, one more picture comes with all of the glow. Until then a picture says that it is on its way.
 
 **The new pixels say how bright the old ones are now.** While a view goes out, stars melt into each other and the glow grows by a hundredth or so with each picture. So the light that is taken over is made as much brighter as the new pixels round it are against the same places before. Without that, a fine weave lay over the glow in a fast zoom.
 

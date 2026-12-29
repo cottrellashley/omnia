@@ -19,15 +19,15 @@ Directory, material "granite": one page, 6bbcb4f0a8bdd6ae
 Directory, material "plasma": one page, fecc5a758f962382
 Directory, material "rock": one page, d4fd41640206c488
 Directory, material "water": one page, 29eb916594b8805c
-Directory, names piece 0: one page, 5b4ef0fe61e3d25a
-Directory, root: one page, ca032bfe1e22c782
+Directory, names piece 0: one page, 456ebe6c0c836c51
+Directory, root: one page, e867d032e9004316
 Directory, thing block:two/δίδυμοι: one page, ecf7e3b795bff21b
 Directory, thing block:two/παν: one page, f4d819a93e6b470f
-Directory, thing block:two/месяц: one page, ba09bd23be566af5
-Directory, thing block:two/половина-1: one page, c36319e4bedcc3a4
-Directory, thing block:two/половина-2: one page, 652c750a18c40b95
-Directory, thing block:two/सूखा: one page, e8e49e1c6e63857f
-Directory, thing block:two/เมือง: one page, 2a29556f9faad3e7
+Directory, thing block:two/месяц: one page, 14c6a8a6070bc54e
+Directory, thing block:two/половина-1: one page, 43a9d316f8103817
+Directory, thing block:two/половина-2: one page, f0cd74ea430dee7a
+Directory, thing block:two/सूखा: one page, 66c63cb59b8d8ff0
+Directory, thing block:two/เมือง: one page, bcf44afd4f830c48
 Directory, thing block:two/兄: one page, 78df8b25411234a7
 Directory, thing block:two/弟: one page, 7563168357b726c9
 Directory, thing block:two/銀河: one page, 43c495286d77f073

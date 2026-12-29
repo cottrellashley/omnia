@@ -42,6 +42,8 @@ struct Ball {
   @align(16) sky: Sky,
   // How flat it is, as kit/shaders/pressed.wgsl reads it.
   pressed: vec3f,
+  // What the date does to the ground of its picture.
+  @align(16) dated: Dated,
 }
 
 // The sheets of one layer: the first in the list, and how many.
@@ -85,9 +87,11 @@ struct Tile {
 struct Part {
   // A grid, and in the upper half of the word the grid that it goes over into.
   grids: u32,
-  // By how many levels these two are coarser than the tile.
+  // By how many levels these two are coarser than the tile. In a picture that goes over spot by spot, the upper half of the
+  // word says by how many levels the first of them is coarser than the other.
   coarser: u32,
-  // How far the one has gone over into the other.
+  // How far the one has gone over into the other. Where each spot goes over by itself, it is 1 and more: the number that
+  // the date has reached is told on top of that, as a share of 255 (`contract/pictures.ts`).
   gone: f32,
   counts: f32,
 }
@@ -110,7 +114,7 @@ struct Part {
 @group(0) @binding(13) var cells: texture_3d<f32>;
 @group(0) @binding(16) var sky_map: texture_cube<f32>;
 // The pieces of ground in the picture, for `kept.wgsl` in the kit.
-@group(0) @binding(17) var<storage, read> rims: Rims;
+@group(0) @binding(18) var<storage, read> rims: Rims;
 
 // How many slots of the two pools lie side by side in one layer of their textures.
 override TILES_ACROSS: u32;
@@ -288,8 +292,11 @@ fn lay_under(seen: Seen) -> Cover {
   let up = straight_up(met.ground, balls[seen.ball].pressed);
   let pixel = wide * pixel_at(met.near, eye) / balls[seen.ball].radius;
   let skin = ground_at(seen.ball, met.ground, toward, max(dot(up, toward), 0), pixel);
-  var laid = covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, vec2f(0, skin.ink), 1);
-  // Nothing in the third picture says how much of a pixel is covered. So its ink says itself how far it counts.
+  // The lamps in a picture from above go over into those that stand in its streets.
+  let lamps = vec2f(as_street_lamps(skin.gives, skin.colour), skin.ink);
+  var laid = covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, lamps, 1);
+  // Nothing in the third picture says how much of a pixel is covered. So its lamps and its ink say themselves how far they
+  // count.
   laid.lamps.a = 1 - kept_at(seen.place);
   return laid;
 }
@@ -363,6 +370,7 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   if left <= 0.002 { return skin; }
   var seen = FromAbove();
   if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
+  if PICTURED && seen.share > 0 { seen = at_its_date(seen, balls[ball].dated, bare.at, pixel); }
   var ground = matt(vec3f(0));
   let look = balls[ball].look;
   // A chip builds all looks and all patterns anew for each place that asks for one. So there is one place here for the
@@ -383,7 +391,11 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   }
   if !is_mapped && beneath == 0 { return added(skin, ground, axes, left); }
   var over = ground;
-  if is_mapped { over = with_picture(ground, grained(seen, grain), balls[ball].living); }
+  if is_mapped {
+    let wet = water_at_its_date(ground, seen, balls[ball].dated, bare.at, pixel);
+    over = with_picture(wet, grained(seen, grain), balls[ball].living);
+    over.gives += seen.gives;
+  }
   if seen.share > 0.999 { return added(skin, over, axes, left); }
   // All that lies under the picture, laid together first: the layers that began before it, and the body itself.
   var under = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);

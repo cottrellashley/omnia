@@ -47,7 +47,7 @@
 - **The page of outlines and the page of what lies in a thing do not say how long they are.** The loader takes them for 4,000 bytes. In the tiny worlds they have from 300 to 15,500.
 - **No limit holds the size of a page of the directory.** The heaviest here has 21.5 KB over the line. A map with many more dates could have one that is far heavier, and then 128 of them would not fit.
 - **Asking for what comes next takes too long.** On a machine in the cloud it took from 2 to 10 ms for 95% of the pictures that ask, and the whole of a picture has 2 ms in the limits. [D-0160](0160-the-order-of-loading-in-parts.md) has made it several times faster.
-- **Every visit fetches all pages again.** The host is told to keep nothing, for the sake of the rig ([D-0020](0020-where-the-pages-are-published.md)). The pages of a world could be kept for good, because their names say what they hold.
+- **Every visit fetches the page itself again,** and what is not named by what it holds. The pages of a world and the code are kept ([D-0020](0020-where-the-pages-are-published.md)).
 - **The build of the site needs the cook,** and takes about 10 s in place of 2.
 
 ## What it changes

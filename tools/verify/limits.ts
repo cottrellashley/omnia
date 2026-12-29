@@ -396,6 +396,16 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       },
     ],
     'The wheel': ['pictures.wheel', { '# pixels of it change the width by #%': ['pixels', 'percent'] }],
+    'The wheel over a ground': [
+      'pictures.pointer',
+      {
+        'comes in between a width of # and of # radii': ['inFromRadii', 'inToRadii'],
+        'up to # degrees from the middle of the disc': 'edgeDegrees',
+        'goes again between a width of # and of # radii': ['outFromRadii', 'outToRadii'],
+        'Between # and # m it begins': ['middleFromMetres', 'middleToMetres'],
+        'each time the width halves, # of its way is left': 'halvingLeaves',
+      },
+    ],
     'The glide': [
       'pictures.glide',
       {
@@ -439,8 +449,18 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'A change of pace': [
       'pictures.changeOfPace',
-      { 'It comes in over # s': 'comesInSeconds', 'a pause over # s': 'stopsInSeconds' },
+      {
+        'It comes in over # s': 'comesInSeconds',
+        'a pause over # s': 'stopsInSeconds',
+        'it takes # s for half of the way round': 'turnsInSeconds',
+        'it slows down over # s': 'endsInSeconds',
+      },
     ],
+    'Time from close by': [
+      'pictures.closeBy',
+      { 'evenly from # times the width that counts as close': 'fromTimes' },
+    ],
+    'A change of theme': ['pictures.changeOfTheme', { 'goes over into another in # s': 'seconds' }],
     'Something that stands on the ground': [
       'pictures.standing',
       { 'begins to come out at # pixels': 'fromPixels' },

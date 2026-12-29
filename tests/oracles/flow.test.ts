@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import type { Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { HAND, midnight, viewOf } from './by-hand.ts';
@@ -29,6 +30,20 @@ test('the flow is that of the narrowest thing that the picture goes into, from 4
     2, 10, 10, 100, 100,
   ]);
   expect(daysIn(world, 2, {}, 'star')).toBe(10);
+});
+
+test('from close by a step has its own pace, and then half of it for each halving of the width, down to the clock', () => {
+  const [pace, near] = [512, 8].map((seconds) => ({ days: 0, nanoseconds: seconds * 1e9 })) as [Pace, Pace];
+  const things = HAND.things.map((thing) => {
+    if (thing.id !== 'block:hand/planet') return thing;
+    return { ...thing, flow: [{ date: thing.life.start.date, pace, close: { within: 1, pace: near } }] };
+  });
+  // On the way from 2 m to 1 m the pace falls to a 64th. So half of the way, by doublings, it is an eighth.
+  const widths = [2.2, 2, Math.SQRT2, 1, 0.5, 0.25, 0.125, 0.0625, 1e-3];
+  const seconds = widths.map((width) => {
+    return (flowOver({ ...HAND, things }, viewOf('planet', width))[0]?.pace.nanoseconds ?? 0) / 1e9;
+  });
+  expect(seconds.map((second) => Math.round(second * 1e6) / 1e6)).toEqual([512, 512, 64, 8, 4, 2, 1, 1, 1]);
 });
 
 test('what has no flow leaves it to what it lies in, and the root counts at every width', () => {

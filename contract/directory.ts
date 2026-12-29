@@ -1,7 +1,7 @@
 import type { Happening } from './happenings.ts';
 import type { LivesEntry } from './lives.ts';
 import type { Id } from './names.ts';
-import type { Cut, CutStart, Outside } from './outside.ts';
+import type { BySpot, Cut, CutStart, Outside } from './outside.ts';
 import { count, type PageAddress, type PageLink, pageName } from './pages.ts';
 import { NO_PLATE } from './places.ts';
 import {
@@ -127,12 +127,23 @@ export interface TimeEntry extends Omit<Happening, 'effects' | 'evidence' | 'acc
   readonly way?: readonly Id[];
 }
 
-/** A name in the index of names, which goes by the letters that a person would type. */
-export interface NameEntry extends NameByDate {
+/**
+ * A name in the index of names, which goes by the letters that a person would type. It says all that somebody has to know
+ * who picks it out of a list: where it leads, in space and in time.
+ */
+export interface NameEntry extends Pick<NameByDate, 'name' | 'language'> {
   /** The name as `asTyped` writes it. */
   readonly typed: string;
   /** What is called so: a thing, or a happening and the date on which it starts. */
   readonly of: { readonly thing: Id } | { readonly happening: Id; readonly from: ExactDate };
+  /** The thing that shows it: the one that is called so, or the one at which the happening takes place. */
+  readonly at: Id;
+  /** From this instant on it is there and is called so. */
+  readonly from: ExactDate;
+  /** And until this one, at which it is gone or has another name. Left out, it is so still. */
+  readonly until?: ExactDate;
+  /** What it lies in, by the name of that: the next thing round it that has any. What lies in nothing leaves it out. */
+  readonly within?: string;
   readonly rank: number;
 }
 
@@ -182,7 +193,11 @@ const isTrue: Reader<true> = (given) => {
   return given.value === true ? true : refuse(given, 'Give true, or leave it out.');
 };
 
-const start = { from: exactDate, blends: optional(isTrue) };
+const start = {
+  from: exactDate,
+  blends: optional(isTrue),
+  bySpot: optional(record<BySpot>({ since: exactDate, coarser: optional(count) })),
+};
 
 export const tileEntry: Reader<TileEntry> = andThen(
   record<TileEntry>({

@@ -71,9 +71,11 @@ try {
       ? `Filming ${address}, ${runs} seconds of time at a width of ${shots[0]?.label}`
       : `Filming ${address}, ${shots.length} pictures, from ${shots[0]?.label} to ${shots.at(-1)?.label}`,
   );
-  // A software chip takes a second or more for a large picture.
-  const window = asked.software ? { window: { width: 480, height: 360 } } : {};
-  const { drawn, faults } = await filmOf(browser, address, { shots, runs, ...window }, (line) =>
+  // A software chip takes a second or more for a large picture. While time runs, the screen waits for each.
+  const slowly = asked.software
+    ? { window: { width: 480, height: 360 }, ...(runs > 0 && { aSecond: 20 }) }
+    : {};
+  const { drawn, faults } = await filmOf(browser, address, { shots, runs, ...slowly }, (line) =>
     console.log(line),
   );
 

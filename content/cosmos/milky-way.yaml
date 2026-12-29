@@ -186,7 +186,7 @@ name: dust
 of: block:cosmos/milky-way
 look: dust
 material: dust
-seed: 14
+seed: 13
 rags: 0.75
 dims: 0.55
 spread:
@@ -207,7 +207,7 @@ name: glowing hydrogen
 of: block:cosmos/milky-way
 look: gas
 material: gas
-seed: 15
+seed: 14
 rags: 0.95
 light:
   watts: 8e35
@@ -233,7 +233,7 @@ name: blue light of the arms
 of: block:cosmos/milky-way
 look: gas
 material: gas
-seed: 16
+seed: 15
 rags: 0.55
 light: { watts: 1.1e37, kelvin: 25000 }
 spread:

@@ -13,7 +13,7 @@ import { dot, subtract } from './vectors.ts';
 /*
  * A world whose pictures can be worked out by hand. The star stands 1,000 m from the middle of all, and the planet
  * 100 m to the right of the star. The planet is tipped over by a quarter turn, so that its up points to the right too.
- * On the way in, the middle comes to it between a width of 400 m and of 100 m, and the top between 400 m and 3.125 m.
+ * On the way in, the middle comes to it between a width of 800 m and of 100 m, and the top between 800 m and 3.125 m.
  * Its ground comes in front at a width of 2.25 m, but there is no ball before the second of January. The ground goes
  * round once in four days. A plate carries land from 30 west to 60 east, and goes 10 degrees further round on the ground
  * each day. The village lies on that plate, and the town lies on none. A cloud, which has the up of the star, became the

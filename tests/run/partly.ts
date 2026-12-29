@@ -64,6 +64,8 @@ export function partlyOf(world: World, whole: Known): Partly {
       return has(page) ? whole.material(part) : undefined;
     },
     heights: (page) => (has(page) ? whole.heights(page) : undefined),
+    names: (piece) =>
+      has(keyOf({ address: { release, holds: 'names', piece } })) ? whole.names(piece) : undefined,
     isHeld: (page) => has(page) && whole.isHeld(page),
   });
 }

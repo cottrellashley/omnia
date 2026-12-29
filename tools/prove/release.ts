@@ -22,8 +22,15 @@ export interface OpenRelease {
   planned(view: View, window: Window): Promise<Plan>;
 }
 
-/** Opens a release that lies on a shelf. A page is read when a picture needs it, as it is on a line. */
-export async function openRelease(shelf: Shelf, release: string): Promise<OpenRelease> {
+/**
+ * Opens a release that lies on a shelf. A page is read when a picture needs it, as it is on a line. `onRead` hears of each
+ * page that is read, and whether it is one of the directory.
+ */
+export async function openRelease(
+  shelf: Shelf,
+  release: string,
+  onRead?: (name: PageName, isOfDirectory: boolean) => void,
+): Promise<OpenRelease> {
   const held = new HeldPages(release, undefined, undefined, false);
   await letIn({ address: { release, holds: 'root' } });
   if (!held.known) throw new Error(`No release "${release}" lies on this shelf.`);
@@ -52,6 +59,7 @@ export async function openRelease(shelf: Shelf, release: string): Promise<OpenRe
     const name = 'page' in wanted ? wanted.page : await nameAt(wanted.address);
     const file = shelf.read(name);
     if (file) {
+      onRead?.(name, 'address' in wanted);
       const { unpacked } =
         'page' in wanted
           ? await cookedForm.content(file, name)
