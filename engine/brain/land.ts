@@ -24,7 +24,7 @@ import { aliveAt, type Here } from './round.ts';
 import type { Rounds } from './rounds.ts';
 import { halvesOf } from './shares.ts';
 import { pixelOn } from './sharpness.ts';
-import { CURVES_OVER, partsUnder, reachesShown, shownOf } from './shown.ts';
+import { CURVES_OVER, partsUnder, reachesShown, type ShownOfTile, shownOf } from './shown.ts';
 import { isTileSeen, placeIn, type Sight, tilesUpTo, tileUnder } from './tiles.ts';
 import { lengthOf, outOf, plain, plus, times, type Vector } from './vectors.ts';
 import { coveredAt, risenAt, tonedAt } from './widths.ts';
@@ -425,7 +425,10 @@ function tileSeen(
   if (!raised) {
     const radius = flatAt(asked);
     const near = nearest(tile, { ...sight, radius }, radius, SQUARES);
-    return { seen: { tile, radius, near }, shown: shownOf(sight, tile, () => [radius, radius]) };
+    return tileOut(
+      { tile, radius, near },
+      shownOf(sight, tile, () => [radius, radius]),
+    );
   }
   const { over, page, heights } = raised;
   const { step, lowest } = heights.header;
@@ -441,7 +444,11 @@ function tileSeen(
     radius,
     near: nearest(tile, { ...sight, radius }, radius, SQUARES),
   };
-  return { seen, shown: shownOf(sight, tile, highIn(asked, raised, tile)) };
+  return tileOut(seen, shownOf(sight, tile, highIn(asked, raised, tile)));
+}
+
+function tileOut(seen: LandTile, { box, squares }: Partial<ShownOfTile> = {}): TileOut {
+  return { seen: { ...seen, ...(squares && { squares }) }, shown: box };
 }
 
 /** The heights that stand for a tile, and the tile that they are of. */

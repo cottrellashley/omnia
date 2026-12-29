@@ -13,7 +13,7 @@ import {
 import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool, makeTexturePool, type TexturePool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
-import { type HeightsOnChip, LandNumbers, MOST_LANDS } from '../../plan/land.ts';
+import { type HeightsOnChip, LandNumbers } from '../../plan/land.ts';
 import type { Plan } from '../../plan/plan.ts';
 import landCode from './land.wgsl?raw';
 
@@ -54,10 +54,6 @@ export function makeHeightsPool(chip: Chip, slots: number): TexturePool {
     format: 'r16uint',
   });
 }
-
-/** The net of a tile goes one square further on every side, and each of its rows is a strip with two corners a column. */
-const ROWS = SQUARES + 2;
-const CORNERS_A_ROW = 2 * (SQUARES + 3);
 
 export async function buildLand(
   chip: Chip,
@@ -108,7 +104,10 @@ export async function buildLand(
       if (numbers.rows.count === 0 || !reads) return;
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, reads);
-      pass.draw(CORNERS_A_ROW, ROWS * Math.min(numbers.rows.count, MOST_LANDS));
+      // Most of the net lies beside a picture that is close to the ground, and every corner of it would be worked out.
+      for (const { corners, rows, firstCorner, firstRow } of numbers.strips) {
+        pass.draw(corners, rows, firstCorner, firstRow);
+      }
     },
   };
 }

@@ -42,7 +42,10 @@ export async function filmOf(
   { shots, runs = 0, isBack = false, aSecond, isSlow = false, window = WINDOW, isWhole = false }: Way,
   say: (line: string) => void,
 ): Promise<Film> {
-  const context = await browser.newContext({ viewport: window });
+  // Leaves and waves sway while a view stands, and ask for one picture after the other. A slow chip would draw them for a film
+  // that waits for the next view. So nothing sways there, and each picture shows them in the same place.
+  const reducedMotion = isSlow ? 'reduce' : 'no-preference';
+  const context = await browser.newContext({ viewport: window, reducedMotion });
   try {
     const page = await context.newPage();
     const faults: string[] = [];

@@ -494,6 +494,11 @@ export interface LandTile {
   readonly radius: number;
   /** The corner of the net that lies nearest to the middle of the picture, and where it is at that height. */
   readonly near: Near;
+  /**
+   * The squares of its net that the picture may show, as a box in squares from its left and its bottom. They may be a few too
+   * many, and are never too few. Without it the picture shows none of them, and asks for the heights alone.
+   */
+  readonly squares?: Box;
 }
 
 /** A place in a tile, in whole steps from its left and its bottom, and where that lies in the picture. */

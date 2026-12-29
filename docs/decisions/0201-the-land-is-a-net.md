@@ -15,6 +15,8 @@
 
 **No gap shows between two tiles.** Each goes one square further than it reaches, and hangs down there.
 
+**Only what a picture may show of its tiles is drawn.** The chip works out every corner that it is given, and a picture shows a part of most of its tiles alone. So the brain says for each tile which rows and columns of squares the picture may show, with one more on every side. In the two tiny worlds that is less than half of all the squares in their tiles.
+
 **The ball never hides its own land.** Where some of a ground lies lower than the ball, the ball is drawn that much deeper, and the light counts it back.
 
 **A ground says how low and how high it lies.** An eye that leans back sees high ground further up in the picture. So the brain needs both numbers to find all the tiles at the edge.
@@ -36,4 +38,4 @@ One net with one level needs no choice at each place, so nothing can flicker whi
 
 ## How it is tested
 
-`tests/brain/land.test.ts` takes places of the ground in both tiny worlds one by one, with an eye that looks straight down and one that leans back. An oracle raises each as high as the recipe says. Whatever shows in the picture lies on one tile of the net, whose heights say the same. It also holds what stands in for heights that are missing, and what is asked for. A test that reads the drawn picture back is still owed, and comes with the next piece of change 0020.
+`tests/brain/land.test.ts` takes places of the ground in both tiny worlds one by one, with an eye that looks straight down and one that leans back. An oracle raises each as high as the recipe says. Whatever shows in the picture lies on one tile of the net, whose heights say the same. The square that it stands on is among those that are drawn. It also holds what stands in for heights that are missing, and what is asked for. A test that reads the drawn picture back is still owed, and comes with the next piece of change 0020.
