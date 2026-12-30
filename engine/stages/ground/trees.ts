@@ -65,7 +65,9 @@ export async function buildTrees(
     ),
     buildShader(chip, `${ground}/tree-shade.wgsl`, treeShadeCode, SHADE, LIVES, CROWDS, TREES, LEAVES),
   ]);
-  let crowns = await paint(CROWNS.first);
+  // Even the first crowns can hold up several pictures if queued together on a cold descent.
+  const betweenCrowns = () => device.queue.onSubmittedWorkDone();
+  let crowns = await paint(CROWNS.first, betweenCrowns);
   const leaves = await buildLeaves(chip, sight, crowns, lists);
   const topology = 'triangle-strip';
   const drawing = { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true } as const;
@@ -164,7 +166,7 @@ export async function buildTrees(
     },
     async paintAll() {
       if (crowns.many === CROWNS.many) return;
-      const all = await paint(CROWNS.many, () => device.queue.onSubmittedWorkDone());
+      const all = await paint(CROWNS.many, betweenCrowns);
       const before = crowns;
       crowns = all;
       leaves.reads(all);
