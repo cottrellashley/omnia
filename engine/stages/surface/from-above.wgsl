@@ -416,17 +416,12 @@ fn add_spot(
     }
   }
   if has_line(roads) {
-    let road_rows = LINE_STEPS * rows_of(
+    off_line.y = from_line(LINE_STEPS * rows_of(
       textureGather(3, grounds, by_itself, round, layer, vec2i(-1, -1)),
       textureGather(3, grounds, by_itself, round, layer, vec2i(1, -1)),
       textureGather(3, grounds, by_itself, round, layer, vec2i(-1, 1)),
       textureGather(3, grounds, by_itself, round, layer, vec2i(1, 1)),
-    );
-    off_line.y = from_line(road_rows, wider.share);
-    if off_line.y > 0.04 && long > 1.5 {
-      let joined = min(off_line.y, at_fork(road_rows, wider.share));
-      off_line.y = mix(off_line.y, joined, smoothstep(1.5, 3, long));
-    }
+    ), wider.share);
   }
   // The open floor of a mapped valley runs along the line even where the slope samples look across it.
   (*sum).valley += counts * (1 - smoothstep(0.05, 0.85, off_line.x));
@@ -441,7 +436,7 @@ fn add_spot(
   let river = mix(broad, river_line(long * off_line.x, nib), eye.drawn);
   // At large magnification a road's line has to span the uncertainty of
   // a quantised distance. Bound its thickness by a share of the pen.
-  let stroke = pen * (1 + 0.80*smoothstep(3, 18, long/pen));
+  let stroke = pen * (1 + 0.68*smoothstep(10, 41, long/pen));
   let lines = vec2f(river, (1 - left.y) * road_line(long * off_line.y, stroke));
   (*sum).lines += counts * lines;
 }
