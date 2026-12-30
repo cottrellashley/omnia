@@ -108,7 +108,7 @@
       "data": [
         {
           "key": "retreat",
-          "name": "Muir Glacier retreats in Alaska",
+          "name": "Muir Glacier retreats",
           "start": 1880,
           "end": 2019,
           "ground": [
@@ -116,7 +116,7 @@
             58.99
           ],
           "width": 46000,
-          "rank": 30
+          "rank": 26
         }
       ]
     }

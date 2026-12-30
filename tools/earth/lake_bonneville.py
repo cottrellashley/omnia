@@ -159,12 +159,12 @@ def module(folder):
              'data': {'name': 'Lake Bonneville', 'detail': 5200, 'look': 'inland water', 'surface': 'sea', 'material': 'water',
                       'state': 'liquid', 'end': -11549, 'frames': frames(terrain(folder))}},
             {'use': 'events/1', 'key': 'history', 'evidence': {'levels': 'worked out'},
-             'data': [{'key': 'basin', 'name': 'Lake Bonneville rises in western Utah',
-                       'start': -22450, 'end': -16050, 'ground': [-113.12, 40.28], 'width': 850000, 'rank': 28},
-                      {'key': 'highstand', 'name': 'Lake Bonneville at its greatest extent',
-                       'start': -16050, 'end': -14850, 'ground': [-113.12, 40.28], 'width': 850000, 'rank': 30},
-                      {'key': 'outburst', 'name': 'Lake Bonneville spills through Red Rock Pass',
-                       'start': -14850, 'ground': [-112.05, 42.36], 'width': 280000, 'rank': 29}]}
+             'data': [{'key': 'basin', 'name': 'Lake Bonneville rises',
+                       'start': -22450, 'end': -16050, 'ground': [-113.12, 40.28], 'width': 850000, 'rank': 21},
+                      {'key': 'highstand', 'name': 'Lake Bonneville at its peak',
+                       'start': -16050, 'end': -14850, 'ground': [-113.12, 40.28], 'width': 850000, 'rank': 25},
+                      {'key': 'outburst', 'name': 'Lake Bonneville spills',
+                       'start': -14850, 'ground': [-112.05, 42.36], 'width': 280000, 'rank': 23}]}
         ]
     }
 

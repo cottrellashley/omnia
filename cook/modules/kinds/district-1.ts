@@ -18,7 +18,7 @@ function offsets(value: unknown, least: number, across: number) {
   for (let i = 0; i < row.length; i += 2) {
     const x = integer(row[i]) / 10,
       y = integer(row[i + 1]) / 10;
-    if (Math.hypot(x, y) > across / 2) throw new Error('A place lies outside the survey circle.');
+    if (Math.sqrt(x * x + y * y) > across / 2) throw new Error('A place lies outside the survey circle.');
     line.push([x, y]);
   }
   return line;

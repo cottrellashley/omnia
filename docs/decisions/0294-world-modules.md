@@ -16,7 +16,7 @@ At a local survey edge the ink pass ignores the coverage bit alone when comparin
 
 ## Why
 
-The [structural experiment](../measurements/2026-12-30-modules.md) found that one map per feature exhausted the budget of the page holding the planet. In contrast, hundreds of dated events fit the existing indexes. **A unit of authorship must be independent of a unit of drawing.**
+The [structural experiment](../measurements/README.md#module-scale) found that one map per feature exhausted the budget of the page holding the planet. In contrast, hundreds of dated events fit the existing indexes. **A unit of authorship must be independent of a unit of drawing.**
 
 Combine only adjacent, compatible, always visible, single-outline physical layers. Match parent, account, lifetime, detail, look, material, state, carrier and every key date. A spherical cap must enclose the full sweep and be strictly disjoint from earlier caps in the batch. Cap lookup uses Cartesian cells to handle the poles and antimeridian. An uncertain, large, crossing or differently timed feature stays separate. Combining preserves shape correspondence and stack order. Every source remains on the original world. Every contributing outline enters the hash of the cooked key.
 

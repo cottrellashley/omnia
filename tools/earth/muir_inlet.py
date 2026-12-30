@@ -150,8 +150,8 @@ def module(folder):
              'data': {'name': 'Muir Inlet channel', 'detail': 320, 'look': 'inland water', 'surface': 'sea',
                       'material': 'sea-water', 'state': 'liquid', 'frames': water}},
             {'use': 'events/1', 'key': 'history', 'evidence': {'fronts': 'worked out'},
-             'data': [{'key': 'retreat', 'name': 'Muir Glacier retreats in Alaska', 'start': 1880,
-                       'end': 2019, 'ground': [-136.136, 58.99], 'width': 46000, 'rank': 30}]}
+             'data': [{'key': 'retreat', 'name': 'Muir Glacier retreats', 'start': 1880,
+                       'end': 2019, 'ground': [-136.136, 58.99], 'width': 46000, 'rank': 26}]}
         ]
     }
 
