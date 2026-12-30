@@ -6,6 +6,7 @@ import type { View, Window } from '../../contract/view.ts';
 import type { StateOfChosen } from '../act/notices.ts';
 import type { HearStays } from '../act/stays.ts';
 import type { Size } from '../act/threads.ts';
+import { isDistant } from '../brain/access.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
 import { calledAround, calledIn } from '../brain/called.ts';
 import { runToPace } from '../brain/changing.ts';
@@ -23,6 +24,7 @@ import { joinOf } from '../brain/stand.ts';
 import { runIntoEnd } from '../brain/stopping.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt } from '../brain/tree.ts';
+import { wholeRuler } from '../brain/whole.ts';
 import { risenAt } from '../brain/widths.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.ts';
@@ -31,7 +33,6 @@ import type { Known } from '../plan/known.ts';
 import { isSettled, type Need, type Plan, type Stop } from '../plan/plan.ts';
 import type { Painted } from '../shared/theme.ts';
 import { HeldPages, type Places } from './held.ts';
-import { isDistant } from './navigation.ts';
 import type { Moves, Parts } from './parts.ts';
 import type { Screen } from './screen.ts';
 import { Speed } from './speed.ts';
@@ -128,6 +129,7 @@ export function wire({
   };
 
   const moves: Moves = {
+    wholeRuler: (view) => wholeRuler(known(), view),
     aboutAt: (view) => aboutAt(known(), view),
     paceOf: (view) => paceOf(known(), view),
     aroundAt: (view) => calledAround(known(), view),

@@ -103,21 +103,29 @@ test('a rewind holds the destination until the opening instant, including in a s
   visit.act({ date: before });
   // A search sent with the jump must answer for its destination, even with the old page still resident.
   visit.act({ find: 'home' });
+  visit.act({ zoom: 0.01 });
+  visit.act({ glide: { zoom: 0.1 } });
+  visit.act({ fly: { width: 10 } });
   const actions = [
-    { zoom: 0.01 },
-    { glide: { zoom: 0.1 } },
-    { fly: { width: 10 } },
+    { fly: { to: SYSTEM, width: 10 } },
+    { fly: { place: { on: firstView.chosen, at: [0, 0], width: 10 } } },
     { choose: SYSTEM },
     { pick: SYSTEM },
   ] as const;
   for (const action of actions) visit.act(action);
   expect(visit.untilSettled()).toBeLessThan(2_000);
   expect(visit.refused).toHaveLength(actions.length);
+  const known = visit.parts.held.known;
+  if (!known) throw new Error('No release was loaded.');
+  const largest = widestOn(known, ROOT, before);
+  expect(visit.shown?.wholeRuler).toEqual({ largest, smallest: largest / 8 });
+  expect(visit.view.width).toBe(largest / 8);
   expect(visit.shown?.around.map(({ thing }) => thing)).toEqual([ROOT]);
   expect(visit.view).toMatchObject({ chosen: ROOT, date: before });
   expect(visit.found[0]?.found).toEqual([]);
   visit.act({ date: opens });
   expect(visit.untilSettled()).toBeLessThan(2_000);
+  expect(visit.shown?.wholeRuler).toBeUndefined();
   expect(visit.view).toMatchObject({ chosen: firstView.chosen, date: opens, width: firstView.width });
   visit.act({ date: firstView.date });
   expect(visit.untilSettled()).toBeLessThan(2_000);

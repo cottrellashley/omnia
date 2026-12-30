@@ -2,7 +2,7 @@ import type { Axes } from '../../contract/axes.ts';
 import type { NameEntry, TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Fault } from '../../contract/reading.ts';
-import type { Release } from '../../contract/release.ts';
+import type { Release, Ruler } from '../../contract/release.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Flow } from '../../contract/time/flow.ts';
 import type { Pace } from '../../contract/time/pace.ts';
@@ -42,6 +42,8 @@ export interface Shown {
   readonly picture: number;
   /** It names the release too. */
   readonly view: View;
+  /** While only the whole is available, zoom stays within this dated part of the ruler. */
+  readonly wholeRuler?: Ruler;
   /** Include with the visible view when copying this visit or recovering it after a breakdown. */
   readonly intent?: Intent;
   /** The saved place needs a plate outline before time can move. This status stays out of links. */

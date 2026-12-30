@@ -1,0 +1,3 @@
+# Inspect the early universe
+
+At 33,600 years after the Big Bang in Chrome, sixteen wheel events used to leave the view at 29.7 million light years and cover it with 32 paragraphs. Replaying them with [zoom within the whole](../decisions/0296-zoom-within-the-whole.md) showed 10.2 million light years with no warnings. Reloading kept that view. The ends of the ruler gave 1× and 8×. The first galaxy opens the ordinary ruler again. Entering the galaxy then keeps it in view as the next branch opens, even when a flight takes fewer pictures. The checks cover navigation and controls. They give no hardware performance result.

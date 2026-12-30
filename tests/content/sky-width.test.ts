@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { readVisitLink, visitLink } from '../../contract/link.ts';
 import { compareDates, rightBefore } from '../../contract/time/dates.ts';
 import { lineOfTime, paceOf } from '../../engine/brain/flow.ts';
-import { widened } from '../../engine/brain/moves.ts';
+import { widened, zoomTo } from '../../engine/brain/moves.ts';
 import { standOf } from '../../engine/brain/stand.ts';
 import { goTo, runTo } from '../../engine/brain/time.ts';
 import { widestOn } from '../../engine/brain/whole.ts';
@@ -26,6 +26,7 @@ const moves = {
   ...movesIn(world),
   dated: goTo.bind(null, known),
   ran: runTo.bind(null, known),
+  zoomed: zoomTo.bind(null, known),
   widened: widened.bind(null, known),
   timeAt: lineOfTime.bind(null, known),
   paceOf: paceOf.bind(null, known),
@@ -193,3 +194,127 @@ test.each([-90, 90])('at latitude %i the top of the wide picture survives a chan
     for (const [i, component] of eye.entries()) expect(axes?.[i]).toBeCloseTo(component, 10);
   }
 });
+
+test('zooming into the early sky keeps the same subject, supports reversal and preserves the clock', () => {
+  const visit = zoomedOut();
+  const date = { day: -5035586801067, nanoseconds: 63936986415104 };
+  const widest = widestOn(known, root, date);
+  visit.next([asked(2, { date })]);
+  const stars = visit.view.angles.stars;
+  const wheel = Array.from({ length: 32 }, (_, i) => asked(i + 3, { glide: { zoom: 0.6, at: [0.2, 0.1] } }));
+  expect(visit.next(wheel).refused).toEqual([]);
+  visit.next([], { passed: 150 });
+  expect(visit.view.width / widest).toBeCloseTo(1 / 8, 12);
+  expect(visit.view).toMatchObject({ chosen: root, date, angles: { stars } });
+  expect(moves.timeAt(visit.view)?.of).toBe(root);
+  expect(visit.now.glide).toBeUndefined();
+  expect(visit.next([asked(36, { glide: { zoom: 2 } })]).refused).toEqual([]);
+  visit.next([], { passed: 150 });
+  expect(visit.view.width / widest).toBeCloseTo(1 / 4, 12);
+  visit.next([asked(37, { fly: { width: widest } })]);
+  visit.next([], { passed: 150 });
+  expect(visit.view.width).toBe(widest);
+  visit.next([asked(38, { fly: { spot: { width: widest / 2, at: [0.3, 0.1] } } })]);
+  visit.next([], { passed: 150 });
+  expect(visit.view.width).toBe(widest / 2);
+  expect(visit.view.chosen).toBe(root);
+});
+
+test('the closest early framing survives expansion, both openings and reload without numerical drift', () => {
+  const visit = zoomedOut();
+  const date = { day: -5035489505235, nanoseconds: 0 };
+  visit.next([asked(2, { date }), asked(3, { zoom: 0.01 })]);
+  for (const traveller of [visit, reopened(visit)]) {
+    let n = 3;
+    for (const at of [date, world.release.start, rightBefore(galaxy), galaxy, stars, firstView.date, date]) {
+      traveller.next([asked(++n, { date: at })]);
+      expect(traveller.view.date).toEqual(at);
+      expect(traveller.view.width / widestOn(known, root, at)).toBeCloseTo(1 / 8, 12);
+      expect(moves.timeAt(traveller.view)?.of).toBe(root);
+    }
+  }
+});
+
+test('inspecting the early sky preserves a waiting local destination through a reload', () => {
+  const visit = walk({ world, moves });
+  visit.next();
+  const date = rightBefore(galaxy);
+  visit.next([asked(1, { date }), asked(2, { zoom: 0.5 })]);
+  for (const traveller of [visit, reopened(visit)]) {
+    expect(traveller.view.width).toBe(widestOn(known, root, date) / 2);
+    expect(traveller.now.dormant?.view.width).toBe(firstView.width);
+    traveller.next([asked(3, { date: firstView.date })]);
+    expect(traveller.view).toMatchObject({ chosen: firstView.chosen, width: firstView.width });
+  }
+});
+
+test('a zoom in progress from a direct link cannot become a journey to a new subject when time jumps', () => {
+  for (const date of [galaxy, firstView.date]) {
+    const visit = walk({ world, moves });
+    const early = rightBefore(galaxy);
+    const width = widestOn(known, root, early);
+    const open = {
+      ...firstView,
+      chosen: root,
+      date: early,
+      width,
+      angles: { stars: firstView.angles.stars },
+    };
+    visit.next([asked(1, { open, source: 'link' }), asked(2, { glide: { zoom: 0.01, at: [0.2, 0.1] } })]);
+    const share = visit.view.width / width;
+    expect(share).toBeLessThan(1);
+    expect(visit.now.glide).toBeDefined();
+    visit.next([asked(3, { date })]);
+    visit.next([], { passed: 150 });
+    expect(visit.view.chosen).toBe(root);
+    expect(visit.view.width / widestOn(known, root, date)).toBeCloseTo(share, 12);
+    expect(visit.now.glide).toBeUndefined();
+  }
+});
+
+test('once the first galaxy opens, a wheel or a ruler click can enter it while home is still closed', () => {
+  for (const direct of [true, false]) {
+    const visit = zoomedOut();
+    const early = rightBefore(galaxy);
+    if (direct) {
+      const open = {
+        ...firstView,
+        chosen: root,
+        date: early,
+        width: widestOn(known, root, early),
+        angles: { stars: firstView.angles.stars },
+      };
+      visit.next([asked(2, { open, source: 'link' })]);
+    } else visit.next([asked(2, { date: early })]);
+    visit.next([asked(3, { date: galaxy })]);
+    const from = visit.view.width;
+    expect(visit.next([asked(4, { glide: { zoom: 0.5, at: [0.1, 0.2] } })]).refused).toEqual([]);
+    visit.next([], { passed: 150 });
+    expect(visit.view.width / from).toBeCloseTo(0.5, 5);
+    expect(visit.view.chosen).toBe(inCosmos('milky-way'));
+    expect(visit.next([asked(5, { fly: { width: from / 4 } })]).refused).toEqual([]);
+    visit.next([], { passed: 1200 });
+    expect(visit.view.width / from).toBeCloseTo(0.25, 10);
+    expect(visit.view.chosen).toBe(inCosmos('milky-way'));
+    expect(visit.next([asked(6, { fly: { to: firstView.chosen } })]).refused).toHaveLength(1);
+  }
+});
+
+test.each([1, 50, 1200])(
+  'entering the forming galaxy stays there as the next branch opens (%i pictures per step)',
+  (passed) => {
+    const visit = zoomedOut();
+    const date = { ...galaxy, day: galaxy.day + 800_000_000_000 };
+    visit.next([asked(2, { date: rightBefore(galaxy) }), asked(3, { zoom: 0.5 }), asked(4, { date })]);
+    const width = moves.aroundAt(visit.view).find(({ thing }) => thing === inCosmos('milky-way'))?.width;
+    if (!width) throw new Error('Missing the step into the galaxy.');
+    expect(visit.now.dormant?.view.chosen).toBe(firstView.chosen);
+    expect(visit.next([asked(5, { fly: { width } })]).refused).toEqual([]);
+    for (let step = 0; step < 1200 && visit.now.flight; step++) visit.next([], { passed });
+    expect(visit.view.width / width).toBeCloseTo(1, 10);
+    expect(moves.timeAt(visit.view)?.of).toBe(inCosmos('milky-way'));
+    visit.next([asked(6, { date: stars })]);
+    expect(visit.view.width / width).toBeCloseTo(1, 10);
+    expect(visit.view.chosen).toBe(inCosmos('milky-way'));
+  },
+);
