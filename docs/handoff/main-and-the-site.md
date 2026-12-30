@@ -105,7 +105,7 @@ Seen on the public page on 29 December 2026, unless another place is named.
 | 250 million years ago, 15° E and 6 to 10° N | A straight edge in the sea, where one piece of crust ends. The coasts of that age have corners |
 | Liberty Island in 1870 | A bare meadow. Fort Wood stood there since 1811 |
 | New York from 21,700 BC on, for some thousand years | From 20 km up the ice still lies on it, and from 2 km it is gone and its lake is there. Close by the date follows a paper on New York. From above the ice of the whole world goes by one number for each date, and that falls later. Before 21,700 BC both show the ice |
-| New York before its time, once the large pack is online | The pools of the memorial of 2011 show from 1850 on, the piers of the bridges from 1700 on, and Battery Park City as a pale ghost from 1925 on |
+| New York before its time, once the large pack is online | The piers of the bridges from 1700 on, and Battery Park City as a pale ghost from 1925 on |
 | A link with `follows=place` and a thing in matter | The picture is empty. With `follows=body` it is right |
 | A link that somebody types | `1e+23` is refused and `1e23` is not. `style=natural` turns into `style=ink` |
 | A window with half a point to each pixel | The glide of the wheel goes half as far |

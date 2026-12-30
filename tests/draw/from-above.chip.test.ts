@@ -268,6 +268,36 @@ describe('a globe whose parent holds a coarse picture of it', { timeout: PATIENC
     const farm = await pixelsOf(changes, colour(false, 1), stripes);
     const town = await pixelsOf(changes, colour(true, 1), stripes);
     expect(astray(town, [farm, farm], 8)).toBeGreaterThan(500);
+    // A circular survey interrupts the wash inside its boundary. Outside,
+    // there must be an appreciable transition, even on a settled frame.
+    const around = await pixelsOf(
+      changes,
+      (p) => {
+        const plan = colour(true, 1)(p);
+        return {
+          ...plan,
+          globes: plan.globes.map((g) =>
+            g.settlements
+              ? {
+                  ...g,
+                  settlements: { ...g.settlements, reserves: [{ up: [1, 0, 0] as const, halfWidth: 3200 }] },
+                }
+              : g,
+          ),
+        };
+      },
+      stripes,
+    );
+    let acrossRim = 0;
+    for (let i = 0; i < around.length; i++) {
+      const a = farm[i] as number,
+        b = town[i] as number,
+        c = around[i] as number;
+      if (Math.min(a, b) + 2 < c && c < Math.max(a, b) - 2) acrossRim++;
+    }
+    expect(acrossRim).toBeGreaterThan(100);
+    const centre = ((DOWN / 2) * ACROSS + ACROSS / 2) * 4;
+    expect(around.subarray(centre - 16, centre + 16)).toEqual(farm.subarray(centre - 16, centre + 16));
     expect(astray(farm, [wild, wild], 4)).toBeGreaterThan(500);
     expect((await pixelsOf(changes, colour(false, 0), stripes)).equals(wild)).toBe(true);
     const water = { ...changes, angles: { stars: [0, 0], ground: [65, 0] } } as const;

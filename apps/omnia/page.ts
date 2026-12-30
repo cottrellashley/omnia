@@ -56,6 +56,7 @@ const engine = openEngine(place, {
   ...(terrain && { terrain }),
   ...(opening && { view: opening.open, source: opening.source }),
   ...(opening?.intent && { intent: opening.intent }),
+  ...(opening?.tracking && { tracking: opening.tracking }),
 });
 let moves = 0;
 const act = (action: Action) => {
@@ -88,7 +89,7 @@ const panel = makePanel({
   act,
   stopOrGoOn,
   going: () => going,
-  linkNow: () => (last ? addressOf(last.view, theme, last.intent) : location.href),
+  linkNow: () => (last ? addressOf(last.view, theme, last.tracking, last.intent) : location.href),
   paint(chosen) {
     paint(chosen);
     keepTheme(chosen);
@@ -105,14 +106,14 @@ const address = keepAddress((request) => {
   else if (view.faults) panel.wrongLink(view.faults);
 });
 const nameOnPicture = listSources(byId<HTMLDetailsElement>('sources'), byId('owed'), release);
-const atRest = onceStill(({ view, intent }) => {
-  address.write(view, theme, intent);
+const atRest = onceStill(({ view, tracking, intent }) => {
+  address.write(view, theme, tracking, intent);
   panel.sayAloud();
 });
 
 const standsOpen = openNewer(() => {
   // A picture that is still coarse has not left its link in the address yet.
-  if (last) address.write(last.view, theme, last.intent);
+  if (last) address.write(last.view, theme, last.tracking, last.intent);
   location.reload();
 });
 

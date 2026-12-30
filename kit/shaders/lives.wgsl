@@ -56,6 +56,9 @@ struct StaysPage {
   year: vec4f,
   // How large what its stays stand in for counts as, in metres. It is 0 where each stands for itself.
   stands_for: f32,
+  // The adjacent survey's time and signed weight, used by the cover only. Other stays keep their exact lifetimes.
+  beside_reached: i32,
+  beside_share: f32,
 }
 
 const NEVER = 0xffffu;

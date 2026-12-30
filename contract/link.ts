@@ -95,7 +95,8 @@ export function visitLink(view: View, intent?: Intent): string {
   const visible = linkOf(view);
   if (!intent) return visible;
   const full = intent.full === undefined ? '' : `&full=${inWord(intent.full)}`;
-  return `${visible}&intent=1.${escaped(linkOf(intent.view) + full)}`;
+  const tracking = intent.tracking ? `&tracking=${intent.tracking}` : '';
+  return `${visible}&intent=1.${escaped(linkOf(intent.view) + full + tracking)}`;
 }
 
 export function readVisitLink(link: string): Reading<{ view: View; intent?: Intent }> {
@@ -118,7 +119,14 @@ export function readVisitLink(link: string): Reading<{ view: View; intent?: Inte
   const full = word === undefined ? undefined : read(metres, numberIn(word)).value;
   if (others.length || (word !== undefined && full === undefined))
     return wrong('Give one positive width for the saved destination.');
-  const intent = { view: target.value, ...(full !== undefined && { full }) };
+  const [tracking, ...repeated] = fields.getAll('tracking');
+  if (repeated.length || (tracking !== undefined && tracking !== 'land' && tracking !== 'coordinates'))
+    return wrong('Give one ground choice, land or coordinates.');
+  const intent: Intent = {
+    view: target.value,
+    ...(full !== undefined && { full }),
+    ...(tracking && { tracking }),
+  };
   return { value: { view: main.value, intent } };
 }
 

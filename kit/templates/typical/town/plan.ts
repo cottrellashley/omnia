@@ -93,6 +93,15 @@ export function streetAxes(seed: number, turned?: number) {
   return sineAndCosine(turned === undefined ? 360 * byChance : ASTRAY * (2 * byChance - 1) - turned);
 }
 
+/** Winding streets change direction from one quarter to the next. Around an
+ * older winding centre, later grids follow one axis for a whole neighbourhood.
+ * A town laid out by the compass keeps its prescribed direction. */
+export function canTurn(plan: TownPlan, first: TownPlan | undefined): boolean {
+  return plan.winds > 0
+    ? plan.turned === undefined
+    : !!first && first.winds > 0 && first.turned === undefined;
+}
+
 /**
  * The streets of a quarter are laid out so many days after the town came there. A town of the table begins on the first day of
  * a year, and a plan of that year begins in its middle, because that is the day that a year alone stands for. Without the
@@ -117,7 +126,8 @@ export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
   });
 
   // The middle is the oldest part of a town, and all the rest is built on along its streets.
-  const turned = planAt(0, 0)?.turned;
+  const founding = planAt(0, 0);
+  const turned = founding?.turned;
   const [sine, cosine] = streetAxes(ofTown, turned);
 
   const cornerAt = onceEach((column, row): Corner => {
@@ -153,7 +163,12 @@ export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
     const net = onNet(column, row);
     const seed = seedIn(seedIn(seedIn(ofTown, QUARTERS), column), row);
     const besides = [planAt(column - 1, row), planAt(column, row - 1)] as const;
-    const quarter = quarterOf(plan, seed, (right, up) => onSheet(net(right, up)), besides);
+    // The aerial net in settlements.wgsl uses the same signed groups of three.
+    const group = (at: number) => Math.floor(at / 3);
+    const turnSeed =
+      plan.winds > 0 ? seed : seedIn(seedIn(seedIn(ofTown, QUARTERS), group(column)), group(row));
+    const across = canTurn(plan, founding) && thrown(turnSeed, ALONG) < 0.5;
+    const quarter = quarterOf(plan, seed, (right, up) => onSheet(net(right, up)), besides, across);
     return column === 0 && row === 0 ? withSquare(quarter) : quarter;
   };
 
@@ -269,10 +284,8 @@ function quarterOf(
   seed: number,
   onSheet: PlaceIn,
   [toTheLeft, below]: readonly [TownPlan | undefined, TownPlan | undefined],
+  isTurned: boolean,
 ): Quarter {
-  // Blocks lie along one side of the quarter or along the other. Where all streets are straight, all lie the same way, and
-  // so they do in a town that lies by the compass.
-  const isTurned = plan.winds > 0 && plan.turned === undefined && thrown(seed, ALONG) < 0.5;
   const placeOf: PlaceIn = isTurned ? (along, across) => onSheet(across, along) : onSheet;
   const long = (lengthOf(placeOf, [0, 0], [1, 0]) + lengthOf(placeOf, [0, 1], [1, 1])) / 2;
   const wide = (lengthOf(placeOf, [0, 0], [0, 1]) + lengthOf(placeOf, [1, 0], [1, 1])) / 2;

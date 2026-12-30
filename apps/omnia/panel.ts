@@ -191,6 +191,10 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
       write('date', dateInWords(view.date, calendar));
       write('end', endInWords(view.date, release));
       write('settled', settledInWords(settled));
+      write(
+        'terrain-status',
+        shown.terrainDegraded ? 'Some terrain detail is unavailable. Retrying automatically.' : '',
+      );
       const words = `${paceInWords(pace, calendar)}${isByFlow(view.pace) ? ', by itself' : ''}.`;
       write('pace', words);
       if (!last || !isSamePace(last.view.pace, view.pace)) {

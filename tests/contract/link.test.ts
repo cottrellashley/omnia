@@ -122,7 +122,11 @@ test('a word that stands twice in a link is refused, with the same value as well
 
 test('a waiting destination is one versioned word beside a normal link, with two exact dates', () => {
   const view = { ...VIEW, date: { day: -98, nanoseconds: 0, finer: '000000000000000000000009' } };
-  const intent = { view: { ...VIEW, date: { ...VIEW.date, finer: '00003' } }, full: 4.1e25 };
+  const intent = {
+    view: { ...VIEW, date: { ...VIEW.date, finer: '00003' } },
+    full: 4.1e25,
+    tracking: 'land' as const,
+  };
   const link = visitLink(view, intent);
   expect(visitLink(VIEW)).toBe(LINK);
   expect(readLink(link)).toEqual({ value: view });
@@ -131,6 +135,8 @@ test('a waiting destination is one versioned word beside a normal link, with two
     link.replace('intent=1.', 'intent=2.'),
     `${link}&intent=1.empty`,
     `${link}%26full%3D2`,
+    `${link}%26tracking%3Dcoordinates`,
+    link.replace('tracking%3Dland', 'tracking%3Dpending'),
     `${LINK}&intent=1.${encodeURIComponent(link)}`,
     visitLink(VIEW, { view: { ...VIEW, release: 'other' } }),
     visitLink(VIEW, { view, full: 0 }),

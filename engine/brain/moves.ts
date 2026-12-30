@@ -313,6 +313,19 @@ export function zoomTo(known: Known, view: View, width: number): View | undefine
   return letGo(withOwnSample(view, { ...across, width: wide }), isGround);
 }
 
+/**
+ * When somebody explicitly follows a point and the globe has shrunk into the stars, set the stellar
+ * direction from that point at the join. A descent therefore meets the same place at the new date.
+ */
+export function facingPlace(known: Known, view: View): View {
+  if (view.pin.follows !== 'place' || !view.angles.ground || view.angles.sample) return view;
+  const join = joinOf(known, view);
+  if (!join || view.width < join) return view;
+  const inside = { ...view, width: join * (1 - 2 ** -53) };
+  const picture = standOf(known, inside);
+  return picture?.ground?.body.id === view.chosen ? withSides(known, inside, picture, view) : view;
+}
+
 /** A view, and how wide it is on a date on which the whole is at its largest, where that is not the same. */
 export interface Widened {
   readonly view: View;

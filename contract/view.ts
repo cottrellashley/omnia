@@ -65,6 +65,8 @@ export interface Intent {
   readonly view: View;
   /** Requested width at the largest extent of an expanding whole, if the ruler clipped it. */
   readonly full?: number;
+  /** The chosen frame can outlive a visible ground pin, even on land without a mapped plate. */
+  readonly tracking?: 'land' | 'coordinates';
 }
 
 /** A pace by which a picture shows whatever goes round, while it goes over from one to another. */

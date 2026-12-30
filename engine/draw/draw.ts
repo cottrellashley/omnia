@@ -81,6 +81,8 @@ export interface Drawing {
   prepareForGround(): void;
   /** Whether the last picture had all that its looks are made of. Until that has come it lacks something, such as clouds. */
   readonly isWhole: boolean;
+  /** Some terrain is falling back to coarser data between attempts to load it. */
+  readonly terrainDegraded?: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
   readonly hasMore: boolean;
   /**
@@ -437,6 +439,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     },
     get leansBack() {
       return space?.leansBack === true || close?.cover.isCoarse === true;
+    },
+    get terrainDegraded() {
+      return elevation.degraded;
     },
     get isWhole() {
       return sky.isWhole && !elevation.waiting && !elevation.hasMore;

@@ -6,6 +6,7 @@ import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
 import type { Slots } from '../../../engine/gpu/slots.ts';
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
 import { type CookedPage, cookedForm } from '../../../engine/load/fetcher/cooked.ts';
+import { heightPages } from '../../../engine/plan/land.ts';
 import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
 import { shownAs } from '../../../engine/shared/picture.ts';
@@ -241,7 +242,7 @@ function* pagesIn({ globes, things, lands, stays, samples, catalogue }: Plan): G
     if (ball?.climate) yield ball.climate.page;
     if (ball?.coarse) yield ball.coarse.page;
   }
-  for (const { tiles } of lands) yield* tiles.flatMap(({ heights }) => (heights ? [heights.page] : []));
+  yield* heightPages(lands);
   for (const stay of stays) yield* stay.pages.map(({ page }) => page);
   yield* samples?.samples.map(({ page }) => page) ?? [];
   if (catalogue) yield catalogue.page;

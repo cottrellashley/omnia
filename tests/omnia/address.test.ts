@@ -75,6 +75,43 @@ describe('an address', () => {
       { path: ['width'], said: '"width" is "wide". Give metres, more than 0.' },
     ]);
   });
+
+  test('links distinguish unmapped land from a deliberate fixed pin and infer older place links', () => {
+    const place: View = { ...VIEW, angles: { ...VIEW.angles, ground: [10, 15] }, pin: { follows: 'place' } };
+    const kept = keepAddress(() => {});
+    for (const status of ['pending', 'unavailable', 'coordinates'] as const) {
+      const tracking = status === 'coordinates' ? status : 'land';
+      kept.write(place, 'ink', status);
+      expect(location.href).toBe(addressOf(place, 'ink', status));
+      expect(linkAction(askedFor())).toEqual({ source: 'link', open: place, tracking });
+    }
+    expect(linkAction(askedFor(addressOf(place, 'ink')))).toEqual({
+      source: 'link',
+      open: place,
+      tracking: 'coordinates',
+    });
+    const riding: View = { ...place, pin: { follows: 'place', rides: 'lid' } };
+    expect(linkAction(askedFor(addressOf(riding, 'ink')))).toEqual({
+      source: 'link',
+      open: riding,
+      tracking: 'land',
+    });
+  });
+
+  test('after a turn in space the policy can travel without a ground pin', () => {
+    for (const tracking of ['land', 'coordinates'] as const) {
+      expect(linkAction(askedFor(addressOf(VIEW, 'ink', tracking)))).toEqual({
+        source: 'link',
+        open: VIEW,
+        tracking,
+      });
+    }
+    expect(linkAction(askedFor(`${PAGE}#tracking=land&style=ink`))).toBeUndefined();
+    expect(linkAction(askedFor(`${PAGE}#${linkOf(VIEW)}&tracking=pending`))).toEqual({
+      source: 'link',
+      open: VIEW,
+    });
+  });
 });
 
 describe('a kept address', () => {
@@ -150,11 +187,11 @@ describe('a picture', () => {
 test('a shared visit keeps the visible date separate from a waiting destination and preserves the site', () => {
   location.href = `${PAGE}&page=astronomy`;
   const visit = { ...VIEW, date: { day: -5000, nanoseconds: 10, finer: '000009' } };
-  const intent = { view: wider(2), full: 6e26 };
+  const intent = { view: wider(2), full: 6e26, tracking: 'land' as const };
   const open = vi.fn();
   const kept = keepAddress(open);
-  kept.write(visit, 'nocturne', intent);
-  expect(location.href).toBe(addressOf(visit, 'nocturne', intent));
+  kept.write(visit, 'nocturne', undefined, intent);
+  expect(location.href).toBe(addressOf(visit, 'nocturne', undefined, intent));
   expect(new URL(location.href).searchParams.get('page')).toBe('astronomy');
   expect(askedFor()).toEqual({ view: { value: visit }, intent, theme: 'nocturne' });
   const old = location.href;
@@ -186,7 +223,7 @@ test('an old star address opens its parent, keeps the theme and exact instant, a
   live.next([asked(2, { date: world.release.start })]);
   const waiting = live.now.dormant;
   if (!waiting) throw new Error('No destination waits.');
-  keepAddress(() => {}).write(live.view, link.theme, { view: waiting.view });
+  keepAddress(() => {}).write(live.view, link.theme, undefined, { view: waiting.view });
   const cold = walk({ world });
   const resume = linkAction(askedFor());
   if (!resume) throw new Error('The waiting destination could not open.');

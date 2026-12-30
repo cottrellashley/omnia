@@ -203,3 +203,32 @@ test('a clearing keeps its place from the first net that can show it down to the
     }
   }
 });
+
+test('a surveyed patch owns its own soil, while an open block keeps its vegetation and excludes streets', () => {
+  const tile = { face: 0, level: 12, x: 2048, y: 2048 };
+  const centre = placeIn(tile, 0.5, 0.5);
+  const raw = ground({ surfaces: [LAND] });
+  const base = {
+    ...raw,
+    rules: { ...raw.rules, land: { farmed: 'park', grazed: 'desert', villages: [], uses: [] } },
+  };
+  const reserve = { up: centre.way, halfWidth: 250 };
+  const survey = groundThere({ ...base, reserves: [reserve] }, 0);
+  const park = groundThere(
+    { ...base, reserves: [{ ...reserve, strip: { right: [0, 1, 0], halfLength: 600 } }] },
+    0,
+  );
+  survey.goTo(centre);
+  park.goTo(centre);
+  expect(park.kind()).toBeGreaterThanOrEqual(0);
+  expect(survey.kind()).toBe(-1);
+  for (const field of [park, survey]) {
+    expect(field.isToUse(0)).toBe(false);
+    field.goTo(placeIn(tile, 0.61, 0.5));
+    expect(field.isToUse(0)).toBe(true);
+    expect(field.isToUse(50)).toBe(false);
+    field.goTo(placeIn(tile, 0.8, 0.5));
+    expect(field.kind()).toBeGreaterThanOrEqual(0);
+    expect(field.isToUse(50)).toBe(true);
+  }
+});

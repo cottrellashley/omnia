@@ -51,14 +51,15 @@ function carries({ change, shown }: LayerOutside): boolean {
 
 /**
  * The plate that carries the ground at a place: that of the highest layer that moves, is always shown, and has an outline
- * there. Of two outlines in one layer the first counts. Where there is none, nothing carries the ground. The place is given
- * as it lies at the date.
+ * there. In one layer a continuing pin can keep its carrier where it still contains the place. Otherwise the first
+ * outline counts. Where there is none, nothing carries the ground. The place is given as it lies at the date.
  */
 export function plateUnder(
   body: Outside,
   place: Pair,
   date: ExactDate,
   outlines: (page: PageName) => readonly LayerOutlines[],
+  prefer?: string,
 ): Carrier | undefined {
   /** The place as it lies when a plate has turned by 0, by the plate. */
   const places = new Map<Carrier | undefined, Pair>();
@@ -71,6 +72,7 @@ export function plateUnder(
     for (const { layer, keys } of outlines(page).toReversed()) {
       if (!carrying.has(layer)) continue;
       const now = keys.findLast(({ from }) => compareDates(from, date) <= 0);
+      if (prefer && now?.shapes.some((shape) => shape.plate === prefer && isUnder(shape))) return prefer;
       const shape = now?.shapes.find(isUnder);
       if (shape) return shape.plate;
     }

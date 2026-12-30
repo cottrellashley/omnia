@@ -155,7 +155,7 @@ describe('ground that is made by rules', { timeout: PATIENCE }, () => {
     }
   });
 
-  test('is nowhere in a picture that shows any of a ground which somebody has described', async () => {
+  test('leaves the surveyed centre to its author and keeps the generated countryside outside its rim', async () => {
     const { planned } = await open();
     const [town] = whole.world.parts.filter(({ kind }) => kind === 'ground');
     expect(town?.of).toBe(TOWN);
@@ -164,6 +164,9 @@ describe('ground that is made by rules', { timeout: PATIENCE }, () => {
       const at: Pair = [TOWN_AT[0], TOWN_AT[1] - metres / 106_500];
       return planned(viewOf({ at, year: 2000, width, pin: RIDES }), WINDOW);
     };
+    const centre = await beside(0, 80);
+    expect(centre.lands.map(({ of }) => of)).toEqual([TOWN]);
+    expect(pagesOf(centre).filter(isMade)).toEqual([]);
     for (const [metres, width] of [
       [0, 9_000],
       [0, 300],
@@ -174,8 +177,10 @@ describe('ground that is made by rules', { timeout: PATIENCE }, () => {
       expect(
         plan.lands.map(({ of }) => of),
         `${metres} m from it, ${width} m wide`,
-      ).toEqual([TOWN]);
-      expect(pagesOf(plan).filter(isMade)).toEqual([]);
+      ).toEqual([TOWN, HOME]);
+      const pieces = pagesOf(plan).filter(isMade).map(madeFrom);
+      expect(pieces.length).toBeGreaterThan(0);
+      expect(pieces.some((p) => p.holds !== 'here' && p.reserves?.some((r) => !r.strip))).toBe(true);
     }
     const plan = await beside(3_000, 500);
     expect(plan.lands.map(({ of }) => of)).toEqual([HOME]);

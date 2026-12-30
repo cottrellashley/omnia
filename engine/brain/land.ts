@@ -3,10 +3,9 @@ import { HEIGHTS, heightNear, SQUARES } from '../../contract/heights.ts';
 import type { Heights } from '../../contract/lives.ts';
 import type { GroundOutside, MapOutside, Outside } from '../../contract/outside.ts';
 import type { PageLink } from '../../contract/pages.ts';
-import { NO_PLATE, type Place } from '../../contract/places.ts';
+import { NO_PLATE } from '../../contract/places.ts';
 import { levelFor, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
-import { isThere } from '../../contract/time/life.ts';
+import { type ExactDate, inSeconds, spanBetween } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Box } from '../plan/eye.ts';
 import type { HeightsHeld, Known } from '../plan/known.ts';
@@ -16,6 +15,7 @@ import { shareNear } from './circles.ts';
 import { linksAt } from './cuts.ts';
 import { type Directory, directoryOf, overAt, quarterOf, type Said, type Says } from './entries.ts';
 import type { BallSeen } from './globe.ts';
+import { type DatedSurvey, surveyAt } from './land-dates.ts';
 import { axesOfPlate } from './layers.ts';
 import { nearest } from './lives.ts';
 import { directoryOfMade, type MadeGround } from './made-ground.ts';
@@ -54,11 +54,8 @@ const PIXELS_A_SQUARE = 8;
 const RIM = { ofWidth: 1 / 5, ofGround: 1 / 4 };
 
 /** A piece of ground that is there at a date. */
-export interface PieceOfGround {
-  readonly outside: Outside;
-  readonly ground: GroundOutside;
-  readonly place: Extract<Place, { readonly ground: unknown }>;
-  /** How much of it is there: more than 0, and up to 1. Where it begins or ends, it comes and goes while time runs. */
+export interface PieceOfGround extends DatedSurvey {
+  /** How much of this ground is present. Successive measurements keep full coverage. */
   readonly there: number;
   /** Said of ground that nobody has described. The visitor's machine makes it (`made-ground.ts`). */
   readonly made?: MadeGround;
@@ -70,12 +67,13 @@ export interface GroundOnBall extends PieceOfGround {
 }
 
 /** The ground that something has, if it has one and that is there. */
-export function pieceOf(outside: Outside, rounds: Rounds): PieceOfGround | undefined {
-  const { ground, place } = outside;
-  if (!ground || !place || !('ground' in place)) return undefined;
-  const life = ground.life ?? outside.life;
-  const there = isThere(rounds.date, life) ? aliveAt(life, rounds) : 0;
-  return there > 0 ? { outside, ground, place, there } : undefined;
+export function pieceOf(known: Known, outside: Outside, rounds: Rounds): PieceOfGround | undefined {
+  const survey = surveyAt(known, outside, rounds.date);
+  if (!survey) return;
+  // A lone town rises into view. Successive observations measure ground
+  // that was already there and must stay there at any playback speed.
+  const there = survey.continuous ? 1 : aliveAt(survey.ground.life ?? outside.life, rounds);
+  return there > 0 ? { ...survey, there } : undefined;
 }
 
 /** The pieces of ground on some balls that are there at a date. */
@@ -86,7 +84,7 @@ export function groundsOn(
   rounds: Rounds,
 ): readonly GroundOnBall[] {
   return things.flatMap(({ outside }): GroundOnBall[] => {
-    const piece = pieceOf(outside, rounds);
+    const piece = pieceOf(known, outside, rounds);
     const ball = piece && ballUnder(known, outside, balls);
     return piece && ball ? [{ ball, ...piece }] : [];
   });
@@ -115,20 +113,20 @@ export function landsRead(
   window: Window,
   grounds: readonly GroundOnBall[],
 ): LandsRead {
-  const asked = grounds.flatMap((ground) => landAsked(known, view, window, ground) ?? []);
+  const asked = landsAsked(known, view, window, grounds);
   const held = new Set<string>();
   const lands = asked.flatMap((land) => landSeen(known, land, held));
-  const links = asked.flatMap(({ tiles }) => tiles.flatMap(({ link }) => link ?? []));
+  const links = asked.flatMap(({ tiles }) => tiles.flatMap(({ links }) => links));
   const missing = links.filter(({ page }) => !known.heights(page));
   for (const { page } of links) if (known.heights(page)) held.add(page);
   return {
     lands,
     restsOn: {
-      directory: asked.flatMap(({ directory }) => directory.asked(true)),
+      directory: asked.flatMap(({ asked }) => asked(true)),
       pages: [...held],
     },
     needs: [
-      ...asked.flatMap(({ directory }) => directory.asked(false).map((directory) => ({ directory }))),
+      ...asked.flatMap(({ asked }) => asked(false).map((directory) => ({ directory }))),
       ...eachOnce(missing).map(({ page, bytes }) => ({ heights: page, bytes })),
     ],
   };
@@ -141,11 +139,11 @@ export function pagesOfLand(
   window: Window,
   grounds: readonly GroundOnBall[],
 ): readonly Need[] {
-  const asked = grounds.flatMap((ground) => landAsked(known, view, window, ground) ?? []);
-  const links = asked.flatMap(({ tiles }) => tiles.flatMap(({ link }) => link ?? []));
+  const asked = landsAsked(known, view, window, grounds);
+  const links = asked.flatMap(({ tiles }) => tiles.flatMap(({ links }) => links));
   return [
-    ...asked.flatMap(({ directory }) => {
-      return [...directory.asked(true), ...directory.asked(false)].map((directory) => ({ directory }));
+    ...asked.flatMap(({ asked }) => {
+      return [...asked(true), ...asked(false)].map((directory) => ({ directory }));
     }),
     ...eachOnce(links).map(({ page, bytes }) => ({ heights: page, bytes })),
   ];
@@ -171,11 +169,12 @@ export function heightsDrawn(
   view: View,
   window: Window,
   on: GroundOnBall,
+  grounds?: readonly GroundOnBall[],
 ): HeightsDrawn | undefined {
-  const asked = landAsked(known, view, window, on);
+  const asked = askedFor(known, view, window, on, grounds);
   const [first] = asked?.tiles ?? [];
   if (!asked || !first) return undefined;
-  const owns = new Map(asked.tiles.map(({ tile, own }) => [wordOf(tile), own]));
+  const owns = new Map(asked.tiles.map(({ tile }) => [wordOf(tile), tile]));
   const met = new Map<string, Raised | undefined>();
   return {
     over(place) {
@@ -186,8 +185,8 @@ export function heightsDrawn(
       return highAt(met.get(word), place);
     },
     read() {
-      const pages = [...met.values()].flatMap((raised) => raised?.page ?? []);
-      return { directory: asked.directory.asked(true), pages: [...new Set(pages)] };
+      const pages = [...met.values()].flatMap(pagesHeld);
+      return { directory: asked.asked(true), pages: [...new Set(pages)] };
     },
   };
 }
@@ -196,10 +195,16 @@ export function heightsDrawn(
  * Between which heights over its ball the land lies that a picture shows, in metres, as far as they are held. While nothing
  * is known of them it is drawn as high as the middle of the picture lies, and so it is here.
  */
-export function heightsShown(known: Known, view: View, window: Window, on: GroundOnBall): Heights {
-  const asked = landAsked(known, view, window, on);
-  const [first, ...others] = (asked?.tiles ?? []).flatMap(({ tile, own }): Heights[] => {
-    const raised = asked && heldUnder(known, asked, own);
+export function heightsShown(
+  known: Known,
+  view: View,
+  window: Window,
+  on: GroundOnBall,
+  grounds?: readonly GroundOnBall[],
+): Heights {
+  const asked = askedFor(known, view, window, on, grounds);
+  const [first, ...others] = (asked?.tiles ?? []).flatMap(({ tile }): Heights[] => {
+    const raised = asked && heldUnder(known, asked, tile);
     const reaches = raised && reachesShown(asked.sight, tile, highIn(asked, raised, tile));
     if (!reaches) return [];
     const [low, high] = reaches.map((far) => (far - asked.sight.radius) / asked.metre) as [number, number];
@@ -211,27 +216,30 @@ export function heightsShown(known: Known, view: View, window: Window, on: Groun
 }
 
 /** How far the parts of a tile lie from the middle of the ball, in the words of `shown.ts`. */
-function highIn({ sight, metre }: Asked, { heights, over }: Raised, tile: Tile) {
+function highIn({ sight, metre }: Asked, { heights, over, beside }: Raised, tile: Tile) {
   const parts = partsUnder(heights, over, tile);
+  const other = beside && partsUnder(beside.heights, beside.over, tile);
+  const at = (i: number) =>
+    beside && other
+      ? (parts[i] as number) * (1 - beside.share) + (other[i] as number) * beside.share
+      : (parts[i] as number);
   return (part: number): readonly [number, number] => {
-    const [lowest, highest] = [parts[2 * part] as number, parts[2 * part + 1] as number];
+    const [lowest, highest] = [at(2 * part), at(2 * part + 1)];
     return [sight.radius + lowest * metre, sight.radius + highest * metre];
   };
 }
 
 export function heightsUnder(known: Known, on: PieceOfGround, date: ExactDate): HeightsUnder {
-  const { ground, place } = on;
+  const { ground } = on;
   const { finest } = ground.heights ?? FLAT;
-  const directory = directoryUnder(known, on, date);
-  const says = ground.heights && directory.tilesOf(HEIGHTS, plateIn(place.plate ?? NO_PLATE));
+  const sources = sourcesUnder(known, on, date);
   const met = new Map<string, Raised | undefined>();
   const missing: PageLink[] = [];
   const raisedIn = (own: Tile): Raised | undefined => {
     const word = wordOf(own);
     if (met.has(word)) return met.get(word);
-    const link = says && linkIn(says.ask(own), date);
-    if (link && !known.heights(link.page)) missing.push(link);
-    const raised = heldUnder(known, { says, date }, own);
+    for (const link of askFor(sources, own).links) if (!known.heights(link.page)) missing.push(link);
+    const raised = heldUnder(known, sources, own);
     met.set(word, raised);
     return raised;
   };
@@ -240,11 +248,11 @@ export function heightsUnder(known: Known, on: PieceOfGround, date: ExactDate): 
       return ground.heights ? highAt(raisedIn(tileUnder(finest, place)), place) : 0;
     },
     read() {
-      const pages = [...met.values()].flatMap((raised) => raised?.page ?? []);
+      const pages = [...met.values()].flatMap(pagesHeld);
       return {
-        restsOn: { directory: directory.asked(true), pages: [...new Set(pages)] },
+        restsOn: { directory: sources.asked(true), pages: [...new Set(pages)] },
         needs: [
-          ...directory.asked(false).map((directory) => ({ directory })),
+          ...sources.asked(false).map((directory) => ({ directory })),
           ...eachOnce(missing).map(({ page, bytes }) => ({ heights: page, bytes })),
         ],
       };
@@ -252,9 +260,54 @@ export function heightsUnder(known: Known, on: PieceOfGround, date: ExactDate): 
   };
 }
 
-/** What says where the heights of a ground are found. */
-function directoryUnder(known: Known, { outside, ground, made }: PieceOfGround, date: ExactDate): Directory {
-  return made ? directoryOfMade(known, made) : directoryOf(known, outside.id, mapOf(outside, ground), date);
+/** Each survey may have its own resolution, pages and date directory, even on an identical footprint. */
+interface Source {
+  readonly date: ExactDate;
+  readonly finest: number;
+  readonly says: Says;
+}
+interface Sources {
+  readonly current?: Source;
+  readonly beside?: Source & { readonly share: number };
+  readonly asked: Directory['asked'];
+}
+
+function sourcesUnder(known: Known, on: PieceOfGround, date: ExactDate): Sources {
+  const directories: Directory[] = [];
+  const source = ({ outside, ground, place }: DatedSurvey, when: ExactDate): Source | undefined => {
+    const levels = (outside.ground ?? ground).heights;
+    if (!levels) return undefined;
+    const directory = on.made
+      ? directoryOfMade(known, on.made)
+      : directoryOf(known, outside.id, mapOf(outside, ground), when);
+    directories.push(directory);
+    return {
+      date: when,
+      finest: levels.finest,
+      says: directory.tilesOf(HEIGHTS, plateIn(place.plate ?? NO_PLATE)),
+    };
+  };
+  const current = source(on, date);
+  const beside = on.beside && source(on.beside, on.beside.date);
+  return {
+    ...(current && { current }),
+    ...(beside && on.beside && { beside: { ...beside, share: on.beside.share } }),
+    asked: (held) => directories.flatMap((directory) => directory.asked(held)),
+  };
+}
+
+/** Ask both directories even while one page is missing. Either survey can carry the ground while the other arrives. */
+function askFor({ current, beside }: Sources, tile: Tile) {
+  const links: PageLink[] = [];
+  let missing = false;
+  for (const source of [current, beside]) {
+    if (!source) continue;
+    const said = source.says.ask(overAt(tile, Math.min(tile.level, source.finest)));
+    const link = linkIn(said, source.date);
+    if (link) links.push(link);
+    if (said.missing.length > 0) missing = true;
+  }
+  return { links, missing };
 }
 
 /** What tells the tiles of one level apart. */
@@ -264,8 +317,17 @@ function wordOf({ face, x, y }: Tile): string {
 
 /** How high the land lies at a place by the heights of a tile, as far as the place is on that. */
 function highAt(raised: Raised | undefined, place: Vector): number | undefined {
-  const at = raised && placeIn(raised.over, place);
-  return raised && at && heightNear({ ...raised.heights.header, numbers: raised.heights.numbers }, ...at);
+  if (!raised) return undefined;
+  const sample = ({ over, heights }: Sample) => {
+    const at = placeIn(over, place);
+    return at && heightNear({ ...heights.header, numbers: heights.numbers }, ...at);
+  };
+  const one = sample(raised);
+  const { beside } = raised;
+  if (!beside) return one;
+  const other = sample(beside);
+  if (one === undefined || other === undefined) return one ?? other;
+  return one * (1 - beside.share) + other * beside.share;
 }
 
 /** The map that lists the heights of a ground with the tiles of its cover. It has the name of the ground. */
@@ -278,8 +340,33 @@ function eachOnce(links: readonly PageLink[]): readonly PageLink[] {
   return [...new Map(links.map((link) => [link.page, link])).values()];
 }
 
+// The camera and the standing objects must use the level chosen for the
+// shared buffer even on a display large enough to exhaust that buffer.
+function askedFor(
+  known: Known,
+  view: View,
+  window: Window,
+  on: GroundOnBall,
+  grounds?: readonly GroundOnBall[],
+) {
+  if (!grounds || grounds.length < 2) return landAsked(known, view, window, on);
+  return landsAsked(known, view, window, grounds).find((piece) => piece.on === on);
+}
+
+// A local survey and its surroundings share one mesh buffer. Keep the original
+// resolution wherever it fits. If the combined list overflows, coarsen whole
+// nets together instead of letting the draw truncate the last strip of land.
+function landsAsked(known: Known, view: View, window: Window, grounds: readonly GroundOnBall[]) {
+  const asked = grounds.flatMap((ground) => landAsked(known, view, window, ground) ?? []);
+  if (asked.length < 2 || asked.reduce((sum, a) => sum + a.tiles.length, 0) <= MOST_LANDS) return asked;
+  const most = Math.max(1, Math.floor(MOST_LANDS / asked.length));
+  return asked.flatMap((a) =>
+    a.tiles.length <= most ? a : (landAsked(known, view, window, a.on, most) ?? []),
+  );
+}
+
 /** What a picture asks for of one piece of ground. */
-interface Asked {
+interface Asked extends Sources {
   readonly on: GroundOnBall;
   /** How its tiles lie in the picture, at the height of the ball. */
   readonly sight: Sight;
@@ -289,24 +376,23 @@ interface Asked {
   /** How much what covers it counts over the look of the ball, and how far it still has the colours of that. */
   readonly covered: number;
   readonly toned: number;
-  readonly date: ExactDate;
-  readonly directory: Directory;
-  /** What the directory says of its heights. Where none would show, nobody asks. */
-  readonly says?: Says;
   readonly tiles: readonly TileAsked[];
 }
 
 /** A tile of the net. */
 interface TileAsked {
   readonly tile: Tile;
-  /** The tile that its heights are asked of: itself, or the one over it that has the finest there are. */
-  readonly own: Tile;
-  /** The page with those heights, once it is known. */
-  readonly link?: PageLink;
+  readonly links: readonly PageLink[];
 }
 
 /** Finds the tiles of the net, and the pages that raise it. Where the picture shows none of the ground, there is nothing. */
-function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): Asked | undefined {
+function landAsked(
+  known: Known,
+  view: View,
+  window: Window,
+  on: GroundOnBall,
+  most = MOST_LANDS,
+): Asked | undefined {
   const { ball, ground, place, there } = on;
   // The net is made for the one tilt. Where the picture still has depth, the ground is only a mark on the ball.
   if (ball.perspective > 0) return undefined;
@@ -326,10 +412,10 @@ function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): 
     halves: halvesOf(window),
     perspective: 0,
   };
-  const { lowest, highest, coarsest, finest } = ground.heights ?? FLAT;
+  const { lowest, highest, coarsest } = ground.heights ?? FLAT;
   const all = between(sight, [lowest, highest], metre);
   const degrees = (ground.across * ball.metre * 90) / (Math.PI * ball.radius);
-  const among = { shareOf: shareNear({ middle: place.ground, degrees }), most: MOST_LANDS };
+  const among = { shareOf: shareNear({ middle: place.ground, degrees }), most };
   let level = levelFor(ball.radius, ((PIXELS_A_SQUARE * SQUARES) / TILE_PIXELS) * pixel);
   let found = tilesUpTo(all, level, among);
   while (!found && level > 0) {
@@ -337,19 +423,15 @@ function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): 
     found = tilesUpTo(all, level, among);
   }
   if (!found || found.length === 0) return undefined;
-  const directory = directoryUnder(known, on, date);
   // At a coarser level than that no height would show.
-  const says = level < coarsest ? undefined : directory.tilesOf(HEIGHTS, plateIn(plate));
+  const sources: Sources = level < coarsest ? { asked: () => [] } : sourcesUnder(known, on, date);
   const tiles = found.flatMap((tile): TileAsked[] => {
-    if (!says) return [{ tile, own: tile }];
-    const own = overAt(tile, Math.min(level, finest));
-    const said = says.ask(own);
-    const link = linkIn(said, date);
-    if (link) return [{ tile, own, link }];
+    if (!sources.current) return [{ tile, links: [] }];
+    const { links, missing } = askFor(sources, tile);
     // The ground comes to every tile that has a page, and to no other.
-    return said.missing.length > 0 ? [{ tile, own }] : [];
+    return links.length > 0 || missing ? [{ tile, links }] : [];
   });
-  return { on, sight, risen, metre, covered, toned, date, directory, ...(says && { says }), tiles };
+  return { on, sight, risen, metre, covered, toned, ...sources, tiles };
 }
 
 /** A ground without heights is drawn flat at every level. */
@@ -407,6 +489,18 @@ function rimOf({ ball, ground, place }: GroundOnBall, { axes, at }: Sight): RimS
   return { middle: plain(middle), begins: straight(edge - soft), ends: straight(edge) };
 }
 
+/**
+ * A cover that lasts as long as its survey is part of the terrain even when a frame spans several surveys. Only
+ * constrain the time filter on the visible footprint of the same plate. Brief objects still follow the ordinary filter.
+ */
+export function surveyLasts(on: GroundOnBall, sight: Sight): number {
+  const { start, end } = on.ground.life ?? on.outside.life;
+  if (!end) return Number.POSITIVE_INFINITY;
+  const { middle, ends } = rimOf(on, sight);
+  if (lengthOf(middle) > ends + Math.SQRT2 * Math.hypot(...sight.halves)) return Number.POSITIVE_INFINITY;
+  return Math.fround(inSeconds(spanBetween(start.date, end.date)));
+}
+
 /** A tile of the net, and what the picture shows of it. */
 interface TileOut {
   readonly seen: LandTile;
@@ -414,30 +508,35 @@ interface TileOut {
   readonly shown: Box | undefined;
 }
 
-function tileSeen(
-  known: Known,
-  asked: Asked,
-  { tile, own }: TileAsked,
-  held: Set<string>,
-): TileOut | undefined {
+function tileSeen(known: Known, asked: Asked, { tile }: TileAsked, held: Set<string>): TileOut | undefined {
   const { sight, metre } = asked;
-  const raised = heldUnder(known, asked, own);
+  const raised = heldUnder(known, asked, tile);
   if (!raised) {
     const radius = flatAt(asked);
     const near = nearest(tile, { ...sight, radius }, radius, SQUARES);
     return { seen: { tile, radius, near }, shown: shownOf(sight, tile, () => [radius, radius]) };
   }
-  const { over, page, heights } = raised;
-  const { step, lowest } = heights.header;
-  held.add(page);
-  const [low, high] = [lowest * step, (lowest + heights.most) * step];
+  const { beside } = raised;
+  for (const page of pagesHeld(raised)) held.add(page);
+  const scale = ({ over, page, heights }: Sample, weight: number) => ({
+    page,
+    ...(over.level !== tile.level && { over }),
+    step: heights.header.step * metre * weight,
+  });
+  const base = ({ heights }: Sample) => heights.header.lowest * heights.header.step;
+  const top = ({ heights }: Sample) => (heights.header.lowest + heights.most) * heights.header.step;
+  const mixed = (take: (sample: Sample) => number) =>
+    beside ? take(raised) * (1 - beside.share) + take(beside) * beside.share : take(raised);
+  const [low, high] = [mixed(base), mixed(top)];
   const more = CURVES_OVER * (high - low);
   if (!isTileSeen(between(sight, [low - more, high + more], metre), tile)) return undefined;
   const radius = sight.radius + low * metre;
-  const isOwn = over.level === tile.level;
   const seen = {
     tile,
-    heights: { page, ...(!isOwn && { over }), step: step * metre },
+    heights: {
+      ...scale(raised, 1 - (beside?.share ?? 0)),
+      ...(beside && { beside: scale(beside, beside.share) }),
+    },
     radius,
     near: nearest(tile, { ...sight, radius }, radius, SQUARES),
   };
@@ -445,19 +544,31 @@ function tileSeen(
 }
 
 /** The heights that stand for a tile, and the tile that they are of. */
-interface Raised {
+interface Sample {
   readonly over: Tile;
   readonly page: string;
   readonly heights: HeightsHeld;
 }
 
+interface Raised extends Sample {
+  readonly beside?: Sample & { readonly share: number };
+}
+
+function pagesHeld(raised?: Raised): string[] {
+  if (!raised) return [];
+  return raised.beside ? [raised.page, raised.beside.page] : [raised.page];
+}
+
+function heldUnder(known: Known, { current, beside }: Sources, tile: Tile): Raised | undefined {
+  const one = current && sampleHeld(known, current, tile);
+  const other = beside && sampleHeld(known, beside, tile);
+  if (!one || !other || !beside || one.page === other.page) return one ?? other;
+  return { ...one, beside: { ...other, share: beside.share } };
+}
+
 /** The heights of a tile, or else those of the finest tile over it that are held. */
-function heldUnder(
-  known: Known,
-  { says, date }: { readonly says?: Says | undefined; readonly date: ExactDate },
-  own: Tile,
-): Raised | undefined {
-  if (!says) return undefined;
+function sampleHeld(known: Known, { says, date, finest }: Source, tile: Tile): Sample | undefined {
+  const own = overAt(tile, Math.min(tile.level, finest));
   for (let over: Tile | undefined = own; over; over = quarterOf(over)) {
     const page = linkIn(says.look(over), date)?.page;
     const heights = page === undefined ? undefined : known.heights(page);

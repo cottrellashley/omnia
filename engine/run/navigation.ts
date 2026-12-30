@@ -97,7 +97,7 @@ export function atBoundary(
   } = view;
   const now = { view, ...(run && { run }) };
   if (wait) {
-    const { view: requested, inFull, place } = before ?? going;
+    const { view: requested, inFull, place, tracking } = before ?? going;
     const surroundings: View = {
       release: view.release,
       chosen: wait.chosen,
@@ -118,6 +118,7 @@ export function atBoundary(
           view: requested,
           ...(inFull !== undefined && { inFull }),
           ...(place && { place }),
+          ...(tracking && { tracking }),
         },
       }
     );

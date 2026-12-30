@@ -521,6 +521,22 @@ describe('after its chip is lost', () => {
     await settled();
   }
 
+  test('a shared visit keeps the requested policy through a restart during a plate lookup', async () => {
+    const page = madeUpPage();
+    open(page, { view: VIEW, tracking: 'land' });
+    await settled();
+    const [old] = page.workers;
+    expect(old?.opening?.first).toEqual([{ action: { open: VIEW, tracking: 'land' }, number: 1 }]);
+    const last = { ...shown(8, { done: [1] }), tracking: 'pending' as const };
+    old?.tells(last);
+    await settled();
+    old?.tells({ chip: 'lost', why: 'The driver hangs.' });
+    await pass(50);
+    expect(page.workers[1]?.opening?.first).toEqual([
+      { action: { open: last.view, tracking: 'land' }, number: 0 },
+    ]);
+  });
+
   test('another worker has a fresh canvas, the view that stood, and what nobody had seen done', async () => {
     const page = madeUpPage();
     page.children.push('the names on the picture');
@@ -773,7 +789,7 @@ describe('an engine that is ended', () => {
 
 test('a link can be redirected once and the new worker receives the waiting target', async () => {
   const page = madeUpPage();
-  const intent = { view: VIEW, full: 3e25 };
+  const intent = { view: VIEW, full: 3e25, tracking: 'land' as const };
   const view = { ...VIEW, chosen: 'block:one/all' };
   open(page, { view, source: 'link', intent });
   await settled();

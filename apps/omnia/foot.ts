@@ -48,9 +48,10 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
   let choice: string | undefined;
   let active: Period | undefined;
   let fixed = false;
-  // A drag lets go of a pin. Pick up the new location only on the next time request.
+  let deep: HTMLOptionElement | undefined;
+  // A view first arriving in Deep time can have no explicit policy. Afterwards the engine keeps it through a drag.
   const beforeTime = () => {
-    if (active?.label === 'Deep time' && last?.view.pin.follows === 'body')
+    if (active?.label === 'Deep time' && last && !last.tracking)
       act({ follow: fixed ? 'coordinates' : 'land' });
   };
   let dated: Dated | undefined;
@@ -156,7 +157,10 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       periods = periodsIn(given.calendar);
       for (const { label } of periods) {
         const option = new Option(label, label);
-        if (label === 'Deep time') option.title = 'Follow this land as the continents move';
+        if (label === 'Deep time') {
+          deep = option;
+          option.title = 'Follow this land as the continents move';
+        }
         range.add(option);
       }
       const stationary = new Option('Deep · fixed', 'fixed');
@@ -170,6 +174,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       if (last) foot.shown(last);
     },
     shown(shown) {
+      const fresh = last !== shown;
       last = shown;
       const { view, pace, around, time } = shown;
       if (!dated) return;
@@ -194,13 +199,34 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       if (!isHeld) {
         active = earth ? periodOf(periods, view, choice) : undefined;
         // A link to fixed coordinates should offer the same choice as a visitor arriving from today.
-        if (!choice && active?.label === 'Deep time') fixed = view.pin.follows === 'place' && !view.pin.rides;
+        if (fresh && active?.label === 'Deep time') {
+          if (shown.tracking) fixed = shown.tracking === 'coordinates';
+          else if (!choice) fixed = view.pin.follows === 'place' && !view.pin.rides;
+        }
+        const seeking = shown.tracking === 'pending';
+        const missing = shown.tracking === 'unavailable';
+        const title = seeking
+          ? 'Finding the plate before moving in time'
+          : missing
+            ? 'No mapped plate here. Holding longitude and latitude.'
+            : 'Follow the land where plate outlines are available';
         const value = fixed && active?.label === 'Deep time' ? 'fixed' : (active?.label ?? 'all');
+        if (deep) {
+          const label =
+            value !== 'Deep time'
+              ? 'Deep time'
+              : seeking
+                ? 'Deep · loading'
+                : missing
+                  ? 'Deep · no plate'
+                  : 'Deep time';
+          if (deep.label !== label) deep.label = label;
+        }
         range.title =
           active?.label === 'Deep time'
             ? fixed
               ? 'Keep longitude and latitude fixed'
-              : 'Follow the land where plate outlines are available'
+              : title
             : 'Timeline range and playback speed';
         if (range.value !== value) range.value = value;
       }

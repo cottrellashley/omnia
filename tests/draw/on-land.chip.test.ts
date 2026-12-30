@@ -123,6 +123,21 @@ describe('a view that does not know how high the land is', { timeout: PATIENCE }
     }
   });
 
+  test('two equal height observations give the same relief and lighting as one', async () => {
+    const plan = planThrough(spotOf(PAVEMENT), 25, 0);
+    const lands = plan.lands.map((land) => ({
+      ...land,
+      tiles: land.tiles.map((tile) => {
+        if (!tile.heights) return tile;
+        const half = { ...tile.heights, step: tile.heights.step / 2 };
+        return { ...tile, heights: { ...half, beside: half } };
+      }),
+    }));
+    expect(lands.some((land) => land.tiles.some((tile) => tile.heights?.beside))).toBe(true);
+    const single = await drawn(plan);
+    expect(apart(single, await drawn({ ...plan, lands }), 8)).toBeLessThan(0.001);
+  });
+
   test('draws the land there, and not the bare ball under it', async () => {
     for (const width of [25, 1.5]) {
       const plan = planThrough(spotOf(PAVEMENT), width, 0);

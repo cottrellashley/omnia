@@ -7,7 +7,7 @@
 
 ## Decision
 
-Keep the visible View in the existing link format. While the requested destination waits, add one optional `intent=1.` followed by the escaped link of the requested View. Within it, `full` can hold the width in metres to recover as the whole grows. Both dates retain every digit. Each link still opens at rest. A control can read the pair with `readVisitLink`, supply both to `open` and save them from the same `Shown` notice with `visitLink`.
+Keep the visible View in the existing link format. While the requested destination waits, add one optional `intent=1.` followed by the escaped link of the requested View. Within it, `full` can hold the width in metres to recover as the whole grows. A waiting place also keeps the optional [tracking choice](0285-earth-continuity.md) in `intent.tracking`. The choice of land or coordinates can survive an unmapped location or a turn away from the ground. Both dates retain every digit. Each link still opens at rest. A control can read the pair with `readVisitLink`, supply both to `open` and save them from the same `Shown` notice with `visitLink`.
 
 The visitor can turn or change time while waiting. On crossing back, use the requested place and width, the present direction in the sky and the new date. Choosing another destination releases the request. Both views must pass the release and access checks. Only the appropriate surrounding view can carry a waiting destination. A nested intent or an unknown version is an error.
 

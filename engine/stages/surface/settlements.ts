@@ -8,7 +8,7 @@ import { dateOfYear } from '../../../contract/time/years.ts';
 import { QUARTER, type TypicalTowns } from '../../../contract/towns.ts';
 import { dressIn, dressOf } from '../../../kit/templates/building/dress.ts';
 import { asHere, settlementSeed } from '../../../kit/templates/typical/town/near.ts';
-import { laidOut, streetAxes } from '../../../kit/templates/typical/town/plan.ts';
+import { canTurn, laidOut, streetAxes } from '../../../kit/templates/typical/town/plan.ts';
 import { oftenOn, suitedIn, type TownHere, townOf } from '../../../kit/templates/typical/town/town.ts';
 import type { Settlements, Spot, StreetNet } from '../../plan/plan.ts';
 import type { Rows } from '../../plan/rows.ts';
@@ -86,12 +86,13 @@ export function streetNetOf(
   if (kept?.rules !== rules || kept.zero !== zero || kept.radius !== radius) {
     const here = asHere(town, { climate, dayOf: (year) => dateOfYear(year, zero).day });
     const { turn, middle, planAt } = laidOut(townOf(here, radius), rules.plans);
+    const founding = planAt(0, 0);
     const quarters = [0, 6, 24].map((column) => {
-      const plan = planAt(column, 0) ?? planAt(0, 0);
+      const plan = planAt(column, 0) ?? founding;
       const winds = plan?.winds ?? 0;
       return {
         winds,
-        turns: winds > 0 && plan?.turned === undefined,
+        turns: plan ? canTurn(plan, founding) : false,
         rows: Math.max(1, Math.round(QUARTER / (plan?.blocks.deep ?? QUARTER))),
       };
     });
@@ -125,13 +126,32 @@ function palette(roofs: StreetNet['roofs']) {
 const ACROSS = 16;
 const HEADER = 8,
   WORDS = 12;
-export function putSettlements(table: Rows, { radius, east, north, span, towns }: Settlements): number {
+export function putSettlements(
+  table: Rows,
+  { radius, east, north, span, towns, reserves = [] }: Settlements,
+): number {
   if (!towns.length || towns.length > 32) return 0;
-  const offset = table.add(HEADER + ACROSS * ACROSS + towns.length * WORDS);
+  const extra = reserves.length ? 1 + 8 * reserves.length : 0;
+  const offset = table.add(HEADER + ACROSS * ACROSS + extra + towns.length * WORDS);
   if (offset === undefined) return 0;
   const scale = radius / span;
-  table.broken(offset, ...east, scale, ...north, radius / QUARTER);
+  // The sign marks a list of open blocks and surveys between the cell
+  // indices and the town records. An ordinary table has no extra words.
+  table.broken(offset, ...east, extra ? -scale : scale, ...north, radius / QUARTER);
   const cells = offset + HEADER;
+  const after = cells + ACROSS * ACROSS;
+  if (extra) {
+    table.whole(after, reserves.length);
+    for (const [i, { up, halfWidth, strip }] of reserves.entries()) {
+      table.broken(
+        after + 1 + 8 * i,
+        ...up,
+        halfWidth / QUARTER,
+        ...(strip?.right ?? [0, 0, 0]),
+        (strip?.halfLength ?? 0) / QUARTER,
+      );
+    }
+  }
   const rows = table.written;
   for (const [i, town] of towns.entries()) {
     const { up, reach, chance, weight } = town;
@@ -153,7 +173,7 @@ export function putSettlements(table: Rows, { radius, east, north, span, towns }
     // The second axis is cross(up, right), leaving three words for the net.
     const right = frame.east.map((n, index) => c * n + s * (frame.north[index] ?? 0));
     table.broken(
-      cells + ACROSS * ACROSS + i * WORDS,
+      after + extra + i * WORDS,
       ...up,
       reach / QUARTER,
       ...right,

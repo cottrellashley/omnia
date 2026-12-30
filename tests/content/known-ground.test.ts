@@ -1,7 +1,9 @@
 import { beforeAll, expect, test } from 'vitest';
+import { directionOf } from '../../contract/directions.ts';
 import { type KnownGround, type KnownOnPage, knownAt } from '../../contract/known-ground.ts';
 import { contentIn, unpacked } from '../../contract/page-file.ts';
 import type { Pair } from '../../contract/places.ts';
+import { blockOf, clearance } from '../../contract/reserves.ts';
 import type { TypicalGround } from '../../contract/typical.ts';
 import { pageOfKnown } from '../../cook/ground/known.ts';
 import { kindsAt } from '../../kit/typical.ts';
@@ -96,4 +98,18 @@ test('the shares are the whole of the ground everywhere, and the rule for the ki
     const laid = kindsAt(typical, { surface: 'land', climate: here.climate, date, known: here.kinds });
     expect(laid.map(({ of }) => of.name).sort()).toEqual(here.kinds.map(({ kind }) => kind).sort());
   }
+});
+
+test('Central Park stays open inside its border, with dated northern extension and buildable neighbours', () => {
+  const open = (at: Pair, year: number) =>
+    known.commons?.some(
+      (c) =>
+        c.start.date.day <= dateOf(`${year}-12-31`).day &&
+        clearance(blockOf(c), directionOf(at), 6371000) <= 0,
+    );
+  expect(open([-73.9654, 40.7829], 1850)).toBe(false);
+  expect(open([-73.9654, 40.7829], 1858)).toBe(true);
+  expect(open([-73.95482, 40.79742], 1858)).toBe(false);
+  expect(open([-73.95482, 40.79742], 2026)).toBe(true);
+  expect(open([-73.974, 40.7829], 2026)).toBe(false);
 });
