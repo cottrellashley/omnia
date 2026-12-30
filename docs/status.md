@@ -10,6 +10,8 @@ Last updated: 29 December 2026.
 
 ## Now
 
+[The Milky Way](log/2026-12-29-galactic-dust.md) gathers dust into thin lanes as the young arms form. Turn from above the disc to its edge to see the wider haze and the knots of glowing gas.
+
 The [early universe](log/2026-12-29-one-universe.md) on this branch has one width until the Milky Way starts to form. Individual stars give light and cannot be destinations. The [release](../content/cosmos/release.yaml) chooses when the way in opens.
 
 [Changing Earth](handoff/earth-change.md) is the current engine work. Dated geography and Borders share interval lookup. Late detail answers at the requested date. Generated ground keeps the ice and coast of a dated picture. [From orbit to a window](handoff/landscape.md) uses dated settlement and farming records in the aerial picture. The optional module lets authors and harnesses query multiple processes of one subject. Its 28 definitions describe how to select a depiction. Physical models, field-by-field publication, laptop timings, a residual blend on some shores and a change of tone over forest remain open.

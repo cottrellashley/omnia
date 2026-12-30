@@ -184,36 +184,65 @@ evidence:
   - { source: block:cosmos/xiang-2025, sure: worked out, facts: [there] }
 
 ---
+source: block:cosmos/guo-2025
+title: Vertical Structure of Interstellar Dust in the Milky Way
+by: H.-L. Guo, B.-Q. Chen, H.-B. Yuan and X.-W. Liu
+link: https://arxiv.org/abs/2509.14669
+licence: Facts. Only the numbers are used.
+credit: Guo and others, 2025
+
+---
+# As the arms form, some of the dust gathers into narrow lanes. The rest stays spread above and below them.
+# At the half radius the two columns together keep the old reference transmission of 0.45. Guo et al., table 1b,
+# at 7.7 to 8.2 kpc, gives the example heights and the split of the column. The history is illustrative.
+part: cloud
+name: diffuse dust
+of: block:cosmos/milky-way
+look: dust
+material: dust
+seed: 22
+dims: 0.55
+spread: { disc: { radius: 4.94e20, half: 2e20, thick: 3.8e18 } }
+there:
+  - { date: -12800000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+  - { date: -7000000000, share: 0.41066179 }
+evidence: [{ source: block:cosmos/guo-2025, sure: example }]
+
+---
 part: cloud
 name: dust
 of: block:cosmos/milky-way
 look: dust
 material: dust
 seed: 13
-rags: 0.75
-dims: 0.55
+rags: 1
+dims: 0.37536706
 spread:
   disc:
     radius: 4.94e20
     half: 2e20
-    thick: 3.1e18
-    arms: { number: 2, pitch: 15, strength: 0.8, turn: { period: 250000000 years, zero: 33300000 } }
+    thick: 1.9e18
+    arms: { number: 2, pitch: 15, strength: 0.95, turn: { period: 250000000 years, zero: 33300000 } }
 there:
-  - { date: -12800000000, share: 0 }
-  - { date: -9000000000, share: 1 }
-evidence: [{ source: block:cosmos/bland-hawthorn-2016, sure: example }]
+  - { date: -9000000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/bland-hawthorn-2016, sure: example }
+  - { source: block:cosmos/guo-2025, sure: example, facts: [spread, dims] }
 
 ---
-# Hydrogen that hot young stars make glow, in red and a little blue-green.
+# Hydrogen that hot young stars make glow, in red and a little blue-green. The split with the blue light below
+# is illustrative. The two clouds have the same dates and together give 1.18e37 W when fully present.
 part: cloud
 name: glowing hydrogen
 of: block:cosmos/milky-way
 look: gas
 material: gas
 seed: 14
-rags: 0.95
+rags: 1
 light:
-  watts: 8e35
+  watts: 2.4e36
   lines:
     - { wave: 6.563e-7, share: 0.8 }
     - { wave: 4.861e-7, share: 0.2 }
@@ -237,8 +266,8 @@ of: block:cosmos/milky-way
 look: gas
 material: gas
 seed: 15
-rags: 0.55
-light: { watts: 1.1e37, kelvin: 25000 }
+rags: 0.96
+light: { watts: 9.4e36, kelvin: 25000 }
 spread:
   disc:
     radius: 4.94e20
