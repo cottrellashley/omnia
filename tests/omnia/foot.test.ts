@@ -78,9 +78,14 @@ function page() {
     () => {},
   );
   foot.opened({ calendar, release });
-  function show(time: LineOfTime, day: number, running = false) {
+  function show(time: LineOfTime | undefined, day: number, running = false) {
     const pace = running ? { days: -1, nanoseconds: 0 } : STILL;
-    foot.shown({ view: { width: 1e25, date: date(day), pace }, time, pace, around: [] } as unknown as Shown);
+    foot.shown({
+      view: { width: 1e25, date: date(day), pace, angles: { stars: [0, 0] } },
+      time,
+      pace,
+      around: [],
+    } as unknown as Shown);
   }
   function move(type: string, clientX: number, pointerId = 1) {
     line.dispatchEvent(Object.assign(new Event(type), { button: 0, clientX, pointerId }));
@@ -101,6 +106,9 @@ test('a single drag keeps its dates through changes of subject, layout and playb
   resize();
   move('pointermove', 650);
   flush();
+  // The new clock may still be loading while the original line remains under the pointer.
+  show(undefined, -384);
+  expect(marker.style.left).toBe('62.500%');
   show(whole, -384);
   move('pointermove', 778);
   flush();

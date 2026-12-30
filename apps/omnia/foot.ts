@@ -190,7 +190,8 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
     shown(shown) {
       const fresh = last !== shown;
       last = shown;
-      const { view, pace, around, time } = shown;
+      const { view, pace, around } = shown;
+      const time = held?.line.given ?? shown.time;
       if (!dated) return;
       const { release, calendar } = dated;
       date = view.date;
@@ -204,7 +205,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       if (moment.textContent !== words) line.setAttribute('aria-valuetext', words);
       write(moment, words);
       write(speed, speedInWords(pace, calendar));
-      const earth = (held?.line.given ?? time)?.of === 'block:cosmos/earth';
+      const earth = time?.of === 'block:cosmos/earth';
       if (!earth) {
         choice = undefined;
         fixed = false;
@@ -252,8 +253,8 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       flow.hidden = active ? !reverse : isStill(view.pace) || isByFlow(view.pace);
       back.disabled = isAtEnd(view.date, 'flow back', release);
       byId('now').hidden = compareDates(view.date, release.present) === 0;
-      const span = held?.line.given ?? (time && active ? periodLine(time, active) : time);
-      if (!span) return;
+      if (!time) return;
+      const span = active && !held ? periodLine(time, active) : time;
       if (!drawn || !isSameLine(drawn.given, span) || drawn.across !== size.line) draw(span, dated);
       const gone = drawn?.ages.shareOf(view.date) ?? 0;
       const share = `${(100 * gone).toFixed(3)}%`;
