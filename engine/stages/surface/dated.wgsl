@@ -246,7 +246,9 @@ fn water_with_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, 
 // tile or a zoom step. The old ice mask wins over exposed ground.
 fn on_survey(map:FromAbove, source:FromAbove, dated:Dated, own:vec3f, moved:vec3f, pixel:f32) -> FromAbove {
   let terrain = relief_near(own,moved);
-  let weight = terrain.weight*(1-map.coarse)*source.land;
+  // A change of date can leave only the coarse colour for a few frames.
+  // The survey has its own coverage and fade. Keep its slopes on land.
+  let weight = terrain.weight*source.land;
   if weight<=0 { return map; }
   let slope = terrain.shape.xy;
   let grade = length(slope);
