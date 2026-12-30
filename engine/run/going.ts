@@ -19,6 +19,8 @@ import type { Moves } from './parts.ts';
 /** A view, and what goes on in it by itself until it comes to its end. */
 export interface Going {
   readonly view: View;
+  /** The view to return to once this release opens the way in. */
+  readonly dormant?: Pick<Going, 'view' | 'inFull' | 'place'>;
   /** While time runs. */
   readonly run?: Run;
   /** What is still to go of a zoom and a turn that a hand has asked for. */

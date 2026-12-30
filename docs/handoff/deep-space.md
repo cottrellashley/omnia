@@ -15,13 +15,19 @@ Open `https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&style=ink&follows=
 | `chosen=block:cosmos/virgo-cluster&width=2e23&date=9761,0` | The nearest great cluster of galaxies, with five names in it |
 | `chosen=block:cosmos/whirlpool&width=1.6e21&date=9761,0` | Two galaxies side by side, one with two great arms |
 | `chosen=block:cosmos/milky-way&width=1.8e21&date=9761,0` | Our galaxy, with a ring round the place of the Sun |
-| `chosen=block:cosmos/near-stars&width=2e17&date=9761,0` | The nearest stars, each with its name |
+| `chosen=block:cosmos/near-stars&width=2e17&date=9761,0` | The stellar neighbourhood and the named systems in it |
 | `chosen=block:cosmos/sirius&width=1e13&date=9761,0` | Two stars that go round each other |
 | `chosen=block:cosmos/solar-system&width=2e16&date=9761,0` | The cloud of comets. At `width=2e13` it is the belts of rocks and ice, and the planets |
 | `chosen=block:cosmos/earth&width=9e8&date=9862,0`, with `stars=167.6,0` in the place of `stars=116,40` | Orion, behind the Earth |
 | The same with `stars=-93.5,-55.9` | The Big Dipper |
 
 `width` is in metres. `date` is in days since 1 January 2000, and the Big Bang is day -5035599077985.
+
+## The same journey through time
+
+The [sky release](../../content/cosmos/release.yaml) chooses when destinations open. Before the Milky Way begins, turn the whole universe and change the date. Its size follows the [dated expansion curve](../log/2026-12-29-one-universe.md). A later galaxy opens at its own start. A live visit keeps the previous destination during a rewind. A saved link to the whole records the visible view alone. Named systems such as Sirius are destinations. Individual stars light the scene, including the Sun in the Solar System. A link that chooses an individual star directly will be refused under [D-0284](../decisions/0284-when-the-way-in-opens.md).
+
+Open [the arms](https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&chosen=block:cosmos/milky-way&follows=body&stars=20,44&width=5.7e20&date=0,0&style=ink) and [the young disc](https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&chosen=block:cosmos/milky-way&follows=body&stars=20,25&width=5.5e20&date=-3652425730485,0&style=ink). Look for the [thin lanes](../log/2026-12-29-galactic-dust.md) only once the arms form. Watch a bright patch while turning the disc. Stars should remain in the same patch when a cell crosses the edge of the picture. For a return to the ground, [the visit test](../../tests/content/navigation.test.ts) goes from a point on a plate to the time before the galaxy and back.
 
 ## How it works
 
@@ -61,8 +67,8 @@ All of this knows kinds alone. The numbers of our own world stand in `content/co
 
 ## Next, in the order in which I would do it
 
-1. **More bright stars that one can fly to:** Betelgeuse, Rigel, Antares, Deneb, Polaris, and the Pleiades as a cluster. A star is a recipe of 25 lines, as in `nearest-stars.yaml`. Take its row out of the catalogue, or it stands there twice: add its number to `OF_THEIR_OWN` in `tools/stars/stars.py` and run that again.
-2. **Laying out the stars more cheaply.** It is the dearest part of a picture of space: 1.1 to 2.8 ms were seen on the owner's MacBook Pro, which is no measure. `members.wgsl` works out where each member lies, and only then whether it can show. Let it ask first whether the member lies within the reach of its light. I estimate that this saves half of the work or more.
+1. **More bright stars in the sky, and systems to visit.** Betelgeuse, Rigel, Antares, Deneb, Polaris, and the Pleiades as a cluster. A star is a recipe of 25 lines, as in `nearest-stars.yaml`. Take its row out of the catalogue, or it stands there twice: add its number to `OF_THEIR_OWN` in `tools/stars/stars.py` and run that again.
+2. **Check the cost of laying out the stars.** The [turn and rise](../log/2026-12-29-turning-round-a-forming-star.md) and [the count](../log/2026-12-29-counting-visible-stars.md) changed when the chip calculates a position and how it counts visible members. Compare the same turns on the two reference laptops.
 3. **Names for the shapes in the sky.** Lines that join the stars of Orion or the Big Dipper, as a layer that can be shown.
 4. **Better distances.** Those of the catalogue are from before the satellites Hipparcos and Gaia, and one star in three is off by more than half. The directions, the brightness and the colours are right all the same.
 5. **Planets of other stars.** Nothing goes round any star but the Sun and the pairs.

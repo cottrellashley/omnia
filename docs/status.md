@@ -14,6 +14,10 @@ Last updated: 30 December 2026.
 
 **[One place through time and zoom](decisions/0280-observations-and-zoom.md).** Over New York choose **Cities** to reach the years from 1600 to the present. Reverse runs ten years per second at the initial setting. **All time** restores the complete line and its usual pace. [The checked-in survey](../content/new-york/README.md) includes earlier plots, reconstructed shorelines and individual construction dates. Farther out, the aerial plan and the streets share their orientation. Borders leave the ground visible. Finer drainage and shaded relief are strongest over the mountains at regional widths.
 
+[The Milky Way](log/2026-12-29-galactic-dust.md) gathers dust into thin lanes as the young arms form. Turn from above the disc to its edge to see the wider haze and the knots of glowing gas.
+
+The [early universe](log/2026-12-29-one-universe.md) has one width until the Milky Way starts to form. Individual stars give light and cannot be destinations. The [release](../content/cosmos/release.yaml) chooses when the way in opens.
+
 [Changing Earth](handoff/earth-change.md) is the current engine work. Dated geography and Borders share interval lookup. Late detail answers at the requested date. Generated ground keeps the ice and coast of a dated picture. [From orbit to a window](handoff/landscape.md) uses dated settlement and farming records in the aerial picture. The optional module lets authors and harnesses query multiple processes of one subject. Its 28 definitions describe how to select a depiction. Physical models, field-by-field publication, laptop timings, a residual blend on some shores and a change of tone over forest remain open.
 
 Choose [Borders](handoff/borders.md) and **3400 BC** to start in Sumer. In **Find**, choose **First civilisations** for a wider map at 3000 BC. The slider follows the world clock. Arrows jump between recorded changes. Pick a territory and choose **Read in Pages** for sources and limits. [D-0277](decisions/0277-world-borders.md) covers the 1,551 mapped names and the 2024 cutoff.

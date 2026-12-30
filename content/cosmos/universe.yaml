@@ -20,9 +20,9 @@ filled with:
   - { after: 300000 years, material: gas, state: first atoms }
   - { after: 10000000 years, material: gas, state: in the dark ages }
   - { after: 1000000000 years, material: plasma, state: between galaxies }
-# How far away the matter was, on each date, whose light reaches us today. In inflation that doubled again and again, each
-# time in as short a time, and came to 10^26 times its first size. After that it goes by the age, first as light ruled how
-# fast everything grew, and then as matter did. From the first nanosecond on a few sizes give every other to within 3 in 100.
+# The same comoving region at every age, scaled to the radius at midnight on 1 January 2000.
+# The first six sizes include an illustrative inflation scenario. From 1,000 Julian years on, interpolate
+# a flat CAMB expansion history. The calibration and the clock are in docs/log/2026-12-29-one-universe.md.
 reach:
   grows: with its age
   sizes:
@@ -32,11 +32,43 @@ reach:
     - { after: 0.00001 seconds, metres: 2.35e14 }
     - { after: 0.00002 seconds, metres: 3.7e14 }
     - { after: 1 second, metres: 8.6e16 }
-    - { date: -13786995000, metres: 3.74e22 }
-    - { date: -13786820000, metres: 2.63e23 }
-    - { date: -13781500000, metres: 2.15e24 }
-    - { date: -8200000000, metres: 2.13e26 }
-    - { date: 2000, metres: 4.4e26 }
+    - { after: 365250 days, metres: 1.633442e22 }
+    - { after: 1870 years, metres: 2.2496044e22 }
+    - { after: 3320 years, metres: 3.0233638e22 }
+    - { after: 5650 years, metres: 3.9846353e22 }
+    - { after: 9300 years, metres: 5.1740211e22 }
+    - { after: 14900 years, metres: 6.641249e22 }
+    - { after: 23400 years, metres: 8.4583187e22 }
+    - { after: 36100 years, metres: 1.0701502e23 }
+    - { after: 54800 years, metres: 1.3462233e23 }
+    - { after: 82500 years, metres: 1.6911689e23 }
+    - { after: 123000 years, metres: 2.1198953e23 }
+    - { after: 183000 years, metres: 2.6630889e23 }
+    - { after: 271000 years, metres: 3.3478261e23 }
+    - { after: 402000 years, metres: 4.2272275e23 }
+    - { after: 598000 years, metres: 5.3648287e23 }
+    - { after: 895000 years, metres: 6.8567969e23 }
+    - { after: 1350000 years, metres: 8.834827e23 }
+    - { after: 2490000 years, metres: 1.2960226e24 }
+    - { after: 4780000 years, metres: 1.9620589e24 }
+    - { after: 9690000 years, metres: 3.0939433e24 }
+    - { after: 21200000 years, metres: 5.1533962e24 }
+    - { after: 54900000 years, metres: 9.6334389e24 }
+    - { after: 173000000 years, metres: 2.0589787e25 }
+    - { after: 768000000 years, metres: 5.5460748e25 }
+    - { after: 2040000000 years, metres: 1.0658307e26 }
+    - { after: 3060000000 years, metres: 1.4022026e26 }
+    - { after: 4210000000 years, metres: 1.746049e26 }
+    - { after: 5490000000 years, metres: 2.1048034e26 }
+    - { after: 6900000000 years, metres: 2.4855688e26 }
+    - { after: 7660000000 years, metres: 2.6883125e26 }
+    - { after: 8440000000 years, metres: 2.8963351e26 }
+    - { after: 9260000000 years, metres: 3.1162233e26 }
+    - { after: 10100000000 years, metres: 3.3439606e26 }
+    - { after: 11000000000 years, metres: 3.5920355e26 }
+    - { after: 11900000000 years, metres: 3.8455649e26 }
+    - { after: 12800000000 years, metres: 4.1057307e26 }
+    - { date: "2000-01-01 00:00", metres: 4.4e26 }
 # All of it goes by in one minute. Most of that goes to what changes in the picture.
 flow:
   # Space doubles again and again, and its light swells up out of one point. After eight doublings it fills the picture.

@@ -12,6 +12,7 @@ import {
   type Records,
   startOf,
 } from './fit/records.ts';
+import { navigationIn } from './fit/views.ts';
 import type { Ground } from './ground.ts';
 import { type Happening, happening } from './happenings.ts';
 import { type Journey, journey } from './journeys.ts';
@@ -247,9 +248,16 @@ function worldOf(records: Records): World {
   const happenings = values(records.happenings);
   const clocks = happenings.flatMap(({ clock }) => clock ?? []);
   // Where its recipes lie is nothing that a release says.
-  const { with: _, ...release } = records.release.value;
+  const { with: _, navigation: __, ...release } = records.release.value;
+  const navigation = navigationIn(records);
   return {
-    release: { ...release, start: startOf(records), layers: layersToAsk(records), clocks },
+    release: {
+      ...release,
+      start: startOf(records),
+      layers: layersToAsk(records),
+      clocks,
+      ...(navigation && { navigation }),
+    },
     sources: values(records.sources),
     things: againstStars(records).map(standingOnGround(records)),
     happenings,

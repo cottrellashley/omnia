@@ -13,7 +13,7 @@ import { findByName } from '../brain/find.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
 import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
-import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
+import { choose, inside, stepIn, widened, zoomTo } from '../brain/moves.ts';
 import { goNear } from '../brain/near.ts';
 import { carriedBy } from '../brain/over.ts';
 import { planOf } from '../brain/plan.ts';
@@ -30,6 +30,7 @@ import type { Known } from '../plan/known.ts';
 import { isSettled, type Need, type Plan, type Stop } from '../plan/plan.ts';
 import type { Painted } from '../shared/theme.ts';
 import { HeldPages, type Places } from './held.ts';
+import { isDistant } from './navigation.ts';
 import type { Moves, Parts } from './parts.ts';
 import type { Screen } from './screen.ts';
 import { Speed } from './speed.ts';
@@ -139,7 +140,18 @@ export function wire({
       speed.turned(now(), hand);
       return turnBy(known(), view, windowOf(size), hand);
     },
+    nearestWidth(view) {
+      const block = known();
+      const { navigation } = block.release;
+      if (!navigation || view.chosen === navigation.root) return undefined;
+      const chosen = block.outside(view.chosen);
+      if (!chosen?.inside || chosen.body) return undefined;
+      const inner = inside(block, view);
+      return inner && isDistant(navigation, inner.thing) ? inner.width : undefined;
+    },
     zoomed(view, width) {
+      const least = width < view.width ? moves.nearestWidth?.(view) : undefined;
+      if (least !== undefined && width < least) width = Math.min(least, view.width);
       const next = zoomTo(known(), view, width);
       if (next) speed.zoomed(now(), view.width, next.width);
       else wishForThing(view.chosen);
@@ -188,6 +200,10 @@ export function wire({
     steppedIn(view, width) {
       const next = stepIn(known(), view, width);
       const { chosen } = next?.view ?? view;
+      if (isDistant(known().release.navigation, chosen)) {
+        const stopped = moves.zoomed(view, width);
+        return stopped && { view: stopped, times: 1 };
+      }
       if (next && (chosen === view.chosen || known().thing(chosen))) {
         speed.zoomed(now(), view.width * next.times, next.view.width);
         return next;

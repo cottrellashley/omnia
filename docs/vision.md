@@ -213,7 +213,7 @@ Three things follow for whoever builds.
 | One can come as close to a moment as to a thing | In part. The line of time counts whole nanoseconds, so inflation has no room on it yet |
 | Before a thing is there, its place shows what it came from | In part. The Sun has its cloud and its disc. Where no recipe tells of anything before, the view says "not there yet" |
 | Each thing says by itself how far off it still counts, and for how long a stretch of time | Built for what stands on the ground ([D-0130](decisions/0130-what-stands-on-the-ground.md), [D-0131](decisions/0131-who-is-drawn-and-when.md)) |
-| For each sort of star there is a true one to go to: a giant, a dwarf, a pulsar, a black hole | Planned |
+| For each sort of star there is a true one to see: a giant, a dwarf, a pulsar, a black hole | Planned |
 | Whatever anybody knows fits in, once it says where, when, how sure and from whom | Built for what the eleven kinds can draw. Designed for sets of data that strangers bring |
 
 ## The whole zoom in one table
@@ -343,7 +343,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | | |
 |---|---|
 | A person sees | Sheets and threads of galaxies round great empty places, turning in depth. At the widest it is one ball, seen from outside. Beyond its edge the ruler shows a labelled diagram with a ring for each age, and never just black |
-| They can | Turn it, go toward any part of it, pick a galaxy that has a recipe, and run time from the Bang to now |
+| They can | Turn it and move time from the Bang to now. The way in opens when the Milky Way starts to form. Choose a galaxy with a recipe once its own time has come ([D-0284](decisions/0284-when-the-way-in-opens.md)) |
 | It looks like | Points and small discs of light, each leaning its own way, in the colours of their stars |
 | Time | The whole grows. A galaxy keeps its share of the way from the middle, so it rides outward by itself ([D-0143](decisions/0143-how-a-thing-grows.md)). On each date the ruler ends where the whole did then. So whoever looks at all of it sees it from its first spark to today ([D-0192](decisions/0192-the-ruler-ends-where-the-whole-does.md)) |
 | Stored | One thing with its size by date. For the web a seed, a count, how far the empty places lie apart, and the brightest and the faintest galaxy. A few galaxies by name |
@@ -360,7 +360,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | | |
 |---|---|
 | A person sees | A wide disc with a golden middle, blue arms and dark lanes of dust. The first contents are the Milky Way and its nearest great neighbours: Andromeda, the Triangulum galaxy and the two Clouds of Magellan |
-| They can | Turn it until it is seen from the edge, go in anywhere among its stars, and fly to a neighbour |
+| They can | Turn it until it is seen from the edge, follow a chosen system among its stars and fly to a neighbour |
 | It looks like | Light that gathers toward the middle. Old stars are golden and young ones blue, and dust takes light away. A star is a point, and never swells into a disc from afar |
 | Time | At a hundred million years a second it turns. Stars go round at their own speeds. The arms are light that goes round, because arms made of the same stars would soon be wound up into a blur. Run back, the disc becomes gas with the first stars in it |
 | Stored | About 200 bytes: a seed, how many stars, the brightest and the faintest, the shape, how it turns, its gas and its dust |
@@ -372,17 +372,17 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 
 ### Stars and black holes
 
-*From about 1,000 light years to 1, and each star from close by.*
+*From about 1,000 light years to 1.*
 
 | | |
 |---|---|
 | A person sees | Suns on every side, with depth. The nearest true stars, and the brightest of them, stand at their true places, each with its name. So do the other stars that an eye sees from the Earth, without a name. The rest are typical. From close by, a star is a burning ball with a surface of its own. A black hole is a dark disc that bends the light of whatever lies behind it |
-| They can | Pick a star that has a name, fly to it, go round it, and see what goes round it |
+| They can | See named stars and follow a system to its planets. Individual stars stay out of reach |
 | It looks like | Blue for the hottest, then white, gold, and red for the coolest. Far off there is a glare, and from close by the face of the star |
 | Time | A star comes out of a cloud, burns, swells and ends. Each of these is a phase with a date, a size and a light. A birth or an end happens at one exact instant, however far off the eye is |
 | Stored | For a star with a recipe: its place, its size, its light, and its phases with their dates and sources. For each other star of the night sky: its place, its way, its light and its colour |
 | Made by rule | All the other stars, and the face of a star that nobody has mapped |
-| Loaded | One page for the star that is chosen, 128 KiB at most, and one with the stars of the night sky |
+| Loaded | One page for the system in view, 128 KiB at most, and one with the stars of the night sky |
 | How far it is | Built: the stars of the galaxy, each at a place that follows from a rule, and the Sun as a burning ball with its glare. 21 true stars within 140 light years, such as Proxima, Sirius and Arcturus, each with its own colour ([D-0127](decisions/0127-stars-one-can-fly-to.md)). The whole night sky of the Earth, whose constellations change their shape over 100,000 years. The Sun is born with a thousand others out of a dark cloud. Designed: the black hole ([plan](plan.md#milestones-2-to-6-one-stage-made-rich-at-a-time), milestone 3) |
 
 **On into a system.** The star is still a point with a glare when its planets begin to show. At true size they would be invisible, so each has a mark, which is a point in a thin ring that keeps its size on the screen. The mark rides on the trail of its orbit. The trails grow until they fill the picture.
