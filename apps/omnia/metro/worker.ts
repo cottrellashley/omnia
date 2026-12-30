@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { mesh } from './geometry.ts';
+import { packed } from './packing.ts';
 import type { Request } from './region.ts';
 import { loadSurvey, loadTile } from './source.ts';
 
@@ -33,9 +34,11 @@ self.onmessage = async ({ data }: MessageEvent<Request & { cancel?: boolean }>) 
             ? []
             : await loadTile(z, x, y, layer, token.signal);
     if (token.signal.aborted) return;
-    const { flat, houses } = mesh(features, z, x, y);
+    const geometry = mesh(features, z, x, y);
+    const flat = packed(geometry.flat),
+      houses = packed(geometry.houses);
     if (!token.signal.aborted)
-      send.postMessage({ key, flat, houses, count: features.length }, [flat.buffer, houses.buffer]);
+      send.postMessage({ key, flat, houses, count: features.length }, [flat.data.buffer, houses.data.buffer]);
   } catch (e) {
     if (!token.signal.aborted) send.postMessage({ key, error: String(e) }, []);
   } finally {

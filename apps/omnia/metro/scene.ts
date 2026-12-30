@@ -7,6 +7,7 @@ import { earth } from '../atlas/paint.ts';
 import { days, type Stop } from '../atlas/records.ts';
 import { crossingMesh, crossings } from './crossings.ts';
 import { fragment, vertex } from './light.ts';
+import { type Packed, packed, stride } from './packing.ts';
 import {
   epochWeights,
   holdLevel,
@@ -35,7 +36,7 @@ const urban = import.meta.glob<string>('./urban/*.png', {
   import: 'default',
   eager: true,
 });
-type Batch = { buffer: WebGLBuffer; count: number };
+type Batch = { buffer: WebGLBuffer; count: number; bounds: Packed['bounds'] };
 type Resident = {
   row: Request;
   flat: Batch | undefined;
@@ -106,6 +107,7 @@ export function metropolis(world: HTMLElement, calendar: Calendar, rows: Stop[],
   const u = program(gl);
   const uniforms = {
     tile: u('tile'),
+    bounds: u('bounds'),
     camera: u('camera'),
     region: u('region'),
     season: u('season'),
@@ -119,6 +121,7 @@ export function metropolis(world: HTMLElement, calendar: Calendar, rows: Stop[],
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.enableVertexAttribArray(0);
   gl.enableVertexAttribArray(1);
+  gl.enableVertexAttribArray(2);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   const maps = ['land', 'epochs', 'urban'].map((name, i) => {
@@ -132,13 +135,14 @@ export function metropolis(world: HTMLElement, calendar: Calendar, rows: Stop[],
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return tex;
   });
-  function batch(a: Float32Array): Batch | undefined {
+  function batch(input: Float32Array | Packed): Batch | undefined {
+    const { data: a, bounds } = input instanceof Float32Array ? packed(input) : input;
     if (!a.length || !gl) return;
     const buffer = gl.createBuffer();
     if (!buffer) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
-    return { buffer, count: a.length / 8 };
+    return { buffer, bounds, count: a.byteLength / stride };
   }
   const floor = batch(
     new Float32Array(
@@ -187,7 +191,7 @@ export function metropolis(world: HTMLElement, calendar: Calendar, rows: Stop[],
           canvas.dataset.failure = error;
           setTimeout(pump, 12500);
         } else {
-          const bytes = flat.byteLength + houses.byteLength;
+          const bytes = flat.data.byteLength + houses.data.byteLength;
           cached.set(key, { row, bytes, count, flat: batch(flat), houses: batch(houses) });
           memory += bytes;
           const needed = new Set(wanted.map((r) => r.key));
@@ -275,8 +279,10 @@ export function metropolis(world: HTMLElement, calendar: Calendar, rows: Stop[],
   function draw(b: Batch | undefined) {
     if (!b || !gl) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, b.buffer);
-    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
-    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
+    gl.uniform4f(uniforms.bounds, ...b.bounds);
+    gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, false, stride, 0);
+    gl.vertexAttribPointer(1, 2, gl.UNSIGNED_BYTE, false, stride, 8);
+    gl.vertexAttribPointer(2, 2, gl.HALF_FLOAT, false, stride, 10);
     gl.drawArrays(gl.TRIANGLES, 0, b.count);
   }
   function paint() {

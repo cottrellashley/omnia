@@ -28,8 +28,10 @@ float confidence(float year){
 export const vertex = `#version 300 es
 precision highp float;
 ${coverage}
-layout(location=0) in vec4 p;
-layout(location=1) in vec4 attr;
+layout(location=0) in vec4 point;
+layout(location=1) in vec2 tags;
+layout(location=2) in vec2 detail;
+uniform vec4 bounds;
 uniform vec4 tile;
 uniform vec4 camera;
 uniform vec4 region;
@@ -42,6 +44,8 @@ out float altitude;
 flat out vec3 info;
 out float life;
 void main(){
+ vec4 p=vec4(bounds.xy+point.xy*bounds.zw,point.z/32.,tags.x);
+ vec4 attr=vec4(tags.y,point.w/65535.,detail);
  float k=(sun.z>0.5)?7.:p.w;
  float year=season.x;
  float seed=attr.y;
