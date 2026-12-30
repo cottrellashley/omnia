@@ -6,13 +6,28 @@ export type TerrainSource = ElevationSource;
 const SIDE = 256;
 
 /** The three PNG channels are consecutive bytes of one height, in units of 1/256 metre. */
-export function metresOf(bytes: Uint8ClampedArray): Float32Array {
+export function metresOf(bytes: Uint8ClampedArray, level = 0): Float32Array {
   if (bytes.length !== SIDE * SIDE * 4) throw new Error('Incomplete height tile.');
   const heights = new Float32Array(SIDE * SIDE);
   for (let i = 0; i < heights.length; i++) {
     const at = i * 4;
     if (bytes[at + 3] !== 255) throw new Error('Missing height in tile.');
     heights[i] = ((bytes[at] ?? 0) - 128) * 256 + (bytes[at + 1] ?? 0) + (bytes[at + 2] ?? 0) / 256;
+  }
+  // A few high resolution source strips contain a single scanline of
+  // invalid heights. Repair only an isolated excursion of several km
+  // between two close neighbours. A step, even a large one, must stay.
+  if (level >= 10) {
+    for (const stride of [SIDE, 1]) {
+      for (let i = stride; i < heights.length - stride; i++) {
+        if (stride === 1 && (i % SIDE === 0 || i % SIDE === SIDE - 1)) continue;
+        const value = heights[i] ?? 0;
+        const a = heights[i - stride] ?? value;
+        if (Math.abs(value - a) < 4096) continue;
+        const b = heights[i + stride] ?? value;
+        if (Math.abs(a - b) < 160 && Math.abs(value - b) >= 4096) heights[i] = (a + b) / 2;
+      }
+    }
   }
   return heights;
 }
@@ -61,7 +76,7 @@ export function terrainSource({ thing, base, survey, ages }: Terrain): TerrainSo
         // A transparent sample must never inherit the last tile's heights.
         canvas.globalCompositeOperation = 'copy';
         canvas.drawImage(image, 0, 0);
-        return metresOf(canvas.getImageData(0, 0, SIDE, SIDE).data);
+        return metresOf(canvas.getImageData(0, 0, SIDE, SIDE).data, z);
       } finally {
         image.close();
       }

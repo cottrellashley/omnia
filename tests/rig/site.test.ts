@@ -45,6 +45,15 @@ describe('a site on this machine', () => {
     expect(headers.has('x-look')).toBe(false);
   });
 
+  test('serves a versioned height grid as binary data', async () => {
+    mkdirSync(join(folder, 'dist/assets'), { recursive: true });
+    writeFileSync(join(folder, 'dist/assets/survey-a1b2.bin'), Buffer.from([0, 65, 0, 10]));
+    const { status, headers, text } = await asked('/assets/survey-a1b2.bin', {});
+    expect(status).toBe(200);
+    expect(headers.get('content-type')).toBe('application/octet-stream');
+    expect(text).toBe('\0A\0\n');
+  });
+
   test('sends on what is to be sent on', async () => {
     const { status, headers } = await asked('/', { redirects: [{ source: '/', destination: '/rig/' }] });
     expect([status, headers.get('location')]).toEqual([307, '/rig/']);

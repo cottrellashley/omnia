@@ -222,6 +222,7 @@ const TYPES: Readonly<Record<string, string>> = {
   '.json': 'application/json; charset=utf-8',
   '.atlas': 'application/json; charset=utf-8',
   '.webp': 'image/webp',
+  '.bin': 'application/octet-stream',
   // The pages of a world have names of their own, and none of them is about a sort of file.
   '': 'application/octet-stream',
 };
