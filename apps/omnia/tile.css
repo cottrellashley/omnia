@@ -1,0 +1,389 @@
+/* All the material, typography and light live within the tile. */
+.omnia #pages {
+  --gold: #ffd999;
+  --paper: #fff8ed;
+  --ash: #acbbc9;
+  --fine: 1px solid #c9dded21;
+  background: linear-gradient(150deg, #152231f7, #09121def 59%, #0d1925f2);
+  border-color: #b3cfe536;
+  border-top-color: #e8f6ff63;
+  border-radius: 18px;
+  box-shadow:
+    0 14px 48px #0005,
+    0 2px 7px #0004,
+    inset 0 1px #ffffff09;
+  backdrop-filter: blur(28px) saturate(1.2);
+}
+.omnia #pages[data-mode="full"] {
+  border-radius: 0;
+}
+#pages #page-handle {
+  padding: 0 9px;
+  background: linear-gradient(105deg, #152433d6, #09111caa);
+  border-bottom: var(--fine);
+}
+#page-tabs .tab-item:has([aria-selected="true"]) {
+  box-shadow: none;
+  color: var(--gold);
+  background-image: linear-gradient(90deg, transparent, #f9d99d 30% 70%, transparent);
+  background-position: bottom;
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+}
+#page-tabs .tab-item:first-child:not(:only-child) {
+  background-color: #142333;
+}
+#page-tabs .tab-item:only-child #tab-home {
+  padding-left: 8px;
+  font-size: 12px;
+}
+#page-tabs .orbit {
+  filter: drop-shadow(0 0 5px #f6b34f40);
+}
+#pages #view-options {
+  background: #0b1726fc;
+  border-color: #8aa5c84a;
+  border-radius: 12px;
+}
+#tile-body #home:not([hidden]) {
+  max-width: 680px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  --inset: clamp(16px, 5.8cqw, 30px);
+}
+#home > * {
+  flex: none;
+}
+#home .portrait {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  flex: 1 0 153px;
+  max-height: clamp(220px, 66cqw, 398px);
+  background: #071321;
+  color: var(--paper);
+}
+.portrait canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.portrait::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(165deg, #06111ef5, #06111e8f 25%, transparent 56%),
+    linear-gradient(to bottom, transparent 66%, #09131f 100%);
+  z-index: -1;
+}
+.home-story {
+  padding: 16px var(--inset) 0;
+  text-shadow:
+    0 1px 3px #020812a6,
+    0 1px 10px #02061199;
+}
+#home .in-view {
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  line-height: 15px;
+}
+#home #field {
+  color: #d3deea;
+  letter-spacing: 0.025em;
+  text-transform: none;
+  font-size: 10.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.home-story h1 {
+  display: block;
+  margin: 6px 0 0;
+  font: 400 clamp(23px, 7.55cqw, 34px) / 1.1 var(--serif);
+  letter-spacing: -0.02em;
+}
+#open-pages {
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
+  max-width: 100%;
+  gap: 9px;
+  text-shadow: inherit;
+}
+#home-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+#open-pages svg {
+  flex: none;
+  color: var(--gold);
+  margin-top: 0.24em;
+}
+#try-scene {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  width: 100%;
+  height: 53%;
+  padding-inline: calc(5.2% - 7px);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  opacity: 0;
+}
+#home .portrait:has(:focus-visible) {
+  outline: 1px solid var(--gold);
+  outline-offset: -2px;
+}
+.portrait .horizon-note {
+  padding: 0 var(--inset) 11px;
+  font-size: 11px;
+  text-shadow: var(--halo);
+  color: #eef6ff;
+  background: linear-gradient(transparent, #09131fdf);
+}
+#here-time {
+  color: var(--gold);
+  text-align: right;
+}
+#across {
+  position: absolute;
+  bottom: 22%;
+  inset-inline: var(--inset);
+  height: 1px;
+  background: #dceeff59;
+  box-shadow: 0 1px 6px #05101a;
+}
+#across::before {
+  position: absolute;
+  content: "";
+  inset: -3px 0;
+  background: repeating-linear-gradient(90deg, #dbeeffab 0 1px, transparent 1px 10%);
+  border-right: 1px solid #dbeeffab;
+}
+#across i {
+  display: block;
+  position: relative;
+  height: 100%;
+  width: var(--part);
+  background: linear-gradient(to right, #ffe3ad5c, #fff2c1);
+}
+#across i::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: -2.5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff8d3;
+  box-shadow:
+    0 0 2px #fff,
+    0 0 7px 2px #ffd38e,
+    0 0 16px 6px #ffab5f5e;
+}
+#invites {
+  position: relative;
+  --done: var(--echo, 0);
+  background: linear-gradient(100deg, #fcc78209, transparent), #09131fb8;
+}
+#home[data-sky] #invites {
+  --done: var(--daylight, 0);
+}
+#invites .invitation {
+  width: 100%;
+  text-align: left;
+  font: 400 clamp(18px, 5.75cqw, 24px) / 1.1 var(--serif);
+  padding: 15px calc(var(--inset) + 42px) 16px var(--inset);
+  display: block;
+  text-wrap: balance;
+}
+#invites small {
+  display: block;
+  font: 550 9px / 1.4 system-ui;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 5px;
+}
+#invites svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: var(--inset);
+  color: var(--gold);
+  pointer-events: none;
+}
+#invites:hover svg {
+  filter: drop-shadow(0 0 6px #fbc471a8);
+}
+#lesson-done {
+  stroke-dasharray: var(--done) 100;
+}
+#measurements {
+  margin-inline: var(--inset);
+  border-block: var(--fine);
+}
+#measurements > div {
+  display: flex;
+  min-height: 46px;
+  align-items: stretch;
+  gap: 8px;
+}
+#measurements > div + div {
+  border-top: var(--fine);
+}
+#home-time,
+#home-scale {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  text-align: left;
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#home:not([data-ticking]) #home-speed {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#home[data-ticking] #home-speed {
+  display: block;
+  color: var(--gold);
+  font-size: 10px;
+}
+#measurements .reading-label,
+#context h2 {
+  color: var(--ash);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0.035em;
+  flex: 0 0 50px;
+}
+#measurements :is(#show-time, #show-zoom) {
+  display: grid;
+  place-items: center;
+  color: var(--ash);
+  width: 36px;
+  margin-right: -8px;
+}
+#measurements [aria-pressed="true"] .shut {
+  display: none;
+}
+#measurements :is(button:hover, [aria-pressed="true"]) svg {
+  color: var(--gold);
+}
+#context {
+  display: flex;
+  align-items: center;
+  padding: 3px var(--inset);
+  gap: 6px;
+  min-height: 45px;
+}
+#connections {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 14px;
+}
+#connections button {
+  overflow: hidden;
+  min-height: 34px;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #d5e2ee;
+}
+#connections button:hover {
+  color: var(--gold);
+}
+#connections button::after {
+  content: " ↗";
+  color: var(--gold);
+  font-size: 10px;
+}
+@media (max-height: 850px) and (max-width: 699px) {
+  #measurements > div {
+    min-height: 40px;
+  }
+  #context {
+    min-height: 39px;
+  }
+  #invites .invitation {
+    padding-block: 10px;
+  }
+}
+@container tile (min-width: 560px) {
+  #tile-body #home:not([hidden]) {
+    padding-block: 16px;
+  }
+  #home .portrait {
+    flex-basis: 245px;
+    border-radius: 14px 14px 0 0;
+  }
+  #measurements > div {
+    min-height: 54px;
+  }
+  #measurements button,
+  #connections button {
+    font-size: 14px;
+  }
+  #measurements .reading-label,
+  #context h2 {
+    font-size: 12px;
+    flex-basis: 75px;
+  }
+  #context {
+    min-height: 52px;
+  }
+  #connections {
+    gap: 24px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #across i::after {
+    animation: send-light 1.8s var(--glide) both;
+  }
+  #across:has(~ input:focus) i::after {
+    animation: none;
+  }
+  #open-pages svg,
+  #invites svg,
+  #tab-home .orbit {
+    transition: transform 0.32s var(--glide);
+  }
+  #open-pages:hover svg {
+    transform: translate(2px, -2px);
+  }
+  #invites:hover svg {
+    transform: translate(2px, -50%);
+  }
+  #tab-home:hover .orbit {
+    transform: rotate(-55deg);
+  }
+}
+
+@keyframes send-light {
+  from {
+    right: calc(100% - 3px);
+  }
+  to {
+    right: -3px;
+  }
+}

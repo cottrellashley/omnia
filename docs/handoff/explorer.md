@@ -14,7 +14,7 @@ Follow something that catches your eye. See what it is, open two related questio
 
 ## Try a task
 
-1. From Earth, choose **Read** to open **Why do the seasons change?** Move the year on the illustration. This changes only the figure.
+1. From Home, choose **The Earth** in the illustration to open **Why do the seasons change?** Move the year on the illustration. This changes only the figure.
 2. Use the orbit at the start of the tab row to return to Home. Open **The Moon**, then choose **Time** on Home. Type a date and leave it unfinished.
 3. Return to Earth. The figure and reading position should be intact. Return to Time. The date should still be waiting for you. Choose **Go** to move the shared clock.
 4. Minimise the tile and turn the globe. Reopen the tile. Home should describe the new view, and each pinned article should still show its own subject.
@@ -29,13 +29,18 @@ On Earth, move across the globe. Home shows where the pointer meets the near sid
 
 Choose **Catch the midnight Sun** on Home or in Explore. The question starts at a sampled latitude when available. Try a wrong answer, take the hint and try again. Drag the sky through a day or use its arrow keys. Look for a day without a sunset and then find one south of the equator. **Free play** keeps the unfinished question available. Sampling a new latitude from the globe there requires choosing **Use … from globe**. Switch tabs or minimise to pause playback. The lesson link opens at the beginning. Progress stays in this session.
 
-The lake is an illustration. The model uses the geometry in the Earth reading, ignores refraction and measures a solar day against a level horizon. Its monthly anchors are the 21sts. Home uses approximate mean solar time for modern Cosmos dates. The engine can hold the lighting fixed at high speeds and uses its own orbit. When a date or globe position is unavailable on Earth, the scene labels an example at 70° N in June.
+The lake is an illustration. The model uses the geometry in the Earth reading, ignores refraction and measures a solar day against a level horizon. Its monthly anchors are the 21sts. Home uses approximate mean solar time for modern Cosmos dates. The engine can hold the lighting fixed at high speeds and uses its own orbit. Where a position or solar time is unavailable, Home offers the light experiment instead.
 
-**Time scale** and **Zoom scale** in **…** toggle independent world instruments. The **On world** switch on each control page has the same effect. Each scale has its own remove button. Both start off and keep the last choice on this device. A full-screen page or too little room can temporarily hide a scale without changing the choice.
+The illustration on Home is a place to try something. Drag across the daylight scene to preview an hour, or across the light track to measure the distance covered. Release to restore the current reading. Keyboard users can focus the illustration, use the arrow keys and return with Escape. The illustrated scene responds to the subject. Its artwork is illustrative and cannot be used to locate individual objects.
+
+**How far can light travel?** takes a copy of the width when the experiment starts. Send the pulse, make a prediction and move the mirror to halve the round trip. The ruler assumes fixed space, even on a cosmological scale. It describes a distance divided by the speed of light. The age of the picture and the travel time through an expanding universe are different quantities. Leaving the tab pauses the pulse. The experiment keeps its width until you choose to use the latest span in free play or restart it.
+
+The eye beside **Time** or **Zoom** switches that scale on or off. Choose the value itself to open the instrument. **Time scale** and **Zoom scale** in **…** toggle the same independent world instruments. The **On world** switch on each control page has the same effect. Each scale has its own remove button. Both start off and keep the last choice on this device. A full-screen page or too little room can temporarily hide a scale without changing the choice.
 
 ## Adding a page
 
 - Start with what a person is trying to do. Put answers, figures, links and sources in a reading. Use an instrument when the task changes the world. Keep supporting choices with that task.
+- The tile takes the existing picture and attention reports through `home.ts`. Keep changes in the tile. Never infer the visible subject from the object the camera follows. Keep the selected latitude while a pointer previews somewhere else.
 - The shell in `apps/omnia/tabs.ts` owns selection, focus, the tab row, placement and minimising. The controls in `home.ts` open single instances of tools. Their panels live in `#tile-body`. Use the available width of the panel, not the width of the screen. A short panel must scroll.
 - `pages/window.ts` owns article history, scroll and the active reading link. Authored articles have a stable key. A live article follows a settled subject. A pinned article changes only on explicit navigation. Keep IDs unique across inactive pages. Pause moving figures off screen.
 - For a lesson, keep simulation state, guidance and the animation clock in its own page. The Daylight example uses `lesson.ts`, pure functions in `daylight.ts` and two canvas views of the same state. A reader or lesson may use the read-only `Look` from `look.ts`. Keep the field of view, pick, pointer and surface sample distinct. Never guess a position from a retained ground angle, an unclassified label or a point outside the globe.

@@ -83,39 +83,48 @@
       </div>
       <div id="tile-body">
         <section id="home" hidden>
-          <div class="home-story">
-            <div class="in-view"><i></i><span id="attention-label">In view</span><span id="field"></span></div>
-            <h1 id="home-title">Omnia</h1>
-            <p id="lead"></p>
-            <button type="button" id="open-pages"><span id="question">Read the page</span> <span aria-hidden="true">↗</span></button>
+          <div class="portrait">
+            <canvas id="here-sky" aria-hidden="true" hidden></canvas>
+            <canvas id="here-space" aria-hidden="true"></canvas>
+            <div class="home-story">
+              <div class="in-view"><i></i><span id="attention-label">In view</span><span id="field"></span></div>
+              <h1><button type="button" id="open-pages"><span id="home-title">Omnia</span>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 10 10 2M3 2h7v7"/></svg>
+              </button></h1>
+            </div>
+            <div id="across" hidden><i></i></div>
+            <div class="horizon-note"><span id="here-hours"></span><span id="here-time"></span></div>
+            <input id="try-scene" aria-label="Try a different time in the illustration" type="range" min="0" max="1440" step="1"/>
           </div>
-          <button id="daylight-invite" type="button" data-go="daylight" hidden>
-            <span class="scene">
-              <canvas id="here-sky" aria-hidden="true"></canvas>
-              <span class="horizon-note"><span id="here-hours"></span><span id="here-time"></span></span>
-            </span>
-            <span class="invitation"><span><small id="daylight-label">Interactive lesson</small>Catch the midnight Sun</span>
-              <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="14" cy="14" r="13"/><path d="M10 14h8m-4-4 4 4-4 4"/></svg>
-            </span>
-          </button>
+          <div id="invites">
+            <button id="daylight-invite" class="invitation" type="button" data-go="daylight" hidden>
+              <span><small id="daylight-label">Interactive lesson</small>Catch the midnight Sun</span>
+            </button>
+            <button id="echo-invite" class="invitation" type="button" data-go="echo" hidden>
+              <span><small id="echo-label">Interactive lesson</small>How far can light travel?</span>
+            </button>
+            <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" aria-hidden="true">
+              <circle cx="17" cy="17" r="15" opacity=".3"/><circle id="lesson-done" cx="17" cy="17" r="15" pathLength="100" transform="rotate(-90 17 17)"/>
+              <path d="M11 17h11m-5-5 5 5-5 5"/>
+            </svg>
+          </div>
           <div id="measurements">
-            <button id="home-time" type="button" aria-controls="time-page">
-              <span class="reading-label">Time</span>
-              <span id="home-date"></span>
-              <span id="home-speed"></span>
-              <i id="time-trace" aria-hidden="true"></i>
-            </button>
-            <button id="home-scale" type="button" aria-controls="scale-page">
-              <span class="reading-label">Scale</span>
-              <span id="home-width"></span>
-              <span>Across the view</span>
-              <i id="scale-trace" aria-hidden="true"></i>
-            </button>
+            <div>
+              <button id="home-time" type="button" aria-controls="time-page">
+                <span class="reading-label">Time</span>
+                <span><span id="home-date"></span><span id="home-speed"></span></span>
+              </button>
+              <button id="show-time" type="button" aria-controls="world-time" aria-label="Time scale on the world"></button>
+            </div>
+            <div>
+              <button id="home-scale" type="button" aria-controls="scale-page">
+                <span class="reading-label">Zoom</span>
+                <span id="home-width"></span>
+              </button>
+              <button id="show-zoom" type="button" aria-controls="world-zoom" aria-label="Zoom scale on the world"></button>
+            </div>
           </div>
-          <div id="context">
-            <h2>Connected pages</h2>
-            <div id="connections"></div>
-          </div>
+          <div id="context"><h2>Related</h2><div id="connections"></div></div>
         </section>
         <section id="find" hidden>
           <div class="query">
@@ -132,6 +141,7 @@
             </div>
             <h2>Learn</h2>
             <button type="button" data-go="daylight">Catch the midnight Sun</button>
+            <button type="button" data-go="echo">How far can light travel?</button>
             <button type="button" id="follow-view">Follow the view</button>
             <button type="button" id="page-library-button">Browse all pages</button>
             <button type="button" id="guide-open" data-go="guide" aria-keyshortcuts="?">How to explore</button>
@@ -146,6 +156,7 @@
           <input id="library-words" type="search" placeholder="Search all pages" aria-label="Search Pages" autocomplete="off" />
           <div id="catalog"></div>
         </section>
+        <section id="echo" hidden></section>
         <section id="daylight" hidden></section>
         <section id="time-page" hidden></section>
         <section id="scale-page" hidden></section>
@@ -159,7 +170,9 @@
             <dt>Open another page</dt>
             <dd>Choose + to search or browse. Select a name to read, or a destination to travel. In an article, hold ⌘ or Ctrl when following a link to open a separate tab.</dd>
             <dt>Explore time and scale</dt>
-            <dd>Select a measurement on Home. Space plays or pauses the world. In the ••• menu, turn the time and zoom scales on or off independently.</dd>
+            <dd>Select a measurement on Home. Space plays or pauses the world. The eyes beside Time and Zoom show or hide each scale. You can also use the ••• menu.</dd>
+            <dt>Try the illustration</dt>
+            <dd>Drag across the picture in Home, or focus it and use the arrows. Preview daylight at a place or trace a beam of light across the current width. Release to return to the live reading. The title opens a reading tab.</dd>
             <dt>Pick a place</dt>
             <dd>Point at a name or the globe to preview it. Click to keep the selection on Home. Double-click to fly there. Escape releases a selection.</dd>
             <dt>Keep your place</dt>

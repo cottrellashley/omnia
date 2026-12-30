@@ -19,6 +19,33 @@ export const startingPoints: Readonly<Record<string, readonly string[]>> = {
 
 // Only trusted, local figures can run. The catalog is loaded with the reader, never by the globe.
 export const chapters: Readonly<Record<string, Chapter>> = {
+  'block:cosmos/universe': {
+    name: 'The observable universe',
+    field: 'Cosmology',
+    lead: 'Follow a bright thread until it meets another. Now imagine shrinking our entire galaxy to a speck along one of those threads.',
+    question: 'Why does the web have gaps?',
+    text: 'The early universe was almost smooth. In places that began a little denser, gravity gathered more matter. The richest knots grew at the crossings. Between the threads, great stretches of space were left with far less matter.',
+    sources: [['Planck Collaboration · Cosmological parameters', 'https://arxiv.org/abs/1807.06209']],
+    next: ['block:cosmos/milky-way', 'block:cosmos/near-stars'],
+  },
+  'block:cosmos/milky-way': {
+    name: 'The Milky Way',
+    field: 'Galactic astronomy',
+    lead: 'Imagine seeing the Milky Way from above. Its disc spreads out in a spiral. Our view of it begins inside that disc, far from the bright centre.',
+    question: 'Why do we see a band of light?',
+    text: 'Look along the disc and your gaze travels past layer after layer of stars. Look up out of the disc and you reach the edge of the crowded region much sooner. The band traces the long way through.',
+    sources: [['Bland-Hawthorn and Gerhard · The Galaxy in context', 'https://arxiv.org/abs/1602.07702']],
+    next: ['block:cosmos/near-stars', 'block:cosmos/universe'],
+  },
+  'block:cosmos/near-stars': {
+    name: 'The nearest stars',
+    field: 'Starlight',
+    lead: 'At night your eyes collect light that left different stars at different moments. Even a single glance brings those moments together.',
+    question: 'What does one light year measure?',
+    text: 'A light year is the distance light travels in a vacuum in one year. If a star is four light years away, a flash from it takes about four years to reach us. A reply would take another four years to get back.',
+    sources: [],
+    next: ['block:cosmos/solar-system', 'block:cosmos/milky-way'],
+  },
   'block:cosmos/earth': {
     name: 'The Earth',
     field: 'Planetary science',

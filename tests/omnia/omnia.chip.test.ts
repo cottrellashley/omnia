@@ -228,6 +228,73 @@ describe('a link', { timeout: PATIENCE }, () => {
 });
 
 describe('round the picture', { timeout: PATIENCE }, () => {
+  test('the tile shortcuts and the menu agree when either scale is added or removed', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await untilLinked(page, isAsWide(FIRST.width));
+    const view = new URL(page.url()).hash;
+    await page.click('#home-open');
+    const check = async (kind: 'time' | 'zoom', on: boolean) => {
+      await until(() => page.isVisible(`#world-${kind}`)).toBe(on);
+      expect(await page.getAttribute(`#show-${kind}`, 'aria-pressed')).toBe(String(on));
+      const menu = page.locator(`#on-world [data-world-scale="${kind}"]`);
+      expect(await menu.getAttribute('aria-pressed')).toBe(String(on));
+      expect(new URL(page.url()).hash).toBe(view);
+    };
+    await check('time', false);
+    await check('zoom', false);
+    await page.click('#show-time');
+    await check('time', true);
+    await check('zoom', false);
+    await page.click('#show-zoom');
+    await check('zoom', true);
+    await page.click('#world-time-remove');
+    await check('time', false);
+    await check('zoom', true);
+    await page.click('#world-zoom-remove');
+    await check('zoom', false);
+    await unfold(page);
+    await page.click('#on-world [data-world-scale="time"]');
+    await check('time', true);
+  });
+
+  test('the echo lesson waits for an answer and a mirror position, then pauses away from its tab', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await untilLinked(page, isAsWide(FIRST.width));
+    const view = new URL(page.url()).hash;
+    await fromHome(page, 'echo-invite');
+    expect(await page.getAttribute('#tab-echo', 'aria-selected')).toBe('true');
+    expect(await page.isVisible('#echo')).toBe(true);
+    expect(new URL(page.url()).hash).toBe(view);
+    const answers = page.locator('#echo-answers button');
+    expect(await answers.count()).toBe(3);
+    expect(await page.isVisible('#echo-next')).toBe(false);
+    await answers.first().click();
+    expect(await page.isVisible('#echo-next')).toBe(false);
+    await answers.nth(1).click();
+    await page.click('#echo-next');
+    expect(await page.inputValue('#echo-mirror')).toBe('50');
+    expect(await page.isVisible('#echo-next')).toBe(false);
+    await page.press('#echo-mirror', 'Home');
+    expect(await page.inputValue('#echo-mirror')).toBe('5');
+    for (let step = 0; step < 20; step++) await page.keyboard.press('ArrowRight');
+    expect(await page.inputValue('#echo-mirror')).toBe('25');
+    await page.click('#echo-next');
+    expect(new URL(page.url()).hash).toBe(view);
+    await page.click('#echo-send');
+    const playing = page.locator('#echo-send[data-playing]');
+    await until(() => playing.count()).toBe(1);
+    await page.click('#tab-home');
+    expect(await page.isVisible('#echo')).toBe(false);
+    expect(await page.getAttribute('#echo-send', 'data-playing')).toBeNull();
+    expect(new URL(page.url()).hash).toBe(view);
+    await page.click('#tab-echo');
+    expect(await page.inputValue('#echo-mirror')).toBe('25');
+    expect(await page.getAttribute('#echo-send', 'data-playing')).toBeNull();
+    expect(new URL(page.url()).hash).toBe(view);
+  });
+
   test('a lesson can be interrupted, explored freely and completed without moving the world', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));

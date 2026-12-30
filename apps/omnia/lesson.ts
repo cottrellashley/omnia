@@ -202,6 +202,10 @@ export function daylightLesson(read: (id: string) => void) {
     write(next, which === 'reverse' ? 'Finish & experiment →' : 'Continue →');
     write(mode, lab ? (resume ? 'Resume lesson' : 'Try again') : 'Free play');
     const step = which === 'predict' ? 1 : which === 'find' ? 2 : 3;
+    byId('invites').style.setProperty(
+      '--daylight',
+      String(lab ? (complete ? 100 : 0) : ((step - 1) * 100) / 3),
+    );
     write(progress, lab ? (complete ? 'Lesson complete  ✓' : 'Free play') : `Lesson  ·  ${step} / 3`);
     write(
       byId('daylight-label'),

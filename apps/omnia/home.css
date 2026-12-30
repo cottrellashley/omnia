@@ -299,17 +299,10 @@
   scrollbar-width: thin;
   scrollbar-color: #8098b44a transparent;
 }
-#tile-body > :is(#home, #find, #guide, #library, #credits) {
+#tile-body > :is(#find, #guide, #library, #credits) {
   max-width: 538px;
   margin-inline: auto;
   padding: 15px var(--gutter) 12px;
-}
-#home {
-  display: flex;
-  flex-direction: column;
-}
-#home > * {
-  flex: none;
 }
 .in-view,
 #home h2,
@@ -341,7 +334,6 @@
   font-weight: 500;
   letter-spacing: 0.06em;
 }
-#home-title,
 #guide h1 {
   display: block;
   font: 400 26px / 1.15 var(--serif);
@@ -349,92 +341,6 @@
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
-#lead {
-  margin: 0;
-  color: #c5cfd8;
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-#open-pages {
-  text-align: left;
-  line-height: 1.4;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 29px;
-  color: var(--gold);
-  font-weight: 500;
-  margin-top: 2px;
-}
-#open-pages:hover {
-  color: var(--paper);
-}
-#measurements {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-block: 7px 13px;
-  padding-block: 10px 11px;
-  border-block: var(--fine);
-}
-#measurements button {
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  min-width: 0;
-  gap: 2px;
-  border-radius: 0;
-}
-#home-time {
-  padding-right: 13px;
-}
-#home-scale {
-  padding-left: 14px;
-  border-left: var(--fine);
-}
-#measurements button span:nth-child(2) {
-  flex: 1;
-  font: 400 16px / 1.25 var(--serif);
-  padding-top: 3px;
-  overflow-wrap: anywhere;
-}
-#measurements button span:nth-child(3) {
-  font-size: 10.5px;
-  line-height: 15px;
-  color: var(--ash);
-  padding-bottom: 8px;
-}
-#measurements i {
-  width: 100%;
-  margin-top: auto;
-  position: relative;
-  height: 9px;
-  background:
-    repeating-linear-gradient(90deg, #a1bad173 0 1px, transparent 1px 5px) left bottom / 100% 4px no-repeat,
-    repeating-linear-gradient(90deg, #b8cde085 0 1px, transparent 1px 25px);
-}
-#scale-trace {
-  transform: scaleX(-1);
-}
-#measurements i::after {
-  content: "";
-  position: absolute;
-  left: var(--at, 50%);
-  bottom: -1px;
-  height: 11px;
-  width: 2px;
-  background: var(--gold);
-  box-shadow: 0 0 6px #ffda9666;
-}
-#measurements button:hover .reading-label {
-  color: var(--gold);
-}
-#context {
-  margin-bottom: 0;
-}
-#connections {
-  margin-top: 5px;
-}
-#connections button,
 #read-results button,
 #catalog button,
 #index button,
@@ -447,31 +353,6 @@
   font-size: 12px;
   text-align: left;
 }
-#connections button::before {
-  content: "";
-  width: 13px;
-  height: 13px;
-  margin-left: 2px;
-  border-radius: 50%;
-  border: 1px solid #bed1df99;
-}
-#connections [data-entry$="/moon"]::before {
-  box-shadow: inset -4px 0 #bed1df;
-  transform: rotate(28deg);
-}
-#connections [data-entry$="/sun"]::before {
-  border: 3px double #eace9b96;
-  background: #eace9bd1;
-  background-clip: content-box;
-  box-shadow: 0 0 6px #eace9b40;
-}
-#connections [data-entry$="/solar-system"]::before {
-  background: radial-gradient(circle, #bed1df 1px, transparent 2px);
-  outline: 1px solid #bed1df55;
-  outline-offset: 2px;
-  transform: scaleY(0.74) rotate(-20deg);
-}
-#connections button::after,
 #index button::after,
 #catalog button::after,
 #read-results button::after {
@@ -489,21 +370,6 @@
   font-size: 11px;
 }
 
-#connections [data-entry$="/earth"]::before {
-  background: linear-gradient(130deg, #6d94c4, #9bbeb9 42%, #405c80 51%, #0c1723 75%);
-}
-
-@container tile (max-width: 315px) {
-  #home-title {
-    font-size: 23px;
-  }
-  #lead {
-    line-height: 1.42;
-  }
-  #measurements button span:nth-child(2) {
-    font-size: 15px;
-  }
-}
 #view-options {
   position: absolute;
   top: 38px;
@@ -653,7 +519,6 @@
   font-size: 11px;
 }
 @media (pointer: coarse) {
-  #connections button,
   #index button,
   #found [role="option"] {
     min-height: 40px;
@@ -669,7 +534,6 @@
 #page-handle:has(.tab-item:only-child) .explore-title {
   display: inline;
 }
-#connections button:hover::after,
 #index button:hover::after {
   color: var(--gold);
 }
@@ -707,26 +571,5 @@
     transition:
       color 130ms ease,
       background-color 130ms ease;
-  }
-}
-
-/* On a phone, give the question and all three related readings room. The full lead opens with the article. */
-@media (max-width: 699px) and (max-height: 960px) {
-  #pages[data-mode="tile"] #home {
-    padding-block: 12px;
-  }
-  #pages[data-mode="tile"] #home-title {
-    font-size: 23px;
-    margin-block: 6px 0;
-  }
-  #pages[data-mode="tile"] #lead {
-    display: none;
-  }
-  #pages[data-mode="tile"] #measurements {
-    margin-block: 4px 9px;
-    padding-block: 7px;
-  }
-  #pages[data-mode="tile"] #connections button {
-    min-height: 36px;
   }
 }

@@ -216,8 +216,13 @@ export function makeReader(release: string, travel: (id: string) => void, tabs: 
 
   return {
     read(id) {
+      const label = latest?.names.find((item) => item.thing === id);
+      const named: Subject | undefined = label && { id, name: label.name, kind: 'thing' };
       const subject =
-        entryFor(id) ?? neighbours(latest).find((item) => item.id === id) ?? (latest && subjectOf(latest));
+        entryFor(id) ??
+        neighbours(latest).find((item) => item.id === id) ??
+        named ??
+        (latest && subjectOf(latest));
       if (subject) pin(subject, neighbours(latest));
       else address();
     },

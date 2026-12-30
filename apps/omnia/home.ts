@@ -1,16 +1,19 @@
+import { isStill } from '../../contract/time/pace.ts';
 import type { Shown } from '../../engine/act/notices.ts';
 import { coordinates } from './attention.ts';
 import { byId, write } from './by-id.ts';
-import { daylight, solarMoment } from './daylight.ts';
-import { clock, duration, skyCanvas } from './horizon.ts';
+import { echoLesson } from './echo.ts';
 import { daylightLesson } from './lesson.ts';
 import type { Look } from './look.ts';
-import { chapters, startingPoints } from './pages/chapters.ts';
+import { portrait } from './portrait.ts';
+import { nearbyReadings, tileFocus } from './tile-state.ts';
 import './light.css';
+import './tile.css';
 import { makeTabs } from './tabs.ts';
 
 const tools = {
   daylight: 'Daylight',
+  echo: 'Light echo',
   time: 'Time',
   scale: 'Scale',
   history: 'History',
@@ -30,11 +33,14 @@ interface Actions {
 
 /** The overview, instruments, and articles share one window. Only the overview always tracks the picture. */
 export function setUpHome(actions: Actions) {
-  const sky = skyCanvas(byId<HTMLCanvasElement>('here-sky'));
+  const draw = portrait();
+  const echo = echoLesson();
+  scaleShortcuts();
   const lesson = daylightLesson(actions.read);
   const tabs = makeTabs(() => {
     const active = !byId('daylight').hidden && !byId('pages').hidden;
     if (!active) lesson.pause();
+    if (byId('echo').hidden || byId('pages').hidden) echo.pause();
     actions.changed(active);
   });
   let subject = '';
@@ -63,6 +69,7 @@ export function setUpHome(actions: Actions) {
     const panel = byId(['history', 'borders', 'time', 'scale'].includes(id) ? `${id}-page` : id);
     tabs.open(id, tools[id], panel, () => actions.leave(id));
     if (id === 'daylight') lesson.start();
+    if (id === 'echo') echo.open();
     if (id === 'find') actions.find();
     if (id === 'credits') byId<HTMLDetailsElement>('sources').open = true;
     if (id === 'library') {
@@ -106,73 +113,49 @@ export function setUpHome(actions: Actions) {
       ['width-now', 'home-width'],
     ] as const
   ).map(([from, to]) => [byId(from), byId(to)] as const);
-  const earth = 'block:cosmos/earth';
-  const invite = byId('daylight-invite');
   const status = byId('pointing');
+  const home = byId('home');
+  const title = byId('home-title');
+  const related = byId('connections');
+  let previous = '';
   function shown(notice: Shown, look: Look) {
     for (const [from, to] of fields) write(to, from.textContent || '—');
-    trace('time-trace', byId('date-here').style.left);
-    trace('scale-trace', byId('width-here').style.top);
-    const { view, picked, pointed, point, marked, centre, body } = look;
-    selection = picked?.id;
-    const hovering = !!(pointed || point);
-    const target = pointed ?? (point ? view : (picked ?? view));
-    const { id, name, kind } = target;
-    const where = hovering ? point : (marked ?? centre);
-    const chapter = chapters[id];
-    const label = hovering ? 'Pointing at' : picked || marked ? 'Selected' : 'In view';
-    const field =
-      where && (id === body || kind === 'place' || point || marked)
-        ? coordinates(where)
-        : (chapter?.field ?? (kind === 'place' ? 'Geography' : ''));
-    write(byId('attention-label'), label);
-    write(byId('field'), field);
+    const focus = tileFocus(notice, look);
+    const { id, name } = focus.subject;
+    selection = look.picked?.id;
+    write(byId('attention-label'), focus.label);
+    write(byId('field'), focus.context || focus.field);
     const compact = byId('rest-spot');
-    compact.hidden = !(hovering ? point : marked);
-    if (!compact.hidden && where) write(compact, coordinates(where));
-    status.hidden = !hovering;
-    if (hovering) write(status, name + (where ? `  ·  ${coordinates(where)}` : ''));
-    const globe = body === earth ? (marked ?? centre) : undefined;
-    lesson.locate(globe?.[1]);
-    const local =
-      body === earth && where && (id === earth || point || marked || kind === 'place')
-        ? solarMoment(notice.view.date, where[0])
-        : undefined;
-    const scenic = !!local || id === earth;
-    invite.hidden = !scenic;
-    if (scenic) {
-      const location =
-        local && where ? { ...local, latitude: where[1] } : { latitude: 70, month: 5, hour: 0 };
-      sky(location);
-      const { hours } = daylight(location.latitude, location.month, location.hour);
-      write(byId('here-hours'), local ? `${duration(hours)} of daylight` : 'June at 70° N');
-      write(byId('here-time'), `${clock(location.hour)} solar time`);
+    const location = focus.over ? look.point : look.marked;
+    compact.hidden = !location;
+    if (location) write(compact, coordinates(location));
+    status.hidden = !focus.over;
+    if (focus.over) write(status, [name, focus.field].filter(Boolean).join('  ·  '));
+    lesson.locate(focus.latitude);
+    const step = look.view.id === id ? undefined : notice.around.find((item) => item.thing === id);
+    const span = step?.width ?? notice.view.width;
+    echo.width(span);
+    home.toggleAttribute('data-ticking', !isStill(notice.view.pace));
+    const scenic = !!focus.sky;
+    home.toggleAttribute('data-sky', scenic);
+    const invite = byId('daylight-invite');
+    if (invite.hidden === scenic || byId('echo-invite').hidden !== scenic) {
+      invite.hidden = !scenic;
+      byId('echo-invite').hidden = scenic;
     }
-    const root = byId('home');
-    const changed = root.hasAttribute('data-sky') !== scenic;
-    if (!changed && id === subject && name === byId('home-title').textContent) return;
-    root.toggleAttribute('data-sky', scenic);
-    subject = id;
-    write(byId('home-title'), name);
-    const nearby = notice.around.filter((step) => step.thing !== id).reverse();
-    const related = chapter?.next ?? (scenic ? [earth, 'block:cosmos/sun', 'block:cosmos/moon'] : []);
-    const keys = new Set([
-      ...related,
-      ...nearby.map((step) => step.thing),
-      ...(startingPoints[notice.view.release] ?? []),
-    ]);
-    keys.delete(id);
-    const connections = [...keys].slice(0, 3).map((key) => {
-      const title = chapters[key]?.name ?? nearby.find((step) => step.thing === key)?.name ?? key;
-      return entry(key, scenic ? title.replace(/^The /, '') : title, actions.read);
-    });
-    byId('context').hidden = !connections.length;
-    byId('connections').replaceChildren(...connections);
-    const parent = notice.around[notice.around.findIndex((step) => step.thing === id) - 1];
-    write(byId('lead'), chapter?.lead ?? (parent ? `Part of ${parent.name.replace(/^The /, 'the ')}.` : ''));
-    write(byId('question'), scenic ? 'Read' : (chapter?.question ?? `Read about ${name}`));
-    byId('open-pages').title = chapter?.question ?? `Read about ${name}`;
-    tabs.rest();
+    draw(span, focus.picture, !!step, focus.sky);
+    if (subject !== id || title.textContent !== name) {
+      subject = id;
+      write(title, name);
+      byId('open-pages').title = `Read about ${name}`;
+      tabs.rest();
+    }
+    const readings = nearbyReadings(notice, id);
+    const key = JSON.stringify(readings);
+    if (key === previous) return;
+    previous = key;
+    byId('context').hidden = !readings.length;
+    related.replaceChildren(...readings.map(([key, label]) => entry(key, label, actions.read)));
   }
   return { tabs, go, shown, overview: () => tabs.open('home', 'Home', byId('home'), () => {}) };
 }
@@ -186,7 +169,22 @@ function entry(id: string, title: string, read: (id: string) => void) {
   return button;
 }
 
-function trace(id: string, position: string) {
-  const mark = byId(id);
-  if (position && mark.style.getPropertyValue('--at') !== position) mark.style.setProperty('--at', position);
+/** The existing menu owns persistence, placement and commands. Mirror its state
+ * here so the two instruments can be shown or put away without leaving Home. */
+function scaleShortcuts() {
+  for (const kind of ['time', 'zoom']) {
+    const button = byId(`show-${kind}`);
+    const toggle = byId('on-world').querySelector<HTMLButtonElement>(`[data-world-scale="${kind}"]`);
+    if (!toggle) continue;
+    button.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+      <path d="M2 12Q12 -1 22 12Q12 25 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="shut" d="M4 4L20 20"/>
+    </svg>`;
+    const reflect = () => {
+      button.setAttribute('aria-pressed', toggle.getAttribute('aria-pressed') ?? 'false');
+      button.title = toggle.title;
+    };
+    button.onclick = () => toggle.click();
+    new MutationObserver(reflect).observe(toggle, { attributes: true, attributeFilter: ['aria-pressed'] });
+    reflect();
+  }
 }

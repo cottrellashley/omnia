@@ -1,41 +1,3 @@
-/* One sky belongs to both the current place and the experiment. */
-#home[data-sky] .home-story {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  row-gap: 6px;
-  margin-bottom: 10px;
-}
-#home[data-sky] .in-view {
-  grid-column: 1 / -1;
-}
-#home[data-sky] #home-title {
-  margin: 0;
-  font-size: 24px;
-}
-#home[data-sky] #open-pages {
-  margin: 0;
-  min-width: 45px;
-  justify-content: end;
-}
-#home[data-sky] #lead,
-#home[data-sky] #context :where(h2),
-#home[data-sky] #connections button::after {
-  display: none;
-}
-#home[data-sky] #connections {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
-  justify-content: space-between;
-  margin: 0;
-}
-#home[data-sky] #measurements {
-  margin: 0 0 6px;
-}
-#field {
-  font-variant-numeric: tabular-nums;
-}
 #pointing {
   position: absolute;
   pointer-events: none;
@@ -58,11 +20,6 @@
 #pages:has(#home:not([hidden])) #pointing {
   display: none;
 }
-#daylight-invite {
-  display: block;
-  margin: 0 calc(-1 * var(--gutter));
-  text-align: left;
-}
 .scene {
   display: block;
   position: relative;
@@ -78,7 +35,6 @@
 }
 .horizon-note,
 .light-time,
-.invitation,
 .lesson header,
 #light-tuning label,
 .light-links {
@@ -99,28 +55,12 @@
   text-shadow: 0 1px 4px #001;
   font-variant-numeric: tabular-nums;
 }
-.invitation {
-  font: 400 20px / 1.15 var(--serif);
-  padding: 10px var(--gutter) 12px;
-  background: linear-gradient(to right, #edc38109, transparent);
-}
-.invitation small,
 #light-progress {
   display: block;
   font: 550 9.5px / 1.45 system-ui;
   text-transform: uppercase;
   letter-spacing: 0.115em;
   color: var(--gold);
-}
-.invitation small {
-  margin-bottom: 3px;
-}
-.invitation svg {
-  flex: none;
-  color: var(--gold);
-}
-#daylight-invite:hover svg {
-  fill: #edc38117;
 }
 #view-options #on-world {
   border-bottom: var(--fine);
@@ -292,34 +232,6 @@
   padding-top: 9px;
   margin: 14px 0 0;
 }
-#home[data-sky] #connections button {
-  width: auto;
-  gap: 8px;
-  font-size: 11.5px;
-}
-
-@media (max-width: 699px) and (max-height: 960px) {
-  #home[data-sky] .home-story {
-    margin-bottom: 6px;
-    row-gap: 3px;
-  }
-  #home[data-sky] .scene {
-    height: 112px;
-  }
-  .invitation {
-    font-size: 18px;
-    padding-block: 6px 8px;
-  }
-  #pages #home[data-sky] #measurements {
-    margin-block: 0;
-  }
-  #home[data-sky] #measurements button span:nth-child(2) {
-    font-size: 15px;
-  }
-  #home[data-sky] #measurements button span:nth-child(3) {
-    padding-bottom: 4px;
-  }
-}
 @container tile (min-width: 560px) {
   #daylight .lesson {
     font-size: 15px;
@@ -336,12 +248,8 @@
   #light-feedback {
     font-size: 14px;
   }
-  .lesson .scene,
-  #daylight-invite .scene {
+  .lesson .scene {
     border-radius: 12px;
-  }
-  #home[data-sky] {
-    padding-top: 28px;
   }
 }
 
