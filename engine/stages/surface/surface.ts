@@ -12,6 +12,7 @@ import {
   KEPT,
   LAID,
   LIVING,
+  LOCAL_ELEVATION,
   MAPPED,
   NEAR,
   NOISE,
@@ -94,7 +95,8 @@ export async function buildSurface(
   { tiles, looks, pictures, climates }: GridPools,
   { bricks, sky, rims, rimsUnderAll }: SurfaceReads,
   elevation: readonly GPUBindGroupEntry[],
-  only?: readonly string[],
+  only: readonly string[] | undefined,
+  maps: { readonly survey: boolean; readonly ages: boolean },
 ): Promise<SurfaceStage> {
   const { device } = chip;
   const numbers = new BallNumbers();
@@ -104,12 +106,25 @@ export async function buildSurface(
   const pools = lists.map(({ bytes }, at) => {
     return makeBufferPool(chip, names[at] ?? '', { slots: 1, bytes, usage: GPUBufferUsage.STORAGE });
   });
+  // These choices last for the lifetime of the drawer. A branch on a uniform
+  // would still compile every height sampler at each call to add_layers.
+  // Keep the source line numbers for errors reported by buildShader.
+  const heights = { tiles: elevation.length > 0, ...maps };
+  const specialize = (code: string) =>
+    code.replace(
+      /^ *\/\/ heights (tiles|survey|ages)\r?\n[\s\S]*?^ *\/\/ heights end$/gm,
+      (block: string, key: keyof typeof heights) => (heights[key] ? block : block.replace(/[^\n]+/g, '')),
+    );
+  // Automatic layout sees only resources read by these shader pieces.
+  const atlas = maps.survey || maps.ages;
+  const readings = atlas ? elevation : elevation.filter(({ binding }) => binding < 23);
+  const survey = atlas ? ELEVATION : LOCAL_ELEVATION;
   const file = 'engine/stages/surface/balls.wgsl';
+  const code = specialize(ballsCode);
   const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
-  const dated = { file: 'engine/stages/surface/dated.wgsl', code: datedCode };
+  const dated = { file: 'engine/stages/surface/dated.wgsl', code: specialize(datedCode) };
   const pieces = [
-    ELEVATION,
-    SURVEY_COVER,
+    ...(heights.tiles ? [...survey, SURVEY_COVER] : []),
     fromAbove,
     { file: 'engine/stages/surface/settlements.wgsl', code: settlementsCode },
     dated,
@@ -128,7 +143,7 @@ export async function buildSurface(
     CLOUDS,
   ];
   const withLooks = (looks?: readonly string[]) => {
-    return buildShader(chip, file, ballsCode, ...pieces, ...piecesOfLooks(looks));
+    return buildShader(chip, file, code, ...pieces, ...piecesOfLooks(looks));
   };
   let all: Promise<GPUShaderModule> | undefined;
   /** The shader with every look. Whoever asks a second time gets the same. */
@@ -187,7 +202,7 @@ export async function buildSurface(
     const reading = (more: readonly GPUBindGroupEntry[]) => {
       return device.createBindGroup({
         layout: pipeline.getBindGroupLayout(0),
-        entries: [...resources.map((resource, binding) => ({ binding, resource })), ...more, ...elevation],
+        entries: [...resources.map((resource, binding) => ({ binding, resource })), ...more, ...readings],
       });
     };
     const kept = more.filter(({ binding }) => binding !== whole?.binding);

@@ -4,7 +4,6 @@ import {
   DEPTH_FORMAT,
   DRAWN,
   EDGES,
-  ELEVATION,
   EYE,
   FACES_OF_BUILDINGS,
   FILLED,
@@ -24,11 +23,11 @@ import type { BufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
 import type { Plan } from '../../plan/plan.ts';
-import siteCode from './building-site.wgsl?raw';
 import buildingsCode from './buildings.wgsl?raw';
 import castsCode from './casts.wgsl?raw';
 import { type BuildingPools, FACES_A_PIECE, type FacesHeld, type FacesOfPage } from './faces.ts';
 import type { CoverToned } from './land.ts';
+import { sitePieces } from './sites.ts';
 import { onShelf, type ShelfRead, type Standing } from './standing.ts';
 
 /* The Ground stage, close to the ground: the buildings that stand there. It fills the shared picture. */
@@ -101,9 +100,9 @@ export async function buildGround(
 ): Promise<GroundStage> {
   const { device } = chip;
   const file = 'engine/stages/ground/buildings.wgsl';
-  const site = { file: 'engine/stages/ground/building-site.wgsl', code: siteCode };
   // Only local tiles resolve a building site. Leave the global atlases out of both passes.
   const local = elevation.filter(({ binding }) => binding >= 20 && binding <= 22);
+  const site = sitePieces('buildings', local);
   const kit = [
     EYE,
     FILLED,
@@ -116,8 +115,7 @@ export async function buildGround(
     TONE,
     TONED,
     FACES_OF_BUILDINGS,
-    ELEVATION,
-    site,
+    ...site,
     STRIPES,
     NOISE,
   ];
@@ -131,8 +129,7 @@ export async function buildGround(
       SHADE,
       LIVES,
       FACES_OF_BUILDINGS,
-      ELEVATION,
-      site,
+      ...site,
     ),
   ]);
   const constants = { FACES_A_PIECE, SIZE_ON_ROOFS };

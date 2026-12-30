@@ -176,6 +176,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       { bricks, sky: sky.map, rims: rims.at(0), rimsUnderAll: rims.at(1) },
       elevation.entries,
       looks,
+      { survey: !!built.terrain?.survey, ages: !!built.terrain?.ages },
     ),
     buildLight(chip, sights.at(0), shade, { theme: themes, paint, winter, brick: hills }, () => drawn),
     buildSystem(chip, {

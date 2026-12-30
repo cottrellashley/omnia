@@ -7,7 +7,6 @@ import { drawnLikeLate, FROZEN, GROUNDS, hasEdge, isOpenWater, isWet } from '../
 import {
   BY_DATE,
   CUBE,
-  ELEVATION,
   EYE,
   KEPT,
   LAID,
@@ -15,7 +14,6 @@ import {
   LIVING,
   NOISE,
   STRIPES,
-  SURVEY_COVER,
   WINTER,
 } from '../../../kit/shaders/pieces.ts';
 import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
@@ -37,6 +35,7 @@ import { type HowWhite, howWhite, winterOf } from '../../plan/winter.ts';
 import coverCode from './cover.wgsl?raw';
 import type { CrowdsHeld } from './crowds.ts';
 import { FACES_A_PIECE, type FacesHeld } from './faces.ts';
+import { sitePieces } from './sites.ts';
 import { onShelf, type Standing } from './standing.ts';
 
 /*
@@ -178,7 +177,7 @@ export async function buildCover(
   });
   const file = 'engine/stages/ground/cover.wgsl';
   const season = [LIVING, BY_DATE, CUBE, WINTER, WINTER_OF_GROUNDS];
-  const pieces = [EYE, LAID, KEPT, ELEVATION, SURVEY_COVER, LIVES, NOISE, STRIPES, ...season];
+  const pieces = [EYE, LAID, KEPT, ...sitePieces('cover', elevation), LIVES, NOISE, STRIPES, ...season];
   const module = await buildShader(chip, file, coverCode, ...pieces, LOOKS_OF_GROUNDS);
 
   const [corners, pixels] = [GPUShaderStage.VERTEX, GPUShaderStage.FRAGMENT];

@@ -4,7 +4,6 @@ import {
   CROWNS,
   DEPTH_FORMAT,
   EDGES,
-  ELEVATION,
   EYE,
   FILLED,
   FILLED_FORMATS,
@@ -21,6 +20,7 @@ import type { CrowdLists, DrawCrowds, Drawn } from './crowds.ts';
 import { buildCrowns } from './crowns.ts';
 import type { CoverPictures } from './land.ts';
 import { buildLeaves, type LeavesStage } from './leaves.ts';
+import { sitePieces } from './sites.ts';
 import treeShadeCode from './tree-shade.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
 
@@ -50,6 +50,7 @@ export async function buildTrees(
   const { device } = chip;
   const { constants, onShelves } = lists;
   const ground = 'engine/stages/ground';
+  const site = sitePieces('trees', elevation);
   const [paint, trees, casting] = await Promise.all([
     buildCrowns(chip),
     buildShader(
@@ -61,7 +62,7 @@ export async function buildTrees(
       EDGES,
       LIVES,
       CROWDS,
-      ELEVATION,
+      ...site,
       TREES,
       LAID,
       COVER,
@@ -73,7 +74,7 @@ export async function buildTrees(
       SHADE,
       LIVES,
       CROWDS,
-      ELEVATION,
+      ...site,
       TREES,
       LEAVES,
     ),

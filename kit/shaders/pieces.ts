@@ -1,5 +1,6 @@
 import { CELLS_DOWN, COLDEST_TOLD } from '../../contract/climate-page.ts';
 import { PAINTED_FIRST, PICTURES } from '../looks/plants.ts';
+import atlasCode from './atlas.wgsl?raw';
 import byDateCode from './by-date.wgsl?raw';
 import climateCode from './climate.wgsl?raw';
 import coverCode from './cover.wgsl?raw';
@@ -175,7 +176,16 @@ export const KEPT = { file: 'kit/shaders/kept.wgsl', code: keptCode };
 
 /** The streamed height survey and its share below a generated cover. Requires KEPT. */
 export const SURVEY_COVER = { file: 'kit/shaders/survey-cover.wgsl', code: surveyCover };
-export const ELEVATION = { file: 'kit/shaders/elevation.wgsl', code: elevationCode };
+const heightTiles = { file: 'kit/shaders/elevation.wgsl', code: elevationCode };
+/** Bindings 20–22 alone provide a streamed survey. Bindings 23–25 add global and dated heights. */
+export const LOCAL_ELEVATION = [
+  heightTiles,
+  {
+    file: 'kit/shaders/pieces.ts',
+    code: 'fn relief_near(own:vec3f, moved:vec3f) -> Relief { return local_relief(own,moved); }',
+  },
+] as const;
+export const ELEVATION = [heightTiles, { file: 'kit/shaders/atlas.wgsl', code: atlasCode }] as const;
 
 /** What covers the ground at a place. A shader binds those pictures, and a sampler, by name. It needs `EYE` and `LAID` too. */
 export const COVER = { file: 'kit/shaders/cover.wgsl', code: coverCode };

@@ -14,7 +14,10 @@ export interface ElevationSource {
 
 /** Shared by the ball and the pass that weighs its cover. The last vectors carry the local frame and the two maps in time. */
 export function makeElevation(chip: Chip, source?: ElevationSource) {
-  const atlas = makeAtlas(chip, source?.survey, source?.ages);
+  // Do not allocate or bind placeholder textures for a renderer whose
+  // worlds have no height source. Its pipelines omit survey sampling.
+  if (!source) return { entries: [], waiting: false, hasMore: false, take: () => false };
+  const atlas = source.survey || source.ages ? makeAtlas(chip, source.survey, source.ages) : undefined;
   const data = new Float32Array(RELIEF_FLOATS + 32);
   const frame = data.subarray(RELIEF_FLOATS);
   const grid = makeBufferPool(chip, 'height survey index', {
@@ -22,9 +25,9 @@ export function makeElevation(chip: Chip, source?: ElevationSource) {
     bytes: data.byteLength,
     usage: GPUBufferUsage.UNIFORM,
   });
-  const size = source ? RELIEF_SIZE : 1;
+  const size = RELIEF_SIZE;
   const heights = makeTexturePool(chip, 'height survey', {
-    slots: source ? RELIEF_LAYERS : 1,
+    slots: RELIEF_LAYERS,
     width: size,
     height: size,
     format: 'rg8unorm',
@@ -32,19 +35,17 @@ export function makeElevation(chip: Chip, source?: ElevationSource) {
   // High and low bytes are decoded before filtering. A half metre
   // step leaves room for both deep valleys and high peaks above the datum.
   const bytes = new Uint8Array(size * size * 2);
-  const relief =
-    source &&
-    new Relief(source.read, (layer, values) => {
-      for (let i = 0; i < values.length; i++) {
-        const value = Math.max(0, Math.min(65535, Math.round((values[i] ?? 0) * 2) + 32768));
-        bytes[2 * i] = value >>> 8;
-        bytes[2 * i + 1] = value;
-      }
-      heights.write(layer, bytes);
-    });
-  if (relief) void chip.device.lost.then(() => relief.destroy());
+  const relief = new Relief(source.read, (layer, values) => {
+    for (let i = 0; i < values.length; i++) {
+      const value = Math.max(0, Math.min(65535, Math.round((values[i] ?? 0) * 2) + 32768));
+      bytes[2 * i] = value >>> 8;
+      bytes[2 * i + 1] = value;
+    }
+    heights.write(layer, bytes);
+  });
+  void chip.device.lost.then(() => relief.destroy());
   const entries = [
-    ...atlas.entries,
+    ...(atlas?.entries ?? []),
     { binding: 20, resource: grid.at(0) },
     { binding: 21, resource: heights.texture.createView({ dimension: '2d-array' }) },
     { binding: 22, resource: chip.device.createSampler({ magFilter: 'linear', minFilter: 'linear' }) },
@@ -53,13 +54,12 @@ export function makeElevation(chip: Chip, source?: ElevationSource) {
   return {
     entries,
     get waiting() {
-      return active && (atlas.waiting || !!relief?.waiting);
+      return active && (atlas?.waiting || relief.waiting);
     },
     get hasMore() {
-      return active && (atlas.dirty || !!relief?.dirty(performance.now()));
+      return active && (atlas?.dirty || relief.dirty(performance.now()));
     },
     take(plan: Plan, canLay: boolean) {
-      if (!relief || !source) return false;
       const globe = plan.globes.find(
         (g) =>
           g.of === source.thing &&
@@ -83,7 +83,7 @@ export function makeElevation(chip: Chip, source?: ElevationSource) {
       const axes = globe.surveyAxes ?? globe.axes;
       const now = performance.now();
       const past = drift > 0;
-      const weights = atlas.take(now, plan.date.day, past);
+      const weights = atlas?.take(now, plan.date.day, past) ?? [0, 0, 0, 0];
       const centre = axes.map((axis) => -dot(axis, at));
       const length = Math.hypot(...centre);
       const [x = 0, y = 0, z = 0] = centre.map((n) => n / length);

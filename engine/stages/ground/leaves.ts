@@ -5,7 +5,6 @@ import {
   CROWNS,
   DEPTH_FORMAT,
   EDGES,
-  ELEVATION,
   EYE,
   FILLED,
   FILLED_FORMATS,
@@ -24,6 +23,7 @@ import type { Crowns } from './crowns.ts';
 import { SHELVES } from './faces.ts';
 import type { CoverPictures } from './land.ts';
 import leavesCode from './leaves.wgsl?raw';
+import { NO_SURVEY, sitePieces } from './sites.ts';
 
 /*
  * The trees that a visitor stands right before. Each of their leaves is drawn by itself, and so is each branch. The chip
@@ -91,7 +91,7 @@ export async function buildLeaves(
       FILLED,
       LIVES,
       CROWDS,
-      ELEVATION,
+      ...sitePieces('trees', elevation),
       TREES,
       LAID,
       COVER,
@@ -105,7 +105,8 @@ export async function buildLeaves(
       EDGES,
       LIVES,
       CROWDS,
-      ELEVATION,
+      // The close pass has already applied the site to each tree.
+      NO_SURVEY,
       TREES,
       LEAVES,
       LAID,

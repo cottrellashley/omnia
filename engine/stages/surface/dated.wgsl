@@ -240,6 +240,7 @@ fn water_with_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, 
   return mixed(water, ice, lies);
 }
 
+// heights tiles
 // The relief belongs to the same land as the dated map. The material follows
 // the measured slope. Small variations are fixed to the body, never to a
 // tile or a zoom step. The old ice mask wins over exposed ground.
@@ -348,6 +349,9 @@ fn outcrop(moved:vec3f,pixel:f32,grade:f32,rock:f32,snow:f32) -> vec3f {
   return mix(vec3f(1),light*tint,much*(0.45+0.54*crag)*(1-0.34*snow));
 }
 
+// heights end
+
+// heights ages
 // Land on a moving sheet. Reconstructed heights determine where the
 // uplands are. Ridges, ravines and ground textures follow the same sheet
 // at every date. Its climate and palaeolatitude still govern snow and colour.
@@ -389,6 +393,9 @@ fn carried_land(original:Skin, here:Spot, moved:vec3f) -> Skin {
   return result;
 }
 
+// heights end
+
+// heights survey
 // Subtle relief in deep open water at regional scale. The time-dependent
 // coast, water colour, specular surface and ice keep their own authority.
 fn sea_floor(water: Skin, own:vec3f, pixel:f32) -> Skin {
@@ -404,3 +411,4 @@ fn sea_floor(water: Skin, own:vec3f, pixel:f32) -> Skin {
   result.colour*=mix(vec3f(1),tint,visible*shelf*(1-smoothstep(0.009,0.02,pixel)));
   return result;
 }
+// heights end

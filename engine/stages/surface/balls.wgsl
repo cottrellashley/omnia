@@ -322,7 +322,10 @@ fn lay_under(seen: Seen) -> Cover {
   // before its buildings. Elsewhere the aerial streets can still show.
   // With cover a already laid and globe b beneath it, the share of the
   // cover after dividing by alpha is a / (a + b*(1-a)). Solve for b.
-  let shares = kept_together(seen.place)*visible_cover(seen.place);
+  var shares = kept_together(seen.place);
+  // heights tiles
+  shares *= visible_cover(seen.place);
+  // heights end
   let a = shares.x;
   // A map between two dates can contain only part of a water pixel.
   // Include its landward stroke, so the old waterline fades with it.
@@ -411,15 +414,19 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   var seen = FromAbove();
   if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
   if PICTURED && seen.share > 0 {
+    // heights tiles
     let source = seen;
+    // heights end
     seen = at_its_date(seen, balls[ball].dated, bare.at, pixel, balls[ball].radius);
     if balls[ball].countryside != 0 && seen.land > 0 && eye.drawn > 0 {
       seen = over_fields(seen, balls[ball].countryside - 1, bare.at, covers, balls[ball].dated);
     }
+    // heights tiles
     if balls[ball].thing == u32(survey_grid.thing) && seen.land > 0 {
       let survey_axes = mat3x3f(survey_grid.x,survey_grid.y,survey_grid.z);
       seen = on_survey(seen,source,balls[ball].dated,normalize(spot.up*survey_axes),spot.moved * survey_axes,covers);
     }
+    // heights end
     if balls[ball].settlements != 0 && seen.land > 0 && eye.drawn > 0 {
       seen = over_settlements(seen, balls[ball].settlements - 1, bare.at, covers, balls[ball].dated);
     }
@@ -457,9 +464,11 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   var over = ground;
   if is_mapped {
     var wet = water_at_its_date(ground, seen, balls[ball].dated, bare.at, pixel);
+    // heights survey
     if balls[ball].thing==u32(survey_grid.thing) && wet.gloss>0.5 && seen.land<1 {
       wet = sea_floor(wet,bare.at,pixel);
     }
+    // heights end
     over = with_picture(wet, grained(seen, grain), balls[ball].living);
     over.gives += seen.gives;
   }
@@ -521,9 +530,11 @@ fn add_layers(
       let turned = carriers[sheets[by].carrier].axes;
       let here = Spot(up * turned, bare.north, bare.pixel, bare.square, bare.climate, bare.warmth);
       var one = skin_of(sheets[by].look, here);
+      // heights ages
       if sheets[by].land>0 && balls[ball].thing==u32(survey_grid.thing) {
         one = carried_land(one,here,spot.moved*turned);
       }
+      // heights end
       let share = *left * covers * one.hides;
       *skin = added(*skin, one, turned, share);
       *left -= share;
