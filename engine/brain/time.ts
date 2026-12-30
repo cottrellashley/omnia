@@ -31,6 +31,10 @@ export interface Moved {
 export interface PlaceTakenUp {
   /** An explicit request to follow land may use the moving outlines at the end of a dated transition. */
   readonly latest?: true;
+  /** Before the hand moved, this plate held the pin. Keep it only if an outline still contains the new place. */
+  readonly prefer?: string;
+  /** While one point is held under the wheel, use the outline on which that gesture began. */
+  readonly aimedOn?: ExactDate;
   /** The body on whose ground it lies. */
   readonly of: Id;
   /** The view as the pin took it up. Its ground pair is the longitude and the latitude of the place at its date. */

@@ -78,6 +78,8 @@ export class StaysNumbers {
     const { leaves, turned, young, withered } = stays.year ?? AT_ITS_BEST;
     rows.broken(at + 32, leaves, turned, young, withered);
     rows.broken(at + 36, standsFor);
+    rows.whole(at + 37, seen.beside?.reached ?? -1);
+    rows.broken(at + 38, seen.beside?.share ?? 0);
   }
 }
 

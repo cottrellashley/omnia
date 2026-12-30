@@ -1,7 +1,9 @@
-import { linkOf, readLink } from '../../contract/link.ts';
+import { readVisitLink, visitLink } from '../../contract/link.ts';
 import { type Reading, read } from '../../contract/reading.ts';
 import { type Theme, theme } from '../../contract/theme.ts';
-import type { View } from '../../contract/view.ts';
+import type { Intent, View } from '../../contract/view.ts';
+import type { OpenView, Tracking } from '../../engine/act/actions.ts';
+import { requestedTracking, type Shown } from '../../engine/act/notices.ts';
 
 /*
  * The link of a view stands behind the # of the address. What stands there never goes to the host, and a change of it
@@ -9,11 +11,14 @@ import type { View } from '../../contract/view.ts';
  */
 
 const STYLE = 'style';
+const TRACKING = 'tracking';
 
 /** What an address asks for. It may ask for nothing. */
 export interface Asked {
   /** The view, or what is wrong with its link. */
   readonly view: Reading<View> | undefined;
+  readonly tracking?: Tracking;
+  readonly intent?: Intent;
   /** The theme that it names, where there is one of that name. */
   readonly theme: Theme | undefined;
 }
@@ -22,19 +27,41 @@ export function askedFor(address = location.href): Asked {
   const link = new URL(address).hash.slice(1);
   const words = new URLSearchParams(link);
   const named = read(theme, words.get(STYLE)).value;
+  const tracking = words.get(TRACKING);
   words.delete(STYLE);
-  return { view: words.size === 0 ? undefined : readLink(link), theme: named };
+  words.delete(TRACKING);
+  if (words.size === 0) return { view: undefined, theme: named };
+  const reading = readVisitLink(link);
+  if (reading.faults) return { view: { faults: reading.faults }, theme: named };
+  const { view, intent } = reading.value;
+  return {
+    view: { value: view },
+    ...(intent && { intent }),
+    ...(tracking === 'land' || tracking === 'coordinates' ? { tracking } : {}),
+    theme: named,
+  };
+}
+
+/** Older place links carry only the pin. A new link can distinguish unmapped land from fixed coordinates. */
+export function linkAction({ view, tracking, intent }: Asked): (OpenView & { source: 'link' }) | undefined {
+  const open = view?.value;
+  if (!open) return;
+  const choice =
+    tracking ?? (open.pin.follows === 'place' ? (open.pin.rides ? 'land' : 'coordinates') : undefined);
+  return { open, source: 'link', ...(choice && { tracking: choice }), ...(intent && { intent }) };
 }
 
 /** The address of this page with the link of a view in a theme. */
-export function addressOf(view: View, theme: Theme): string {
-  return new URL(`#${linkOf(view)}&${STYLE}=${theme}`, location.href).href;
+export function addressOf(view: View, theme: Theme, status?: Shown['tracking'], intent?: Intent): string {
+  const tracking = requestedTracking(status);
+  const keep = tracking ? `&${TRACKING}=${tracking}` : '';
+  return new URL(`#${visitLink(view, intent)}${keep}&${STYLE}=${theme}`, location.href).href;
 }
 
 /** Keeps the address and the view together. */
 export interface KeptAddress {
   /** Writes the link of the view that stands now, in its theme. */
-  write(view: View, theme: Theme): void;
+  write(view: View, theme: Theme, status?: Shown['tracking'], intent?: Intent): void;
 }
 
 /**
@@ -51,8 +78,8 @@ export function keepAddress(open: (asked: Asked) => void): KeptAddress {
     open(askedFor(newURL));
   });
   return {
-    write(view, theme) {
-      written = addressOf(view, theme);
+    write(view, theme, status, intent) {
+      written = addressOf(view, theme, status, intent);
       if (location.href !== written) history.replaceState(history.state, '', written);
     },
   };

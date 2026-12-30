@@ -97,6 +97,63 @@ evidence: [{ source: block:good/source, sure: made up }]
   });
 });
 
+test('a web can gather while its light fades and refuses time running backwards in the recipe', () => {
+  const gas = `
+part: cloud
+name: gathering
+of: block:good/all
+look: gas
+material: gas
+seed: 5
+rags: 1
+spread:
+  web:
+    radius: 1e20
+    voids: 1e18
+    gathering: [{ date: 1900, share: 0.3 }, { date: 1910, share: 0.8 }]
+there: [{ date: 1900, share: 1 }, { date: 1910, share: 0 }]
+light: { watts: 1e30, kelvin: 40000 }
+evidence: [{ source: block:good/source, sure: made up }]
+`;
+  expect(partsWith(gas).find(({ name }) => name === 'gathering')).toMatchObject({
+    spread: { web: { gathering: [{ share: 0.3 }, { share: 0.8 }] } },
+  });
+  expect(() => partsWith(gas.replace('0.8', '0.2'))).toThrow('cannot fall');
+  expect(() => partsWith(gas.replace('0.8', '1.2'))).toThrow();
+  expect(() => partsWith(gas.replace('1910', '1890'))).toThrow();
+});
+
+test('a field needs a dated volume at each temperature in a glowing ball', () => {
+  const grid = 'A_'.repeat(2048);
+  const gas = `
+part: cloud
+name: measured field
+of: block:good/all
+look: gas
+material: gas
+seed: 5
+spread: { ball: { radius: 1e20 } }
+light: { watts: 1e30, kelvin: 40000 }
+field:
+  - { date: 1800, kelvin: 40000, grid: "${grid}" }
+  - { date: 1900, kelvin: 20000, grid: "${grid}" }
+evidence: [{ source: block:good/source, sure: made up }]
+`;
+  expect(partsWith(gas).find(({ name }) => name === 'measured field')).toMatchObject({
+    field: [
+      { kelvin: 40000, grid },
+      { kelvin: 20000, grid },
+    ],
+  });
+  expect(() => partsWith(gas.replace(grid, grid.slice(1)))).toThrow('4096');
+  expect(() => partsWith(gas.replace(grid, `/${grid.slice(1)}`))).toThrow('4096');
+  expect(() => partsWith(gas.replace('1800', '1910'))).toThrow('in order');
+  expect(() => partsWith(gas.replace('40000', '20000'))).toThrow('temperature');
+  expect(() => partsWith(gas.replace('ball:', 'web:').replace('1e20', '1e20, voids: 1e18'))).toThrow(
+    'ball glowing',
+  );
+});
+
 test('a thing may have several swarms and clouds, each by a name of its own', () => {
   const both = `${RUBBLE}\n---\n${RUBBLE.replace('name: rubble', 'name: more rubble')}`;
   expect(partsWith(both).filter(({ of }) => of === 'block:good/ball')).toHaveLength(5);

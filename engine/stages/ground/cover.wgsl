@@ -81,6 +81,8 @@ struct Piece {
   // How fast a place moves along each of the two ways of the pattern, for a step on the ground as the eye sees it.
   @location(13) @interpolate(flat) right: vec3f,
   @location(14) @interpolate(flat) up: vec3f,
+  // Positive for a patch coming in, negative for one going away, zero for a patch in both surveys.
+  @location(15) @interpolate(flat) change: f32,
 }
 
 // How far round a line the soft edge of a pixel may reach, in pixels. The ground is seen aslant, so it is more than one.
@@ -94,8 +96,20 @@ fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> 
   let page = pages[which];
   let stay = stay_of(row, page);
   var piece: Piece;
-  if !is_drawn(stay, page) { return piece; }
+  let current = is_drawn(stay, page);
+  var other = current;
+  if page.beside_share != 0 {
+    var beside = page;
+    beside.reached = page.beside_reached;
+    other = is_drawn(stay, beside);
+  }
+  if !current && !other { return piece; }
   piece = piece_of(at, stay, which);
+  if current != other {
+    let earlier = page.beside_share < 0;
+    let gone = select(page.beside_share, 1 + page.beside_share, earlier);
+    piece.change = select(-gone, gone, current == earlier);
+  }
   if !is_stretch(row) {
     return put(piece, corner_of(row, min(corner, 2)), stay, which);
   }
@@ -235,6 +249,30 @@ fn along_the_cube(way: vec3f, page: StaysPage) -> vec2f {
   return page.radius * further / (1 + near * (near + further));
 }
 
+// Match the world-anchored, periodic reconstruction in land-dates.ts. All layers use the same front.
+fn survey_sample(x: i32, y: i32) -> f32 {
+  var h = u32(x & 63) * 1664525u + u32(y & 63) * 1013904223u;
+  h = (h ^ (h >> 16u)) * 0x7feb352du;
+  h = (h ^ (h >> 15u)) * 0x846ca68bu;
+  return f32(h ^ (h >> 16u)) / 4294967296.0;
+}
+
+fn survey_front(at: vec2f) -> f32 {
+  var p = at / 1536;
+  var front = 0.5;
+  var strength = 0.625;
+  for (var octave = 0; octave < 6; octave += 1) {
+    let cell = vec2i(floor(p));
+    let t = smoothstep(vec2f(0), vec2f(1), fract(p));
+    let a = mix(survey_sample(cell.x, cell.y), survey_sample(cell.x + 1, cell.y), t.x);
+    let b = mix(survey_sample(cell.x, cell.y + 1), survey_sample(cell.x + 1, cell.y + 1), t.x);
+    front += strength * (0.5 - mix(a, b, t.y));
+    p = 2 * p + vec2f(-p.y, p.x);
+    strength *= 0.58;
+  }
+  return clamp(front, 0.03, 0.97);
+}
+
 @fragment
 fn paint(piece: Piece) -> Cover {
   // How far a pixel goes along each of the two ways of the piece, to the right and down.
@@ -245,6 +283,11 @@ fn paint(piece: Piece) -> Cover {
   let fine = abs(turn * dpdx(piece.place)) + abs(turn * dpdy(piece.place));
   let is_way = piece.stretch.y > 0;
   let is_rim = piece.stretch.x > 0 && !is_way;
+  // The same world-space front as besideAt. The point belongs to exactly one survey, across all of its layers.
+  if piece.change != 0 {
+    let front = survey_front(piece.on_ground + piece.further.xy);
+    if (front < abs(piece.change)) != (piece.change > 0) { discard; }
+  }
   var much = piece.strength;
   if piece.stretch.x > 0 {
     let along = clamp(piece.own.x, 0, piece.stretch.x);

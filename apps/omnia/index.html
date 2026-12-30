@@ -104,6 +104,10 @@
       </aside>
 
       <footer>
+        <div id="plate-wait" data-over-picture hidden>
+          Waiting for a plate map
+          <button id="use-coordinates" type="button" title="Keep the saved longitude and latitude, then choose a date again">Use fixed coordinates</button>
+        </div>
         <div id="what" data-over-picture>
           <p id="title"></p>
           <p id="scale"><i id="scale-bar"></i><span id="scale-words"></span></p>
@@ -208,6 +212,7 @@
             <dd id="pace"></dd>
             <dt>Picture</dt>
             <dd id="settled"></dd>
+            <dd id="terrain-status"></dd>
           </dl>
           <form>
             <label for="thing">Choose by object ID</label>

@@ -124,7 +124,9 @@ export function makeListeners(): Listeners {
 
 /** A picture for a listener that never hears of the one before it. Whatever that one was the first to show is named too. */
 function inPlaceOf(missed: Shown, shown: Shown): Shown {
-  return missed.done.length > 0 ? { ...shown, done: [...missed.done, ...shown.done] } : shown;
+  if (!missed.done.length) return shown;
+  const redirected = shown.redirected ?? missed.redirected;
+  return { ...shown, ...(redirected && { redirected }), done: [...missed.done, ...shown.done] };
 }
 
 function sortOf(notice: Notice): Sort {

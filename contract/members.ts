@@ -151,7 +151,7 @@ const THROWS = 16;
 const [OUT, ROUND, ACROSS, RANK, COLOUR, COMES, WHERE_TO, BEHIND] = [0, 1, 2, 3, 4, 5, 6, 7];
 
 /** All members of a cell, from the greatest on. */
-export function membersOf({ seed }: Rule, cut: Cut, cell: Cell): readonly Member[] {
+export function membersOf({ seed }: Rule, cut: Cut, cell: Cell, gathering = 1): readonly Member[] {
   const { law } = cut;
   const [first, next] = [greaterThan(cut, cell.level), greaterThan(cut, cell.level + 1)];
   const members: Member[] = [];
@@ -170,7 +170,7 @@ export function membersOf({ seed }: Rule, cut: Cut, cell: Cell): readonly Member
       members.push({ rank, place: start, colour: throwOf(COLOUR), comes, gives: 1 });
       continue;
     }
-    const come = gathered(law, seed, start, [throwOf(WHERE_TO), throwOf(BEHIND)]);
+    const come = gathered(law, seed, start, [throwOf(WHERE_TO), throwOf(BEHIND)], gathering);
     const { place } = come;
     if (place[0] ** 2 + place[1] ** 2 + place[2] ** 2 > 1) continue;
     members.push({ rank, place, comes, ...shinesInWeb(come, [throwOf(WHERE_TO), throwOf(COLOUR)]) });

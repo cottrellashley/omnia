@@ -208,6 +208,17 @@ export class RimNumbers {
   }
 }
 
+// A standalone drawer can start at any date. Never depend on having
+// previously displayed the other survey in order to populate its slot.
+export function* heightPages(lands: readonly LandSeen[]): Generator<PageName> {
+  for (const { tiles } of lands)
+    for (const { heights } of tiles) {
+      if (!heights) continue;
+      yield heights.page;
+      if (heights.beside) yield heights.beside.page;
+    }
+}
+
 /** Where the heights that a plan names stand on the chip: the slot of each, or nothing where they are not there. */
 export interface HeightsOnChip {
   heights(page: PageName): number | undefined;
@@ -216,6 +227,7 @@ export interface HeightsOnChip {
 /** What else a row of a tile says of it. */
 interface OnChip {
   readonly slot: number;
+  readonly beside: number;
   /** The number of its ball in the plan. */
   readonly ball: number;
   /** How high the middle of the picture lies over the height that its page counts from. */
@@ -224,7 +236,7 @@ interface OnChip {
 }
 
 /** How many words of 4 bytes such a row takes. */
-const WORDS = 32;
+const WORDS = 40;
 
 /** Stands for a tile that is flat. */
 const NO_SLOT = 0xffffffff;
@@ -239,33 +251,47 @@ export class LandNumbers {
    */
   take({ lands, things }: Pick<Plan, 'lands' | 'things'>, held: HeightsOnChip, isLate = false): void {
     this.rows.count = 0;
+    // One link per survey, regardless of how many tiles it covers. The
+    // generated mesh must leave room for the survey on its own globe only.
+    const surveys = new Map<number, number>();
     for (const land of lands) {
       const ball = 1 + things.findIndex(({ thing }) => thing === land.on);
       const at = things[ball - 1]?.at;
       if (!at) continue;
       // The picture of what covers the ground is drawn as if all of it lay as high as the middle of the picture.
       const middle = Math.hypot(...at);
+      const start = this.rows.count;
+      const prior = surveys.get(ball) ?? 0;
       for (const tile of land.tiles) {
         const slot = tile.heights ? held.heights(tile.heights.page) : NO_SLOT;
-        if (slot !== undefined) this.#tile(land, tile, { slot, ball, flat: middle - tile.radius, isLate });
+        const beside = tile.heights?.beside ? held.heights(tile.heights.beside.page) : NO_SLOT;
+        if (slot !== undefined && beside !== undefined) {
+          const index = this.rows.count;
+          this.#tile(land, tile, { slot, beside, ball, flat: middle - tile.radius, isLate });
+          if (prior && this.rows.count > index) {
+            this.rows.whole(index * WORDS + 37, prior, land.of === land.on ? 1 : 0);
+          }
+        }
       }
+      if (land.of !== land.on && this.rows.count > start) surveys.set(ball, start + 1);
     }
   }
 
   #tile(
     { axes, covered, rim }: LandSeen,
     { tile, heights, radius, near }: LandTile,
-    { slot, ball, flat, isLate }: OnChip,
+    { slot, beside, ball, flat, isLate }: OnChip,
   ): void {
     const { rows } = this;
     const at = rows.add();
     if (at === undefined) return;
     const { right, up, middle } = FACES[tile.face] as Face;
     const across = 2 ** tile.level;
-    const over = heights?.over ?? tile;
     // How many squares of the page one square of the net is across, and where the tile begins in the page.
-    const share = 2 ** (over.level - tile.level);
-    const first = [tile.x * share - over.x, tile.y * share - over.y].map((place) => place * SQUARES);
+    const net = (over = tile) => {
+      const share = 2 ** (over.level - tile.level);
+      return [share, (tile.x * share - over.x) * SQUARES, (tile.y * share - over.y) * SQUARES];
+    };
     /** The tangent of the angle between a place on the face and its middle. */
     const tangent = (place: number, squares: number) => {
       return Math.tan(((place + squares / SQUARES) / across - 0.5) * (Math.PI / 2));
@@ -276,8 +302,10 @@ export class LandNumbers {
     rows.broken(at + 11, isLate ? 1 : 0);
     rows.broken(at + 12, ...near.at, radius);
     rows.broken(at + 16, near.across, near.up, tangent(tile.x, near.across), tangent(tile.y, near.up));
-    rows.broken(at + 20, Math.PI / 2 / across / SQUARES, heights?.step ?? 0, flat, share, ...first);
+    rows.broken(at + 20, Math.PI / 2 / across / SQUARES, heights?.step ?? 0, flat, ...net(heights?.over));
     rows.whole(at + 26, slot, ball);
     rows.broken(at + 28, ...rim.middle, rim.begins);
+    rows.whole(at + 32, beside);
+    if (heights?.beside) rows.broken(at + 33, heights.beside.step, ...net(heights.beside.over));
   }
 }

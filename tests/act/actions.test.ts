@@ -10,6 +10,9 @@ const PLACE = { on: 'block:one/home', at: [-72.5, 13], width: 4000 } as const;
 
 const SOUND: readonly Action[] = [
   { open: VIEW },
+  { open: VIEW, intent: { view: VIEW, full: 1e24, tracking: 'coordinates' }, source: 'link' },
+  { open: VIEW, tracking: 'land' },
+  { open: VIEW, tracking: 'coordinates' },
   { zoom: 0.5 },
   { zoom: 0.5, at: [0.1, -0.25] },
   { turn: [0.1, -0.25] },
@@ -50,6 +53,11 @@ test.for([
     given: 5,
     path: [],
     said: 'What was given is 5. Give a record with "open", "zoom", "turn", "pace", "follow", "choose", "date", "glide", "pick", "fly" or "find".',
+  },
+  {
+    given: { open: VIEW, tracking: 'pending' },
+    path: ['tracking'],
+    said: '"tracking" is "pending". Give one of these: land, coordinates.',
   },
   {
     given: { follow: 'stars' },

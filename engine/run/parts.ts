@@ -60,6 +60,8 @@ export interface Parts {
   show(view: View, window: Window, painted: Painted, goesOn?: boolean): Held;
   /** Whether all is built that the themes of the picture ask for that was shown last. Without a word on it, all is. */
   readonly canPaint?: boolean;
+  /** Some terrain in the picture is waiting for a retry, even if the picture has settled. */
+  readonly terrainDegraded?: boolean;
   /** How the picture that was shown last goes on moving on the beat, or nothing where all of it stands still. */
   readonly loops?: Loops | undefined;
   /** What has a name in the picture that was shown last. */
@@ -91,6 +93,8 @@ export interface Moves {
   turned(view: View, hand: Hand, size: Size): View;
   /** Nothing, while a page is not here yet that says what the view is about. */
   zoomed(view: View, width: number): View | undefined;
+  /** A system with a distant body at its centre stops at the handover to that body. */
+  nearestWidth?(view: View): number | undefined;
   /**
    * On the way the pin can take up the place under the eye. Which plate carries that is asked apart. It gives nothing
    * while a page is not here yet that says what the view is about on the way to the date. With a doubt it goes to the date
@@ -108,6 +112,10 @@ export interface Moves {
    * another size by then. `inFull` is what this gave with the view before. It gives nothing where another zoom does not.
    */
   widened(view: View, from: ExactDate, inFull?: number): Widened | undefined;
+  /** Whether a ground is in front, so a hand can take up a place on it. */
+  overGround(view: View): boolean;
+  /** Among the stars, keep the explicitly chosen ground point facing the eye at the new date. */
+  facingPlace(view: View): View;
   /** The view once it is known which plate carries a place that its pin took up. Nothing, while no page here says so. */
   riding(view: View, place: PlaceTakenUp): View | undefined;
   /**

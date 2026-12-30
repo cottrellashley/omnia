@@ -24,7 +24,7 @@ import {
   type SpaceSeen,
   type Strewn,
 } from '../brain/strewn.ts';
-import { type PointShown, pointsNamed } from '../oracles/strewn.ts';
+import { everyMember, type PointShown, pointsNamed } from '../oracles/strewn.ts';
 import { meetingNear } from '../oracles/webs.ts';
 import { randomWholes } from '../random.ts';
 import type { How } from './space/page.ts';
@@ -127,6 +127,32 @@ const SWARMS: readonly Row<SwarmOutside | SwarmOutside[]>[] = [
     ],
   ],
   [
+    'a web gathering before its knots have formed',
+    lights({
+      seed: 13,
+      count: 4e8,
+      greatest: 100,
+      each: {
+        radius: { least: 2.5e22, most: 1e23 },
+        light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 3900, most: 8000 } },
+      },
+      spread: {
+        web: {
+          radius: 4.4e26,
+          voids: 8.8e24,
+          gathering: [0, 1].map((share) => ({
+            share,
+            date: { date: { day: share * 100, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } },
+          })),
+        },
+      },
+    }),
+    [
+      { width: 5e25, from: [30, 30], date: { day: 39, nanoseconds: 0 } },
+      { width: 2e25, from: [120, -10], at: [3e25, 0, 1e25], date: { day: 0, nanoseconds: 0 } },
+    ],
+  ],
+  [
     'a disc of crowds round one thing, which stay points until all of them melt away together,',
     [
       lights({
@@ -171,6 +197,69 @@ describe('the members of', { timeout: 60_000 }, () => {
       expectStill(first, next);
     }
   });
+});
+
+test('a star gives a sixteenth of its light halfway through coming on, in either direction', async () => {
+  const rule = lights({ seed: 1, count: 2, spread: { ball: { radius: 1e20 } } });
+  const full = lookAt({ swarms: [rule] }, { width: 4e20, from: [10, 20] }, WINDOW);
+  const [first] = everyMember(rule);
+  const [bright] = pointsNamed(full, PERSPECTIVE);
+  if (!first || !bright) throw new Error('The brightest star must be in view.');
+  // Only the first star is bright enough. Hold exposure still while it comes on over a hundredth of the share.
+  for (const step of [-0.5, 0.5, 1.5, 0.5, -0.5]) {
+    const there = (first.comes + step / 100) / 1.01;
+    const strewn = full.strewn.map((thing) => ({
+      ...thing,
+      swarms: thing.swarms.map((swarm) => ({ ...swarm, there })),
+    }));
+    const seen = { ...full, strewn };
+    const expected = step < 0 ? 0 : step < 1 ? bright.light / 16 : bright.light;
+    expect(pointsNamed(seen, PERSPECTIVE)[0]?.light).toBeCloseTo(expected, 8);
+    const { all, missing, strange } = await laidOut(seen);
+    expect([all, missing, strange]).toEqual([step < 0 ? 0 : 1, 0, 0]);
+  }
+});
+
+test('a generated star is dimmed only on the far side of a dust layer', async () => {
+  const star = lights({ seed: 1, count: 2, spread: { ball: { radius: 1e20 } } });
+  const dust = {
+    name: 'screen',
+    look: 'dust',
+    material: 'dust',
+    seed: 9,
+    dims: 0.5,
+    rags: 0,
+    spread: { disc: { radius: 1.2e20, thick: 1e15 } },
+  } as CloudOutside;
+  const sight = sightIn(WINDOW);
+  const brightness = async (seen: SpaceSeen) => {
+    const told = await shown.page.evaluate(([plan, sight]) => space.layOut(plan, sight, []), [
+      seen,
+      sight,
+    ] as const);
+    expect(shown.faults).toEqual([]);
+    return Math.max(
+      ...pointsIn(told, sight)
+        .flat()
+        .map((point) => point.light),
+    );
+  };
+  const [first] = everyMember(star);
+  if (!first) throw new Error('No star');
+  const side = Math.sign(first.place[2]);
+  for (const above of [side, -side]) {
+    const seen = lookAt({ swarms: [star], clouds: [dust] }, { width: 4e20, from: [0, 90 * above] }, WINDOW);
+    const clear = { ...seen, strewn: seen.strewn.map((thing) => ({ ...thing, clouds: [] })) };
+    const full = await brightness(clear);
+    expect(full).toBeGreaterThan(0);
+    const through = (await brightness(seen)) / full;
+    if (above === side) expect(through).toBe(1);
+    else {
+      // Green at normal incidence is halved. The other wavelengths and the inclination change the total.
+      expect(through).toBeGreaterThan(0.35);
+      expect(through).toBeLessThan(0.62);
+    }
+  }
 });
 
 /** The same view with everything in it some pixels further on. */
@@ -274,6 +363,34 @@ describe('the lights of a catalogue', { timeout: 60_000 }, () => {
       expect(catalogue?.count).toBe(listed.length);
       expect(beside).toBeLessThan((alone as number) - 5);
     }
+  });
+
+  test('keep their order on either side of the halfway mark, even after an empty group', async () => {
+    const [looking] = VIEWS as [Looking];
+    const { catalogue, ...bare } = seenAt(looking);
+    if (!catalogue) throw new Error('This view shows its catalogue.');
+    const edges = [0, 31, 32, 63];
+    // Four at the ends of the two words, none, all, then one in a group with no other entries.
+    const count = 3 * TOGETHER + 1;
+    const list = Array.from({ length: count }, (_, at) => {
+      const light = edges.includes(at) || at >= 2 * TOGETHER;
+      return [(at % TOGETHER) / 256, 0, 0, 0, 0, 0, light ? 1 : 0, 6000];
+    }).flat();
+    const seen = { ...bare, strewn: [], catalogue: { ...catalogue, count, page: 'ends of each word' } };
+    const sight = sightIn(WINDOW);
+    const told = await shown.page.evaluate(([seen, sight, list]) => space.layOut(seen, sight, list), [
+      seen,
+      sight,
+      list,
+    ] as const);
+    expect(shown.faults).toEqual([]);
+    expect(told.before).toEqual([0, 4, 4, 68]);
+    expect(told.squares).toEqual([4, 69, 0, 0]);
+    const [some, , all, last] = pointsIn(told, sight);
+    if (!all) throw new Error('A full group is missing.');
+    expect(new Set(all.map(({ on }) => on[0])).size).toBe(TOGETHER);
+    expect(some).toEqual(edges.map((at) => all[at]));
+    expect(last).toEqual([all[0]]);
   });
 
   test('come out evenly, while as much of the stars goes that they stand for', async () => {
@@ -749,6 +866,34 @@ describe('the picture of space', { timeout: 60_000 }, () => {
     expect((await drawn(before, wall)).all).toBeCloseTo((await drawn(before)).all, 3);
   });
 
+  test('a dated field interpolates on the chip and clears its slot between visits', async () => {
+    const cloud = {
+      name: 'field',
+      look: 'gas',
+      material: 'gas',
+      seed: 14,
+      rags: 0,
+      light: { watts: 1e36, kelvin: 6500 },
+      spread: { ball: { radius: 1e20, half: 4e19 } },
+    } as CloudOutside;
+    const field = ['A', '_', 'A'].map((letter, i) => ({
+      date: { date: { day: 100 * i, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } },
+      grid: letter.repeat(4096),
+      kelvin: 6500,
+    }));
+    const at = (day: number, plain = false) => {
+      const clouds = plain ? [cloud] : [{ ...cloud, field }];
+      const seen = lookAt({ clouds }, { width: 4e20, from: [27, 39], date: { day, nanoseconds: 0 } }, SMALL);
+      return drawn({ ...seen, exposure: 4e8 });
+    };
+    const half = await at(50);
+    expect(half.glow).toBeGreaterThan(0);
+    expect((await at(100)).glow / half.glow).toBeCloseTo(2, 1);
+    expect((await at(200)).glow).toBe(0);
+    expect((await at(200, true)).glow / half.glow).toBeCloseTo(1, 2);
+    expect((await at(50)).text === half.text).toBe(true);
+  });
+
   test('gives as much of the light of a cloud from every side', async () => {
     const cloud = {
       name: 'gas',
@@ -770,6 +915,29 @@ describe('the picture of space', { timeout: 60_000 }, () => {
     for (const one of seen) lights.push((await drawn(one)).glow);
     expect(Math.min(...lights)).toBeGreaterThan(0);
     expect(Math.max(...lights) / Math.min(...lights)).toBeLessThan(1.08);
+  });
+
+  test('infall changes the image and keeps the light of a disc when seen from either side', async () => {
+    const spread = { disc: { radius: 1e20, half: 4e19, thick: 8e18 } };
+    const at = (from: Looking['from'], share: number) => {
+      const cloud = { ...glowing('disc', 1, spread), seed: 17, rags: 0, assembly: [{ share }] };
+      const seen = lookAt({ clouds: [cloud] }, { width: 4e20, from }, SMALL);
+      return drawn({ ...seen, exposure: 4e8 });
+    };
+    for (const from of [
+      [0, 90],
+      [75, -40],
+    ] as const) {
+      const first = await at(from, 0.34);
+      const settled = await at(from, 1);
+      const total = first.glow / settled.glow;
+      expect(total).toBeGreaterThan(0.85);
+      expect(total).toBeLessThan(1.15);
+      const gas = lightsIn(settled.text);
+      const change = sumOf(lightsIn(first.text).map((value, i) => Math.abs(value - (gas[i] ?? 0))));
+      expect(change / settled.all).toBeGreaterThan(0.05);
+      expect((await at(from, 0.34)).text === first.text).toBe(true);
+    }
   });
 
   test('winds a small disc as it does the arms of the whole galaxy, from above and from below', async () => {
@@ -938,7 +1106,9 @@ describe('the picture of space', { timeout: 60_000 }, () => {
       const before = Array.from({ length: many }, (_, step) => ({ seen: seen(step), sight }));
       const whole = coloursIn(await textOf(seen(many)));
       const joined = coloursIn(await textOf(seen(many), { before, aSecond: pictures }));
-      expect(Math.max(...whole), name).toBeGreaterThan(0.2);
+      // A full colour image can hold more channels than the engine allows arguments in a call.
+      const brightest = whole.reduce((most, light) => Math.max(most, light), -Infinity);
+      expect(brightest, name).toBeGreaterThan(0.2);
       const off = whole.map((light, one) => Math.abs(light - (joined[one] as number)));
       expect(sumOf(off) / sumOf(whole), name).toBeLessThan(most);
     }

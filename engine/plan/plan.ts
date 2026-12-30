@@ -1,6 +1,7 @@
 import type { MapsAt } from '../../contract/climate-page.ts';
 import type { Cloud } from '../../contract/clouds.ts';
 import type { Shares } from '../../contract/coarse-pictures.ts';
+import type { Reserve } from '../../contract/made.ts';
 import type { Cell, Rule } from '../../contract/members.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
@@ -10,6 +11,7 @@ import type { Swarm } from '../../contract/swarms.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Frame, Window } from '../../contract/view.ts';
+import type { EjectaSeen } from './ejecta.ts';
 import type { Box } from './eye.ts';
 import type { RingsSeen } from './rings.ts';
 import type { SamplesSeen } from './samples.ts';
@@ -62,6 +64,8 @@ export interface Plan {
   readonly shadows: readonly Shadow[];
   /** The rings round the balls. Left out where no ball in the picture has any. */
   readonly rings?: readonly RingsSeen[];
+  /** Hot material in flight. Present only during a visible transfer. */
+  readonly ejecta?: readonly EjectaSeen[];
   /** The globes that are drawn from tiles: two at most, from the middle of the picture outward. */
   readonly globes: readonly Globe[];
   /** What is strewn round the things in the picture, such as the stars of a galaxy and its gas. The farthest comes first. */
@@ -311,6 +315,7 @@ export interface TownWash {
   readonly net?: StreetNet;
 }
 export interface Settlements {
+  readonly reserves?: readonly Reserve[];
   readonly east: Spot;
   readonly north: Spot;
   readonly radius: number;
@@ -519,17 +524,20 @@ export interface RimSeen {
   readonly ends: number;
 }
 
+/** One contribution to a tile, kept in its own resolution and units. */
+export interface LandSample {
+  readonly page: PageName;
+  /** Whose heights those are, where they are not those of the tile itself: a coarser one that lies over it. */
+  readonly over?: Tile;
+  /** How long one step of height is, including this survey's share of the change. */
+  readonly step: number;
+}
+
 /** One tile of a piece of ground. Its net has the corners at which `contract/heights.ts` gives the heights. */
 export interface LandTile {
   readonly tile: Tile;
   /** What is known of its heights. Without it the tile is drawn flat, because it is flat, or because no page is here yet. */
-  readonly heights?: {
-    readonly page: PageName;
-    /** Whose heights those are, where they are not those of the tile itself: a coarser one that lies over it. */
-    readonly over?: Tile;
-    /** How long one step of height is. */
-    readonly step: number;
-  };
+  readonly heights?: LandSample & { readonly beside?: LandSample };
   /** How far the height that the page counts from lies from the middle of the ball. */
   readonly radius: number;
   /** The corner of the net that lies nearest to the middle of the picture, and where it is at that height. */
@@ -610,6 +618,8 @@ export interface StaysPageSeen {
   readonly least: number;
   /** The last notch of the page that the date has reached, or -1. */
   readonly reached: number;
+  /** Only the ground cover also reads a neighbouring survey. The share is negative for an earlier survey. */
+  readonly beside?: { readonly reached: number; readonly share: number };
   /** The date in seconds from the middle of the notches. It tells how far something is built, never whether it is there. */
   readonly now: number;
   /**
@@ -743,6 +753,8 @@ interface Part {
   readonly arms: number;
   /** The share of it that is there at the date. */
   readonly there: number;
+  /** Progress into the web, independent of the light at that date. Absent on older, fully gathered webs. */
+  readonly gathering?: number;
 }
 
 /** A great many things of one sort. Each is laid out on the chip, from the rule. */
@@ -780,6 +792,15 @@ export interface CellSeen {
 }
 
 export interface CloudSeen extends Part {
+  /** Two spatial samples and how far between them the cloud has come. */
+  readonly field?: {
+    readonly first: string;
+    readonly next: string;
+    readonly share: number;
+    readonly kelvin: number;
+  };
+  /** How far a forming disc has come. Absent for an ordinary cloud. */
+  readonly assembly?: number;
   readonly rule: Pick<Cloud, 'seed' | 'spread' | 'rags' | 'light' | 'dims'>;
   /**
    * With how much of its light it is drawn: more than 0, and up to 1. It is less than 1 while a part of it is there before

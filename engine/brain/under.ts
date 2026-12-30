@@ -4,13 +4,14 @@ import type { Id } from '../../contract/names.ts';
 import type { GroundOutside, LayerOutside, OfOneColour, Substance } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { pairOf } from '../../contract/plane.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { type ExactDate, isDuring } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import type { Need, RestsOn, YearSeen } from '../plan/plan.ts';
 import type { PartName, PartOfBuilding, ThrownBack, WhenMet } from '../plan/shapes.ts';
 import type { BallSeen } from './globe.ts';
 import { type GroundOnBall, heightsUnder } from './land.ts';
+import { besideAt } from './land-dates.ts';
 import { axesOfPlate } from './layers.ts';
 import { madeOfAt, substanceOf } from './made-of.ts';
 import {
@@ -147,7 +148,7 @@ function underOn(
   on: GroundOnBall,
   { asked, yearOn, coldOn }: Pick<OverGrounds, 'asked' | 'yearOn' | 'coldOn'>,
 ): UnderGround | undefined {
-  const { ball, ground, outside } = on;
+  const { ball, ground } = on;
   // Where the picture still has depth, or the ground still rises, nobody is close enough to come to anything.
   if (ball.perspective > 0 || risenAt(ball.wide / ball.metre) < 1) return undefined;
   const plate = on.place.plate ?? NO_PLATE;
@@ -159,26 +160,43 @@ function underOn(
   const read = heights.read();
   if (nearer === undefined || !isOnIt(onLine(line, nearer), radius, on)) return undefined;
   const onGround = onLine(line, nearer);
-  const standing = asked().find(({ ball: other, lives }) => other === ball && lives.plate === plate);
+  // A mixed viewport may have two inventories on the very same plate. Layer numbers are local to their surface.
+  const standing = asked().find(
+    ({ ball: other, lives, made }) => other === ball && lives.plate === plate && made === on.made,
+  );
   const pages = standing ? pagesNear(standing, line) : [];
   const fastest = fastestIn(ball.metre, standing?.shortest ?? 0);
   const when = { date, fastest, year: yearOn(ball.outside.id) };
-  const near = pages.flatMap((page) => {
-    const held = known.stays(page.page);
-    return held && standing ? [staysNear(page, held, standing, date, line, onGround)] : [];
-  });
+  const beside =
+    on.beside &&
+    standing?.beside === on.beside &&
+    besideAt(on.beside, onGround, radius) &&
+    !standing.missing.length &&
+    standing.pages.every((page) => known.stays(page.page))
+      ? on.beside
+      : undefined;
+  const survey = beside ?? on;
+  const nearAt = (when: ExactDate) =>
+    pages.flatMap((page) => {
+      if (standing?.beside && !isDuring(when, page.dates)) return [];
+      const held = known.stays(page.page);
+      return held && standing ? [staysNear(page, held, standing, when, line, onGround)] : [];
+    });
+  const near = nearAt(date);
   const first = near
     .flatMap(({ standing }) => standing)
     .flatMap((stay) => metOf(stay, line, ground, when) ?? [])
     .reduce<Found | undefined>((best, met) => (best && best.nearer >= met.nearer ? best : met), undefined);
   const lowest = { nearer, out: times(1 / lengthOf(onGround), onGround) };
-  const covers = near.flatMap(({ covers }) => covers);
-  const { layers = [] } = outside.maps.find(({ name }) => name === ground.name) ?? {};
+  const covers = (beside ? nearAt(beside.date) : near).flatMap(({ covers }) => covers);
+  const { layers = [] } = survey.outside.maps.find(({ name }) => name === survey.ground.name) ?? {};
   const layerOf = (number: number) => {
     return layers[on.made?.coverAt(coverOfLayer(number), coldOn(ball.outside.id)) ?? number];
   };
   const isInFront = first !== undefined && first.nearer > nearer;
-  const met: Found = isInFront ? first : { ...lowest, of: coverOf(covers, onGround, layerOf, date) };
+  const met: Found = isInFront
+    ? first
+    : { ...lowest, of: coverOf(covers, onGround, layerOf, beside?.date ?? date) };
   const there = {
     nearer: met.nearer,
     out: outOf(axes, met.out),

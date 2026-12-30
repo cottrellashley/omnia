@@ -1,8 +1,10 @@
 import { fallOf } from '../../../contract/crowds.ts';
+import { coverAtHalf, lawOf } from '../../../contract/laws.ts';
 import { cutOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
 import { radiusOf } from '../../../contract/spreads.ts';
 import { areCrowdsRound, makesWay } from '../../plan/crowds.ts';
-import type { CatalogueSeen, Strewn, SwarmSeen } from '../../plan/plan.ts';
+import { SIGHT_BYTES } from '../../plan/eye.ts';
+import type { CatalogueSeen, CloudSeen, Strewn, SwarmSeen } from '../../plan/plan.ts';
 import { DISCS, eyeFrom, ROOM, TOGETHER } from '../../plan/space.ts';
 import { colourOfHeat } from './colours.ts';
 import type { Lens } from './lens.ts';
@@ -37,11 +39,13 @@ export class Laying {
   take(things: readonly Strewn[], width: number, lens: Lens, catalogue?: CatalogueSeen): void {
     let [swarms, bands, cells, eighths] = [0, 0, 0, 0];
     for (const thing of things) {
+      const dust = dustOf(thing);
       for (const swarm of thing.swarms) {
-        writeSwarm(this.swarms, swarms, swarm, thing.strength, width, lens);
+        const veil = 'web' in swarm.rule.spread || swarm.rule.look === DISCS ? undefined : dust;
+        writeSwarm(this.swarms, swarms, swarm, thing.strength, width, lens, veil);
         if (catalogue && makesWay(swarm.rule)) writeWay(this.swarms, swarms, swarm, catalogue, lens);
         for (const [one, degrees] of swarm.rounds.entries()) {
-          writeBand(this.bands, bands + one, thing, swarm, degrees, lens);
+          writeBand(this.bands, bands + one, thing, swarm, degrees, lens, veil);
         }
         for (const [one, { members }] of swarm.cells.entries()) {
           writeCell(this.cells, cells + one, swarm, one, swarms, bands);
@@ -84,6 +88,28 @@ export class Laying {
   }
 }
 
+/** The broad dust disc and its co-spatial lanes. Use the same column law as the glow.
+ * The point shader reads the smooth column. Fine ragged structure stays in the volume. */
+function dustOf({ clouds, strength }: Strewn) {
+  const dust = clouds.flatMap(({ rule, radius, there, arms }: CloudSeen) => {
+    const { spread, dims } = rule;
+    if (!dims || !('disc' in spread) || spread.disc.hole || rule.light) return [];
+    const law = lawOf(spread);
+    if (law.sort !== 'disc') return [];
+    const { high, core } = law;
+    const depth = (-Math.log1p(-dims) * strength * there * (core ** 2 || 1)) / (Math.PI * coverAtHalf(law));
+    return [{ radius, core, high, depth, arms, spiral: spread.disc.arms, crossing: crossingOf(spread) }];
+  });
+  const broad = dust.find((layer) => !layer.spiral);
+  if (!broad) return;
+  const lane = dust.find(
+    (layer) => layer.spiral && layer.radius === broad.radius && layer.core === broad.core,
+  );
+  return { broad, lane };
+}
+
+type Dust = ReturnType<typeof dustOf>;
+
 function writeSwarm(
   into: Room,
   at: number,
@@ -91,6 +117,7 @@ function writeSwarm(
   strength: number,
   width: number,
   lens: Lens,
+  dust: Dust,
 ): void {
   const start = (at * BYTES.swarm) / 4;
   const { spread, seed, each } = swarm.rule;
@@ -105,7 +132,7 @@ function writeSwarm(
     [
       crowd.count,
       each.light ? fallOf(each.light.watts, crowd).power : 0,
-      law.sort === 'web' ? 0 : law.core,
+      law.sort === 'web' ? (swarm.gathering ?? 1) : law.core,
       law.sort === 'disc' ? law.hole : 0,
       law.sort === 'disc' ? law.high : 0,
       law.sort === 'web' ? law.voids : 0,
@@ -120,7 +147,13 @@ function writeSwarm(
     ],
     start + 2,
   );
-  for (const [step, colour] of coloursOf(swarm.rule).entries()) into.real.set(colour, start + 16 + 4 * step);
+  const layers = dust
+    ? [dust.broad.depth, dust.broad.high, dust.lane?.depth ?? 0, dust.lane?.high ?? 0]
+    : undefined;
+  for (const [step, colour] of coloursOf(swarm.rule).entries()) {
+    into.real.set(colour, start + 16 + 4 * step);
+    into.real[start + 19 + 4 * step] = layers?.[step] ?? 0;
+  }
   const { focus } = swarm;
   into.real.set(
     [
@@ -133,9 +166,15 @@ function writeSwarm(
     ],
     start + 32,
   );
-  into.whole[start + 38] = size && swarm.rule.look !== DISCS ? 1 : 0;
+  // Only a crowd gives way to its constituents. Other soft lights keep shining when seen up close.
+  into.whole[start + 38] = !size ? 0 : each.is === 'crowd' ? 1 : swarm.rule.look === DISCS ? 0 : 2;
   into.real[start + 39] = (wide / lens.perspective) * lens.reaches;
   into.real.set(NO_WAY, start + 40);
+  if (dust) {
+    into.real[start + 45] = dust.lane?.spiral?.strength ?? 0;
+    into.real[start + 46] = swarm.radius / dust.broad.radius;
+    into.real[start + 47] = dust.broad.core;
+  }
 }
 
 /** What says that nobody makes way for a catalogue, and that no time has gone by. */
@@ -186,6 +225,7 @@ function writeBand(
   swarm: Pick<SwarmSeen, 'radius' | 'arms'>,
   degrees: number,
   lens: Lens,
+  dust?: Dust,
 ): void {
   const start = (at * BYTES.band) / 4;
   const [sine, cosine] = [Math.sin((degrees * Math.PI) / 180), Math.cos((degrees * Math.PI) / 180)];
@@ -211,6 +251,11 @@ function writeBand(
       start + 8 + 4 * axis,
     );
   }
+  const lane = dust?.lane;
+  into.real[start + 7] = lane?.spiral?.number ?? 0;
+  into.real[start + 11] = lane ? (lane.arms - degrees) / 360 : 0;
+  into.real[start + 15] = lane?.spiral ? windingOf(lane.spiral) : 0;
+  into.real[start + 19] = lane?.crossing ?? 0;
 }
 
 function writeCell(
@@ -244,4 +289,41 @@ function writeRow(into: Room, at: number, first: number, ofSwarm: number, band: 
   into.whole[start + 7] = band;
   into.real.set([first, 1], start + 8);
   into.whole[start + 10] = ofSwarm;
+}
+
+const TABLES = ['swarms', 'bands', 'cells', 'eighths'] as const;
+
+/** Compare the exact words sent to the two compute passes. The lens contributes only the number of eighths.
+ * The immutable catalogue page is checked separately. The bodies use the buffer after the last possible member.
+ * An interrupted picture has no reusable result until a pass has actually been recorded. */
+export class LastLayout {
+  private readonly tables = new Laying();
+  private readonly eye = new Float32Array(SIGHT_BYTES / 4);
+  private ready = false;
+
+  drawn() {
+    this.ready = true;
+  }
+
+  changed(laying: Laying, eye: Float32Array, anotherPage: boolean): boolean {
+    if (this.ready && !anotherPage && this.same(laying, eye)) return false;
+    this.ready = false;
+    this.eye.set(eye);
+    this.tables.count = { ...laying.count };
+    const { written } = laying;
+    for (const name of TABLES) this.tables[name].bytes.set(written[name]);
+    return true;
+  }
+
+  private same(laying: Laying, eye: Float32Array): boolean {
+    for (let i = 0; i < this.eye.length; i++) if (!Object.is(this.eye[i], eye[i])) return false;
+    const { written } = laying;
+    for (const name of TABLES) {
+      if (laying.count[name] !== this.tables.count[name]) return false;
+      const a = this.tables[name].whole;
+      const b = laying[name].whole;
+      for (let i = 0; i < written[name].byteLength / 4; i++) if (a[i] !== b[i]) return false;
+    }
+    return true;
+  }
 }

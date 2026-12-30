@@ -101,8 +101,9 @@ export function gathered(
   seed: number,
   start: Point,
   [whereTo, behind]: readonly [number, number],
+  gathering = 1,
 ): Gathered {
-  const { way, full } = wayInto(seed, times(1 / voids, start), whereTo);
+  const { way, full } = wayInto(seed, times(1 / voids, start), whereTo, gathering);
   // Few stay far behind, so a knot is dense in its middle and thins out from there.
   const gone = voids * (1 - 0.55 * behind * behind);
   return { place: plus(start, times(gone, way)), full };
@@ -135,7 +136,7 @@ interface Way {
  * The way from a place into the sheet, the thread or the knot next to it. Both are counted in cubes of the grid. Where it
  * is too far to go, or the way there goes on past where more of them meet, it leads into another of the three.
  */
-function wayInto(seed: number, place: Point, whereTo: number): Way {
+function wayInto(seed: number, place: Point, whereTo: number, gathering: number): Way {
   const near = emptyPlacesNear(plus(plus(place, bendAt(place)), shiftOf(seed)));
   const [first, ...others] = near as [EmptyPlace, EmptyPlace, EmptyPlace, EmptyPlace, EmptyPlace];
   // To move by `way` until another middle is equally far means that `way` goes so far along the line between the two.
@@ -160,9 +161,28 @@ function wayInto(seed: number, place: Point, whereTo: number): Way {
     const left = ({ square, way }: EmptyPlace) => square - 2 * dot(bent, way);
     if (near.slice(many).some((other) => left(other) < left(first))) continue;
     const way = straightened(place, bent);
-    if (dot(way, way) <= FURTHEST * FURTHEST) return { way, full: fullAmong(many) };
+    if (dot(way, way) <= FURTHEST * FURTHEST) {
+      return { way: falling(way, a, flat, gathering), full: fullAmong(many) };
+    }
   }
   return { way: NO_WAY, full: fullAmong(1) };
+}
+
+/**
+ * Across the sheet first, then across the thread and finally along it. These are perpendicular parts of one bounded
+ * displacement. Each goes only forward, so even on a bend the cell bound for the destination holds throughout the trip.
+ */
+function falling(way: Point, normal: Point, along: Point, progress: number): Point {
+  if (progress === 1) return way;
+  const part = (axis: Point) => times(dot(way, axis) / Math.max(dot(axis, axis), 1e-12), axis);
+  const sheet = part(normal);
+  const thread = part(along);
+  const left = 1 - progress;
+  const square = left * left;
+  return plus(
+    times(1 - square, way),
+    plus(times(square - square * square * left, sheet), times(square - left, thread)),
+  );
 }
 
 /** So many empty places are equally far from each of them. */

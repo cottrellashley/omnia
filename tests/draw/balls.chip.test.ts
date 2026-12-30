@@ -169,3 +169,48 @@ test('ground close by has no veil of air before it, however far the eye leans ba
   const [bare = 0, , clear = 0] = await seen(Math.PI / 4, 1e-7);
   expect(blue / red).toBeGreaterThan((1.1 * clear) / bare);
 });
+
+test('ejecta in front adds light and the same knot behind a solid planet is hidden', {
+  timeout: PATIENCE,
+}, async () => {
+  const world = ballAt('planet', [0, 0, 0], 0.3);
+  const eye = { frame: 'stars', from: [0, 0], turned: 0, tilt: 0, perspective: 0.7 } as const;
+  const sample = async (z?: number) => {
+    const knots =
+      z === undefined
+        ? []
+        : [
+            {
+              at: [0, 0, z] as const,
+              spread: 0.065,
+              seed: 173,
+              heat: 1,
+              strength: 1,
+              branch: 'contact' as const,
+            },
+          ];
+    const at = await drawn(
+      planByHand({
+        eye,
+        things: [world],
+        ejecta: [
+          {
+            of: world.thing,
+            axes: [
+              [1, 0, 0],
+              [0, 1, 0],
+              [0, 0, 1],
+            ],
+            knots,
+          },
+        ],
+      }),
+    );
+    let red = 0;
+    for (let y = -20; y < 20; y++) for (let x = -20; x < 20; x++) red += at(x, y)[0] ?? 0;
+    return red;
+  };
+  const blank = await sample();
+  expect(await sample(-0.45)).toEqual(blank);
+  expect(await sample(0.45)).toBeGreaterThan(blank + 5000);
+});

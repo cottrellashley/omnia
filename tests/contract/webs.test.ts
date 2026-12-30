@@ -41,6 +41,31 @@ describe('something in a web', () => {
     expect(shareOf(2)).toBeGreaterThan(0.85);
   });
 
+  test('a partial fall turns into the thread, never overshoots and can be retraced in any order', () => {
+    let bends = 0;
+    for (const [index, start] of STARTS.slice(0, 120).entries()) {
+      const draw = [thrown(38, index), thrown(42, index)] as const;
+      const at = (progress: number) => gathered(WEB, SEED, start, draw, progress).place;
+      const end = gathered(WEB, SEED, start, draw).place;
+      const midway = at(0.45);
+      expect(at(0)).toEqual(start);
+      expect(at(1)).toEqual(end);
+      const span = Math.hypot(...minus(end, start));
+      let prior = span;
+      for (const progress of [0.02, 0.18, 0.42, 0.79, 0.999]) {
+        const here = at(progress);
+        const left = Math.hypot(...minus(end, here));
+        const gone = Math.hypot(...minus(here, start));
+        expect(left).toBeLessThanOrEqual(prior + 1e-12);
+        expect(gone).toBeLessThanOrEqual(span + 1e-12);
+        if (progress === 0.42 && left + gone > 1.01 * span + 1e-12) bends += 1;
+        prior = left;
+      }
+      expect(at(0.45)).toEqual(midway);
+    }
+    expect(bends).toBeGreaterThan(25);
+  });
+
   test('never stays far behind', () => {
     for (const start of STARTS.slice(0, 100)) {
       const { place: all } = gathered(WEB, SEED, start, [THREAD, 0]);

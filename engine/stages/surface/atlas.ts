@@ -1,5 +1,6 @@
 import type { Chip } from '../../gpu/chip.ts';
 import { makeTexturePool } from '../../gpu/pools.ts';
+import { Retry } from './retry.ts';
 
 /** Cell centres west to east and north to south, in the coordinates of the carrier. */
 export interface Raster {
@@ -41,42 +42,65 @@ export function heightsWithWeights(source: Uint8Array) {
   return both;
 }
 
-/** Start a single optional download on first use. Its result can only enter at a frame boundary. */
+/** A map enters the picture at a frame boundary. Retry only while it is still in demand. */
 function lazy(source: Raster | undefined, bytes: number) {
-  let status: 'cold' | 'busy' | 'held' | 'failed' = 'cold';
   let stored: Uint8Array | undefined;
-  const request = new AbortController();
+  let request: AbortController | undefined;
+  let retry: Retry | undefined;
+  let stopped = false;
   let arrived = Infinity;
   let more = false;
+
+  function start(map: Raster, now: number) {
+    const reading = new AbortController();
+    request = reading;
+    const start = performance.now();
+    const finish = (block?: Uint8Array) => {
+      if (reading.signal.aborted) return;
+      request = undefined;
+      if (!(block instanceof Uint8Array) || block.byteLength !== bytes) {
+        retry ??= new Retry();
+        retry.fail(now + (performance.now() - start));
+        return;
+      }
+      stored = block;
+      retry = undefined;
+    };
+    try {
+      map.read(reading.signal).then(finish, () => finish());
+    } catch {
+      finish();
+    }
+  }
+
+  function pause() {
+    request?.abort();
+    request = undefined;
+  }
+
   return {
+    pause,
     stop() {
-      request.abort();
+      stopped = true;
+      pause();
       stored = undefined;
+      retry = undefined;
+      more = false;
+    },
+    reconnect() {
+      retry?.reconnect();
     },
     get waiting() {
-      return status === 'busy';
+      return !!request;
+    },
+    get degraded() {
+      return !!retry;
     },
     get dirty() {
-      return more || (status === 'held' && arrived === Infinity);
+      return more || (!!stored && arrived === Infinity) || (!request && !!retry?.due(performance.now()));
     },
     use(now: number) {
-      if (source && status === 'cold') {
-        status = 'busy';
-        source.read(request.signal).then(
-          (block) => {
-            if (request.signal.aborted) return;
-            if (block.length !== bytes) {
-              status = 'failed';
-              return;
-            }
-            stored = block;
-            status = 'held';
-          },
-          () => {
-            status = 'failed';
-          },
-        );
-      }
+      if (source && !stopped && !stored && !request && (!retry || retry.due(now))) start(source, now);
       if (!stored) return;
       arrived = Math.min(now, arrived);
       const amount = Math.min(1, (now - arrived) / 340);
@@ -123,6 +147,17 @@ export function makeAtlas(chip: Chip, base?: Raster, ages?: Ages) {
         }),
       },
     ],
+    pause() {
+      current.pause();
+      older.pause();
+    },
+    reconnect() {
+      current.reconnect();
+      older.reconnect();
+    },
+    get degraded() {
+      return current.degraded || (ancient && older.degraded);
+    },
     get waiting() {
       return current.waiting || (ancient && older.waiting);
     },
@@ -137,11 +172,15 @@ export function makeAtlas(chip: Chip, base?: Raster, ages?: Ages) {
       }
       const weights = [survey?.amount ?? 0, 0, 0, 0];
       ancient = old;
-      if (!old || !ages) return weights;
+      if (!old || !ages) {
+        older.pause();
+        return weights;
+      }
       const { lower, upper, blend, confidence } = bracket(ages, day);
       weights[3] = lower + blend;
       if (!confidence) {
         ancient = false;
+        older.pause();
         return weights;
       }
       const maps = older.use(now);

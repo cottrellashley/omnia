@@ -1,13 +1,15 @@
 import type { Id } from '../../contract/names.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { asideAt, carrying, drawnFor, groundToSlide, type Hand, wayAt } from './hand.ts';
 import { goOver, zoomTo } from './moves.ts';
+import { carriedBy } from './over.ts';
 import { sceneOf } from './scene.ts';
 import { halvesOf } from './shares.ts';
 import { standOf } from './stand.ts';
-import type { Vector } from './vectors.ts';
+import { turned, type Vector } from './vectors.ts';
 import { waysThrough } from './ways.ts';
 import { goneFrom, softly } from './widths.ts';
 import { leadsInto, overAnother } from './within.ts';
@@ -31,6 +33,8 @@ export interface Aim {
 /** A place on the ground of a body: the way there from the middle of its ball, along its own axes. */
 interface PlaceOn {
   readonly of: Id;
+  /** While the pin keeps its plate, the aim moves with it. A released pin keeps the original geographic point. */
+  readonly sheet?: { readonly rides: string; readonly date: ExactDate; readonly rest: Vector };
   readonly way: Vector;
 }
 
@@ -85,9 +89,14 @@ export function zoomedAt(
   const leads = over((wide) => ledAt(wide / ball.radius, width < view.width));
   if (leads === 0) return undefined;
 
-  const still = on?.of === body.id && asideAt(picture, on.way) < 90 ? drawnFor(picture, on.way) : undefined;
+  const rides = view.chosen === body.id ? view.pin.rides : undefined;
+  const carrier = carriedBy(rides, body, view.date);
+  const held = on?.of === body.id && (!rides || on.sheet?.rides === rides) ? on : undefined;
+  const rest = held?.sheet && held.sheet.rides === rides ? held.sheet.rest : undefined;
+  const now = rest ? (carrier ? turned(rest, carrier.pole, carrier.degrees) : rest) : held?.way;
+  const still = now && asideAt(picture, now) < 90 ? drawnFor(picture, now) : undefined;
   const isStill = still !== undefined && isInside(still, window);
-  const [spot, way] = isStill ? [still, on?.way] : [at, wayAt(picture, at)];
+  const [spot, way] = isStill ? [still, now] : [at, wayAt(picture, at)];
   if (!way) return undefined;
   const holds = leads * softly(goneFrom(90, edgeDegrees, asideAt(picture, way)));
   const ways = waysThrough(known, view, picture);
@@ -100,9 +109,22 @@ export function zoomedAt(
   const comes = over((width) => softly(goneFrom(middleFromMetres, middleToMetres, width)));
   const left = halvingLeaves ** (comes * Math.max(0, Math.log2(view.width / width)));
   const from: Hand = [slides * spot[0], slides * spot[1]];
+  const target = isStill
+    ? on
+    : {
+        of: body.id,
+        way,
+        ...(rides && {
+          sheet: {
+            rides,
+            date: view.date,
+            rest: carrier ? turned(way, carrier.pole, -carrier.degrees) : way,
+          },
+        }),
+      };
   return {
     view: carrying(known, view, wide, [from, [left * from[0], left * from[1]]]),
-    aim: { at, ...((isStill || holds === 1) && { on: { of: body.id, way } }) },
+    aim: { at, ...(target && (isStill || holds === 1) && { on: target }) },
   };
 }
 

@@ -3,6 +3,9 @@ import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
 import type { Window } from '../../contract/view.ts';
 import { sightOf } from '../../engine/plan/eye.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
+import { ROOM } from '../../engine/plan/space.ts';
+import { infallAt } from '../../engine/stages/space/infall.ts';
+import { Laying } from '../../engine/stages/space/laying.ts';
 import { lensOf } from '../../engine/stages/space/lens.ts';
 import { Matters } from '../../engine/stages/space/matters.ts';
 import { lights, lookAt, PERSPECTIVE } from '../brain/strewn.ts';
@@ -51,6 +54,59 @@ const ARMED = lights({
   spread: { disc: { radius: 4.9e20, half: 2e20, thick: 5e18, arms: { ...ARMS, pitch: 25 } } },
 });
 const FAR = lights({ seed: 3, count: 1e5, spread: { ball: { radius: 8e21, half: 3e21 } } });
+
+test('rewinding restores each group and its billows after a different galaxy used the same storage', () => {
+  const first = gas('infall', 17, {
+    light: { watts: 1e36, kelvin: 9000 },
+    spread: { disc: { radius: 5e20, half: 2e20, thick: 3e19 } },
+    assembly: [{ share: 0.34 }],
+  });
+  const second = { ...first, seed: 18 };
+  const initial = told([], [first, second]);
+  const groups = [...infallAt(first.seed, 0.34), ...infallAt(second.seed, 0.34)];
+  const bytes = initial.written.matters;
+  expect(bytes.byteLength).toBe(ROOM.matters * 96 + groups.length * 48);
+  const rows = new Uint32Array(bytes.buffer);
+  const n = infallAt(first.seed, 0.34).length;
+  expect(rows[23]).toBe(n);
+  expect(rows[24 + 23]).toBe(8 * n + groups.length - n);
+  for (const [i, group] of groups.entries()) {
+    const [x, y, z] = new Float32Array(bytes.buffer, ROOM.matters * 96 + i * 48, 3);
+    expect([x, y, z]).toEqual(group.centre.map(Math.fround));
+  }
+  const reused = told([], [DUST, GLOW, ROUND]);
+  told([], [first, second], undefined, reused);
+  expect(reused.written).toEqual(initial.written);
+  told([], [DUST], undefined, reused);
+  expect(reused.written).toEqual(told([], [DUST]).written);
+});
+
+test('both dust columns follow stars in their own rotating bands and clear on leaving the disc', () => {
+  const broad = gas('broad', 11, { dims: 0.3, spread: { disc: { radius: 5e20, half: 2e20, thick: 6e18 } } });
+  const laid = new Laying();
+  const use = (clouds: CloudOutside[]) => {
+    const seen = lookAt({ swarms: [STARS], clouds }, LOOKING, WINDOW);
+    const eye = {
+      pixels: [1280, 720],
+      perspective: PERSPECTIVE,
+      reach: [8 / 9, 0.5],
+      drawn: 0,
+      inked: 0,
+    } as const;
+    laid.take(seen.strewn, seen.width, lensOf(eye, seen.exposure));
+  };
+  use([broad, DUST]);
+  const data = laid.swarms.real;
+  expect(data[46]).toBeCloseTo(5.2 / 5);
+  expect(data[45]).toBeCloseTo(ARMS.strength);
+  expect(data[19]).toBeGreaterThan(0);
+  expect((data[27] as number) / (data[19] as number)).toBeCloseTo(Math.log(0.4) / Math.log(0.7));
+  expect((data[23] as number) / (data[31] as number)).toBeCloseTo(2);
+  expect(laid.bands.real[7]).toBe(ARMS.number);
+  use([]);
+  expect([data[19], data[23], data[27], data[31], data[45], data[46], data[47]]).toEqual(Array(7).fill(0));
+  expect(laid.bands.real[7]).toBe(0);
+});
 
 test('the billows of gas stay as they are, whatever stars and other gas there are beside it', () => {
   const alone = billowsOf([], [DUST, GLOW], 'dust');
@@ -130,6 +186,7 @@ function told(
   swarms: readonly SwarmOutside[],
   clouds: readonly CloudOutside[],
   { times, lit }: Drawn = { times: 1, lit: 1 },
+  matters = new Matters(),
 ): Matters {
   const seen = lookAt({ swarms, clouds }, LOOKING, WINDOW);
   const { width } = seen;
@@ -143,7 +200,6 @@ function told(
   const empty = { things: [], lands: [] };
   const plan = { window: WINDOW, eye: { perspective: PERSPECTIVE }, ...empty, exposure, width, strewn };
   const sight = sightOf(plan as unknown as Plan, [across, down]);
-  const matters = new Matters();
   matters.take(strewn, width, sight, lensOf(sight, exposure));
   return matters;
 }

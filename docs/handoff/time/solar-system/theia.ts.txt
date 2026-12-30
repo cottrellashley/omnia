@@ -1,20 +1,161 @@
-// Works out the circle of Theia: it comes to the place of the Earth at the end of the impact, 2,500 km further out. After planets/tools/theia.ts, for any month.
-const REPO = process.env.REPO ?? '/home/user/wt/young';
-process.chdir(REPO);
-const { dateOf, seen } = await import(`${REPO}/tests/content/sky.ts`);
-const END = dateOf('-4519000000-06-01 12:00');
-const { out, distance } = seen('sun', 'earth', END);
-const longitude = (Math.atan2(out[1], out[0]) * 180) / Math.PI;
-const period = 366.7173925;
-const gone = (((longitude + 360) % 360) / 360) * period;
-const endDay = END.day + END.nanoseconds / 8.64e13;
-const zeroDay = endDay - gone;
-for (const year of ['-4519000001', '-4519000000']) for (let month = 1; month <= 12; month += 1) for (let day = 1; day <= 31; day += 1) {
-  const words = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} 00:00`;
-  let found; try { found = dateOf(words); } catch { continue; }
-  if (found.day === Math.floor(zeroDay)) {
-    const seconds = Math.round((zeroDay - Math.floor(zeroDay)) * 86400);
-    const clock = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
-    console.log(`    radius: ${Math.round((distance + 2.5e6) / 1e5) * 1e5}\n    period: ${period} days\n    zero: "${words.slice(0, -6)} ${clock}"\n    lean: { by: 8, toward: ${(longitude + 90).toFixed(6)} }`);
-  }
+// Compile the incoming orbit from the local two-body encounter. Run with Node 22 from the repository root.
+// Redirect stdout to a scratch file. Copy the keys into birth.yaml and the four directions into solar-system.yaml.
+const load = (path) => import(process.cwd() + '/' + path);
+const { dateOf, seen, axesOf, inCosmos, inSolarSystem, dotOf, crossed } = await load('tests/content/sky.ts');
+const { addSpan, spanOf } = await load('contract/time/dates.ts');
+const contact = dateOf('-4519000000-06-01 11:22');
+const utc = (seconds) => addSpan(contact, spanOf(BigInt(seconds) * 1_000_000_000n));
+const xy = (from, to, s) => {
+  const { out, distance } = seen(from, to, utc(s));
+  return out.map((q) => q * distance);
+};
+const U = xy('sun', 'earth', 0);
+const angle = Math.atan2(U[1], U[0]);
+const out = [Math.cos(angle), Math.sin(angle), 0];
+const along = [-out[1], out[0], 0];
+const local = (v) =>
+  axesOf(inCosmos('earth'))
+    .map(inSolarSystem)
+    .map((q) => dotOf(v, q));
+const pair = ([x, y, z]) => [
+  (180 / Math.PI) * Math.atan2(y, x),
+  (180 / Math.PI) * Math.atan2(z, Math.hypot(x, y)),
+];
+const lunar = (s) => xy('earth', 'moon', s);
+console.error('fixed axes', {
+  contact: pair(local(out)),
+  pole: pair(local([0, 0, 1])),
+  capture: pair(local(lunar(52680))),
+  capturePole: pair(local(crossed(lunar(52680), lunar(52681)))),
+});
+const TAU = Math.PI * 2,
+  D = 86400,
+  r0 = 9_760_000,
+  mu = 4.04e14,
+  vinf = 4200;
+const v = Math.sqrt((vinf ** 2 + (2 * mu) / r0) / 2);
+const duration = 2280;
+// Integrate the relative two-body orbit backwards using kick, drift, kick.
+// After contact prescribe a damped transfer to the common centre over the remaining 38 minutes.
+const dates = [
+  -3 * D,
+  -2 * D,
+  -D,
+  -15 * 3600,
+  -9 * 3600,
+  -5 * 3600,
+  -3 * 3600,
+  -2 * 3600,
+  -4800,
+  -3000,
+  -1800,
+  -1200,
+  -780,
+  -480,
+  -240,
+  -120,
+  -40,
+  -4,
+  0,
+  4,
+  120,
+  300,
+  540,
+  840,
+  1200,
+  1560,
+  1920,
+  2160,
+  duration,
+];
+const all = dates.flatMap((s, i) => (i === 0 ? [s] : [(dates[i - 1] + s) / 2, s]));
+const pos = new Map();
+let x = r0,
+  y = 0,
+  vx = -v,
+  vy = v;
+for (let s = 0; s >= dates[0]; s--) {
+  if (all.includes(s)) pos.set(s, [x, y]);
+  const first = mu / (2 * Math.hypot(x, y) ** 3);
+  vx += x * first;
+  vy += y * first;
+  x -= vx;
+  y -= vy;
+  const last = mu / (2 * Math.hypot(x, y) ** 3);
+  vx += x * last;
+  vy += y * last;
 }
+for (const s of all.filter((s) => s > 0)) {
+  const f = s / duration;
+  const h = (1 - f) ** 2;
+  pos.set(s, [r0 * h * (1 + 2 * f) - v * s * h, v * s * h]);
+}
+const state = (s) => {
+  const [a, b] = pos.get(s);
+  const [X, Y] = xy('sun', 'earth', s).map((p, i) => p + out[i] * a + along[i] * b);
+  return { s, r: Math.hypot(X, Y), a: Math.atan2(Y, X) };
+};
+const states = all.map(state);
+for (let i = 0; i < states.length; i += 2) {
+  const [prev, now, next] = [states[i - 1], states[i], states[i + 1]];
+  // Derivative of the local quadratic on unequal time intervals.
+  const df = (p, q) => (q.a - p.a) / (q.s - p.s);
+  now.omega = !prev
+    ? df(now, next)
+    : !next
+      ? df(prev, now)
+      : (df(prev, now) * (next.s - now.s) + df(now, next) * (now.s - prev.s)) / (next.s - prev.s);
+}
+for (let i = 1; i < states.length; i += 2) {
+  const [p, n, q] = [states[i - 1], states[i], states[i + 1]];
+  // Native orbits interpolate angular rate linearly. Correct the midpoint
+  // so that integrating the two linear sections lands on the exact bearing.
+  n.omega = (2 * (q.a - p.a)) / (q.s - p.s) - (p.omega + q.omega) / 2;
+}
+const base = TAU / (365.256367 * D * (153.3 / 149.6) ** 1.5);
+const first = states[0];
+const early = { s: -20 * D, r: 153300000000, omega: base };
+const mid = { s: (early.s + first.s) / 2, r: (early.r + first.r) / 2 };
+const zero = Math.round(early.s - (first.a - ((first.s - early.s) * (base + first.omega)) / 2) / base);
+mid.omega = (2 * (first.a - (early.s - zero) * base)) / (first.s - early.s) - (base + first.omega) / 2;
+const { gregorian } = await load('contract/time/gregorian.ts');
+const calendar = gregorian('2000-01-01').value;
+const words = (s) => JSON.stringify(calendar.inWords(utc(s)));
+console.error({ zero, day: Math.floor((40920 + zero) / D), toward: (180 / Math.PI) * angle, impactSpeed: v * Math.SQRT2 });
+console.log('    zero: ' + words(zero) + '\n    keys:');
+for (const { s, r, omega } of [early, mid, ...states]) {
+  console.log(
+    '      - { date: ' +
+      words(s) +
+      ', radius: ' +
+      r.toFixed(4) +
+      ', period: ' +
+      (TAU / omega).toFixed(7) +
+      ' seconds }',
+  );
+}
+
+// Scale of the missing recoil and reservoirs in the illustrative encounter.
+// Compare two relative orbits. The reference masses and one incoming mass
+// ratio are assumptions. Neither the spin nor a net momentum is inferred.
+const G = 6.6743e-11;
+const total = mu / G;
+const reservoir = 1.05e23;
+const moon = 0.70 * reservoir;
+const earth = total - moon - 0.03 * reservoir;
+const theia = 0.107 * earth;
+const incoming = theia * (total - theia) / total;
+const departing = moon * earth / (moon + earth);
+const lunarSpeed = TAU * 2.399e7 / (10.2232 * 3600);
+console.error('illustrative audit in SI', {
+  total, earth, theia, moon,
+  recoilSpeed: theia * v * Math.SQRT2 / total,
+  recoilOffset: theia * r0 / total,
+  opposedMomentumBefore: incoming * v * Math.SQRT2,
+  opposedMomentumAfter: departing * lunarSpeed,
+  arrivalAngularMomentum: incoming * v * r0,
+  lunarAngularMomentum: departing * lunarSpeed * 2.399e7,
+  arrivalKinetic: incoming * v ** 2,
+  arrivalOrbitalEnergy: 0.5 * incoming * vinf ** 2,
+  lunarOrbitalEnergy: 0.5 * departing * lunarSpeed ** 2 - G * earth * moon / 2.399e7,
+});

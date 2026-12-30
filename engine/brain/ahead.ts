@@ -1,6 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import type { PageLink } from '../../contract/pages.ts';
-import type { Tile } from '../../contract/tiles.ts';
+import { directionIn, FACES, type Tile } from '../../contract/tiles.ts';
 import { shortestAt } from '../../contract/tiles-by-date.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { isStill } from '../../contract/time/pace.ts';
@@ -8,7 +8,7 @@ import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Need, Stop } from '../plan/plan.ts';
 import { nearTo } from './circles.ts';
-import { linksAt } from './cuts.ts';
+import { cutAt, linksAt } from './cuts.ts';
 import { type Directory, directoryOf, type Said, type Says, saysOfPicture } from './entries.ts';
 import { paceOf } from './flow.ts';
 import type { BallSeen } from './globe.ts';
@@ -23,7 +23,7 @@ import { placesAhead } from './places.ts';
 import { outlookOf } from './plan.ts';
 import { type Aim, zoomedAt } from './pointer.ts';
 import { levelThatFits, searchOn } from './sharpness.ts';
-import { areFew, tilesDownTo } from './tiles.ts';
+import { areFew, tilesDownTo, tileUnder } from './tiles.ts';
 import { runTo } from './time.ts';
 
 /*
@@ -329,10 +329,56 @@ function* nextOn(
     after: (ms: number) => pictureOf(after(ms)),
     wider: (times: number) => pictureOf(wider(times)),
   };
-  for (const wanted of nextTiles(ahead, (piece) => pagesOf(piece).every(isComing))) {
-    if (typeof wanted === 'string') yield wanted;
-    else for (const page of pagesOf(wanted.tile)) if (!isComing(page)) yield page;
+  function* refinement(): Generator<Need | Stop, void> {
+    for (const wanted of nextTiles(ahead, (piece) => pagesOf(piece).every(isComing))) {
+      if (typeof wanted === 'string') yield wanted;
+      else for (const page of pagesOf(wanted.tile)) if (!isComing(page)) yield page;
+    }
   }
+  if (map.sort !== 'picture') return yield* refinement();
+  yield* inTurn([backing(ahead.after(0), isComing), refinement()]);
+}
+
+/** At the finest level, even sixteen times the view can fit inside the same few tiles.
+ * Reserve wider footprints in tile coordinates. The same bands serve several zoom levels,
+ * so reversing does not discard useful work. Alternate with visible detail from the start.
+ * isComing also keeps resident pages in use. The normal pool limits apply. */
+function* backing(picture: Picture<Piece>, isComing: (page: Need) => boolean): Generator<Need | Stop, void> {
+  const stride = 3;
+  const first = 1 + stride * Math.floor((picture.level - 1 - stride) / stride);
+  if (first < 1) return;
+  for (let level = first; level > 1 && level > first - 2 * stride; level -= stride) {
+    yield 'breath';
+    const [middle] = picture.at(level);
+    if (!middle) continue;
+    const { tile, sheet } = middle;
+    for (const [dx, dy] of [
+      [0, 0],
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+      [0, 1],
+      [-1, -1],
+      [-1, 1],
+      [1, -1],
+      [1, 1],
+    ] as const) {
+      const x = tile.x + dx,
+        y = tile.y + dy;
+      const near =
+        x >= 0 && x < 2 ** level && y >= 0 && y < 2 ** level
+          ? { ...tile, x, y }
+          : tileUnder(level, directionIn(tile, dx + 0.5, dy + 0.5));
+      for (const page of pagesOf({ tile: near, sheet }, false)) if (!isComing(page)) yield page;
+    }
+  }
+  // The whole visible hemisphere can change on the way out. A face is one page at level zero.
+  const [root] = picture.at(0);
+  if (root)
+    for (const face of FACES.keys()) {
+      const piece = { sheet: root.sheet, tile: { face, level: 0, x: 0, y: 0 } };
+      for (const page of pagesOf(piece, false)) if (!isComing(page)) yield page;
+    }
 }
 
 /** One map in a picture. The tiles of all its layers at one place come together. */
@@ -359,7 +405,7 @@ function pictureOn(sheets: readonly Sheet[]): Picture<Piece> {
  * show, so that nobody waits for that on the way in. Until the directory says what the tile shows, it is the pages that
  * will say so.
  */
-function pagesOf({ tile, sheet }: Piece): readonly Need[] {
+function pagesOf({ tile, sheet }: Piece, withChildren = true): readonly Need[] {
   const { face, level, x, y } = tile;
   const { date, layer, says } = sheet;
   const { map } = layer;
@@ -370,6 +416,13 @@ function pagesOf({ tile, sheet }: Piece): readonly Need[] {
     return map.sort === 'tile' ? { tile: page, bytes } : { picture: page, bytes };
   };
   const pages: Need[] = entry ? linksAt(entry, date).map(needOf) : [];
+  // Rewinding into a spot-by-spot transition needs both grids at once. Keep the shared
+  // earlier grid with its present-day parent, never substitute either at the wrong date.
+  if (!withChildren && entry) {
+    const previous = entry.cuts[cutAt(entry, date) - 1];
+    if (previous?.bySpot && 'page' in previous) pages.push(needOf(previous));
+    return pages;
+  }
   if (!of?.isCut || from || level === map.finest) return pages;
   const quarter = says.look({ face, level: level + 1, x: 2 * x, y: 2 * y });
   return [...pages, ...quarter.missing.map((directory) => ({ directory }))];

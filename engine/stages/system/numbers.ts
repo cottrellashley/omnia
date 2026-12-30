@@ -20,6 +20,8 @@ import { pressedOf } from '../../plan/pressed.ts';
 const [ORBITS, ORBIT] = [512, 20] as const;
 const [MARKS, MARK] = [2048, 8] as const;
 const [GLARES, GLARE] = [16, 16] as const;
+const [KNOTS, KNOT] = [512, 16] as const;
+export const TRACERS = 48;
 
 /** The widths of lines count in a picture whose short side has so many pixels. */
 const PIXELS = 720;
@@ -69,13 +71,30 @@ export class SystemNumbers {
   readonly orbits = new List(ORBITS, ORBIT);
   readonly marks = new List(MARKS, MARK);
   readonly glares = new List(GLARES, GLARE);
+  readonly ejecta = new List(KNOTS, KNOT);
   /** With how many straight pieces each of the orbits is drawn. */
   readonly pieces: number[] = [];
 
   /** Writes what is thin in a plan in the place of that of the last one. The sight is that of the screen. */
   take(plan: Plan, sight: Sight): void {
-    for (const list of [this.orbits, this.marks, this.glares]) list.count = 0;
+    for (const list of [this.orbits, this.marks, this.glares, this.ejecta]) list.count = 0;
     this.pieces.length = 0;
+    for (const spray of plan.ejecta ?? []) {
+      for (const { at, spread, heat, strength, seed, branch } of spray.knots) {
+        this.ejecta.add(
+          ...at,
+          spread,
+          heat,
+          strength,
+          seed,
+          branch === 'contact' ? 1 : 0,
+          ...spray.axes[0],
+          0,
+          ...spray.axes[1],
+          0,
+        );
+      }
+    }
     const rings = new Map(plan.things.map((thing) => [thing.thing, ringOf(thing, sight)]));
     for (const orbit of plan.orbits.slice(0, ORBITS)) this.#orbit(orbit, rings.get(orbit.of) ?? 0, sight);
     for (const thing of plan.things) this.#mark(thing, sight);

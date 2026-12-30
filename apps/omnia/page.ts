@@ -3,7 +3,7 @@ import { type ByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
-import { addressOf, askedFor, keepAddress } from './address.ts';
+import { addressOf, askedFor, keepAddress, linkAction } from './address.ts';
 import type { borderView } from './borders/view.ts';
 import { byId } from './by-id.ts';
 import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
@@ -31,7 +31,8 @@ import { terrainFor, worldFor } from './world.ts';
  */
 
 const asked = askedFor();
-const linked = asked.view?.value;
+const opening = linkAction(asked);
+const linked = opening?.open;
 const { wanted, world, at } = worldFor(new URLSearchParams(location.search).get('world'), linked?.release);
 
 /** The last picture that was told of. */
@@ -54,7 +55,9 @@ const engine = openEngine(place, {
   theme,
   isStill: wantsLessMotion,
   ...(terrain && { terrain }),
-  ...(linked && { view: linked }),
+  ...(opening && { view: opening.open, source: opening.source }),
+  ...(opening?.intent && { intent: opening.intent }),
+  ...(opening?.tracking && { tracking: opening.tracking }),
 });
 let moves = 0;
 const act = (action: Action) => {
@@ -87,29 +90,31 @@ const panel = makePanel({
   act,
   stopOrGoOn,
   going: () => going,
-  linkNow: () => (last ? addressOf(last.view, theme) : location.href),
+  linkNow: () => (last ? addressOf(last.view, theme, last.tracking, last.intent) : location.href),
   paint(chosen) {
     paint(chosen);
     keepTheme(chosen);
   },
 });
 panel.painted(theme);
-const address = keepAddress(({ view, theme: named }) => {
+const address = keepAddress((request) => {
+  const { view, theme: named } = request;
   if (named) paint(named);
   if (!view) return;
   panel.forget();
-  if (view.value) act({ open: view.value });
-  else panel.wrongLink(view.faults);
+  const action = linkAction(request);
+  if (action) act(action);
+  else if (view.faults) panel.wrongLink(view.faults);
 });
 const nameOnPicture = listSources(byId<HTMLDetailsElement>('sources'), byId('owed'), release);
-const atRest = onceStill(({ view }) => {
-  address.write(view, theme);
+const atRest = onceStill(({ view, tracking, intent }) => {
+  address.write(view, theme, tracking, intent);
   panel.sayAloud();
 });
 
 const standsOpen = openNewer(() => {
   // A picture that is still coarse has not left its link in the address yet.
-  if (last) address.write(last.view, theme);
+  if (last) address.write(last.view, theme, last.tracking, last.intent);
   location.reload();
 });
 
@@ -286,6 +291,14 @@ function hear(notice: Notice): void {
   else {
     const first = !last;
     last = notice;
+    if (notice.redirected === 'parent') {
+      const parent = notice.around.find(({ thing }) => thing === notice.view.chosen)?.name;
+      panel.warn(
+        `This link points to an individual star. The view now follows ${parent ?? 'its surroundings'}.`,
+      );
+    }
+    if (notice.redirected === 'selection')
+      panel.warn('The selected star in this link is now visible only as part of the surrounding sky.');
     if (first) {
       borderButton.hidden = world !== 'cosmos';
       const borderKey = requested.get('borders');

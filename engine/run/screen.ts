@@ -46,6 +46,8 @@ export interface Screen {
   prepareForGround(): void;
   /** Whether the last picture had all that its looks are made of, such as clouds. */
   readonly isWhole: boolean;
+  /** Some terrain is falling back to coarser data between attempts to load it. */
+  readonly terrainDegraded?: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
   readonly hasMore: boolean;
 }
@@ -130,6 +132,9 @@ export async function openScreen(
     prepareForGround: drawing.prepareForGround,
     get loops() {
       return drawing.loops;
+    },
+    get terrainDegraded() {
+      return drawing.terrainDegraded === true;
     },
     get isWhole() {
       return drawing.isWhole;

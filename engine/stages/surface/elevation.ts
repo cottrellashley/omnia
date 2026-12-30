@@ -16,7 +16,7 @@ export interface ElevationSource {
 export function makeElevation(chip: Chip, source?: ElevationSource) {
   // Do not allocate or bind placeholder textures for a renderer whose
   // worlds have no height source. Its pipelines omit survey sampling.
-  if (!source) return { entries: [], waiting: false, hasMore: false, take: () => false };
+  if (!source) return { entries: [], degraded: false, waiting: false, hasMore: false, take: () => false };
   const atlas = source.survey || source.ages ? makeAtlas(chip, source.survey, source.ages) : undefined;
   const data = new Float32Array(RELIEF_FLOATS + 32);
   const frame = data.subarray(RELIEF_FLOATS);
@@ -43,7 +43,15 @@ export function makeElevation(chip: Chip, source?: ElevationSource) {
     }
     heights.write(layer, bytes);
   });
-  void chip.device.lost.then(() => relief.destroy());
+  const reconnect = () => {
+    atlas?.reconnect();
+    relief.reconnect();
+  };
+  globalThis.addEventListener?.('online', reconnect);
+  void chip.device.lost.then(() => {
+    globalThis.removeEventListener?.('online', reconnect);
+    relief.destroy();
+  });
   const entries = [
     ...(atlas?.entries ?? []),
     { binding: 20, resource: grid.at(0) },
@@ -53,6 +61,9 @@ export function makeElevation(chip: Chip, source?: ElevationSource) {
   let active = false;
   return {
     entries,
+    get degraded() {
+      return active && (atlas?.degraded || relief.degraded);
+    },
     get waiting() {
       return active && (atlas?.waiting || relief.waiting);
     },
@@ -68,6 +79,7 @@ export function makeElevation(chip: Chip, source?: ElevationSource) {
       const thing = plan.things.findIndex((t) => t.thing === source.thing);
       if (!globe || thing < 0 || globe.radius < 0.04 || plan.samples) {
         if (active) {
+          atlas?.pause();
           relief.update(0, 0, 1, 1, 1, performance.now());
           data.fill(0);
           grid.write(0, data);

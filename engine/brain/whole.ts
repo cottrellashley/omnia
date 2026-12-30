@@ -21,7 +21,7 @@ const { standsForPartOf, standsForDoublings, slowsForDoublings, goesAlongWithin 
 export function widestOn(known: Known, chosen: Id, date: ExactDate): number {
   const { largest } = known.release.ruler;
   const whole = wayTo(known, chosen)?.[0];
-  return whole?.growth ? largest * (roomFor(whole, date) / largestOf(whole.growth)) : largest;
+  return whole?.growth ? largest * (roomFor(whole, date) / boundsOf(whole.growth).largest) : largest;
 }
 
 /**
@@ -32,9 +32,10 @@ export function widestOn(known: Known, chosen: Id, date: ExactDate): number {
 export function roomFor(whole: Outside, date: ExactDate): number {
   const { growth } = whole;
   if (!growth) return sizeAt(whole, date);
-  const [size, least] = [sizeAt(whole, date), Math.min(...growth.sizes.map(({ metres }) => metres))];
+  const size = sizeAt(whole, date);
+  const { least, largest } = boundsOf(growth);
   // In doublings. One that begins far smaller than a pixel would be lost from sight for most of the first part of its growth.
-  const swells = Math.min(standsForDoublings, Math.log2(largestOf(growth) / least) / standsForPartOf);
+  const swells = Math.min(standsForDoublings, Math.log2(largest / least) / standsForPartOf);
   const stands = least * 2 ** swells;
   const slows = Math.min(slowsForDoublings, swells);
   const past = Math.log2(size / stands);
@@ -44,8 +45,27 @@ export function roomFor(whole: Outside, date: ExactDate): number {
   return stands * 2 ** ((past + slows) ** 2 / (4 * slows));
 }
 
-function largestOf({ sizes }: NonNullable<Outside['growth']>): number {
-  return Math.max(...sizes.map(({ metres }) => metres));
+type History = NonNullable<Outside['growth']>;
+interface Bounds {
+  readonly least: number;
+  readonly largest: number;
+}
+
+// A page holds one immutable history. Replacing the page gives a new history and new bounds.
+const bounds = new WeakMap<History, Bounds>();
+
+function boundsOf(history: History): Bounds {
+  const kept = bounds.get(history);
+  if (kept) return kept;
+  let least = Infinity;
+  let largest = -Infinity;
+  for (const { metres } of history.sizes) {
+    least = Math.min(least, metres);
+    largest = Math.max(largest, metres);
+  }
+  const range = { least, largest };
+  bounds.set(history, range);
+  return range;
 }
 
 /** How wide a view is on a date. */

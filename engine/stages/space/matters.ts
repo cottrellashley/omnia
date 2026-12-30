@@ -6,6 +6,7 @@ import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import type { AxesSeen, CloudSeen, Spot, Strewn, SwarmSeen } from '../../plan/plan.ts';
 import { eyeFrom, ROOM } from '../../plan/space.ts';
 import { type Colour, colourOfHeat, colourOfLines } from './colours.ts';
+import { GROUPS, type Infall, infallAt } from './infall.ts';
 import { coloursOf } from './laying.ts';
 import type { Lens } from './lens.ts';
 import type { Stand } from './past.ts';
@@ -13,7 +14,8 @@ import { type Room, roomFor } from './room.ts';
 import { armsOf, crossingOf, SORTS, windingOf } from './spreads.ts';
 
 /** So many bytes each of them takes. `glow.wgsl` says what stands where. */
-const BYTES = { thing: 112, matter: 96 } as const;
+const BYTES = { thing: 112, matter: 96, group: 48 } as const;
+const GROUPS_BEGIN = ROOM.matters * BYTES.matter;
 
 /** How many times more the thickest places hold than the thinnest, as a logarithm, where a matter is torn all through. */
 const TORN = 20;
@@ -21,7 +23,9 @@ const TORN = 20;
 /** What the chip needs to follow the lines of sight through the glow and the dust. */
 export class Matters {
   readonly things = roomFor(ROOM.things * BYTES.thing);
-  readonly matters = roomFor(ROOM.matters * BYTES.matter);
+  readonly matters = roomFor(GROUPS_BEGIN + ROOM.matters * GROUPS * BYTES.group);
+  private groups = 0;
+  readonly fields = new Map<number, NonNullable<CloudSeen['field']>>();
   /** How many of each are written. */
   count = { things: 0, matters: 0 };
   /** From where the picture sees the thing that fills most of it. There is none where nothing glows. */
@@ -30,6 +34,8 @@ export class Matters {
   /** Writes the things with all that is strewn round them in the place of the last ones. `width` is in metres. */
   take(strewn: readonly Strewn[], width: number, sight: Sight, lens: Lens): void {
     let [things, matters, most] = [0, 0, 0];
+    this.groups = 0;
+    this.fields.clear();
     this.stand = undefined;
     for (const thing of strewn) {
       // What lies in a web is seen member by member, down to the faintest, and leaves no glow of its own. Nor does a crowd:
@@ -45,7 +51,9 @@ export class Matters {
       if (!box || all.length === 0) continue;
       writeThing(this.things, things, thing, all, radius, box, matters, sight);
       for (const [one, matter] of all.entries()) {
-        writeMatter(this.matters, matters + one, matter, radius, thing.strength, width, lens);
+        writeMatter(this.matters, matters + one, matter, radius, thing.strength, width, lens, this.groups);
+        this.groups += matter.infall?.length ?? 0;
+        if (matter.field) this.fields.set(matters + one, matter.field);
       }
       const [left, bottom, right, top] = box;
       const fills = (right - left) * (top - bottom);
@@ -56,7 +64,13 @@ export class Matters {
       things += 1;
       matters += all.length;
     }
+    if (this.groups) this.matters.bytes.fill(0, matters * BYTES.matter, GROUPS_BEGIN);
     this.count = { things, matters };
+  }
+
+  /** Whether the early light or the groups falling into a disc need their own integration. */
+  get forming(): boolean {
+    return this.groups > 0 || this.fields.size > 0;
   }
 
   /** What is written, for each of the buffers. */
@@ -64,7 +78,10 @@ export class Matters {
     const { things, matters } = this.count;
     return {
       things: this.things.bytes.subarray(0, things * BYTES.thing),
-      matters: this.matters.bytes.subarray(0, matters * BYTES.matter),
+      matters: this.matters.bytes.subarray(
+        0,
+        this.groups ? GROUPS_BEGIN + this.groups * BYTES.group : matters * BYTES.matter,
+      ),
     };
   }
 }
@@ -83,6 +100,8 @@ interface Matter {
   readonly colour: Colour;
   readonly dims: number;
   readonly rags: number;
+  readonly infall?: readonly Infall[];
+  readonly field?: CloudSeen['field'];
   /** Which of the two patterns of its kind it is torn by. It goes by its own seed, so nothing that comes or goes alters it. */
   readonly pattern: 0 | 1;
   /**
@@ -95,13 +114,35 @@ interface Matter {
 }
 
 /** The gas of a web is no such matter. `gas.ts` draws it. */
-function ofCloud({ radius, arms, there, lit, rule }: CloudSeen): Matter[] {
+function ofCloud({ radius, arms, there, lit, rule, assembly, field }: CloudSeen): Matter[] {
   const { spread, light, dims = 0, rags, seed } = rule;
   if ('web' in spread) return [];
-  const [colour, law, own] = [colourOf(light), lawOf(spread), light?.watts ?? 0];
+  const [colour, law, own] = [
+    field ? colourOfHeat(field.kelvin) : colourOf(light),
+    lawOf(spread),
+    light?.watts ?? 0,
+  ];
   const pattern = seed % 2 === 0 ? 0 : 1;
   const watts = lit * own;
-  return [{ radius, arms, there, spread, law, watts, own, colour, dims, rags, pattern, ...NO_MEMBERS }];
+  const infall = assembly !== undefined && assembly < 1 ? infallAt(seed, assembly) : undefined;
+  return [
+    {
+      radius,
+      arms,
+      there,
+      spread,
+      law,
+      watts,
+      own,
+      colour,
+      dims,
+      rags,
+      pattern,
+      field,
+      ...NO_MEMBERS,
+      ...(infall && { infall }),
+    },
+  ];
 }
 
 function colourOf(light: CloudSeen['rule']['light']): Colour {
@@ -219,6 +260,7 @@ function writeThing(
       radius,
       wound ? (crossingOf(wound.spread) * wound.radius) / radius : 0,
       wide / radius,
+      arms?.number === 2 && wound ? wound.there * arms.strength : 0,
     ],
     start + 20,
   );
@@ -239,6 +281,7 @@ function writeMatter(
   strength: number,
   width: number,
   { sky }: Lens,
+  firstGroup: number,
 ): void {
   const start = (at * BYTES.matter) / 4;
   const { law, spread } = matter;
@@ -252,14 +295,16 @@ function writeMatter(
   );
   into.real[start + 3] = (-Math.log(1 - matter.dims) / coverAtHalf(law)) * much;
   // The first two patterns of the billows are threads, for what dims. The other two are clouds, for what shines.
+  // Other ages and other places can have used this slot for a different pattern in the previous picture.
+  into.real.fill(0, start + 4, start + 8);
   into.real[start + 4 + (matter.dims > 0 ? 0 : 2) + matter.pattern] = 1;
   into.whole[start + 8] = SORTS[law.sort];
   into.real.set(
     [
       matter.radius / greatest,
       law.core,
-      law.sort === 'disc' ? law.hole : 0,
-      law.sort === 'disc' ? law.high : 0,
+      law.sort === 'disc' ? law.hole : Number(!!matter.field),
+      law.sort === 'disc' ? law.high : (matter.field?.share ?? 0),
       allOf(law),
       TORN * matter.rags,
       arms?.number ?? 0,
@@ -273,6 +318,16 @@ function writeMatter(
     ],
     start + 9,
   );
+  const count = matter.infall?.length ?? 0;
+  into.whole[start + 23] = count ? firstGroup * 8 + count : 0;
+  if (matter.infall)
+    for (const [index, group] of matter.infall.entries()) {
+      const { centre, along, core, wide, long, bound, stripped } = group;
+      into.real.set(
+        [...centre, core, ...along, long, wide, bound, stripped, group.pattern],
+        (GROUPS_BEGIN + (firstGroup + index) * BYTES.group) / 4,
+      );
+    }
 }
 
 /** What the shader multiplies its law with, so that all of the matter together comes to one. */

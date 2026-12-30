@@ -7,8 +7,9 @@ import { calledAround } from '../../../engine/brain/called.ts';
 import { runToPace } from '../../../engine/brain/changing.ts';
 import { flightAtPace, flightTo, flownOn } from '../../../engine/brain/flight.ts';
 import { lineOfTime } from '../../../engine/brain/flow.ts';
-import { stepIn } from '../../../engine/brain/moves.ts';
+import { facingPlace, stepIn } from '../../../engine/brain/moves.ts';
 import { aimedFrom, zoomedAt } from '../../../engine/brain/pointer.ts';
+import { joinOf } from '../../../engine/brain/stand.ts';
 import { runIntoEnd } from '../../../engine/brain/stopping.ts';
 import { runTo } from '../../../engine/brain/time.ts';
 import type { Known } from '../../../engine/plan/known.ts';
@@ -70,6 +71,8 @@ export function movesIn(world: World): Moves {
       const isAsWide = Math.abs(width / view.width - 1) < 1e-12;
       return { view: isAsWide ? view : grownTo(world, view, width), inFull };
     },
+    facingPlace: (view) => facingPlace(known(), view),
+    overGround: (view) => view.width < (joinOf(known(), view) ?? 0),
     riding: () => undefined,
     steppedIn: (view, width) => stepIn(known(), view, width),
     aimedFrom: (view, aim) => aimedFrom(known(), view, aim),

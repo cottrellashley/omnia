@@ -19,6 +19,8 @@ import type { Moves } from './parts.ts';
 /** A view, and what goes on in it by itself until it comes to its end. */
 export interface Going {
   readonly view: View;
+  /** The view to return to once this release opens the way in. */
+  readonly dormant?: Pick<Going, 'view' | 'inFull' | 'place' | 'tracking'>;
   /** While time runs. */
   readonly run?: Run;
   /** What is still to go of a zoom and a turn that a hand has asked for. */
@@ -27,6 +29,8 @@ export interface Going {
   readonly aim?: Aim;
   /** While the eye flies. */
   readonly flight?: UnderWay;
+  /** A person's choice for this body survives a hand taking up another place, even where no plate is known. */
+  readonly tracking?: 'land' | 'coordinates';
   /** A place that the pin took up as the date moved, until a page has said which plate carries it. */
   readonly place?: PlaceTakenUp;
   /** How wide the view is on a date on which the whole is at its largest, while it is not as wide as that. */
@@ -75,7 +79,11 @@ export function glided(going: Going, { aSecond, passed, size, moves }: During): 
     next.width,
   );
   const isLeft = left.width !== undefined || left.turn !== undefined;
-  return { ...altered(rest, next, moves), ...(aim && { aim }), ...(isLeft && { glide: left }) };
+  return {
+    ...altered(rest, next, moves, isZoom && !now.turn ? { target: aim?.on } : undefined),
+    ...(aim && { aim }),
+    ...(isLeft && { glide: left }),
+  };
 
   function zoomedTo(width: number | undefined): SteppedIn | undefined {
     if (width === undefined || width === view.width) return { view, times: 1 };
@@ -107,6 +115,8 @@ export function byRun(
  * it. In several pictures at once it could go past the date from which it has to, so then it goes on in halves.
  */
 export function afterTime(going: Going, during: During): Going {
+  // An explicit land request must resolve at its source date. Never show a new date on a provisional fixed pin.
+  if (going.place?.latest || going.dormant?.place?.latest) return going;
   const { passed } = during;
   const from = nearEnd(going, during);
   const next = runOn(from, during);
@@ -183,12 +193,13 @@ export function landed(going: Going, moves: Moves): Going {
  */
 export function movedTo({ inFull, ...going }: Going, next: Moved, moves: Moves): Going | undefined {
   const { place, glide, ...rest } = going;
-  const taken = placeAfter(place, going.view, next);
+  const taken = going.tracking === 'coordinates' ? undefined : placeAfter(place, going.view, next);
   const wide = moves.widened(next.view, going.view.date, inFull);
   return (
     wide && {
       ...rest,
       ...wide,
+      view: going.tracking ? moves.facingPlace(wide.view) : wide.view,
       ...(taken && { place: taken }),
       ...(glide && { glide: countedAnew(glide, going.view.width, wide.view.width) }),
     }
@@ -201,19 +212,72 @@ export function movedTo({ inFull, ...going }: Going, next: Moved, moves: Moves):
  * here by another one.
  */
 export function altered(
-  { view: before, run, glide, inFull, ...rest }: Going,
+  { view: before, run, glide, inFull, place, tracking, ...rest }: Going,
   view: View,
   moves: Moves,
+  zoom?: { readonly target?: Aim['on'] },
 ): Going {
   const isAsWide = view.width === before.width;
   const isOther = run && isByFlow(view.pace) && !(isAsWide && view.chosen === before.chosen);
-  return {
+  const next: Going = {
     ...rest,
     view,
     ...(isAsWide && inFull !== undefined && { inFull }),
     ...(run && { run: isOther ? byFlowOf(view, before, run, moves) : run }),
     ...(glide && { glide: countedAnew(glide, before.width, view.width) }),
   };
+  if (before.chosen !== view.chosen) return next;
+  // A centre zoom through the ground/space join changes reference frame, not the chosen point. A
+  // turn in space releases it, so the next descent will instead take up the newly indicated ground.
+  if (
+    zoom &&
+    tracking &&
+    before.pin.follows === 'place' &&
+    view.pin.follows === 'body' &&
+    before.angles.ground &&
+    (!moves.overGround(before) || !moves.overGround(view))
+  ) {
+    const angles = { ...view.angles, ground: before.angles.ground };
+    return { ...next, tracking, view: { ...view, pin: before.pin, angles }, ...(place && { place }) };
+  }
+  if (view.pin.follows === 'place')
+    return { ...next, ...(place && { place }), ...(tracking && { tracking }) };
+  if (!tracking) return next;
+  // Aimed zoom and drag both release the pin. Before any clock step, interpret the new geographic pair
+  // under the same choice. Away from the ground, leave the stars or sample in charge of the eye.
+  if (!view.angles.ground || view.angles.sample || !moves.overGround(view)) return { ...next, tracking };
+  const here: View = { ...view, pin: { ...view.pin, follows: 'place' } };
+  const held = { ...next, tracking, view: here };
+  if (tracking === 'coordinates' || Math.abs(view.angles.ground[1]) === 90) return held;
+  const target = zoom?.target;
+  const prefer = before.pin.rides ?? place?.prefer;
+  const aimedOn =
+    target?.sheet && target.sheet.rides === prefer && target.of === view.chosen && target.sheet.date;
+  return takingLand(held, moves, { ...(prefer && { prefer }), ...(aimedOn && { aimedOn }) });
+}
+
+/** Follow the new point in its own right. In overlapping outlines a hand can stay on its existing sheet. */
+export function takingLand(
+  going: Going,
+  moves: Moves,
+  sheet: Pick<PlaceTakenUp, 'prefer' | 'aimedOn'> = {},
+): Going {
+  const { view } = going;
+  const place: PlaceTakenUp = { of: view.chosen, view, latest: true, ...sheet };
+  return riding({ ...going, tracking: 'land', place }, moves);
+}
+
+/** A page that has come since may say which plate carries the place that the pin took up. */
+export function riding(going: Going, moves: Moves): Going {
+  // A shared destination can be waiting on both a branch and the outline for its original date.
+  if (going.dormant?.place) {
+    const dormant = riding(going.dormant, moves);
+    if (dormant !== going.dormant) going = { ...going, dormant };
+  }
+  if (!going.place) return going;
+  const { place, ...rest } = going;
+  const view = moves.riding(going.view, place);
+  return view ? { ...rest, view } : going;
 }
 
 /**

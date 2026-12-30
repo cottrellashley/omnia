@@ -1,7 +1,7 @@
 import type { Id } from './names.ts';
 import type { PageName } from './pages.ts';
 import type { Carrier } from './places.ts';
-import type { Tile } from './tiles.ts';
+import type { Direction, Tile } from './tiles.ts';
 import { addSpan, type ExactDate, rightBefore, spanBetween, spanOf, toNanoseconds } from './time/dates.ts';
 import { notchAt, shareGone } from './time/notches.ts';
 
@@ -40,8 +40,20 @@ export interface HereToMake {
   readonly tile: Tile;
 }
 
+/**
+ * A circular survey owns the ground itself. A common (right and halfLength given)
+ * rules out building lots and ordinary streets, leaving the natural ground.
+ * Distances are in metres in the local tangent plane.
+ */
+export interface Reserve {
+  readonly up: Direction;
+  readonly halfWidth: number;
+  readonly strip?: { readonly right: Direction; readonly halfLength: number };
+}
+
 /** What is asked of a page with a part of the ground itself. */
 export interface GroundToMake {
+  readonly reserves?: readonly Reserve[];
   /** Its heights, what covers it, what stands on it by the many, or the houses of its towns. */
   readonly holds: 'heights' | 'covers' | 'crowds' | 'houses';
   readonly of: Id;

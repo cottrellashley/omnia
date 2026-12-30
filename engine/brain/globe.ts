@@ -227,7 +227,7 @@ function layerRead(
     const [now, rest] = [outOf(tile), parent && outOfParent(parent)];
     if (!now.isOut || rest?.isOut === false) asked.isComingOut = true;
     else if (!isAlone) return [seen];
-    const meanwhile = rest ? bothOf(now.parts, counts, rest.parts) : now.parts;
+    const meanwhile = rest ? bothOf(now.parts, counts, rest.parts, sort === 'picture') : now.parts;
     // What says that this is true may not go out while the picture stands, just as what is drawn.
     for (const { of } of meanwhile) says.ask(of);
     return [{ ...seen, meanwhile }];

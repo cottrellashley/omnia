@@ -6,11 +6,16 @@ import type { Release } from '../../contract/release.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Flow } from '../../contract/time/flow.ts';
 import type { Pace } from '../../contract/time/pace.ts';
-import type { Quality, View } from '../../contract/view.ts';
-import type { Action } from './actions.ts';
+import type { Intent, Quality, View } from '../../contract/view.ts';
+import type { Action, Tracking } from './actions.ts';
 
 /** What the engine tells a page, as plain data. */
 export type Notice = Opened | Happened | Shown | Found | Refused | AboutChip | AboutLine | Broken;
+
+/** A lookup result is temporary. Save the visitor's choice for a link or a worker restart. */
+export function requestedTracking(status: Shown['tracking']): Tracking | undefined {
+  return status === 'pending' || status === 'unavailable' ? 'land' : status;
+}
 
 /** The root of the release is here. This holds for all that is shown from now on. */
 export interface Opened {
@@ -37,11 +42,21 @@ export interface Shown {
   readonly picture: number;
   /** It names the release too. */
   readonly view: View;
+  /** Include with the visible view when copying this visit or recovering it after a breakdown. */
+  readonly intent?: Intent;
+  /** The saved place needs a plate outline before time can move. This status stays out of links. */
+  readonly intentPending?: boolean;
+  /** A link used a former destination that this release now shows at a distance. */
+  readonly redirected?: 'parent' | 'selection';
   readonly quality: Quality;
   readonly chosen: StateOfChosen;
   /** How much of the block's time passes in a second of watching. Where the view runs by the flow, the flow says it. */
   readonly pace: Pace;
   readonly settled: Settled;
+  /** Some terrain detail is unavailable and will be retried. The picture can still settle in the meantime. */
+  readonly terrainDegraded?: boolean;
+  /** The requested mode, including on the way back to the ground, or why land has no plate. */
+  readonly tracking?: Tracking | 'pending' | 'unavailable';
   /** What has a name in the picture, the most important first. */
   readonly names: readonly Named[];
   /** The round, mapped globe in front, while its ground has yet to rise into hills and streets. */

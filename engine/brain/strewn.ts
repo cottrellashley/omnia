@@ -2,7 +2,7 @@ import type { ShareByDate } from '../../contract/amounts.ts';
 import { sineAndCosine } from '../../contract/angles.ts';
 import { amountOfAll, crowdOf, fallOf } from '../../contract/crowds.ts';
 import { dot } from '../../contract/directions.ts';
-import { lawOf } from '../../contract/laws.ts';
+import { HIGHEST, lawOf } from '../../contract/laws.ts';
 import { periodsOf, type Rule } from '../../contract/members.ts';
 import type { Id } from '../../contract/names.ts';
 import type { CloudOutside, Outside, SwarmOutside } from '../../contract/outside.ts';
@@ -24,6 +24,7 @@ import {
   timesAfter,
 } from './cells.ts';
 import type { Shining } from './exposure.ts';
+import { fieldAt } from './fields.ts';
 import { sizeAt } from './fixed.ts';
 import { gasSeen } from './gas.ts';
 import { degreesRound } from './gone-round.ts';
@@ -47,8 +48,11 @@ export interface Round {
   readonly thing: Omit<Strewn, 'swarms' | 'clouds'>;
   readonly swarms: readonly Swarm[];
   readonly clouds: readonly Cloud[];
-  /** The radius of the largest of these, and how far the eye is from the middle. */
+  /** Radius used to rank things for the available room, in widths of the picture. */
   readonly radius: number;
+  /** Radius of a ball that holds all the members, including the height of each disc. */
+  readonly reach: number;
+  /** Distance from the eye to the middle. */
   readonly away: number;
 }
 
@@ -80,6 +84,10 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1
     part: at,
     radius: (radiusOf(part.spread) * grown) / width,
     arms: armsRound(part.spread, date),
+    ...('web' in part.spread &&
+      part.spread.web.gathering && {
+        gathering: shareThere(part.spread.web.gathering, date),
+      }),
     there: isThere(date, part.life ?? outside.life) ? shareThere(part.there, date) : 0,
   });
   const seen = {
@@ -92,7 +100,13 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1
     })),
     clouds: clouds.map((rule, at) => {
       const web = gasSeen(rule, grown, stand);
-      return { ...part(rule, at), rule, ...(web && { web }) };
+      return {
+        ...part(rule, at),
+        rule,
+        ...(web && { web }),
+        ...(rule.assembly && { assembly: shareThere(rule.assembly, date) }),
+        ...(rule.field && { field: fieldAt(rule.field, date) }),
+      };
     }),
   };
   const there = {
@@ -101,10 +115,16 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1
     // The gas of a web is named even where none of it shows, because the chip takes a while to make its threads ready.
     clouds: noBrighterThanOne(seen.clouds.filter(({ there, web }) => web !== undefined || there > 0)),
   };
-  const radius = Math.max(0, ...[...there.swarms, ...there.clouds].map(({ radius }) => radius));
+  let [radius, reach] = [0, 0];
+  for (const part of [...there.swarms, ...there.clouds]) {
+    radius = Math.max(radius, part.radius);
+    if ('disc' in part.rule.spread) reach = Math.max(reach, part.radius * enclosing(part.rule.spread));
+  }
   if (strength === 0 || radius === 0) return [];
   const { away, ...lies } = liesAt(here, stand);
-  return [{ thing: { of: outside.id, ...lies, strength }, ...there, radius, away }];
+  return [
+    { thing: { of: outside.id, ...lies, strength }, ...there, radius, reach: Math.max(radius, reach), away },
+  ];
 }
 
 /** While the gas of one web hands over to that of the next, both together are no brighter than one. */
@@ -218,8 +238,8 @@ export function shiningIn(
   halves: Halves,
   date: ExactDate,
 ): ReadonlyMap<Swarm | Cloud, Shining> {
-  const shining = all.flatMap(({ thing, swarms, clouds, radius }) => {
-    const strength = thing.strength * countsFrom(thing.at, radius, halves, perspective);
+  const shining = all.flatMap(({ thing, swarms, clouds, reach }) => {
+    const strength = thing.strength * countsFrom(thing.at, reach, halves, perspective);
     const lies = ({ rule, radius, there }: Swarm | Cloud) => ({
       of: thing.of,
       law: lawIn(rule.spread),
@@ -300,9 +320,32 @@ function eyeOnBand(eye: Eye, degrees: number): Eye {
   };
 }
 
-/** Whether the picture shows any part of the ball with radius 1 round the middle. */
-function isInSight({ at, sides }: Eye): boolean {
-  return sides.every((side) => dot(at, side) < 1);
+/** Radius for counting light, in radii of the spread. The members keep their own scale. */
+const enclosing = onceForEach((spread: Spread) => {
+  const law = lawIn(spread);
+  return law.sort === 'disc' ? Math.hypot(1, HIGHEST * law.high) : 1;
+});
+
+/** Beyond the usual ball, test each disc as a cylinder. Its height adds nothing to its width in the plane. */
+function isInSight({ at, sides }: Eye, { swarms, clouds, radius, reach }: Round): boolean {
+  let beyond = false;
+  for (const side of sides) {
+    const distance = dot(at, side);
+    if (distance < 1) continue;
+    if (distance * radius >= reach) return false;
+    beyond = true;
+  }
+  if (!beyond) return true;
+  const shows = (part: Swarm | Cloud) => {
+    const law = lawIn(part.rule.spread);
+    if (law.sort !== 'disc') return false;
+    const wide = part.radius / radius;
+    const tall = wide * HIGHEST * law.high;
+    return sides.every(
+      (side) => dot(at, side) < wide * Math.hypot(side[0], side[1]) + tall * Math.abs(side[2]),
+    );
+  };
+  return swarms.some(shows) || clouds.some(shows);
 }
 
 /**
@@ -321,7 +364,9 @@ export function strewnIn(
   light: (one: Swarm | Cloud, of: Id) => { readonly times: number; readonly held: number },
 ): readonly Strewn[] {
   const { perspective } = extent;
-  const inPicture = all.filter(({ thing, radius }) => isInSight(eyeOn(thing, radius, halves, perspective)));
+  const inPicture = all.filter((round) =>
+    isInSight(eyeOn(round.thing, round.radius, halves, perspective), round),
+  );
   const kept = withinRoom(inPicture).sort((a, b) => b.away - a.away);
   const sought = kept.map((round) => {
     const swarms = round.swarms.map((swarm) => {

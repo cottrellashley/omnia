@@ -11,14 +11,17 @@ import {
   type LandMade,
   nameOfMade,
   PARTS_ACROSS,
+  type Reserve,
 } from '../../contract/made.ts';
 import type { GroundOutside, LayerOutside, Outside } from '../../contract/outside.ts';
 import type { PageName, PartOnPage, TypicalHeader, TypicalSet } from '../../contract/pages.ts';
 import { type Carrier, NO_PLATE, type Pair } from '../../contract/places.ts';
 import { pairOf } from '../../contract/plane.ts';
-import type { Direction, Tile } from '../../contract/tiles.ts';
+import { blockOf, clearance } from '../../contract/reserves.ts';
+import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
 import {
   addSpan,
+  compareDates,
   type ExactDate,
   NANOSECONDS_A_SECOND,
   SECONDS_A_DAY,
@@ -48,7 +51,7 @@ import { halvesOf } from './shares.ts';
 import { plateOfPair } from './stand.ts';
 import { placeIn, type Sight, tileUnder } from './tiles.ts';
 import { wayTo } from './tree.ts';
-import { into, lengthOf, times } from './vectors.ts';
+import { into, lengthOf, outOf, times } from './vectors.ts';
 
 /*
  * The ground of a globe where nobody has described it.
@@ -63,6 +66,7 @@ export type SortOfMade = GroundToMake['holds'];
 
 /** A ground that is made by rules, as one picture asks for it. */
 export interface MadeGround {
+  readonly reserves?: readonly Reserve[];
   readonly rules: TypicalHeader;
   /** The dates that a page of it serves. Whatever changes on it gets a page of another name. */
   readonly dates: Stretch;
@@ -106,8 +110,8 @@ const RULES_FROM = 16 * groundRises.fromMetres;
 const PIECES_FROM = 1.5 * groundRises.fromMetres;
 
 /**
- * The made ground of each ball. A ground that somebody has described always comes before it, so where any of that is in the
- * picture there is none.
+ * Each survey owns its own footprint. A frame can contain a survey, the ordinary
+ * ground around it, and any number of unrelated settlements at the same time.
  */
 export function madeGroundsOn(
   known: Known,
@@ -136,8 +140,6 @@ export function madeGroundsOn(
       carriers.set(outside.id, axesOfPlate(carrier, outside, ball.axes, view.date));
     }
     if (!region) return [];
-    const authored = described.some((on) => on.ball === ball && isInSight(on, halves, view.date));
-    if (authored && (!itsKnown || !pictureOn(outside, view.date))) return [];
     const rules = asked.of(known.typical(typical), typical, { typical });
     const itsClimate =
       climate === undefined ? undefined : asked.of(known.climate(climate), climate, { climate });
@@ -153,14 +155,37 @@ export function madeGroundsOn(
       const rural = countrysideOn(ball, knownGround, rules.radius, view.date, farmed);
       if (rural) countryside.set(outside.id, rural);
     }
-    // Nearby surveyed streets take precedence over generated settlements
-    // and pieces. They cannot turn off the countryside for a whole valley.
-    if (authored) return [];
+    const axes = axesOfPlate(plate, outside, ball.axes, view.date);
+    const centre = into(axes, times(-1 / lengthOf(ball.at), ball.at));
+    const reserves = described.flatMap((on): Reserve[] => {
+      if (on.ball !== ball) return [];
+      const carried = on.place.plate ?? NO_PLATE;
+      const way = directionOf(on.place.ground);
+      const up =
+        carried === plate ? way : into(axes, outOf(axesOfPlate(carried, outside, ball.axes, view.date), way));
+      const out = on.ground.across / (2 * rules.radius);
+      const over = 1 / Math.sqrt(1 + out * out);
+      // Match the chord measured by rimOf on the survey's tangent plane.
+      return [{ up, halfWidth: rules.radius * out * over * Math.sqrt(2 / (1 + over)) }];
+    });
+    const margin = (LEANS * Math.hypot(...halves)) / metre;
+    if (reserves.some((r) => clearance(r, centre, rules.radius) < -margin)) return [];
+    if (map)
+      for (const common of knownGround?.commons ?? []) {
+        if (compareDates(view.date, common.start.date) >= 0) reserves.push(blockOf(common));
+      }
     if (knownGround?.towns && pictureOn(outside, view.date) && rules.levels.houses.length) {
       const wash = settlementsOn(ball, knownGround.towns, rules, view.date, (town, reach) =>
         known.streetNet?.(typical, town, itsClimate, view.date.day, reach),
       );
-      if (wash) settlements.set(outside.id, wash);
+      if (wash) {
+        // The distant wash eases in outside a survey over another radius.
+        // Retain the boundary until its entire transition is out of sight.
+        const near = reserves.filter(
+          (r) => clearance(r, centre, rules.radius) < margin + (r.strip ? 0 : r.halfWidth),
+        );
+        settlements.set(outside.id, near.length ? { ...wash, reserves: near } : wash);
+      }
     }
     if (wide / metre > PIECES_FROM || !isAnyMapThere(outside, rules, view.date)) return [];
     const by = {
@@ -181,7 +206,9 @@ export function madeGroundsOn(
     const { highest } = by;
     const pieces = piecesHere(known, by, sightOf(ball, rules, plate, halves, view.date));
     asked.also(pieces);
-    return [groundOn(known, ball, { rules, page: typical, plate, pieces, date: view.date, highest })];
+    return [
+      groundOn(known, ball, { rules, page: typical, plate, pieces, date: view.date, highest, reserves }),
+    ];
   });
   return { grounds, carriers, countryside, settlements, restsOn: asked.restsOn, needs: asked.needs };
 }
@@ -203,19 +230,6 @@ class Asked {
     this.restsOn.pages.push(...pages);
     this.needs.push(...needs);
   }
-}
-
-/** Whether a piece of ground may lie in a picture. To an eye that leans back a picture shows more of it than it is wide. */
-function isInSight(
-  { ball, ground, place }: GroundOnBall,
-  halves: readonly number[],
-  date: ExactDate,
-): boolean {
-  const axes = axesOfPlate(place.plate ?? NO_PLATE, ball.outside, ball.axes, date);
-  const middle = into(axes, times(-1 / lengthOf(ball.at), ball.at));
-  const [x, y, z] = directionOf(place.ground);
-  const away = Math.hypot(middle[0] - x, middle[1] - y, middle[2] - z) * ball.radius;
-  return away <= (ground.across / 2) * ball.metre + LEANS * Math.hypot(...halves);
 }
 
 /** The ground at the upper edge of a picture lies no more than so many times as far off as the edge itself. */
@@ -272,6 +286,7 @@ interface MadeOf {
   readonly rules: TypicalHeader;
   readonly page: PageName;
   readonly plate: Carrier;
+  readonly reserves: readonly Reserve[];
   readonly pieces: PiecesHere;
   readonly date: ExactDate;
   /** The sine of the highest that its lamp ever stands over the equator, if it goes round one. */
@@ -283,12 +298,27 @@ const A_NANOSECOND = spanOf(1n);
 function groundOn(
   known: Known,
   ball: BallSeen,
-  { rules, page, plate, pieces, date, highest }: MadeOf,
+  { rules, page, plate, pieces, date, highest, reserves }: MadeOf,
 ): GroundOnBall {
   const { outside, ground } = asGround(ball.outside, rules);
   const of = ball.outside.id;
-  const keyOf = (sort: SortOfMade, { face, level, x, y }: Tile) => {
-    return `${sort} ${of} ${plate} ${face} ${level} ${x} ${y}`;
+  // Only the tiles touching a boundary need different pages. Use the same
+  // ownership for temporary stand-ins, so rewinding cannot borrow an old town.
+  const forTile = new Map<string, { near: Reserve[]; key: string }>();
+  const around = (tile: Tile) => {
+    const id = `${tile.face} ${tile.level} ${tile.x} ${tile.y}`;
+    const hit = forTile.get(id);
+    if (hit) return hit;
+    const up = directionIn(tile, 0.5, 0.5);
+    const reach = (4 * rules.radius) / 2 ** tile.level;
+    const near = reserves.filter((r) => clearance(r, up, rules.radius) <= reach);
+    const match = { near, key: near.length ? JSON.stringify(near) : '' };
+    forTile.set(id, match);
+    return match;
+  };
+  const keyOf = (sort: SortOfMade, tile: Tile) => {
+    const { face, level, x, y } = tile;
+    return `${sort} ${of} ${plate} ${face} ${level} ${x} ${y}${sort === 'heights' ? '' : around(tile).key}`;
   };
   const shown = new Map<string, PageName>();
   const axes = axesOfPlate(plate, ball.outside, ball.axes, date);
@@ -302,11 +332,19 @@ function groundOn(
     there: 1,
     made: {
       rules,
+      reserves,
       dates: { from: rules.since, to: addSpan(known.release.present, A_NANOSECOND) },
       heights: heightsOf(rules),
       pageFor(sort, tile) {
         const here = pieces.over(tile);
-        return here && namedOn(here, { holds: sort, of, rules: page, plate, tile });
+        if (!here) return;
+        const { near, key } = around(tile);
+        const used = sort !== 'heights' && near.length > 0;
+        return namedOn(
+          here,
+          { holds: sort, of, rules: page, plate, tile, ...(used && { reserves: near }) },
+          used ? key : '',
+        );
       },
       isSettled(tile) {
         const here = pieces.over(tile);
@@ -385,11 +423,11 @@ function snowRound(pieces: PiecesHere, way: Direction, highest: number | undefin
 const NAMES = new WeakMap<HereMade, Map<string, PageName>>();
 
 /** The name of a page of the ground, by what is there on its piece. */
-function namedOn(here: HereMade, made: Omit<GroundToMake, 'here' | 'towns'>): PageName {
+function namedOn(here: HereMade, made: Omit<GroundToMake, 'here' | 'towns'>, ownership: string): PageName {
   const { holds, plate, tile } = made;
   const names = NAMES.get(here) ?? new Map<string, PageName>();
   NAMES.set(here, names);
-  const key = `${holds} ${plate} ${tile.level} ${tile.x} ${tile.y}`;
+  const key = `${holds} ${plate} ${tile.level} ${tile.x} ${tile.y}${ownership}`;
   const known = names.get(key);
   if (known !== undefined) return known;
   const text = numberOver(here.parts, tile) ?? 0;

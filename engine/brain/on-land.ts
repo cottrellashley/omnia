@@ -2,6 +2,7 @@ import { directionOf } from '../../contract/directions.ts';
 import type { Id } from '../../contract/names.ts';
 import type { GroundOutside, Outside } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
+import { clearance } from '../../contract/reserves.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { RestsOn } from '../plan/plan.ts';
@@ -75,13 +76,14 @@ export function landThere(
   };
   const described = piecesOn(known, front.body, ways, rounds).map((piece) => ({ ball, ...piece }));
   const made = madeGroundsOn(known, view, window, [ball], described);
-  const found = [...described, ...made.grounds].flatMap((piece) => {
+  const grounds = [...described, ...made.grounds];
+  const found = grounds.flatMap((piece) => {
     const axes = axesOfPlate(piece.place.plate ?? NO_PLATE, front.body, ball.axes, view.date);
     const line = lineIn({ axes, at }, 1);
     const [from, to] = reachOf(line, radius, piece.ground, risen * piece.there);
     // From so far off nothing that this ground has would move the middle.
     if (from === undefined || to === undefined || isWide(width, from, to)) return [];
-    const heights = heightsDrawn(known, view, window, piece);
+    const heights = heightsDrawn(known, view, window, piece, grounds);
     if (!heights) return [];
     const nearer = toTheGround(line, radius, piece.ground, heights.over, risen * piece.there);
     if (nearer === undefined) return [];
@@ -126,7 +128,7 @@ function piecesOn(
   const beside = [...inside].flatMap((page) => known.children(page) ?? []);
   const things = [...onWays, ...beside.map(({ outside }) => outside)];
   const pieces = things.flatMap((thing): (readonly [Id, PieceOfGround])[] => {
-    const piece = pieceOf(thing, rounds);
+    const piece = pieceOf(known, thing, rounds);
     return piece ? [[thing.id, piece]] : [];
   });
   return [...new Map(pieces).values()];
@@ -190,8 +192,9 @@ function reachOf(
 export function isOnIt(
   place: Vector,
   radius: number,
-  { ground, place: { ground: middle } }: PieceOfGround,
+  { ground, place: { ground: middle }, made }: PieceOfGround,
 ): boolean {
   const way = times(1 / lengthOf(place), place);
+  if (made?.reserves?.some((r) => !r.strip && clearance(r, way, radius) <= 0)) return false;
   return lengthOf(minus(way, directionOf(middle))) * radius <= ground.across / 2;
 }

@@ -5,7 +5,7 @@ import { spaceIn } from '../../engine/brain/space.ts';
 import type { Stand } from '../../engine/brain/stand.ts';
 import { UPRIGHT } from '../../engine/brain/vectors.ts';
 import { ROOM, TOGETHER } from '../../engine/plan/space.ts';
-import { pointsNamed } from '../oracles/strewn.ts';
+import { everyMember, pointsNamed } from '../oracles/strewn.ts';
 import { DAY_0, type Looking, lights, lookAt, PERSPECTIVE, type SpaceSeen } from './strewn.ts';
 import { chances, WINDOW } from './views.ts';
 
@@ -54,6 +54,31 @@ function laidOut({ strewn }: SpaceSeen): readonly [cells: number, eighths: numbe
   const cells = strewn.flatMap(({ swarms }) => swarms.flatMap((swarm) => swarm.cells));
   return [cells.length, cells.reduce((sum, { members }) => sum + Math.ceil(members / TOGETHER), 0)];
 }
+
+describe('a thick disc seen from inside', () => {
+  const radius = 1e20;
+  const disc = lights({ seed: 3, count: 512, spread: { disc: { radius, thick: radius / 10 } } });
+  const width = radius / 10;
+
+  test('a star above the rim stays in the middle as the eye turns round it', () => {
+    const star = everyMember(disc).find(({ place }) => place[2] > 1.3);
+    if (!star) throw new Error('The test needs a star more than one radius above the plane.');
+    const [x, y, z] = star.place;
+    const at = [x * radius, y * radius, z * radius] as const;
+    for (const tilt of [90, 0, -45, -90, 90]) {
+      const seen = seeing([disc], { width, from: [0, tilt], at });
+      const middle = pointsNamed(seen, PERSPECTIVE).filter(({ on }) => Math.hypot(...on) < 1e-10);
+      expect(middle, String(tilt)).toHaveLength(1);
+      expect(middle[0]?.light).toBeGreaterThan(0);
+      expect(seen.strewn[0]?.swarms[0]?.radius).toBeCloseTo(radius / width, 12);
+    }
+  });
+
+  test('looking outwards beyond the rim asks for no stars', () => {
+    const seen = seeing([disc], { width, from: [0, 0], at: [-1.5 * radius, 0, 0] });
+    expect(seen.strewn).toHaveLength(0);
+  });
+});
 
 describe('the brightness of space', { timeout: 60_000 }, () => {
   test('is the same from whichever side one looks', () => {
