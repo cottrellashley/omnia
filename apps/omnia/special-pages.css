@@ -1,0 +1,182 @@
+/* The workspace owns the sky behind all four pages. Keep the map colours and
+ * figures intact, with a single blue accent for actions and current readings. */
+#tile-body > :is(#history-page, #borders-page, #daylight, #echo) {
+  color-scheme: dark;
+  color: var(--paper);
+  accent-color: var(--signal);
+  scrollbar-color: #b5d6f74d transparent;
+  text-shadow: none;
+  overflow-wrap: anywhere;
+}
+#tile-body :is(#history-page, #borders-page, .lesson, .echo-copy) {
+  padding: clamp(14px, 4cqi, 26px) var(--margin) 28px;
+  font: 13.5px / 1.5 var(--type);
+  font-variant-numeric: tabular-nums;
+}
+#tile-body :is(.map-heading, .lesson h1, .echo-copy h1, #life-heading) {
+  color: var(--paper);
+  font: 550 clamp(21px, 4.2cqi, 26px) / 1.16 var(--type);
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+  margin-block: 0 14px;
+}
+#tile-body :is(#history-list > b, #border-selection button:first-child, .light-why h2) {
+  font: 550 18px / 1.24 var(--type);
+  letter-spacing: -0.02em;
+}
+#tile-body :is(#light-progress, #echo-step, #history-list > small) {
+  color: var(--gold);
+  font: 550 10px / 1.4 var(--type);
+  letter-spacing: 0.12em;
+}
+
+#tile-body :is(#history-collection, #border-query, #life-editor input:not([type="checkbox"])) {
+  color: var(--paper);
+  background: var(--key);
+  border: 0;
+  border-radius: 9px;
+  min-height: 37px;
+}
+#tile-body #border-query::placeholder {
+  color: var(--ash);
+}
+#tile-body #life-editor legend {
+  font: 550 14px / 1.3 var(--type);
+}
+#tile-body :is(#history-bar, #border-controls, #border-selection, #border-drawer) {
+  border: 0;
+  padding-block: 0;
+}
+#tile-body #history-bar {
+  gap: 4px;
+}
+#tile-body :is(#history-bar, #border-controls) button {
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  padding: 0;
+  color: var(--gold);
+  &:where(:enabled):hover {
+    background: var(--wash);
+    color: var(--paper);
+  }
+}
+/* A layer's indicator follows its actual state, even with another tab open. */
+#tile-body :is(#history-page, #border-panel) .map-heading button {
+  letter-spacing: 0;
+  padding-inline: 7px;
+  font: 500 12px / 1.3 var(--type);
+}
+#tile-body .map-heading button[aria-pressed="true"]::before {
+  box-shadow: 0 0 9px #95cdff66;
+}
+#tile-body :is(#history-list .history-row, #border-results) button {
+  border: 0;
+  border-radius: 7px;
+}
+#tile-body :is(#history-bar, #border-controls) button:not(#history-choose) {
+  width: 34px;
+  height: 34px;
+  font-size: 22px;
+}
+#tile-body #borders-page #border-date {
+  font: 500 19px / 1.3 var(--figures);
+}
+#tile-body #borders-page #border-results button:hover,
+#tile-body #history-page #history-list .history-row button:is(:hover, [aria-current]) {
+  background: var(--wash);
+}
+#tile-body #history-list .history-row button[aria-current] {
+  color: var(--gold);
+}
+#tile-body :is(#history-list .history-row, #border-results) button > small {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep each scene continuous with its readout. The input still covers the whole sky. */
+#tile-body :is(.lesson .scene, #echo-scene) {
+  margin-inline: 0;
+  border-radius: 10px;
+}
+#tile-body :is(#echo-tools, .light-time) {
+  padding-block: 8px;
+  border: 0;
+  font-size: 12px;
+}
+#tile-body #light-play {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  background: var(--key);
+}
+#tile-body :is(#echo-answers button, #light-choices button) {
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--key);
+  color: var(--paper);
+  font: 500 12.5px / 1.3 var(--type);
+  &:hover {
+    background: #a4d8ff21;
+  }
+  &[aria-pressed="true"] {
+    color: var(--gold);
+    background: #95cdff2b;
+    font-weight: 650;
+  }
+}
+#tile-body :is(#light-next, #echo-next, #history-list #life-editor [type="submit"]) {
+  padding: 9px 14px;
+  font: 600 13px / 1.4 var(--type);
+  color: var(--stock);
+  background: var(--gold);
+  border-radius: 9px;
+  border: 0;
+  &:hover {
+    color: var(--stock);
+    background: #d0eaff;
+  }
+}
+#tile-body :is(#light-feedback, #light-explain, #echo-result) {
+  color: #d4e4f1;
+  font-size: 13px;
+}
+#tile-body #echo-result {
+  margin-block: 10px;
+}
+#tile-body :is(#daylight, #echo) .light-note {
+  color: var(--ash);
+  font-size: 11.5px;
+  border: 0;
+  padding-top: 0;
+}
+#tile-body #light-tuning input::-webkit-slider-thumb {
+  box-shadow: 0 0 8px #95cdff44;
+}
+
+@container leaf (max-width: 360px) {
+  #tile-body #borders-page #border-results button {
+    flex-direction: column;
+    align-items: start;
+    gap: 3px;
+  }
+  #tile-body #history-page #history-list .history-row button:first-child {
+    grid-template-columns: 14px minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  #tile-body #history-page .history-row button > small {
+    grid-column: 2;
+    margin: 0;
+    text-align: left;
+  }
+  #tile-body :is(#echo-answers button, #light-choices button) {
+    padding-inline: 4px;
+  }
+  #tile-body .horizon-note {
+    height: auto;
+    padding: 10px 7px 6px;
+    line-height: 1.25;
+  }
+}

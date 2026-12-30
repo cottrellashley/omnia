@@ -13,6 +13,7 @@ interface Page {
 export function makeTabs(changed: () => void) {
   const host = byId('pages');
   const bar = byId('page-tabs');
+  const others = byId('other-tabs');
   const body = byId('tile-body');
   const universe = byId('universe');
   const resume = byId('home-open');
@@ -57,7 +58,7 @@ export function makeTabs(changed: () => void) {
     // A long row can be scrolled, or reached directly by its full titles.
     const list = byId('tab-list');
     list.replaceChildren();
-    if (bar.scrollWidth > bar.clientWidth) {
+    if (others.scrollWidth > others.clientWidth || others.scrollHeight > others.clientHeight) {
       for (const [key, page] of pages) {
         const visit = document.createElement('button');
         visit.type = 'button';
@@ -83,14 +84,19 @@ export function makeTabs(changed: () => void) {
     byId('place').focus({ preventScroll: true });
   }
   function edges() {
-    bar.toggleAttribute('data-before', bar.scrollLeft > 1);
-    bar.toggleAttribute('data-after', bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 1);
+    others.toggleAttribute('data-before', others.scrollLeft > 1);
+    others.toggleAttribute('data-after', others.scrollLeft + others.clientWidth < others.scrollWidth - 1);
   }
-  bar.addEventListener('scroll', edges, { passive: true });
-  new ResizeObserver(edges).observe(bar);
+  others.addEventListener('scroll', edges, { passive: true });
+  new ResizeObserver(() => {
+    edges();
+    const vertical = getComputedStyle(others).flexDirection === 'column';
+    bar.setAttribute('aria-orientation', vertical ? 'vertical' : 'horizontal');
+  }).observe(others);
   function reveal(page: Page) {
-    if (page.tab.id === 'tab-home') bar.scrollLeft = 0;
-    else page.tab.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Home stays pinned. Keep the last task within reach when the index folds into a row.
+    const task = page.tab.id === 'tab-home' ? pages.get(previous[0] ?? '') : page;
+    task?.tab.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     edges();
   }
   function select(id: string, focus = true) {
@@ -169,17 +175,7 @@ export function makeTabs(changed: () => void) {
     const page: Page = { tab, panel, label, close };
     item.append(tab);
     if (id === 'home') {
-      const symbol = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      symbol.setAttribute('viewBox', '0 0 32 32');
-      for (let turn = 0; turn < 180; turn += 24) {
-        const orbit = document.createElementNS(symbol.namespaceURI, 'ellipse');
-        orbit.setAttribute('cx', '16');
-        orbit.setAttribute('cy', '16');
-        orbit.setAttribute('rx', '7');
-        orbit.setAttribute('ry', '14');
-        orbit.setAttribute('transform', `rotate(${turn} 16 16)`);
-        symbol.append(orbit);
-      }
+      const symbol = document.createElement('i');
       symbol.id = 'omnia-mark';
       symbol.setAttribute('aria-hidden', 'true');
       tab.append(symbol);
@@ -194,7 +190,8 @@ export function makeTabs(changed: () => void) {
       page.dismiss = dismiss;
     }
     tab.append(label);
-    bar.append(item);
+    if (id === 'home') bar.prepend(item);
+    else others.append(item);
     pages.set(id, page);
     return page;
   }
@@ -211,17 +208,24 @@ export function makeTabs(changed: () => void) {
     if (event.altKey || event.metaKey || event.ctrlKey) return;
     const ids = [...pages.keys()];
     const index = ids.indexOf(selected);
-    const pos = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: ids.length - 1 }[event.key];
+    const pos = {
+      ArrowLeft: index - 1,
+      ArrowRight: index + 1,
+      ArrowUp: index - 1,
+      ArrowDown: index + 1,
+      Home: 0,
+      End: ids.length - 1,
+    }[event.key];
     if (event.key === 'Delete') remove(selected);
     else if (pos !== undefined) select(ids[(pos + ids.length) % ids.length] ?? 'home');
     else return;
     event.preventDefault();
   });
-  bar.addEventListener(
+  others.addEventListener(
     'wheel',
     (event) => {
-      if (event.deltaX || !event.deltaY || bar.scrollWidth <= bar.clientWidth) return;
-      bar.scrollLeft += event.deltaY;
+      if (event.deltaX || !event.deltaY || others.scrollWidth <= others.clientWidth) return;
+      others.scrollLeft += event.deltaY;
       event.preventDefault();
     },
     { passive: false },

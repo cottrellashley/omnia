@@ -69,7 +69,9 @@
     </div>
     <section id="pages" aria-label="Omnia" data-over-picture hidden>
       <div id="page-handle" role="toolbar" aria-label="Tile controls">
-        <div id="page-tabs" role="tablist" aria-label="Open pages"></div>
+        <div id="page-tabs" role="tablist" aria-label="Open pages">
+          <div id="other-tabs" role="presentation"></div>
+        </div>
         <span class="handle-space"></span>
         <fieldset id="dimensions" aria-label="Browse destinations">
           <button type="button" id="browse-space" aria-controls="space-stops" aria-pressed="true">
@@ -83,19 +85,17 @@
           <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12"/></svg><span class="explore-title">New tab</span>
         </button>
         <button id="view-menu" type="button" aria-expanded="false" aria-controls="view-options" aria-label="Tile and view options" title="Tile and view options">
-          <svg viewBox="0 0 18 18" aria-hidden="true"><path stroke-width="2.5" d="M3.5 9h.1M9 9h.1M14.5 9h.1"/></svg>
+          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h3m4 0h7M2 13h7m4 0h3"/><circle cx="7" cy="5" r="1.9"/><circle cx="11" cy="13" r="1.9"/></svg>
         </button>
         <button id="page-close" type="button" aria-label="Minimise tile" title="Minimise tile (Esc)">
-          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9h11"/></svg>
+          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="m3 6.5 6 5 6-5"/></svg>
         </button>
       </div>
       <div id="tile-body">
         <section id="home" hidden>
+          <canvas id="portrait" width="240" height="240" aria-hidden="true"></canvas>
           <div id="readout">
             <div id="attention">
-              <svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.3" fill="none" aria-hidden="true">
-                <circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="1.5" fill="currentColor"/><path d="M10 0v5m0 10v5M0 10h5m10 0h5"/>
-              </svg>
               <span id="attention-label">In view</span>
               <button type="button" id="open-pages"><span id="home-title">Omnia</span>
                 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 10 10 2M3 2h7v7"/></svg>
@@ -110,13 +110,15 @@
               </button>
               <button id="home-time" type="button" aria-controls="time-page" title="Adjust time">
                 <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M9 4.5V9l3 1.7"/></svg>
-                <span id="home-date"></span><span id="home-speed"></span>
+                <span id="home-date"></span><span id="date-abbr" aria-hidden="true"></span><span id="home-speed"></span>
               </button>
             </div>
           </div>
-          <nav id="space-stops" class="stops" aria-label="Travel by scale"></nav>
-          <nav id="time-stops" class="stops" aria-label="Travel by date" hidden></nav>
-          <input type="range" id="time-window" aria-label="Browse moments" aria-controls="time-stops" min="0" value="0" hidden/>
+          <div id="finder">
+            <nav id="space-stops" class="stops" aria-label="Travel by scale"></nav>
+            <nav id="time-stops" class="stops" aria-label="Travel by date" hidden></nav>
+            <input type="range" id="time-window" aria-label="Browse moments" aria-controls="time-stops" min="0" value="0" hidden/>
+          </div>
         </section>
         <section id="find" hidden>
           <div class="query">

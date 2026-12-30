@@ -268,6 +268,48 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await until(current).toEqual([false, false, false, true]);
   });
 
+  test('the portrait in Home draws a hovered destination and returns to the current one without travelling', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await untilLinked(page, isAsWide(FIRST.width));
+    const view = new URL(page.url()).hash;
+    await page.click('#home-open');
+    const portrait = page.locator('#pages canvas#portrait');
+    const current = await page.locator('#space-stops [aria-pressed=true]').textContent();
+    const first = page.locator('#space-stops button').first();
+    const subject = () => portrait.getAttribute('data-subject');
+    const picture = () =>
+      portrait.evaluate((canvas: HTMLCanvasElement) => {
+        // Sample a copy so the live preview remains a drawing surface.
+        const copy = document.createElement('canvas');
+        copy.width = copy.height = 48;
+        const context = copy.getContext('2d', { willReadFrequently: true });
+        if (!context || !canvas.width || !canvas.height) return '';
+        context.drawImage(canvas, 0, 0, copy.width, copy.height);
+        const { data } = context.getImageData(0, 0, copy.width, copy.height);
+        return new Set(new Uint32Array(data.buffer)).size > 8 ? copy.toDataURL() : '';
+      });
+    await until(() => portrait.isVisible()).toBe(true);
+    await until(subject).toBe(current);
+    await until(picture).not.toBe('');
+    const original = await picture();
+
+    await first.hover();
+    await until(subject).toBe(await first.textContent());
+    await until(async () => {
+      const preview = await picture();
+      return preview !== '' && preview !== original;
+    }).toBe(true);
+    await untilSaid(page, saidOf('one', FIRST));
+    expect(new URL(page.url()).hash).toBe(view);
+
+    await page.hover('#browse-space');
+    await until(subject).toBe(current);
+    await until(async () => (await picture()) === original).toBe(true);
+    await untilSaid(page, { ...saidOf('one', FIRST), settled: 'It is settled.' });
+    expect(new URL(page.url()).hash).toBe(view);
+  });
+
   test('Home switches between places and moments and visits the chosen date', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));

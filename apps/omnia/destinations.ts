@@ -25,7 +25,9 @@ export function destinations() {
     preview.hidden = !stop;
     if (!stop) return;
     write(byId('verb'), stop.width ? 'Zoom to' : 'Go to');
-    write(byId('stop-name'), stop.name.charAt(0).toUpperCase() + stop.name.slice(1));
+    const label = byId('stop-name');
+    label.toggleAttribute('data-long', stop.name.length > 11);
+    write(label, stop.name.charAt(0).toUpperCase() + stop.name.slice(1));
     write(byId('stop-value'), stop.value);
   }
   const scales = strip(space, byId('steps-around'), describe);
@@ -94,6 +96,7 @@ export function destinations() {
       lit?.removeAttribute('data-pointed');
       target?.setAttribute('data-pointed', '');
       lit = target;
+      scales.highlight(target);
     }
     if (span === view.width) return;
     span = view.width;
@@ -115,19 +118,45 @@ function strip(
   let current = -1;
   // A minimised tile can receive new stops on every flight. Wait until it is
   // visible and draw only the miniatures that still belong to this row.
+  const portrait = byId<HTMLCanvasElement>('portrait');
+  let picture: HTMLCanvasElement | undefined;
+  let pointed: Element | undefined;
+  function illustrate() {
+    if (shuttle) return;
+    const button = showing ?? pointed ?? buttons[current] ?? buttons[0];
+    const image = button?.querySelector('canvas');
+    if (!image) {
+      portrait.hidden = true;
+      return;
+    }
+    portrait.hidden = false;
+    if (image === picture || pending.has(image)) return;
+    picture = image;
+    const ctx = portrait.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, portrait.width, portrait.height);
+    ctx.drawImage(image, 0, 0);
+    portrait.dataset.subject = button?.textContent ?? '';
+    portrait.dataset.kind = button?.getAttribute('data-kind') ?? '';
+    byId('pages').style.setProperty('--tint', image.parentElement?.style.getPropertyValue('--tint') ?? '');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      portrait.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 270 });
+  }
   const pending = new Map<HTMLCanvasElement, Stop>();
   function draw() {
-    if (!pending.size || !row.clientWidth) return;
+    if (!pending.size || (!row.clientWidth && !portrait.clientWidth)) return;
     for (const [image, stop] of pending) {
       if (image.isConnected && stop.width) paintStop(image, stop.name, stop.width);
     }
     pending.clear();
+    illustrate();
   }
   let showing: HTMLButtonElement | undefined;
   function point(button?: HTMLButtonElement) {
     showing?.removeAttribute('data-preview');
     showing = button;
     showing?.setAttribute('data-preview', '');
+    illustrate();
     describe(button ? stops[buttons.indexOf(button)] : undefined);
   }
   function centre(button?: HTMLButtonElement) {
@@ -135,6 +164,20 @@ function strip(
     row.scrollLeft = button.offsetLeft - (row.clientWidth - button.offsetWidth) / 2;
   }
   function edges() {
+    if (!shuttle && row.clientWidth && buttons.length) {
+      // Keep the hit areas flat. Only the artwork tilts about the centre of the strip.
+      const first = buttons[0];
+      if (!first) return;
+      const width = first.offsetWidth;
+      const centre = (row.scrollLeft + row.clientWidth / 2 - first.offsetLeft) / width - 0.5;
+      for (const [i, button] of buttons.entries()) {
+        const n = Math.max(-4, Math.min(4, i - centre));
+        const distance = Math.abs(n);
+        button.style.setProperty('--tilt', `${(-n * 13).toFixed(1)}deg`);
+        button.style.setProperty('--depth', (1 - 0.075 * distance).toFixed(3));
+        button.style.setProperty('--layer', String(Math.round(50 - 10 * distance)));
+      }
+    }
     if (shuttle) {
       const span = row.scrollWidth - row.clientWidth;
       shuttle.hidden = span <= 0;
@@ -234,6 +277,7 @@ function strip(
     buttons[current]?.setAttribute('aria-pressed', 'true');
     for (const [at, button] of buttons.entries()) button.tabIndex = at === Math.max(0, current) ? 0 : -1;
     if (!showing && !drag) centre(buttons[current]);
+    illustrate();
   }
   function fill(next: readonly Stop[]) {
     const extended = buttons.length !== next.length;
@@ -254,7 +298,13 @@ function strip(
         image.setAttribute('aria-hidden', 'true');
         image.width = image.height = 240;
         pending.set(image, stop);
-        button.replaceChildren(image, name);
+        const cover = document.createElement('span');
+        cover.className = 'cover';
+        const { kind, tint } = coverStyle(stop.name, stop.width);
+        button.dataset.kind = kind;
+        cover.style.setProperty('--tint', tint);
+        cover.append(image, name);
+        button.replaceChildren(cover);
       } else {
         const date = document.createElement('small');
         date.textContent = stop.value;
@@ -263,6 +313,7 @@ function strip(
     }
     stops = next;
     if (showing) point(buttons.includes(showing) ? showing : undefined);
+    if (!next.length) illustrate();
     for (const image of pending.keys()) if (!image.isConnected) pending.delete(image);
     requestAnimationFrame(() => {
       draw();
@@ -271,5 +322,24 @@ function strip(
       edges();
     });
   }
-  return { fill, mark };
+  return {
+    fill,
+    mark,
+    highlight(target?: Element) {
+      pointed = target;
+      illustrate();
+    },
+  };
+}
+
+// A cover is a miniature from the current route. Its colour carries into the
+// facing illustration, even as the set of stops changes during a journey.
+function coverStyle(name: string, width: number) {
+  if (/earth/i.test(name)) return { kind: 'earth', tint: '#367fe5' };
+  if (/solar system|sun|universe/i.test(name)) return { kind: 'stars', tint: '#c57740' };
+  if (/oort/i.test(name)) return { kind: 'stars', tint: '#33869c' };
+  if (width >= 1e13) return { kind: 'stars', tint: '#655eaf' };
+  if (width > 1e6) return { kind: 'planet', tint: '#6995b5' };
+  if (width > 5100) return { kind: 'city', tint: '#6365a8' };
+  return { kind: 'place', tint: '#b6693c' };
 }

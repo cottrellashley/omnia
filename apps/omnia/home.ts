@@ -9,6 +9,8 @@ import type { Look } from './look.ts';
 import { nearbyReadings, tileFocus } from './tile-state.ts';
 import './light.css';
 import './tile.css';
+import './sheets.css';
+import './special-pages.css';
 import { makeTabs } from './tabs.ts';
 
 const tools = {
@@ -115,10 +117,20 @@ export function setUpHome(actions: Actions) {
   const status = byId('pointing');
   const home = byId('home');
   const title = byId('home-title');
+  const date = byId('home-date');
+  const abbreviated = byId('date-abbr');
   const related = byId('connections');
   let previous = '';
   function shown(notice: Shown, look: Look) {
-    for (const [from, to] of fields) write(to, from.textContent || '—');
+    for (const [from, to] of fields) {
+      const value = from.textContent || '—';
+      if (value === to.textContent) continue;
+      write(to, value);
+      if (to === date) {
+        write(abbreviated, value.replace(/^(\d+ [A-Za-z]{3})[a-z]+ /, '$1 ').replace(', ', ' '));
+        byId('home-time').title = `Adjust time · ${value}`;
+      }
+    }
     const focus = tileFocus(notice, look);
     const { id, name } = focus.subject;
     selection = look.picked?.id;
@@ -139,6 +151,13 @@ export function setUpHome(actions: Actions) {
     if (subject !== id || title.textContent !== name) {
       subject = id;
       write(title, name);
+      if (name.startsWith('The ')) {
+        const article = document.createElement('span');
+        article.className = 'article';
+        article.textContent = 'The ';
+        title.replaceChildren(article, name.slice(4));
+      }
+      title.toggleAttribute('data-long', name.replace(/^The /, '').length > 11);
       byId('open-pages').title = `Read about ${name}`;
       tabs.rest();
     }
