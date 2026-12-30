@@ -1,7 +1,7 @@
 // Land before the first plants: the same mountains, valleys and snow, in the colours of rock, gravel and wet clay. It takes
 // 11 readings.
-fn bare_land(spot: Spot) -> Skin {
-  return land_with(spot, CLAY);
+fn bare_land() -> GroundStyle {
+  return GroundStyle(CLAY, 1.9);
 }
 
 const CLAY = Covering(

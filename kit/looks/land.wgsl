@@ -1,8 +1,8 @@
 // Land with a climate: forest where it is wet, sand where it is dry, mountains in long chains, and snow where it is high
 // or cold. How wet and how warm a place is follows from the maps of the climate. Where there are none, it goes by how far
 // the place lies from the middle of the globe. It takes 11 readings of the bricks.
-fn land(spot: Spot) -> Skin {
-  return land_with(spot, PLANTS);
+fn land() -> GroundStyle {
+  return GroundStyle(PLANTS, 1.9);
 }
 
 // The colours of what covers the ground: where some rain falls, where more does, and where the most does, near the middle
@@ -23,8 +23,9 @@ const PLANTS = Covering(
   vec3f(0.135, 0.112, 0.055),
 );
 
-fn land_with(spot: Spot, covering: Covering) -> Skin {
-  return land_under(spot, covering, 1.9);
+struct GroundStyle {
+  covering: Covering,
+  polar_cold: f32,
 }
 
 // The same where it is so much colder at the poles than at the middle of the globe.
