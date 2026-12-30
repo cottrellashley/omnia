@@ -4,13 +4,14 @@ import type { ClimateHere } from './climates.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
 import { secondsBetween } from './lives.ts';
 import { type Id, id } from './names.ts';
-import type { Pair } from './places.ts';
+import { type Pair, pair } from './places.ts';
 import {
   andThen,
   type Given,
   inside,
   list,
   name,
+  number,
   optional,
   type Reader,
   record,
@@ -106,8 +107,18 @@ export interface TownsInFiles extends WordsOfTowns, MapsInFile {
   readonly tableHash: string;
 }
 
-/** What a recipe says of the known ground in words, and a page with its maps says as well. */
+/** A dated block of open ground within a town. */
+export interface Common {
+  /** Centre, width and length in metres, long axis clockwise from north, and first date reserved from development. */
+  readonly at: Pair;
+  readonly width: number;
+  readonly length: number;
+  readonly bearing: number;
+  readonly start: DateWithDoubt;
+}
+
 export interface WordsOfKnown {
+  readonly commons?: readonly Common[];
   /** The first date that it tells of. It tells of all that come after. */
   readonly start: DateWithDoubt;
   /** What a number in the maps of the kinds means, counted from 1. */
@@ -190,10 +201,21 @@ export function knownGround(terms: Terms): Reader<KnownGround> {
       dates: andThen(list(date(terms), 2), eachLater),
     }),
     climate: record<MapsInFile>(maps),
+    commons: optional(
+      list(
+        record<Common>({
+          at: pair,
+          width: number('a positive width in metres', (n) => n > 0),
+          length: number('a positive length in metres', (n) => n > 0),
+          bearing: number('degrees clockwise from north', (n) => n >= 0 && n < 360),
+          start: date(terms),
+        }),
+      ),
+    ),
     towns: optional(
       record<TownsInFiles>({ ...maps, table, tableHash: hash, years: yearsInOrder, parts: partsOfWorld }),
     ),
-    evidence: evidenceFor('kinds', 'ice', 'used', 'climate', 'towns'),
+    evidence: evidenceFor('kinds', 'ice', 'used', 'climate', 'towns', 'commons'),
   });
 }
 

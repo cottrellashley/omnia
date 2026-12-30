@@ -84,9 +84,21 @@ export function bothOf(
   own: readonly PartOfTile[],
   counts: number,
   over: readonly PartOfTile[],
+  cover = false,
 ): readonly PartOfTile[] {
+  let fine = counts;
+  let coarse = 1 - counts;
+  // Picture pixels are interchangeable only at the same date and place. Where one level
+  // is missing or still fading in, give its unused share to the one already on screen.
+  // Keep the incoming level's original fade, even very near a zoom boundary.
+  if (cover) {
+    const a = own.reduce((sum, p) => sum + p.counts, 0);
+    const b = over.reduce((sum, p) => sum + p.counts, 0);
+    if (a > b) fine = 1 - (coarse * b) / a;
+    if (b > a) coarse = 1 - (fine * a) / b;
+  }
   const parts = new Map<string, PartOfTile>();
-  for (const [list, share] of [[own, counts] as const, [over, 1 - counts] as const]) {
+  for (const [list, share] of [[own, fine] as const, [over, coarse] as const]) {
     for (const part of list) {
       const name = [part.of.level, ...pagesOf(part.shown)].join(' ');
       const all = share * part.counts + (parts.get(name)?.counts ?? 0);

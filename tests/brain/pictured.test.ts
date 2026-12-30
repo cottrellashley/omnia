@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, test } from 'vitest';
+import { tilesUnder } from '../../contract/pages.ts';
+import { PICTURE } from '../../contract/pictures.ts';
 import { addSpan, type ExactDate, type Span, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
+import { AT_REST, nextPages } from '../../engine/brain/ahead.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { GROUND_JOIN } from '../../engine/brain/widths.ts';
 import type { Known } from '../../engine/plan/known.ts';
@@ -79,6 +82,74 @@ describe('a body with a picture of its ground', () => {
       const { coarse } = seenAt(radii).ball ?? {};
       expect(coarse?.come, `${radii} radii`).toBe(1);
       expect(planAt(radii).restsOn.pages, `${radii} radii`).toContain(coarse?.page);
+    }
+  });
+
+  test('a deep opening view already carries a wider dated picture when zoom outruns the line', () => {
+    const base = known.outside(GLOBE);
+    if (!base) throw Error('Expected a globe');
+    const maps = base.maps.flatMap((map) =>
+      map.picture ? [{ ...map, picture: { ...map.picture, finest: 12, goesOver: true as const } }] : [],
+    );
+    const outside = { ...base, maps };
+    const first = (pictured as Cooked).world.release.firstView;
+    const view = { ...first, width: RADIUS / 6000 };
+    const date = first.date;
+    const since = { ...date, day: date.day - 100 };
+    const held = new Set<string>();
+    const source: Known = {
+      ...known,
+      outside: (id) => (id === GLOBE ? outside : known.outside(id)),
+      thing(id) {
+        const item = known.thing(id);
+        if (!item || item === 'none') return item;
+        return { ...item, way: item.way.map((o) => (o.id === GLOBE ? outside : o)) };
+      },
+      isHeld: (key) => (key.startsWith('photo/') ? held.has(key) : known.isHeld(key)),
+      tiles(of, map, over, piece) {
+        if (of !== GLOBE || map !== maps[0]?.name) return known.tiles(of, map, over, piece);
+        return tilesUnder(over).map((tile) => {
+          const page = ['photo', tile.level, tile.face, tile.x, tile.y].join('/');
+          return {
+            tile,
+            layer: PICTURE,
+            halved: 0,
+            cuts: [
+              { from: since, page: `${page}/old`, bytes: 1, blends: true, bySpot: { since } },
+              { from: date, page, bytes: 1 },
+            ],
+            end: { ...date, day: date.day + 100 },
+          };
+        });
+      },
+    };
+    const order = nextPages(
+      source,
+      view,
+      WINDOW,
+      { going: AT_REST, wait: 0 },
+      (n) => !('picture' in n) || held.has(n.picture),
+    );
+    for (const need of order) if (typeof need !== 'string' && 'picture' in need) held.add(need.picture);
+    expect(shot(view).level).toBe(12);
+    expect(held.size).toBeLessThan(100);
+    // No more reads, including on the way back and across a change needing two pages.
+    for (const time of [date, { ...date, day: date.day - 1 }]) {
+      for (const radii of [0.001, 0.01, 0.08, 0.2, 1, 3, 0.08, 0.01, 0.001]) {
+        const picture = shot({ ...view, date: time, width: radii * RADIUS });
+        expect(picture.tiles.length).toBeGreaterThan(0);
+        for (const tile of picture.tiles) {
+          expect(tile.shown, `at ${radii} radii`).toBeDefined();
+          if (tile.meanwhile)
+            expect(tile.meanwhile.reduce((sum, part) => sum + part.counts, 0)).toBeCloseTo(1);
+          if (time !== date) expect(tile.shown?.next?.bySpot).toBeDefined();
+        }
+      }
+    }
+    function shot(v: View) {
+      const picture = planOf(source, v, WINDOW).globes.find((g) => g.of === GLOBE)?.picture;
+      if (!picture) throw Error('Missing ground picture');
+      return picture;
     }
   });
 

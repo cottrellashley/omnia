@@ -38,6 +38,15 @@ struct Land {
   // The middle of the ground, and where its rim begins.
   middle: vec3f,
   rim_begins: f32,
+  // A neighbouring dated measurement may be in its own resolution. Each step already includes its weight.
+  other_slot: u32,
+  other_step: f32,
+  other_share: f32,
+  other_x: f32,
+  other_y: f32,
+  // One-based first tile of the preceding survey of the same globe.
+  prior: u32,
+  generated: u32,
 }
 
 @group(0) @binding(0) var<uniform> eye: Eye;
@@ -71,6 +80,8 @@ struct Drawn {
   @location(3) @interpolate(flat) covered: f32,
   // How much there is of the ground: less than 1 along its rim.
   @location(4) left: f32,
+  @location(7) @interpolate(flat) rim: vec4f,
+  @location(6) @interpolate(flat) prior: u32,
   @location(5) @interpolate(flat) is_late: f32,
 }
 
@@ -90,16 +101,18 @@ fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -
   // two do not run square to each other.
   let place = land.near_on_face + on_face(angles, land.near_on_face);
   let wide = land.square * land.radius * (1 + place * place) / sqrt(1 + dot(place, place));
-  let to_right = wide.x * along_ground(land.right, way.out) + raised.grows.x * land.share * land.step * way.out;
-  let to_top = wide.y * along_ground(land.up, way.out) + raised.grows.y * land.share * land.step * way.out;
+  let to_right = wide.x * along_ground(land.right, way.out) + raised.grows.x * way.out;
+  let to_top = wide.y * along_ground(land.up, way.out) + raised.grows.y * way.out;
 
   var drawn: Drawn;
   drawn.flat_ground = ground + way.out * land.flat_at;
   drawn.left = left_at(drawn.flat_ground, Rim(land.middle, land.rim_begins, land.rim_ends));
   let hangs = select(0, HANGS * land.square * land.radius * drawn.left, any(on != corner));
-  drawn.at = in_picture(ground + way.out * (raised.high * land.step - hangs), eye);
+  drawn.at = in_picture(ground + way.out * (raised.high - hangs), eye);
   // At its end the ground is lit as the ball is, and that is even.
   drawn.faces = mix(way.out, normalize(cross(to_right, to_top)), drawn.left);
+  drawn.rim = vec4f(land.middle, land.rim_ends);
+  drawn.prior = select(0u,land.prior,land.generated != 0);
   drawn.ball = land.ball;
   drawn.covered = land.covered;
   drawn.is_late = land.is_late;
@@ -108,6 +121,15 @@ fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -
 
 @fragment
 fn fill(drawn: Drawn) -> Filled {
+  // Do not let a generated hill pierce surveyed ground. Both surfaces
+  // measure the edge on the same unraised sphere, independent of zoom.
+  if distance(drawn.flat_ground, drawn.rim.xyz) >= drawn.rim.w { discard; }
+  var prior = drawn.prior;
+  while prior != 0 {
+    let survey = lands[prior-1];
+    if distance(drawn.flat_ground, survey.middle) < survey.rim_ends { discard; }
+    prior = survey.prior;
+  }
   let cover = cover_at(drawn.flat_ground, eye);
   // A pixel shows the land or the ball, and never half of each. The line of ink that goes there hides the steps. Along the
   // rim the land has the look of the ball by then, so nobody sees where it ends. A chip may tell a pixel on the edge of a
@@ -155,11 +177,22 @@ struct Raised {
   grows: vec2f,
 }
 
-// The heights lie on a curve that comes through each of them, as `heightAt` of contract/ground.ts has it. Where the net has
-// the squares of the page, each corner has one height, and the rest falls away.
+// Combine the displacements and their slopes in picture units, using the same two grids as camera and picking.
 fn height_at(land: Land, on: vec2f) -> Raised {
   if land.slot == NO_SLOT { return Raised(0, vec2f(0)); }
-  let place = land.first + on * land.share;
+  let a = height_in_survey(land.slot, land.first + on * land.share);
+  var raised = Raised(a.high * land.step, a.grows * land.share * land.step);
+  if land.other_slot != NO_SLOT {
+    let b = height_in_survey(land.other_slot, vec2f(land.other_x, land.other_y) + on * land.other_share);
+    raised.high += b.high * land.other_step;
+    raised.grows += b.grows * land.other_share * land.other_step;
+  }
+  return raised;
+}
+
+// The heights lie on a curve that comes through each of them, as `heightAt` of contract/ground.ts has it. Where the net has
+// the squares of the page, each corner has one height, and the rest falls away.
+fn height_in_survey(slot: u32, place: vec2f) -> Raised {
   let start = clamp(floor(place), vec2f(0), vec2f(f32(SQUARES - 1)));
   let past = place - start;
   let across = parts_of_four(past.x);
@@ -171,10 +204,10 @@ fn height_at(land: Land, on: vec2f) -> Raised {
   var raised = Raised(0, vec2f(0));
   for (var up = 0; up < 4; up += 1) {
     let row = vec4f(
-      height_on(land.slot, left, bottom - up),
-      height_on(land.slot, left + 1, bottom - up),
-      height_on(land.slot, left + 2, bottom - up),
-      height_on(land.slot, left + 3, bottom - up),
+      height_on(slot, left, bottom - up),
+      height_on(slot, left + 1, bottom - up),
+      height_on(slot, left + 2, bottom - up),
+      height_on(slot, left + 3, bottom - up),
     );
     raised.high += above[up] * dot(across, row);
     raised.grows += vec2f(above[up] * dot(across_grows, row), above_grows[up] * dot(across, row));

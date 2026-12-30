@@ -244,3 +244,106 @@ describe('streamed relief', () => {
     expect(calls.every(([z = 0, x = -1, y = -1]) => x >= 0 && x < 2 ** z && y >= 0 && y < 2 ** z)).toBe(true);
   });
 });
+
+// Mirror the eye sample in local_relief. A tile alone cannot cover the pin at a join.
+function coverage(block: Float32Array, lon: number, lat: number) {
+  const u = 0.5 + lon / TAU;
+  const v = 0.5 - Math.asinh(Math.tan(lat)) / TAU;
+  let weight = 0,
+    level = 0;
+  for (let i = 0; i < 3; i++) {
+    const n = block[4 * i] as number;
+    const x = Math.fround(u * n - (block[4 * i + 1] as number));
+    const y = Math.fround(v * n - (block[4 * i + 2] as number));
+    const arrival = (a: number, b: number) => {
+      const cell = block[12 + 48 * i + 8 * Math.floor(b) + Math.floor(a)] as number;
+      return 2 * (cell - Math.floor(cell));
+    };
+    const at = (p: number, neighbour: number) => {
+      const t = Math.min(1, (Math.abs(p - Math.round(p)) * SIDE) / (i === 0 ? 64 : 18));
+      return neighbour + (1 - neighbour) * t * t * (3 - 2 * t);
+    };
+    const share = Math.min(
+      arrival(x, y),
+      at(x, arrival(x + (x % 1 > 0.5 ? 1 : -1), y)),
+      at(y, arrival(x, y + (y % 1 > 0.5 ? 1 : -1))),
+    );
+    const contribution = share * (block[4 * i + 3] as number);
+    weight += (1 - weight) * contribution;
+    // As if each synthetic tile stored its own zoom level instead of a height.
+    if (weight > 0) level += ((Math.log2(n) - level) * contribution) / weight;
+  }
+  return { weight, level };
+}
+
+test('a slow link keeps the same survey footprint through an outbound flight, reversal and a four-way join', async () => {
+  for (const [lon, lat, delay] of [
+    [(11.6604423523 * TAU) / 360, (47.0529319537 * TAU) / 360, 600],
+    [(11.6604423523 * TAU) / 360, (47.0529319537 * TAU) / 360, 350],
+    [Math.PI, 0, 600],
+  ] as const) {
+    const tile = new Float32Array(SIDE ** 2);
+    let now = 0;
+    const pending = new Set<{ at: number; resolve: () => void }>();
+    const { settle, frame, relief, layers } = fixture((_z, _x, _y, signal) => {
+      if (!now) return Promise.resolve(tile);
+      return new Promise((resolve) => {
+        const entry = { at: now + delay, resolve: () => resolve(tile) };
+        pending.add(entry);
+        signal.addEventListener('abort', () => pending.delete(entry));
+      });
+    });
+    const near = 6000 * 1.6;
+    await settle(0, lon, lat, near);
+    now = 500;
+    let last = coverage(frame(now, lon, lat, near), lon, lat).level;
+    const flight = async (t: number) => {
+      now += 1000 / 60;
+      for (const read of pending)
+        if (read.at <= now) {
+          pending.delete(read);
+          read.resolve();
+        }
+      await Promise.resolve();
+      const block = frame(now, lon, lat, near * 25 ** t);
+      const { weight, level } = coverage(block, lon, lat);
+      expect(weight).toBeCloseTo(1, 5);
+      const step = Math.abs(level - last);
+      last = level;
+      expect(pending.size).toBeLessThanOrEqual(6);
+      return step;
+    };
+    let biggest = 0;
+    for (let i = 1; i <= 60; i++) biggest = Math.max(biggest, await flight(i / 60));
+    expect(biggest).toBeLessThan(0.3);
+    for (let i = 1; i <= 30; i++) await flight(1 - i / 30);
+    await flight(1);
+    for (let i = 0; i < 360; i++) await flight(1);
+    expect(relief.dirty(now)).toBe(false);
+    expect(relief.waiting).toBe(false);
+    expect(Math.max(...layers.keys())).toBeLessThan(RELIEF_LAYERS);
+    relief.destroy();
+  }
+});
+
+test('a stationary camera retries invalid reads on deadline and immediately on reconnect without spinning', async () => {
+  let broken = true;
+  const { relief, settle, frame, writes } = fixture(async (_z, x) => {
+    if (!broken) return new Float32Array(SIDE ** 2);
+    return x % 2 ? new Float32Array(7) : new Float32Array(SIDE ** 2).fill(NaN);
+  });
+  await settle(0);
+  expect(writes()).toBe(0);
+  expect(relief.degraded).toBe(true);
+  expect(relief.dirty(1000)).toBe(false);
+  expect(relief.dirty(2000)).toBe(true);
+  await settle(2000);
+  expect(relief.dirty(5000)).toBe(false);
+  broken = false;
+  relief.reconnect();
+  expect(relief.dirty(5000)).toBe(true);
+  await settle(5000);
+  expect(coverage(frame(5400), 0, 0).weight).toBe(1);
+  expect(relief.degraded).toBe(false);
+  expect(relief.dirty(30000)).toBe(false);
+});

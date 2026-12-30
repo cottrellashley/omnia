@@ -4,7 +4,7 @@ import type { Fault, Reading } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
 import type { ByFlow, Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import type { Glided, Goal, Move } from '../act/actions.ts';
+import type { Glided, Goal, Move, ToDate, Tracking } from '../act/actions.ts';
 import type { Refused } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
 import { stoppedAt } from '../brain/changing.ts';
@@ -23,7 +23,9 @@ import {
   glided,
   landed,
   movedTo,
+  riding,
   runningNow,
+  takingLand,
 } from './going.ts';
 import type { PictureTime } from './loop.ts';
 import type { Moves, Parts } from './parts.ts';
@@ -42,6 +44,8 @@ export interface Visit extends Omit<Going, 'view'> {
    * their order.
    */
   readonly waits: readonly Asked<Move>[];
+  /** The latest scrub waiting on an explicit land lookup. A new destination or choice of pin can supersede it. */
+  readonly pendingDate?: Asked<ToDate>;
 }
 
 /** What came between two pictures. */
@@ -80,9 +84,19 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
   const picture = visit.picture + between.passed;
   const done: number[] = [];
   const refused: Refused[] = [];
-  const line = [...visit.waits, ...between.asked];
+  // A replacement that arrives in the same turn as an outline wins over a pending scrub.
+  const previous = visit.pendingDate;
+  const replaced =
+    previous &&
+    between.asked.some(
+      ({ action, answers }) => replacesDate(action) && (answers === undefined || answers >= visit.touched),
+    );
+  if (replaced) refuse(previous, []);
+  const line = [...visit.waits, ...(previous && !replaced ? [previous] : []), ...between.asked];
+  let pendingDate: Asked<ToDate> | undefined;
   let { touched } = visit;
-  let now = riding(goingIn(visit), moves);
+  const going = goingIn(visit);
+  let now = going && riding(going, moves);
   if (now && between.passed > 1) now = goneOn(now, { ...during, passed: between.passed - 1 });
   let [waits, hasJumped]: [readonly Asked<Move>[], boolean] = [[], false];
 
@@ -95,6 +109,11 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
     const { action, number, answers } = one;
     if (answers !== undefined && answers < touched) {
       refuse(one, TOO_LATE);
+      continue;
+    }
+    if ('date' in action && now?.place?.latest) {
+      if (pendingDate) refuse(pendingDate, []);
+      pendingDate = { ...one, action };
       continue;
     }
     if (!now && !('open' in action)) [now, hasJumped] = [{ view: release.firstView }, true];
@@ -112,19 +131,34 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
       for (const other of waits) refuse(other, []);
       waits = reading ? [] : [one];
     }
+    if (pendingDate && replacesDate(action)) {
+      refuse(pendingDate, []);
+      pendingDate = undefined;
+    }
     if (!reading) continue;
     now = reading.value;
+    // Only a successful open can start a lookup, before any other movement in this picture.
+    if ('open' in action && action.tracking) now = following(now, action.tracking, known);
     done.push(number);
     if (answers === undefined && number > 0) touched = picture;
     if ('open' in action || 'date' in action) hasJumped = true;
   }
   if (!now && waits.length === 0) [now, hasJumped] = [{ view: release.firstView }, true];
   const next = now && goneOn(now, during);
-  return { visit: { ...next, picture, touched, waits }, done, refused, hasJumped };
+  return {
+    visit: { ...next, picture, touched, waits, ...(pendingDate && { pendingDate }) },
+    done,
+    refused,
+    hasJumped,
+  };
 
   function refuse({ action, number }: Asked<Move>, why: readonly Fault[]): void {
     refused.push({ refused: action, number, why });
   }
+}
+
+function replacesDate(action: Move): boolean {
+  return mayWait(action) || 'date' in action || ('follow' in action && action.follow === 'coordinates');
 }
 
 /** Whether an action waits by itself for a page, while all else that is asked for goes on. */
@@ -132,7 +166,14 @@ function mayWait(action: Move): boolean {
   return 'open' in action || 'choose' in action || 'fly' in action;
 }
 
-function goingIn({ view, picture: _, touched: __, waits: ___, ...rest }: Visit): Going | undefined {
+function goingIn({
+  view,
+  picture: _,
+  touched: __,
+  waits: ___,
+  pendingDate: ____,
+  ...rest
+}: Visit): Going | undefined {
   return view && { ...rest, view };
 }
 
@@ -141,15 +182,6 @@ function goneOn(going: Going, during: During): Going {
   const next = flown(afterTime(glided(going, during), during), during);
   // The page of a plate may have been here all along.
   return riding(next, during.moves);
-}
-
-/** A page that has come since may say which plate carries the place that the pin took up. */
-function riding<T extends Going | undefined>(going: T, moves: Moves): T;
-function riding(going: Going | undefined, moves: Moves): Going | undefined {
-  if (!going?.place) return going;
-  const { place, ...rest } = going;
-  const view = moves.riding(going.view, place);
-  return view ? { ...rest, view } : going;
 }
 
 /** A view as it opens in the release, or what is wrong with it. Nothing, while the way to its thing is not here yet. */
@@ -166,6 +198,28 @@ function opened(view: View, { release, wayTo, moves }: Known): Reading<Going> | 
   return value && { value };
 }
 
+/** Install the policy as part of a successful open, or when the visitor changes it in flight. */
+function following(visited: Going, tracking: Tracking, { wayTo, moves }: Known): Going {
+  const { view } = visited;
+  const way = wayTo(view.chosen);
+  const body = way?.at(-1);
+  const { ground, sample } = view.angles;
+  if (!way || !body?.body || sample || isOnGround(way)) return visited;
+  // After a turn in space there is no ground pin. Leave the stars alone until descent selects a point.
+  if (!ground || (view.pin.follows === 'body' && !moves.overGround(view))) return { ...visited, tracking };
+  const { rides, ...pin } = view.pin;
+  if (tracking === 'land' && rides) return { ...visited, tracking };
+  const { place: _, aim: __, ...rest } = visited;
+  const here: View = { ...view, pin: { ...pin, follows: 'place' } };
+  if (tracking === 'coordinates') {
+    const at = carry(ground, carriedBy(rides, body, view.date));
+    return { ...rest, tracking, view: withGroundPair(here, at) };
+  }
+  const held = { ...rest, tracking, view: here };
+  // A pole has no unique longitude. Remember the choice until a drag reaches ordinary ground.
+  return Math.abs(ground[1]) === 90 ? held : takingLand(held, moves);
+}
+
 /**
  * Where a visit stands after an action, or what is wrong with that. Nothing, while a page that says so is not here yet.
  *
@@ -180,25 +234,7 @@ function after(
   const { moves } = known;
   const { aim, ...going } = visited;
   const { view } = going;
-  if ('follow' in action) {
-    const way = known.wayTo(view.chosen);
-    const body = way?.at(-1);
-    const { ground, sample } = view.angles;
-    if (!way || !body?.body || !ground || sample || isOnGround(way) || Math.abs(ground[1]) === 90)
-      return { value: visited };
-    const { rides, ...pin } = view.pin;
-    if (action.follow === 'land' && rides) return { value: visited };
-    const { place: _, ...rest } = visited;
-    const here: View = { ...view, pin: { ...pin, follows: 'place' } };
-    if (action.follow === 'coordinates') {
-      const at = carry(ground, carriedBy(rides, body, view.date));
-      return { value: { ...rest, view: withGroundPair(here, at) } };
-    }
-    // Reuse the normal late-outline path. A subsequent drag or another choice can supersede the request.
-    return {
-      value: riding({ ...rest, view: here, place: { of: body.id, view: here, latest: true } }, moves),
-    };
-  }
+  if ('follow' in action) return { value: following(visited, action.follow, known) };
   if ('pick' in action) return picked(visited, action.pick, known);
   if ('pace' in action) return { value: atPace(visited, action.pace, moves) };
   if ('fly' in action) return setOff(going, action.fly, known);
@@ -222,7 +258,8 @@ function after(
     const { zoom, at } = action;
     const width = here.view.width * zoom;
     const aimed = at && moves.zoomedAt(here.view, width, { at }, size);
-    return moved(here, aimed ? aimed.view : moves.zoomed(here.view, width));
+    const next = aimed ? aimed.view : moves.zoomed(here.view, width);
+    return next && { value: altered(here, next, moves, { target: aimed?.aim.on }) };
   }
   if ('turn' in action) return moved(here, moves.turned(here.view, action.turn, size));
   const { date, doubt, over } = action;

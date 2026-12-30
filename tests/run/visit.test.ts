@@ -315,6 +315,8 @@ const PLAIN: Moves = {
   toPace: ({ date, pace }, { speed }, aSecond) => runWithChange(date, speed, pace, aSecond),
   intoEnd: () => undefined,
   widened: (view) => ({ view }),
+  facingPlace: (view) => view,
+  overGround: () => true,
   riding: () => undefined,
   steppedIn: (view, width) => ({ view: { ...view, width }, times: 1 }),
   aimedFrom: (_, aim) => aim,
@@ -422,6 +424,50 @@ describe('choosing what carries a place through time', () => {
     ready = true;
     visit.next();
     expect(visit.view).toEqual(fixed);
+  });
+
+  test('a late page cannot apply a scrub after a change to fixed, even in the turn it arrives', () => {
+    for (const sameTick of [true, false]) {
+      let ready = false;
+      const moves = { ...PLAIN, riding: () => (ready ? carried : undefined) };
+      const visit = walk({ world: HAND, from: { view: planet }, moves });
+      const waiting = visit.next([asked(1, { follow: 'land' }), asked(2, { date: midnight(4) })]);
+      expect(waiting.done).toEqual([1]);
+      expect(waiting.hasJumped).toBe(false);
+      expect(visit.view.date).toEqual(planet.date);
+      ready = sameTick;
+      const cancelled = visit.next([asked(3, { follow: 'coordinates' })]);
+      expect(refusals(cancelled)).toEqual([[2, 0]]);
+      expect(visit.now.pendingDate).toBeUndefined();
+      ready = true;
+      visit.next();
+      expect(visit.view).toEqual(near(fixed));
+      expect(visit.now.tracking).toBe('coordinates');
+    }
+  });
+
+  test('a late outline resolves the last drag, and playback never counts the wait as elapsed time', () => {
+    let ready = false;
+    const moves: Moves = {
+      ...PLAIN,
+      turned: (view) => ({ ...view, pin: { follows: 'body' }, angles: { ...view.angles, ground: [63, 15] } }),
+      riding: (view, place) => {
+        if (!ready) return undefined;
+        expect(place.view.angles.ground).toEqual([63, 15]);
+        return { ...view, pin: carried.pin, angles: { ...view.angles, ground: [13, 15] } };
+      },
+    };
+    const visit = walk({ world: HAND, from: { view: planet }, moves });
+    visit.next([asked(1, { follow: 'land' }), asked(2, { pace: { days: -1, nanoseconds: 0 } })]);
+    visit.next([asked(3, { turn: [0.01, 0] })], { passed: 120 });
+    expect(visit.view.date).toEqual(planet.date);
+    ready = true;
+    visit.next();
+    expect(visit.view.date).toEqual(planet.date);
+    expect(visit.view.angles.ground).toEqual([13, 15]);
+    expect(visit.view.pin).toEqual(carried.pin);
+    visit.next([], { passed: 60 });
+    expect(visit.view.date).toEqual(midnight(5));
   });
 
   test('coordinates keeps the current longitude and latitude when leaving a moving plate', () => {

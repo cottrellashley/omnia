@@ -28,3 +28,18 @@ test('the Manhattan observations predate the snapshot and the city no longer app
   expect(matches).toBeGreaterThan(75000);
   expect(counts).toEqual([29791, 94686, 125497, 125644]);
 });
+
+test('only the two memorial pools take the opening year in the New York water column', () => {
+  const path = resolve(import.meta.dirname, '../../content/new-york/ground.json.dates');
+  const { layers } = JSON.parse(readFileSync(path, 'utf8'));
+  const dates = inflateSync(Buffer.from(layers.water, 'base64'));
+  const starts = new Map<number, number>();
+  for (let i = 0; i < dates.length; i += 2) {
+    const year = dates.readInt16LE(i);
+    if (year) starts.set(i / 2, year);
+  }
+  expect([...starts]).toEqual([
+    [86, 2011],
+    [88, 2011],
+  ]);
+});

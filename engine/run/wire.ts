@@ -13,12 +13,13 @@ import { findByName } from '../brain/find.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
 import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
-import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
+import { choose, facingPlace, stepIn, widened, zoomTo } from '../brain/moves.ts';
 import { goNear } from '../brain/near.ts';
-import { carriedBy } from '../brain/over.ts';
+import { carriedBy, carry } from '../brain/over.ts';
 import { planOf } from '../brain/plan.ts';
 import { dateForPlate, pagesOfPlates, plateUnder } from '../brain/plate.ts';
 import { aimedFrom, zoomedAt } from '../brain/pointer.ts';
+import { joinOf } from '../brain/stand.ts';
 import { runIntoEnd } from '../brain/stopping.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt } from '../brain/tree.ts';
@@ -162,20 +163,34 @@ export function wire({
       if (!next) wishForThing(view.chosen);
       return next;
     },
+    facingPlace: (view) => facingPlace(known(), view),
+    overGround: (view) => view.width < (joinOf(known(), view) ?? 0),
     riding(view, taken) {
-      const { of, view: then } = taken;
+      const { of, view: then, prefer, aimedOn } = taken;
       const [body, place] = [known().outside(of), then.angles.ground];
       if (!body || !place) return undefined;
       const date = taken.latest ? dateForPlate(body, then.date) : then.date;
+      const outlines = (page: PageName) => held.outlines(page) ?? [];
+      // During one wheel gesture the target and the pin move together. A new page interval should
+      // not interrupt the glide while the point is still inside the original sheet.
+      if (prefer && aimedOn && compareDates(aimedOn, then.date) !== 0) {
+        const start = dateForPlate(body, aimedOn);
+        const rest = carry(place, carriedBy(prefer, body, then.date), 'back');
+        const there = carry(rest, carriedBy(prefer, body, start));
+        if (plateUnder(body, there, start, outlines, prefer) === prefer)
+          return withPlate(known(), view, taken, prefer);
+      }
       const pages = pagesOfPlates(body, date).map((page) => ({ page, layers: held.outlines(page) }));
       for (const { page, layers } of pages) {
         if (layers) continue;
         const wanted = { page, bytes: NAMED_BYTES, holds: 'outlines' } as const;
-        if (taken.latest && loader.whyNot(wanted)) return view;
+        // A temporary outage cannot decide which ground the visitor is following.
+        // Keep the original lookup in the loader's retry queue until it can answer.
+        if (taken.latest && loader.unavailable(wanted)) return view;
         wish(wanted);
       }
       if (pages.some(({ layers }) => !layers)) return undefined;
-      const plate = plateUnder(body, place, date, (page) => held.outlines(page) ?? []);
+      const plate = plateUnder(body, place, date, outlines, prefer);
       if (plate === undefined || plate === NO_PLATE) return view;
       // Only an unrotated join shares coordinates with the later picture.
       if (
@@ -299,6 +314,9 @@ export function wire({
     },
     get loops() {
       return on?.loops;
+    },
+    get terrainDegraded() {
+      return on?.terrainDegraded === true;
     },
     get canPaint() {
       return on?.canPaint !== false;

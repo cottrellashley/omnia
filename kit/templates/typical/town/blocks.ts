@@ -192,8 +192,9 @@ function rowsOfStrip(
 interface LookedAt {
   /** How much of its ground lies under a roof, in square metres. */
   readonly roof: number;
-  /** How many of its plots have a house, as a share, and how many houses that makes. */
-  readonly built: number;
+  /** Share of the street front occupied by houses, and square metres of plots excluding streets. */
+  readonly frontage: number;
+  readonly land: number;
   readonly houses: number;
   /** How far the plots go back from the street, how far the houses do, and how far before them the street begins. */
   readonly plots: number;
@@ -243,7 +244,8 @@ function lookedAt(
       mean(({ outline, yard }) => {
         return Math.abs(areaOf(outline)) - (yard ? Math.abs(areaOf(yard)) : 0);
       }),
-    built,
+    frontage: built * mean(({ plot, leaves }) => 1 - leaves / plot.wide),
+    land: row.reduce((area, plots) => area + plots.long * plots.deep, 0),
     houses: many * built,
     plots: (row[0] as RowOfPlots).deep,
     deep: mean(({ deep }) => deep),
@@ -314,18 +316,22 @@ function partsOf(
       });
     }
   };
-  const deepOf = ({ isFree, roof, built, deep, plots }: LookedAt) => {
-    return Math.min(plots, isFree ? deep : roof / (built * length));
+  const deepOf = ({ isFree, roof, frontage, deep, plots }: LookedAt) => {
+    return Math.min(plots, isFree ? deep : roof / (frontage * length));
   };
   const [first, second] = looked;
   if (isBand && first) {
-    const deep = Math.min(across, first.roof / (first.built * length));
+    // A house on every plot still leaves gaps between detached houses. Also keep
+    // room for the streets swallowed by a band, split across both dimensions.
+    // Shortening the front deepens each part by the same factor, keeping its roof.
+    const plots = Math.sqrt(Math.min(1, first.land / (length * across)));
+    const deep = Math.min(across, first.roof / (first.frontage * plots * length));
     put([first], (across - deep) / 2, deep, across);
     return parts;
   }
   if (first && second && !first.isFree && !second.isFree) {
-    const built = Math.max(first.built, second.built);
-    const deep = Math.min(across, (first.roof + second.roof) / (built * length));
+    const frontage = Math.max(first.frontage, second.frontage);
+    const deep = Math.min(across, (first.roof + second.roof) / (frontage * length));
     if (across - deep < YARD) {
       put([first, second], (across - deep) / 2, deep, across);
       return parts;

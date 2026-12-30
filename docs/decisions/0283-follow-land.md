@@ -6,7 +6,7 @@ Accepted on 30 December 2026 for the timeline and the public controls. An inspec
 
 An [action](../../engine/act/actions.ts) can ask to follow the land under the eye or to hold its present coordinates. Both choices use the existing place pin. A link with a plate names a point in its rest frame. A link with a place and no plate keeps its longitude and latitude. Reading a link, setting a date and an ordinary run retain their rules.
 
-Choosing **Deep time** on the Earth timeline requests land. **Deep · fixed** requests coordinates. If a drag has released the pin, the next timeline request can take up the new place. Other views, including samples of matter, have no work to do. Switching to coordinates applies the carrier's rotation once to the current place and cancels any pending request to ride.
+Choosing **Deep time** on the Earth timeline requests land. **Deep · fixed** requests coordinates. [D-0285](0285-earth-continuity.md) keeps an explicit request through zoom and movement. Switching to coordinates applies the carrier's rotation once and cancels pending requests.
 
 ## Why
 
@@ -16,7 +16,7 @@ Use [the current outlines](../../engine/brain/plate.ts) first. If they are absen
 
 ## What it gives up
 
-Selecting the period can ask for an extra outline page. The visit proceeds while the answer is pending. An exceptionally late answer can correct the centre after playback has begun. Failed or missing outlines leave the point at fixed coordinates. The engine follows one plate until release. Plate boundaries and overlaps inherit the reconstruction's uncertainty.
+Selecting the period can ask for an extra outline page. The explicit clock waits for that lookup, and a place without mapped land keeps its coordinates. Ordinary implicit capture may correct late.
 
 ## What it changes
 

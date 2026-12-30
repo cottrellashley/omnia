@@ -351,6 +351,25 @@ describe('the engine', () => {
     expect(engine.refresh()).toMatchObject([{ settled: 'yes' }]);
   });
 
+  test('reports terrain retries and recovery once each, even on a settled, stationary picture', () => {
+    let degraded = false;
+    const engine = start({
+      parts: {
+        get terrainDegraded() {
+          return degraded;
+        },
+      },
+    });
+    expect(shownIn(engine.refresh())).toMatchObject([{ settled: 'yes' }]);
+    degraded = true;
+    expect(shownIn(engine.refresh(5))).toMatchObject([{ settled: 'yes', terrainDegraded: true }]);
+    degraded = false;
+    const recovered = shownIn(engine.refresh(5));
+    expect(recovered).toMatchObject([{ settled: 'yes' }]);
+    expect(recovered[0]).not.toHaveProperty('terrainDegraded');
+    expect(engine.reported).toEqual([]);
+  });
+
   test('shows each picture while time runs, and none more once it stands still', () => {
     const engine = start();
     engine.refresh();

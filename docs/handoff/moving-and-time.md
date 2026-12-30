@@ -99,4 +99,14 @@ Nothing here has a clock or a memory. A glide, a run of time and a flight are pl
 
 Send `{ follow: 'land' }` over a planet before moving its clock to follow the patch in the centre, or `{ follow: 'coordinates' }` to stay at its current longitude and latitude. The action leaves the selected time and scale alone. The resulting `view.pin.rides` names the plate when its outline has arrived. An ocean point can have no carrier. A place without a carrier keeps its coordinates.
 
-[Deep time](../decisions/0283-follow-land.md) asks the engine for this once on selection and can take up a new place after a drag. Ordinary links and exact seeks retain their existing semantics. [Inspect the difference in the Alps](landscape.md#follow-the-land-back-in-time).
+[Deep time](../decisions/0283-follow-land.md) asks the engine for this once on selection and can take up a new place after a drag. Turning in space releases the ground point. The most recent choice, even one made after that turn, applies at the next descent. [Inspect the difference in the Alps](landscape.md#follow-the-land-back-in-time).
+
+### Sharing a visit
+
+The site includes `tracking=land` or `tracking=coordinates` in the address when the visitor chose a mode. An ocean point can have no plate even with land selected. Sharing that point saves the land choice so a later drag can find a plate. Older place links with a plate resume land tracking and older place links without a plate resume fixed coordinates.
+
+A client can send `{ open: view, tracking: 'land' }` or `{ open: view, tracking: 'coordinates' }` to restore the choice before the first movement. Pass `tracking` alongside `view` at engine startup for the same effect. Use `requestedTracking(shown.tracking)` to turn a lookup status back into a choice. A scripted `{ open: view }` alone keeps its original behaviour.
+
+### Waiting for a plate
+
+[Earth continuity](../decisions/0285-earth-continuity.md) extends the explicit request through aimed zoom, pan and the ground-to-stars join. Read `Shown.tracking` when following explicitly or restoring a place link. A pending request leaves the clock at its source date. Wait for the action's completion and inspect the status. Land follows a resolved carrier, coordinates keep a fixed point, and unavailable keeps coordinates when a carrier cannot be found. A newer action can supersede a pending seek. The old answer cannot move the visitor later. Ordinary views without an explicit request retain the normal space controls.

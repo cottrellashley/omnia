@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
-import { bracket, heightsWithWeights } from '../../engine/stages/surface/atlas.ts';
+import { afterEach, expect, test, vi } from 'vitest';
+import type { Chip } from '../../engine/gpu/chip.ts';
+import type { Plan } from '../../engine/plan/plan.ts';
+import { bracket, heightsWithWeights, makeAtlas, type Raster } from '../../engine/stages/surface/atlas.ts';
+import { makeElevation } from '../../engine/stages/surface/elevation.ts';
 
 test('landscape ages meet each observation in either direction and taper at the ends', () => {
   const ages = { firstDay: 27, stepDays: -120, count: 109 };
@@ -30,7 +33,7 @@ test('unknown neighbours contribute neither height nor support, while a zero con
 
 test('the distributed grids match the checked results of the two offline builders', () => {
   const check = (file: string, size: number, hash: string) => {
-    const bytes = readFileSync(new URL('../../apps/omnia/' + file, import.meta.url));
+    const bytes = readFileSync(new URL(`../../apps/omnia/${file}`, import.meta.url));
     expect(bytes.length).toBe(size);
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(hash);
     return bytes;
@@ -49,4 +52,154 @@ test('the distributed grids match the checked results of the two offline builder
     360 * 180 * 109,
     'de7bfba1554d860511e95816f38b824fa1a1f75c45cb18b764cbf81cffa6152a',
   );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function deviceForTests() {
+  vi.stubGlobal('GPUBufferUsage', { COPY_DST: 8, UNIFORM: 64 });
+  vi.stubGlobal('GPUTextureUsage', { TEXTURE_BINDING: 4, COPY_DST: 2 });
+  const lost = Promise.withResolvers<void>();
+  const send = vi.fn();
+  const device = {
+    lost: lost.promise,
+    createBuffer: () => ({}),
+    queue: { writeBuffer: () => {} },
+    createTexture: () => ({ createView: () => ({}) }),
+    createSampler: () => ({}),
+  };
+  const chip = { device, held: new Map(), sending: { send } } as unknown as Chip;
+  return { chip, send, lose: lost.resolve };
+}
+
+function fixture(read: Raster['read']) {
+  const { chip, send, lose } = deviceForTests();
+  const map = { columns: 1, rows: 1, read };
+  const atlas = makeAtlas(chip, map, { ...map, firstDay: 0, stepDays: -1, count: 2 });
+  return { atlas, send, lose };
+}
+
+test('failed and truncated surveys recover while stationary, and reconnect bypasses the backoff', async () => {
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  let calls = 0;
+  const { atlas, send } = fixture(async () => {
+    if (++calls === 1) throw Error('offline');
+    return new Uint8Array(calls <= 4 ? 1 : 2);
+  });
+  const draw = () => atlas.take(now, -0.5, true);
+  draw();
+  await Promise.resolve();
+  expect(atlas.degraded).toBe(true);
+  expect(atlas.dirty).toBe(false);
+  now = 2000;
+  expect(atlas.dirty).toBe(true);
+  draw();
+  await Promise.resolve();
+  expect(atlas.dirty).toBe(false);
+  expect(send).not.toHaveBeenCalled();
+  atlas.reconnect();
+  expect(atlas.dirty).toBe(true);
+  draw();
+  await Promise.resolve();
+  expect(atlas.degraded).toBe(false);
+  expect(draw().slice(0, 2)).toEqual([0, 0]);
+  now += 400;
+  expect(draw()).toEqual([1, 1, 0.5, 0.5]);
+  expect(send).toHaveBeenCalledTimes(3);
+  expect(atlas.dirty).toBe(false);
+});
+
+test('leaving the dated view and losing the device abort reads and discard late results', async () => {
+  const { promise, resolve } = Promise.withResolvers<Uint8Array>();
+  const signals: AbortSignal[] = [];
+  const { atlas, send, lose } = fixture((signal) => {
+    signals.push(signal);
+    return promise;
+  });
+  atlas.take(0, 0, true);
+  atlas.take(5, 0, false);
+  expect(signals.map((s) => s.aborted)).toEqual([false, true]);
+  lose();
+  await Promise.resolve();
+  expect(signals.every((s) => s.aborted)).toBe(true);
+  resolve(new Uint8Array(2));
+  await Promise.resolve();
+  atlas.reconnect();
+  atlas.take(5000, 0, true);
+  expect(signals).toHaveLength(2);
+  expect(atlas.waiting || atlas.dirty || atlas.degraded).toBe(false);
+  expect(send).not.toHaveBeenCalled();
+});
+
+test('the stationary renderer wakes on the browser online event, then idles after the final fade', async () => {
+  const { chip, send, lose } = deviceForTests();
+  const target = new EventTarget();
+  const off = vi.fn(target.removeEventListener.bind(target));
+  vi.stubGlobal('addEventListener', target.addEventListener.bind(target));
+  vi.stubGlobal('removeEventListener', off);
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  let online = false;
+  const check = () => {
+    if (!online) throw Error('offline');
+  };
+  const elevation = makeElevation(chip, {
+    thing: 'ball',
+    survey: {
+      columns: 1,
+      rows: 1,
+      read: async () => {
+        check();
+        return new Uint8Array(2);
+      },
+    },
+    read: async () => {
+      check();
+      return new Float32Array(256 ** 2);
+    },
+  });
+  const plan = {
+    date: { day: 0 },
+    things: [{ thing: 'ball' }],
+    window: { across: 100, down: 100 },
+    width: 10000,
+    globes: [
+      {
+        of: 'ball',
+        picture: {},
+        radius: 640,
+        at: [-640, 0, 0],
+        axes: [
+          [1, 0, 0],
+          [0, 1, 0],
+          [0, 0, 1],
+        ],
+      },
+    ],
+  } as unknown as Plan;
+  const draw = async () => {
+    elevation.take(plan, false);
+    await Promise.resolve();
+  };
+  await draw();
+  for (let i = 0; i < 20 && elevation.hasMore; i++) await draw();
+  expect(elevation.degraded).toBe(true);
+  expect(elevation.waiting || elevation.hasMore).toBe(false);
+  expect(send).not.toHaveBeenCalled();
+  online = true;
+  target.dispatchEvent(new Event('online'));
+  expect(elevation.hasMore).toBe(true);
+  for (let i = 0; i < 20 && elevation.hasMore; i++) {
+    now += 100;
+    await draw();
+  }
+  expect(send).toHaveBeenCalled();
+  expect(elevation.degraded || elevation.waiting || elevation.hasMore).toBe(false);
+  lose();
+  await Promise.resolve();
+  expect(off).toHaveBeenCalledWith('online', expect.any(Function));
 });

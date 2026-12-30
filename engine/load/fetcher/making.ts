@@ -31,6 +31,7 @@ export async function toMake(name: PageName, bring: Bring): Promise<() => Conten
     radius,
     here,
     towns,
+    ...(from.reserves && { reserves: from.reserves }),
     ...(from.land !== undefined && { land: { here: JSON.parse(from.land), yearZero } }),
     pages: await mapsOf(here.sheets ?? [], bring),
   };

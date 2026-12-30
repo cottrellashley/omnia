@@ -18,7 +18,8 @@ import type { Known } from '../plan/known.ts';
 import { quarterOf } from './entries.ts';
 import { paceOf } from './flow.ts';
 import type { BallSeen } from './globe.ts';
-import { type GroundOnBall, heightsShown } from './land.ts';
+import { type GroundOnBall, heightsShown, surveyLasts } from './land.ts';
+import { type SurveyBeside, secondsIn } from './land-dates.ts';
 import { axesOfPlate } from './layers.ts';
 import { inPlaceOfMade, type MadeGround, pagesOfMade, type StaysOnMade } from './made-ground.ts';
 import { between, bothHeights, reachedBy } from './reach.ts';
@@ -76,6 +77,8 @@ export interface Standing {
   /** What is smaller than this in metres is not drawn by itself, and neither is what lasts less long, in seconds. */
   readonly seenFrom: number;
   readonly shortest: number;
+  /** Where the visible terrain is changing between surveys, sample both inventories of its cover. */
+  readonly beside?: SurveyBeside;
   /** What the directory says of each tile in the picture, from its middle outward. */
   readonly entries: readonly LivesEntry[];
   /** The pages of the directory that say it, and those that may say more and are not held. */
@@ -97,7 +100,7 @@ export function standingOn(
   const halves = halvesOf(window);
   // The table of a page tells how long something lasts as a small number, so the two are held against each other as such.
   const shortest = Math.fround(TOO_SHORT * Math.abs(inSeconds(paceOf(known, view))));
-  const onMade = grounds.flatMap((on) => standingOnMade(known, view, window, on, shortest) ?? []);
+  const onMade = grounds.flatMap((on) => standingOnMade(known, view, window, on, shortest, grounds) ?? []);
   const onBalls = balls.flatMap((ball) => {
     const { outside, at, radius, perspective, wide, metre, gone } = ball;
     const risen = risenAt(wide / metre);
@@ -116,7 +119,39 @@ export function standingOn(
       // The pages of a coarser level do not name what is kept under the finer ones.
       const left = found.level < level ? pixelAt(lives.radius, found.level + 1) : 0;
       const seenFrom = Math.max(comesOut, left);
-      return [{ ball, lives, piece, sight, metre, risen, seenFrom, shortest, ...found }];
+      let lasts = shortest;
+      let beside: SurveyBeside | undefined;
+      for (const on of grounds) {
+        if (on.made || on.ball !== ball || (on.place.plate ?? NO_PLATE) !== lives.plate) continue;
+        const duration = surveyLasts(on, sight);
+        lasts = Math.min(lasts, duration);
+        if (Number.isFinite(duration) && on.beside && !on.beside.heightsOnly && on.beside.share > 0.02) {
+          beside = on.beside;
+          lasts = Math.min(lasts, Math.fround(secondsIn(beside.ground.life ?? beside.outside.life)));
+        }
+      }
+      const standing = { ball, lives, piece, sight, metre, risen, seenFrom, shortest: lasts, ...found };
+      if (!beside) return [standing];
+      const otherPiece = notchAt(lives.pieces.starts, beside.date);
+      if (otherPiece === piece) return [{ ...standing, beside }];
+      if (otherPiece < 0) return [standing];
+      const other = foundIn(
+        sight,
+        metre * risen,
+        lives,
+        level,
+        directoryOf(known, outside.id, lives, otherPiece),
+      );
+      if (!other) return [standing];
+      return [
+        {
+          ...standing,
+          beside,
+          entries: [...found.entries, ...other.entries],
+          read: [...found.read, ...other.read],
+          missing: [...found.missing, ...other.missing],
+        },
+      ];
     });
   });
   return [...onMade, ...onBalls];
@@ -134,6 +169,7 @@ function standingOnMade(
   window: Window,
   on: GroundOnBall,
   shortest: number,
+  grounds: readonly GroundOnBall[],
 ): Standing | undefined {
   const { ball, place, made } = on;
   const { outside, at, radius, perspective, wide, metre, gone } = ball;
@@ -143,7 +179,7 @@ function standingOnMade(
   const seenFrom = (COMES_OUT * wide) / metre;
   const axes = axesOfPlate(plate, outside, ball.axes, view.date);
   const sight = { axes, at, radius, halves: halvesOf(window), perspective };
-  const heights = heightsShown(known, view, window, on);
+  const heights = heightsShown(known, view, window, on, grounds);
   const pages = pagesOfMade(known, { ...made, heights }, seenFrom, (sort, { level, reach }) => {
     const reached = reachedBy({ heights, reach }, sight, metre, risen);
     return tilesUpTo(reached, level, sort === 'houses' ? FOR_HOUSES : FEW);
@@ -285,7 +321,11 @@ export function staysAsked(
 ): readonly Asked[] {
   const { date } = view;
   const all = standingOn(known, view, window, balls, grounds).map((standing) => {
-    const pages = pagesOn(standing, (entry) => servingIn(entry, date));
+    const { beside } = standing;
+    const pages = pagesOn(standing, (entry) => {
+      const current = servingIn(entry, date);
+      return beside ? [...current, ...servingIn(entry, beside.date)] : current;
+    });
     return { standing, pages };
   });
   // What has sunk still counts here. So nothing else gets its room at once, and jumps out of the ground there.

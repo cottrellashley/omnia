@@ -70,8 +70,11 @@ function runVisit(
         letGo([...asked, ...seeking]);
         [asked, seeking] = [[], []];
         // What waited for a page may be what broke, and it would break each turn from now on.
-        if (parts.release) letGo(visit.waits);
-        if (parts.release) visit = { ...visit, waits: [] };
+        if (parts.release) {
+          const { pendingDate, waits, ...rest } = visit;
+          letGo(pendingDate ? [...waits, pendingDate] : waits);
+          visit = { ...rest, waits: [] };
+        }
         throw error;
       }
     },
@@ -114,7 +117,12 @@ function runVisit(
 
     const known = { release, moves, wayTo: (id: string) => parts.wayTo(id) };
     const next = nextVisit(visit, { asked, size, ...time }, known);
-    const { view, run, glide, flight } = next.visit;
+    const { view, run, glide, flight, place, tracking } = next.visit;
+    const pin = place?.latest
+      ? 'pending'
+      : tracking === 'land' && view?.pin.follows === 'place' && !view.pin.rides
+        ? 'unavailable'
+        : tracking;
     // A jump is seen as a still, and so is what stands. Only what moves is drawn with fewer pixels on a slow chip.
     const goesOn = !next.hasJumped && view !== visit.view;
     const isMoving = goesOn || (!next.hasJumped && stood < AT_REST * time.aSecond);
@@ -124,7 +132,8 @@ function runVisit(
     if (isMoving && time.passed > 1) parts.late?.();
     // While another pace comes in, the picture is drawn at the speed that time has in it, and between the two paces.
     const now = view && run && isChanging(run) && runningNow({ view }, run, moves);
-    const drawing = now ? { ...view, pace: now.speed, roundsBy: now.roundsBy } : view;
+    const atPace = now ? { ...view, pace: now.speed, roundsBy: now.roundsBy } : view;
+    const drawing = now && tracking && atPace ? moves.facingPlace(atPace) : atPace;
     const seconds = time.passed / time.aSecond;
     const paint =
       isStill || !shown
@@ -134,8 +143,9 @@ function runVisit(
       shown !== undefined &&
       drawing === shown.view &&
       paint.painted === shown.painting.painted &&
+      (parts.terrainDegraded === true) === shown.terrainDegraded &&
       isSame(quality, shown.quality);
-    const isAsked = !isAsBefore || hasNews || next.done.length > 0;
+    const isAsked = !isAsBefore || hasNews || next.done.length > 0 || place?.latest !== visit.place?.latest;
     // A chip that is too slow for all the pixels rests while the view does, and so does the beat. Later that goes on from there.
     const isSlow = parts.drawnAt(size, true).across < best.across;
     if (!isStill && (isMoving || !isSlow)) beat = runOn(beat, time.passed / time.aSecond);
@@ -144,13 +154,14 @@ function runVisit(
     if (view && drawing && (isAsked || (parts.loops !== undefined && phase !== shown?.phase))) {
       const held = parts.show(drawing, { ...size, quality, beat: phase }, paint.painted, goesOn);
       const settled = settledAs(held, {
-        isOnItsWay: Boolean(glide ?? flight ?? paint.change),
+        isOnItsWay: Boolean(glide ?? flight ?? paint.change ?? place?.latest),
         isRunning: Boolean(run),
         isEased: drawn.across < best.across,
         leansBack: parts.leansBack === true,
       });
       // Where only the beat has gone on, the page has heard all of it.
-      if (isAsked || settled !== shown?.settled) {
+      const terrainDegraded = parts.terrainDegraded === true;
+      if (isAsked || settled !== shown?.settled || terrainDegraded !== shown?.terrainDegraded) {
         const lineOfTime = moves.timeAt(view);
         const surface = held !== 'not here yet' && parts.surface;
         notice = {
@@ -160,14 +171,16 @@ function runVisit(
           chosen: moves.aboutAt(view),
           pace: moves.paceOf(view),
           settled,
+          ...(pin && { tracking: pin }),
           names: parts.names ?? [],
           ...(surface && { surface }),
           around: moves.aroundAt(view),
           ...(lineOfTime && { time: lineOfTime }),
           done: next.done,
+          ...(terrainDegraded && { terrainDegraded }),
         };
       }
-      shown = { view: drawing, quality, painting: paint, phase, settled };
+      shown = { view: drawing, quality, painting: paint, phase, settled, terrainDegraded };
     }
     // From here on all of it is done.
     stood = view === visit.view ? stood + time.passed : 0;
@@ -187,6 +200,7 @@ interface LastShown {
   /** How far the beat had gone in it. */
   readonly phase: number;
   readonly settled: Settled;
+  readonly terrainDegraded: boolean;
 }
 
 function isSame(one: Quality, other: Quality): boolean {

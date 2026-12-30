@@ -1,7 +1,7 @@
 import { firstStepFrom, middleOf, STEPS_ACROSS, secondsBetween } from '../../contract/lives.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { directionIn, type Tile } from '../../contract/tiles.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { type ExactDate, isDuring } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { Known, StaysHeld } from '../plan/known.ts';
 import type { Near, Need, RestsOn, Spot, StaysPageSeen, StaysSeen } from '../plan/plan.ts';
@@ -41,9 +41,13 @@ export function staysRead(known: Known, date: ExactDate, asked: readonly Asked[]
 /** What stands on one plate, out of the pages that are held. Where none of them is, there is nothing to draw. */
 function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysSeen[] {
   const { ball, lives, sight, metre, risen, shortest } = asked;
+  const hasBoth =
+    asked.beside !== undefined &&
+    asked.missing.length === 0 &&
+    asked.pages.every((page) => known.stays(page.page) !== undefined);
   const pages = asked.pages.flatMap((page) => {
     const held = known.stays(page.page);
-    return held ? [pageSeen(page, held, asked, date)] : [];
+    return held ? [pageSeen(page, held, asked, date, hasBoth)] : [];
   });
   if (pages.length === 0) return [];
   return [
@@ -62,10 +66,11 @@ function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysS
 
 /** How a page lies in the picture, and which of its dates have passed. */
 function pageSeen(
-  { page, tile, seenFrom, sunk, standsFor, gone, instead, isBeneath }: PageAsked,
+  { page, tile, seenFrom, sunk, standsFor, gone, instead, isBeneath, dates: serves }: PageAsked,
   { header, stays: { dates } }: StaysHeld,
-  { sight, metre, risen }: Asked,
+  { sight, metre, risen, beside }: Asked,
   date: ExactDate,
+  hasBoth: boolean,
 ): StaysPageSeen {
   const radius = sight.radius + header.base * metre * risen;
   // Even a borrowed page knows the exact starts and ends. Keep the same date for presence and for construction.
@@ -76,7 +81,15 @@ function pageSeen(
     radius,
     comesOut: seenFrom * metre,
     least: firstStepFrom(seenFrom),
-    reached: notchAt(dates, date),
+    reached: beside && !instead && !isDuring(date, serves) ? -1 : notchAt(dates, date),
+    ...(hasBoth &&
+      beside &&
+      !instead && {
+        beside: {
+          reached: isDuring(beside.date, serves) ? notchAt(dates, beside.date) : -1,
+          share: beside.earlier ? -beside.share : beside.share,
+        },
+      }),
     now: secondsBetween(middleOf(dates), date),
     sunk,
     ...(standsFor !== undefined && { standsFor }),

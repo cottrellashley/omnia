@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { addressOf, askedFor, keepAddress } from '../../apps/omnia/address.ts';
+import { addressOf, askedFor, keepAddress, linkAction } from '../../apps/omnia/address.ts';
 import { onceStill } from '../../apps/omnia/still.ts';
 import { linkOf } from '../../contract/link.ts';
 import type { View } from '../../contract/view.ts';
@@ -73,6 +73,28 @@ describe('an address', () => {
     expect(askedFor().view?.faults).toEqual([
       { path: ['width'], said: '"width" is "wide". Give metres, more than 0.' },
     ]);
+  });
+
+  test('links distinguish unmapped land from a deliberate fixed pin and infer older place links', () => {
+    const place: View = { ...VIEW, angles: { ...VIEW.angles, ground: [10, 15] }, pin: { follows: 'place' } };
+    const kept = keepAddress(() => {});
+    for (const status of ['pending', 'unavailable', 'coordinates'] as const) {
+      const tracking = status === 'coordinates' ? status : 'land';
+      kept.write(place, 'ink', status);
+      expect(location.href).toBe(addressOf(place, 'ink', status));
+      expect(linkAction(askedFor())).toEqual({ open: place, tracking });
+    }
+    expect(linkAction(askedFor(addressOf(place, 'ink')))).toEqual({ open: place, tracking: 'coordinates' });
+    const riding: View = { ...place, pin: { follows: 'place', rides: 'lid' } };
+    expect(linkAction(askedFor(addressOf(riding, 'ink')))).toEqual({ open: riding, tracking: 'land' });
+  });
+
+  test('after a turn in space the policy can travel without a ground pin', () => {
+    for (const tracking of ['land', 'coordinates'] as const) {
+      expect(linkAction(askedFor(addressOf(VIEW, 'ink', tracking)))).toEqual({ open: VIEW, tracking });
+    }
+    expect(linkAction(askedFor(`${PAGE}#tracking=land&style=ink`))).toBeUndefined();
+    expect(linkAction(askedFor(`${PAGE}#${linkOf(VIEW)}&tracking=pending`))).toEqual({ open: VIEW });
   });
 });
 

@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import type { RecipeFile } from '../../contract/world.ts';
 import { fileOf, recipesOf } from '../pack/recipes.ts';
+import { shoreSupport } from './shore.ts';
 
 /** Little-endian pairs are bound to the exact source survey, including row order.
  * A zero leaves a row alone. Use explicit life records for dates beyond this compact range. */
@@ -14,7 +15,7 @@ function column(bytes: string, count: number) {
 }
 interface Survey {
   buildings: Record<string, unknown>[];
-  layers: { name: string; shapes: Record<string, unknown>[] }[];
+  layers: { name: string; look?: string; shapes: Record<string, unknown>[] }[];
   crowds: Record<string, unknown>[];
   evidence: Record<string, unknown>[];
 }
@@ -74,32 +75,22 @@ export function dateSurvey(file: RecipeFile, dates: Dates): RecipeFile {
   const year = column(dates.years, count),
     earlier = column(dates.earlier, count),
     height = column(dates.heights, count);
-  const former: Record<string, unknown>[] = [];
-  for (const [i, b] of survey.buildings.entries()) {
-    if (b.life || !year(i)) continue;
-    const start = Math.abs(year(i));
-    b.life = { start };
-    b.construction = 'rise';
-    b.sure = year(i) > 0 ? 'worked out' : 'made up';
-    if (!earlier(i)) continue;
-    if (b.from || !b.outline || earlier(i) >= start || height(i) <= 0)
-      throw new Error('An earlier house must occupy the ground before its replacement.');
-    former.push({
-      outline: b.outline,
-      ...(b.yards ? { yards: b.yards } : {}),
-      style: dates.style,
-      height: height(i),
-      life: { start: earlier(i), end: start },
-      sure: 'made up',
-    });
-  }
-  for (const house of former) survey.buildings.push(house);
+  const inferred: Record<string, unknown>[] = [];
   for (const [name, values] of Object.entries(dates.layers)) {
     const layer = survey.layers.find((l) => l.name === name);
     if (!layer) throw new Error(`No layer called ${name}`);
     const from = column(values, layer.shapes.length);
     for (const [i, shape] of layer.shapes.entries())
-      if (from(i) && !shape.life) shape.life = { start: from(i) };
+      if (from(i) && !shape.life) {
+        shape.life = { start: from(i) };
+        if (
+          dates.shores?.length &&
+          layer.look !== 'bridge' &&
+          layer.look !== 'pier' &&
+          layer.look !== 'water'
+        )
+          inferred.push(shape);
+      }
   }
   if (dates.cover) survey.layers.splice(1, 0, ...dates.cover);
   if (dates.shores?.length) {
@@ -107,11 +98,41 @@ export function dateSurvey(file: RecipeFile, dates: Dates): RecipeFile {
     if (water < 0) throw new Error('The survey has no water layer.');
     survey.layers.splice(water + 1, 0, ...dates.shores);
   }
+  const shore = dates.shores?.length ? shoreSupport(dates.shores, survey.layers) : undefined;
+  if (shore) {
+    for (const shape of inferred) {
+      const life = shape.life as { start: number };
+      life.start = Math.max(life.start, shore.on(shape));
+    }
+  }
+  const former: Record<string, unknown>[] = [];
+  for (const [i, b] of survey.buildings.entries()) {
+    if (b.life || !year(i)) continue;
+    const supported = shore?.on(b) ?? -Infinity;
+    const start = Math.max(Math.abs(year(i)), supported);
+    b.life = { start };
+    b.construction = 'rise';
+    b.sure = year(i) > 0 ? 'worked out' : 'made up';
+    if (!earlier(i)) continue;
+    if (b.from || !b.outline || earlier(i) >= Math.abs(year(i)) || height(i) <= 0)
+      throw new Error('An earlier house must occupy the ground before its replacement.');
+    if (supported >= start) continue;
+    former.push({
+      outline: b.outline,
+      ...(b.yards ? { yards: b.yards } : {}),
+      style: dates.style,
+      height: height(i),
+      life: { start: Math.max(earlier(i), supported), end: start },
+      sure: 'made up',
+    });
+  }
+  for (const house of former) survey.buildings.push(house);
   for (const [name, start] of Object.entries(dates.crowds)) {
     const crowd = survey.crowds.find((c) => c.name === name);
     if (!crowd) throw new Error(`No crowd called ${name}`);
     crowd.life ??= { start };
   }
+  shore?.crowds(survey.crowds);
   survey.evidence.push({ source: dates.source, sure: 'worked out', facts: ['buildings'] });
   return { path, text: JSON.stringify(items) };
 }
