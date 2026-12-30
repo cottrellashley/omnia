@@ -184,7 +184,9 @@ export function wire({
       for (const { page, layers } of pages) {
         if (layers) continue;
         const wanted = { page, bytes: NAMED_BYTES, holds: 'outlines' } as const;
-        if (taken.latest && loader.whyNot(wanted)) return view;
+        // A temporary outage cannot decide which ground the visitor is following.
+        // Keep the original lookup in the loader's retry queue until it can answer.
+        if (taken.latest && loader.unavailable(wanted)) return view;
         wish(wanted);
       }
       if (pages.some(({ layers }) => !layers)) return undefined;
@@ -312,6 +314,9 @@ export function wire({
     },
     get loops() {
       return on?.loops;
+    },
+    get terrainDegraded() {
+      return on?.terrainDegraded === true;
     },
     get canPaint() {
       return on?.canPaint !== false;

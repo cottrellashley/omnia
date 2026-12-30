@@ -143,6 +143,7 @@ function runVisit(
       shown !== undefined &&
       drawing === shown.view &&
       paint.painted === shown.painting.painted &&
+      (parts.terrainDegraded === true) === shown.terrainDegraded &&
       isSame(quality, shown.quality);
     const isAsked = !isAsBefore || hasNews || next.done.length > 0 || place?.latest !== visit.place?.latest;
     // A chip that is too slow for all the pixels rests while the view does, and so does the beat. Later that goes on from there.
@@ -159,7 +160,8 @@ function runVisit(
         leansBack: parts.leansBack === true,
       });
       // Where only the beat has gone on, the page has heard all of it.
-      if (isAsked || settled !== shown?.settled) {
+      const terrainDegraded = parts.terrainDegraded === true;
+      if (isAsked || settled !== shown?.settled || terrainDegraded !== shown?.terrainDegraded) {
         const lineOfTime = moves.timeAt(view);
         const surface = held !== 'not here yet' && parts.surface;
         notice = {
@@ -175,9 +177,10 @@ function runVisit(
           around: moves.aroundAt(view),
           ...(lineOfTime && { time: lineOfTime }),
           done: next.done,
+          ...(terrainDegraded && { terrainDegraded }),
         };
       }
-      shown = { view: drawing, quality, painting: paint, phase, settled };
+      shown = { view: drawing, quality, painting: paint, phase, settled, terrainDegraded };
     }
     // From here on all of it is done.
     stood = view === visit.view ? stood + time.passed : 0;
@@ -197,6 +200,7 @@ interface LastShown {
   /** How far the beat had gone in it. */
   readonly phase: number;
   readonly settled: Settled;
+  readonly terrainDegraded: boolean;
 }
 
 function isSame(one: Quality, other: Quality): boolean {

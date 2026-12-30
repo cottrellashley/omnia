@@ -47,6 +47,8 @@ export interface Shown {
   /** How much of the block's time passes in a second of watching. Where the view runs by the flow, the flow says it. */
   readonly pace: Pace;
   readonly settled: Settled;
+  /** Some terrain detail is unavailable and will be retried. The picture can still settle in the meantime. */
+  readonly terrainDegraded?: boolean;
   /** The requested mode, including on the way back to the ground, or why land has no plate. */
   readonly tracking?: Tracking | 'pending' | 'unavailable';
   /** What has a name in the picture, the most important first. */

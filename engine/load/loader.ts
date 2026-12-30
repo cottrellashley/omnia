@@ -120,6 +120,7 @@ interface Ready<Unpacked> {
 
 /** A page that did not come. */
 interface Failed {
+  readonly unavailable: boolean;
   readonly times: number;
   readonly failure: Failure;
   /** Until then it is not asked for again. */
@@ -208,6 +209,12 @@ export class Loader<Unpacked> {
   /** Why a page is not here, in the words of whoever tried to fetch it. Nothing, if it only takes its time. */
   whyNot(wanted: Wanted): string | undefined {
     return this.#failed.get(keyOf(wanted))?.why ?? this.#dead?.why;
+  }
+
+  /** Only the host can establish that a page is missing or unusable. A broken
+   * connection says nothing about the page, and a bad cached copy gets a fresh read. */
+  unavailable(wanted: Wanted): boolean {
+    return this.#failed.get(keyOf(wanted))?.unavailable ?? false;
   }
 
   /** What has become of the line, as soon as anybody can tell. */
@@ -358,7 +365,8 @@ export class Loader<Unpacked> {
     const isAtOnce = failure === 'wrong' && before?.failure !== 'wrong';
     const wait = isAtOnce ? 0 : waitAfter(times, FIRST_WAIT, LONGEST_WAIT);
     if (isAtOnce) this.#order = undefined;
-    this.#failed.set(key, { times: times + 1, failure, until: now + wait, why });
+    const unavailable = failure === 'not there' || (failure === 'wrong' && !isAtOnce);
+    this.#failed.set(key, { times: times + 1, failure, until: now + wait, why, unavailable });
     this.#nextTry = Math.min(this.#nextTry, now + wait);
     if (failure !== 'no answer') return;
     // When a line dies, all that was under way fails at once. That counts as one try.

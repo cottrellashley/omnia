@@ -60,6 +60,8 @@ export interface Parts {
   show(view: View, window: Window, painted: Painted, goesOn?: boolean): Held;
   /** Whether all is built that the themes of the picture ask for that was shown last. Without a word on it, all is. */
   readonly canPaint?: boolean;
+  /** Some terrain in the picture is waiting for a retry, even if the picture has settled. */
+  readonly terrainDegraded?: boolean;
   /** How the picture that was shown last goes on moving on the beat, or nothing where all of it stands still. */
   readonly loops?: Loops | undefined;
   /** What has a name in the picture that was shown last. */
