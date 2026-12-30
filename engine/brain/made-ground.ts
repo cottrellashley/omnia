@@ -179,7 +179,11 @@ export function madeGroundsOn(
         known.streetNet?.(typical, town, itsClimate, view.date.day, reach),
       );
       if (wash) {
-        const near = reserves.filter((r) => clearance(r, centre, rules.radius) < margin);
+        // The distant wash eases in outside a survey over another radius.
+        // Retain the boundary until its entire transition is out of sight.
+        const near = reserves.filter(
+          (r) => clearance(r, centre, rules.radius) < margin + (r.strip ? 0 : r.halfWidth),
+        );
         settlements.set(outside.id, near.length ? { ...wash, reserves: near } : wash);
       }
     }

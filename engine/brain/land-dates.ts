@@ -36,6 +36,8 @@ export interface SurveyBeside extends Survey {
 }
 
 export interface DatedSurvey extends Survey {
+  /** Part of a series, including dates when this measurement alone suffices. */
+  readonly continuous?: true;
   readonly beside?: SurveyBeside;
 }
 
@@ -52,14 +54,14 @@ export function surveyAt(known: Known, outside: Outside, date: ExactDate): Dated
   if (!ground || !place || !('ground' in place)) return undefined;
   const life = ground.life ?? outside.life;
   if (!isThere(date, life)) return undefined;
-  const current = { outside, ground, place };
+  let current: DatedSurvey = { outside, ground, place };
   const body = parent && ground.heights ? known.outside(parent) : undefined;
   if (!body?.inside || !ground.heights) return current;
   const inside = body.inside;
   for (const { outside: other } of known.children(inside) ?? []) {
     const { ground: next, place: where } = other;
     if (other === outside || !next?.heights || !where || !('ground' in where)) continue;
-    if (next.name !== ground.name || next.heading !== ground.heading || next.across < ground.across) continue;
+    if (next.name !== ground.name || next.heading !== ground.heading) continue;
     if ((where.plate ?? NO_PLATE) !== (place.plate ?? NO_PLATE)) continue;
 
     const when = next.life ?? other.life;
@@ -71,13 +73,17 @@ export function surveyAt(known: Known, outside: Outside, date: ExactDate): Dated
           : undefined;
     if (!boundary) continue;
     const earlier = compareDates(boundary.date, date) < 0;
-    const inset = next.across > ground.across;
+    const inset = next.across !== ground.across;
     if (inset) {
-      if (!earlier) continue;
+      if (earlier !== next.across > ground.across) continue;
       const ball = ballAt(body, date);
       const distance = lengthOf(minus(directionOf(place.ground), directionOf(where.ground)));
-      if (!ball || distance * ball.radius > (next.across - ground.across) / 2) continue;
+      if (!ball || distance * ball.radius > Math.abs(next.across - ground.across) / 2) continue;
     } else if (where.ground[0] !== place.ground[0] || where.ground[1] !== place.ground[1]) continue;
+    current = { ...current, continuous: true };
+    // An upcoming inset keeps the outgoing survey present, but only
+    // starts refining it once the inset itself exists.
+    if (inset && !earlier) continue;
     const duration = Math.min(secondsIn(life), secondsIn(when), inset ? 2 * YEAR : Number.POSITIVE_INFINITY);
     const away = Math.abs(inSeconds(spanBetween(boundary.at, date)));
     if (away * 2 >= duration) continue;

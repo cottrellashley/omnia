@@ -8,7 +8,7 @@ import { dateOfYear } from '../../../contract/time/years.ts';
 import { QUARTER, type TypicalTowns } from '../../../contract/towns.ts';
 import { dressIn, dressOf } from '../../../kit/templates/building/dress.ts';
 import { asHere, settlementSeed } from '../../../kit/templates/typical/town/near.ts';
-import { laidOut, streetAxes } from '../../../kit/templates/typical/town/plan.ts';
+import { canTurn, laidOut, streetAxes } from '../../../kit/templates/typical/town/plan.ts';
 import { oftenOn, suitedIn, type TownHere, townOf } from '../../../kit/templates/typical/town/town.ts';
 import type { Settlements, Spot, StreetNet } from '../../plan/plan.ts';
 import type { Rows } from '../../plan/rows.ts';
@@ -86,12 +86,13 @@ export function streetNetOf(
   if (kept?.rules !== rules || kept.zero !== zero || kept.radius !== radius) {
     const here = asHere(town, { climate, dayOf: (year) => dateOfYear(year, zero).day });
     const { turn, middle, planAt } = laidOut(townOf(here, radius), rules.plans);
+    const founding = planAt(0, 0);
     const quarters = [0, 6, 24].map((column) => {
-      const plan = planAt(column, 0) ?? planAt(0, 0);
+      const plan = planAt(column, 0) ?? founding;
       const winds = plan?.winds ?? 0;
       return {
         winds,
-        turns: winds > 0 && plan?.turned === undefined,
+        turns: plan ? canTurn(plan, founding) : false,
         rows: Math.max(1, Math.round(QUARTER / (plan?.blocks.deep ?? QUARTER))),
       };
     });

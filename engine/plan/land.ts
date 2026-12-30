@@ -208,6 +208,17 @@ export class RimNumbers {
   }
 }
 
+// A standalone drawer can start at any date. Never depend on having
+// previously displayed the other survey in order to populate its slot.
+export function* heightPages(lands: readonly LandSeen[]): Generator<PageName> {
+  for (const { tiles } of lands)
+    for (const { heights } of tiles) {
+      if (!heights) continue;
+      yield heights.page;
+      if (heights.beside) yield heights.beside.page;
+    }
+}
+
 /** Where the heights that a plan names stand on the chip: the slot of each, or nothing where they are not there. */
 export interface HeightsOnChip {
   heights(page: PageName): number | undefined;

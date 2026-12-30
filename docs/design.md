@@ -99,6 +99,8 @@ A link is a view with the pace at zero. The same view is always written as the s
 
 A window is the size of the picture in pixels, the quality in force, and the phase of the beat that specimens and gentle loops move on. A picture follows from a view and a window, and from nothing else. That is promised only of a settled picture: one for which everything it needs has arrived. A live picture may be coarser than a settled one, and never shows another date. So any view can be opened directly, and drawn again in a test.
 
+The site can put a [tracking choice](decisions/0285-earth-continuity.md) beside the view in its address, as it does with a theme. The choice governs the next movement. The view still records the actual pin. For example, an ocean point without a mapped plate can be shared with land tracking selected.
+
 ### Three frames
 
 The two angles have to be measured against something, and it differs by stage.

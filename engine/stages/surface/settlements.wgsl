@@ -79,12 +79,17 @@ fn over_settlements(seen: FromAbove, start: u32, own: vec3f, pixel: f32, dated: 
       let strip = settlement_row(first+4);
       let delta = (own-middle.xyz)*north.w;
       var room = length(delta) - middle.w;
+      // A circular extent is where our survey ends. It has no visible
+      // boundary in the world. Ease in the wash outside it over one more
+      // radius. A strip is a real boundary (such as a park) and stays sharp.
+      var apron = middle.w;
       if strip.w > 0 {
+        apron = 0;
         let across = dot(delta,strip.xyz);
         let along = sqrt(max(0, dot(delta,delta)-across*across));
         room = max(abs(across)-middle.w,along-strip.w);
       }
-      allowed = min(allowed,smoothstep(0,max(fine,0.001),room));
+      allowed = min(allowed,smoothstep(0,max(max(fine,0.001),apron),room));
       first += 8;
     }
     if allowed <= 0 { return seen; }
@@ -153,7 +158,10 @@ fn over_settlements(seen: FromAbove, start: u32, own: vec3f, pixel: f32, dated: 
   let from_origin = length(vec2f(cell_number)+0.5);
   let inner = select(plans.x,plans.y,words.y < smoothstep(0,6,from_origin));
   let plan = select(inner,plans.z,words.y < smoothstep(6,24,from_origin));
-  let index = bitcast<vec2u>(cell_number);
+  // As in plan.ts, a straight district around an older winding town
+  // follows one direction for three quarters each way.
+  let group_index = vec2i(floor(vec2f(cell_number) / 3));
+  let index = bitcast<vec2u>(select(cell_number, group_index, (plan >> 5u) == 0u));
   let block_seed = town_seed(town_seed(town_seed(seed,14u),index.x),index.y);
   let turned = (plan & 16u) != 0 && town_seed(block_seed,1u) < 0x80000000u;
   let block = select(fract(quarter),fract(quarter.yx),turned);
@@ -201,9 +209,16 @@ fn over_settlements(seen: FromAbove, start: u32, own: vec3f, pixel: f32, dated: 
   let ink = mix(vec3f(0.053,0.042,0.032),vec3f(0.163,0.119,0.09),smoothstep(-0.35,0.35,ward.w));
   paint = mix(paint,ink,line*lane*0.84);
   var town = seen;
-  town.colour = mix(seen.colour,paint,cover*(0.84 + 0.10 * solid));
+  // Stipple the base map. A continuous wall of bright roofs would erase
+  // the existing neighbourhoods, in particular across woods and waterways.
+  // Use the same place-bound noise and seed as the roof groups above.
+  let opening = max(max(seen.lines.x, seen.lines.y), seen.ink);
+  let settled = smoothstep(-0.47,0.27,grove.w + 0.52*ward.w + 0.26*(words.y-0.5));
+  let strength = cover * (1 - saturate(opening)) * (1 - 0.85*leaves_in(seen.colour))
+    * (0.1 + (0.32 + 0.08*solid)*settled);
+  town.colour = mix(seen.colour,paint,strength);
   // Tight groups of roofs interrupt the slope of the ground below them.
-  town.leans *= 1 - 0.57 * cover * (1 - clear);
+  town.leans *= 1 - 0.57 * strength * (1 - clear);
   return town;
 }
 

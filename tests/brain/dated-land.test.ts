@@ -15,7 +15,7 @@ import {
 import { besideAt } from '../../engine/brain/land-dates.ts';
 import { atRest } from '../../engine/brain/rounds.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import { LandNumbers } from '../../engine/plan/land.ts';
+import { heightPages, LandNumbers } from '../../engine/plan/land.ts';
 import type { ThingSeen } from '../../engine/plan/plan.ts';
 import { WINDOW } from './views.ts';
 
@@ -120,6 +120,11 @@ describe('consecutive measurements of one terrain', () => {
       expect(read.needs).toEqual([]);
     }
   });
+  test('a series stays whole between blends and on approach to a smaller inset', () => {
+    expect(picture(-20000, 500000).on).toMatchObject({ there: 1, continuous: true });
+    expect(picture(-1, -500000, held([ice, survey('lake', 0, 20000, 13000)])).on.there).toBe(1);
+    expect(picture(-1, -500000, held([ice])).on.there).toBeLessThan(0.01);
+  });
   test('a daily step follows the same slope through the handoff and reaches both observations', () => {
     const at = (day: number) => picture(day).high as number;
     expect(at(-20000)).toBeCloseTo(300, 9);
@@ -134,6 +139,12 @@ describe('consecutive measurements of one terrain', () => {
       expect(high).toBeCloseTo(missing === 'ice' ? 10 : 300, 9);
       expect(read.needs).toEqual([{ heights: missing, bytes: 20 }]);
       expect(ahead).toContainEqual({ heights: missing, bytes: 20 });
+    }
+  });
+  test('an empty drawing cache requests both surveys on either side of midnight', () => {
+    for (const day of [-1, 0, 1]) {
+      const { read } = picture(day);
+      expect(new Set(heightPages(read.lands))).toEqual(new Set(['ice', 'lake']));
     }
   });
   test('the shader receives two slots, independent steps and the weighted base', () => {

@@ -4,7 +4,7 @@ import type { Fault, Reading } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
 import type { ByFlow, Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import type { Glided, Goal, Move, ToDate } from '../act/actions.ts';
+import type { Glided, Goal, Move, ToDate, Tracking } from '../act/actions.ts';
 import type { Refused } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
 import { stoppedAt } from '../brain/changing.ts';
@@ -137,6 +137,8 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
     }
     if (!reading) continue;
     now = reading.value;
+    // Only a successful open can start a lookup, before any other movement in this picture.
+    if ('open' in action && action.tracking) now = following(now, action.tracking, known);
     done.push(number);
     if (answers === undefined && number > 0) touched = picture;
     if ('open' in action || 'date' in action) hasJumped = true;
@@ -196,6 +198,28 @@ function opened(view: View, { release, wayTo, moves }: Known): Reading<Going> | 
   return value && { value };
 }
 
+/** Install the policy as part of a successful open, or when the visitor changes it in flight. */
+function following(visited: Going, tracking: Tracking, { wayTo, moves }: Known): Going {
+  const { view } = visited;
+  const way = wayTo(view.chosen);
+  const body = way?.at(-1);
+  const { ground, sample } = view.angles;
+  if (!way || !body?.body || sample || isOnGround(way)) return visited;
+  // After a turn in space there is no ground pin. Leave the stars alone until descent selects a point.
+  if (!ground || (view.pin.follows === 'body' && !moves.overGround(view))) return { ...visited, tracking };
+  const { rides, ...pin } = view.pin;
+  if (tracking === 'land' && rides) return { ...visited, tracking };
+  const { place: _, aim: __, ...rest } = visited;
+  const here: View = { ...view, pin: { ...pin, follows: 'place' } };
+  if (tracking === 'coordinates') {
+    const at = carry(ground, carriedBy(rides, body, view.date));
+    return { ...rest, tracking, view: withGroundPair(here, at) };
+  }
+  const held = { ...rest, tracking, view: here };
+  // A pole has no unique longitude. Remember the choice until a drag reaches ordinary ground.
+  return Math.abs(ground[1]) === 90 ? held : takingLand(held, moves);
+}
+
 /**
  * Where a visit stands after an action, or what is wrong with that. Nothing, while a page that says so is not here yet.
  *
@@ -210,31 +234,7 @@ function after(
   const { moves } = known;
   const { aim, ...going } = visited;
   const { view } = going;
-  if ('follow' in action) {
-    const way = known.wayTo(view.chosen);
-    const body = way?.at(-1);
-    const { ground, sample } = view.angles;
-    if (
-      !way ||
-      !body?.body ||
-      !ground ||
-      sample ||
-      isOnGround(way) ||
-      Math.abs(ground[1]) === 90 ||
-      (view.pin.follows === 'body' && !moves.overGround(view))
-    )
-      return { value: visited };
-    const { rides, ...pin } = view.pin;
-    if (action.follow === 'land' && rides) return { value: { ...visited, tracking: 'land' } };
-    const { place: _, ...rest } = going;
-    const here: View = { ...view, pin: { ...pin, follows: 'place' } };
-    if (action.follow === 'coordinates') {
-      const at = carry(ground, carriedBy(rides, body, view.date));
-      return { value: { ...rest, tracking: 'coordinates', view: withGroundPair(here, at) } };
-    }
-    // Reuse the normal late-outline path. A subsequent drag or another choice can supersede the request.
-    return { value: takingLand({ ...rest, view: here }, moves) };
-  }
+  if ('follow' in action) return { value: following(visited, action.follow, known) };
   if ('pick' in action) return picked(visited, action.pick, known);
   if ('pace' in action) return { value: atPace(visited, action.pace, moves) };
   if ('fly' in action) return setOff(going, action.fly, known);

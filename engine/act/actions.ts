@@ -18,7 +18,7 @@ export type Hand = readonly [right: number, up: number];
  */
 export type Action =
   /** Shows a whole view at once, as a link does. */
-  | { readonly open: View }
+  | OpenView
   /** Makes the picture so many times as wide. Less than 1 goes in, and more than 1 goes out. */
   | Zoom
   /** Turns what is in front, as a hand on the picture does. */
@@ -26,7 +26,7 @@ export type Action =
   /** Makes another thing the one that the view is about. Nothing in the picture moves. */
   | { readonly choose: Id }
   /** Pin the ground under the eye to its moving land or to its current longitude and latitude. */
-  | { readonly follow: 'land' | 'coordinates' }
+  | { readonly follow: Tracking }
   /**
    * Goes to another date at once. With a doubt it is only meant to within that, as on a line of time where one pixel is a
    * million years. Then the view goes to the date near by on which the light and the season are those of time at speed.
@@ -51,8 +51,16 @@ export type Search = Extract<Action, { readonly find: string }>;
 /** All the others. */
 export type Move = Exclude<Action, Search>;
 
+export type Tracking = 'land' | 'coordinates';
+
 /** What can glide. Each means what the action of its name does. */
 export type Glided = Extract<Action, { zoom: number } | { turn: Hand } | { pace: Pace | ByFlow }>;
+
+export interface OpenView {
+  readonly open: View;
+  /** A shared visit can keep following its ground. A scripted view alone makes no such request. */
+  readonly tracking?: Tracking;
+}
 
 export interface Zoom {
   readonly zoom: number;
@@ -135,9 +143,9 @@ const typed: Reader<string> = ({ value, ...given }) => {
 
 /** Reads an action that comes from outside, such as one out of a recorded session. */
 export const action = oneForm<Action>({
-  open: record<{ open: View }>({ open: view }),
+  open: record<OpenView>({ open: view, tracking: optional(oneOf('land', 'coordinates')) }),
   ...glides,
-  follow: record<{ follow: 'land' | 'coordinates' }>({ follow: oneOf('land', 'coordinates') }),
+  follow: record<{ follow: Tracking }>({ follow: oneOf('land', 'coordinates') }),
   choose: record<{ choose: Id }>({ choose: id }),
   date: record<ToDate>({ date: exactDate, doubt: optional(exactSpan), over: optional(placeToSee) }),
   glide: record<{ glide: Glided }>({ glide: oneForm<Glided>(glides) }),

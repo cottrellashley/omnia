@@ -3,7 +3,7 @@ import { type ByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
-import { addressOf, askedFor, keepAddress } from './address.ts';
+import { addressOf, askedFor, keepAddress, linkAction } from './address.ts';
 import type { borderView } from './borders/view.ts';
 import { byId } from './by-id.ts';
 import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
@@ -30,10 +30,8 @@ import { terrainFor, worldFor } from './world.ts';
  */
 
 const asked = askedFor();
-const linked = asked.view?.value;
-// A shared place link resumes following its plate or its coordinates. An arbitrary scripted view
-// can use the same pin for one picture without opting into tracking subsequent hand movements.
-let restoring = linked;
+const opening = linkAction(asked);
+const linked = opening?.open;
 const { wanted, world, at } = worldFor(new URLSearchParams(location.search).get('world'), linked?.release);
 
 /** The last picture that was told of. */
@@ -57,6 +55,7 @@ const engine = openEngine(place, {
   isStill: wantsLessMotion,
   ...(terrain && { terrain }),
   ...(linked && { view: linked }),
+  ...(opening?.tracking && { tracking: opening.tracking }),
 });
 let moves = 0;
 const act = (action: Action) => {
@@ -89,30 +88,31 @@ const panel = makePanel({
   act,
   stopOrGoOn,
   going: () => going,
-  linkNow: () => (last ? addressOf(last.view, theme) : location.href),
+  linkNow: () => (last ? addressOf(last.view, theme, last.tracking) : location.href),
   paint(chosen) {
     paint(chosen);
     keepTheme(chosen);
   },
 });
 panel.painted(theme);
-const address = keepAddress(({ view, theme: named }) => {
+const address = keepAddress((request) => {
+  const { view, theme: named } = request;
   if (named) paint(named);
   if (!view) return;
   panel.forget();
-  restoring = view.value;
-  if (view.value) act({ open: view.value });
-  else panel.wrongLink(view.faults);
+  const action = linkAction(request);
+  if (action) act(action);
+  else if (view.faults) panel.wrongLink(view.faults);
 });
 const nameOnPicture = listSources(byId<HTMLDetailsElement>('sources'), byId('owed'), release);
-const atRest = onceStill(({ view }) => {
-  address.write(view, theme);
+const atRest = onceStill(({ view, tracking }) => {
+  address.write(view, theme, tracking);
   panel.sayAloud();
 });
 
 const standsOpen = openNewer(() => {
   // A picture that is still coarse has not left its link in the address yet.
-  if (last) address.write(last.view, theme);
+  if (last) address.write(last.view, theme, last.tracking);
   location.reload();
 });
 
@@ -282,7 +282,6 @@ function hear(notice: Notice): void {
     finder.happened(notice.happened);
   } else if ('found' in notice) finder.found(notice);
   else if ('refused' in notice) {
-    if ('open' in notice.refused && notice.refused.open.chosen === restoring?.chosen) restoring = undefined;
     panel.refused(notice);
   } else if ('chip' in notice) panel.chip(notice);
   else if ('line' in notice) panel.line(notice);
@@ -290,19 +289,6 @@ function hear(notice: Notice): void {
   else {
     const first = !last;
     last = notice;
-    if (restoring && restoring.chosen === notice.view.chosen && notice.done.length) {
-      const { pin, date } = restoring;
-      if (
-        pin.follows === 'place' &&
-        notice.view.pin.follows === 'place' &&
-        date.day === notice.view.date.day &&
-        date.nanoseconds === notice.view.date.nanoseconds &&
-        pin.rides === notice.view.pin.rides
-      ) {
-        engine.act({ follow: pin.rides ? 'land' : 'coordinates' }, notice);
-      }
-      restoring = undefined;
-    }
     if (first) {
       borderButton.hidden = world !== 'cosmos';
       const borderKey = requested.get('borders');

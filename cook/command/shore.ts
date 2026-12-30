@@ -133,7 +133,7 @@ export function shoreSupport(shores: Layer[], layers: Layer[]) {
     let [a, b] = (shape.outline ? line.at(-1) : line[0]) as Offset;
     let start = -Infinity;
     for (const [x, y] of line) {
-      const length = Math.hypot(x - a, y - b);
+      const length = Math.sqrt((x - a) ** 2 + (y - b) ** 2);
       if (!length) continue;
       for (const side of lanes) {
         const dx = ((y - b) * side) / length,

@@ -49,6 +49,24 @@ function randomStories(count: number): Story[] {
 }
 
 describe('what is drawn of a late tile', () => {
+  test('a late picture parent never erases its ready child during the zoom blend', () => {
+    for (const counts of [0, 0.01, 0.5, 0.99, 1]) {
+      for (const fine of [0, 0.2, 0.7, 1]) {
+        for (const coarse of [0, 0.3, 0.9, 1]) {
+          const source = sourcesAt([0, 0], 1);
+          const own = source.slice(0, 1).map((s) => ({ ...s, counts: fine }));
+          const over = source.slice(1).map((s) => ({ ...s, counts: coarse }));
+          const shown = bothOf(own, counts, over, true);
+          expect(sum(shown.map((p) => p.counts))).toBeCloseTo(Math.max(fine, coarse), 10);
+          expect(sum(bothOf(own, counts, over).map((p) => p.counts))).toBeCloseTo(
+            fine * counts + coarse * (1 - counts),
+            10,
+          );
+        }
+      }
+    }
+  });
+
   test('one that comes alone comes out over the coarser one evenly', () => {
     const story = [Number.NEGATIVE_INFINITY, 1];
     for (const gone of [-0.1, 0, 0.2, 0.5, 0.8, 1, 9]) {

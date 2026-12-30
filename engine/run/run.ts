@@ -120,7 +120,7 @@ function runVisit(
     const { view, run, glide, flight, place, tracking } = next.visit;
     const pin = place?.latest
       ? 'pending'
-      : tracking === 'land' && !view?.pin.rides
+      : tracking === 'land' && view?.pin.follows === 'place' && !view.pin.rides
         ? 'unavailable'
         : tracking;
     // A jump is seen as a still, and so is what stands. Only what moves is drawn with fewer pixels on a slow chip.
@@ -169,7 +169,7 @@ function runVisit(
           chosen: moves.aboutAt(view),
           pace: moves.paceOf(view),
           settled,
-          ...(pin && view.pin.follows === 'place' && { tracking: pin }),
+          ...(pin && { tracking: pin }),
           names: parts.names ?? [],
           ...(surface && { surface }),
           around: moves.aroundAt(view),

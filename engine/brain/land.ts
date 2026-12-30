@@ -20,7 +20,7 @@ import { axesOfPlate } from './layers.ts';
 import { nearest } from './lives.ts';
 import { directoryOfMade, type MadeGround } from './made-ground.ts';
 import { between, bothHeights } from './reach.ts';
-import type { Here } from './round.ts';
+import { aliveAt, type Here } from './round.ts';
 import type { Rounds } from './rounds.ts';
 import { halvesOf } from './shares.ts';
 import { pixelOn } from './sharpness.ts';
@@ -55,7 +55,7 @@ const RIM = { ofWidth: 1 / 5, ofGround: 1 / 4 };
 
 /** A piece of ground that is there at a date. */
 export interface PieceOfGround extends DatedSurvey {
-  /** How much of this ground is present. Playback speed cannot uncover the globe underneath it. */
+  /** How much of this ground is present. Successive measurements keep full coverage. */
   readonly there: number;
   /** Said of ground that nobody has described. The visitor's machine makes it (`made-ground.ts`). */
   readonly made?: MadeGround;
@@ -69,7 +69,11 @@ export interface GroundOnBall extends PieceOfGround {
 /** The ground that something has, if it has one and that is there. */
 export function pieceOf(known: Known, outside: Outside, rounds: Rounds): PieceOfGround | undefined {
   const survey = surveyAt(known, outside, rounds.date);
-  return survey && { ...survey, there: 1 };
+  if (!survey) return;
+  // A lone town rises into view. Successive observations measure ground
+  // that was already there and must stay there at any playback speed.
+  const there = survey.continuous ? 1 : aliveAt(survey.ground.life ?? outside.life, rounds);
+  return there > 0 ? { ...survey, there } : undefined;
 }
 
 /** The pieces of ground on some balls that are there at a date. */

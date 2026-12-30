@@ -93,6 +93,28 @@ def column(a):
     return base64.b64encode(zlib.compress(np.array(a, dtype='<i2').tobytes(), 9)).decode()
 
 
+def memorial_pools(shapes):
+    """Opening year, from the National September 11 Memorial & Museum (survey README).
+    The plaza pools are in the water layer. Match their centres in local survey
+    metres so reordering the polygons cannot put a date on the Hudson.
+    """
+    dates = [0] * len(shapes)
+    for cx, cy in [(-429.3, -913.55), (-437.35, -790.35)]:
+        found = []
+        for index, shape in enumerate(shapes):
+            ring = shape.get('outline', [])
+            if not ring:
+                continue
+            x = sum(q[0] for q in ring) / len(ring)
+            y = sum(q[1] for q in ring) / len(ring)
+            if math.hypot(x-cx, y-cy) < 3:
+                found.append(index)
+        if len(found) != 1:
+            raise ValueError('Check memorial pool against survey near ' + str((cx, cy)))
+        dates[found[0]] = 2011
+    return dates
+
+
 def clearing(outline):
     """Earlier land under the modern street survey. Clear one small district at a time."""
     land = geo.Polygon(outline).buffer(-.15)
@@ -180,6 +202,9 @@ def make(cache, archive):
     # A limited set of road cohorts lets the compiled cover share long periods.
     roads = {}
     for layer in ground['layers']:
+        if layer['name'] == 'water':
+            roads['water'] = column(memorial_pools(layer['shapes']))
+            continue
         if layer['name'] not in ('carriageways','pavements','piers','rails','bridges','sports grounds','pools'):
             continue
         years = []

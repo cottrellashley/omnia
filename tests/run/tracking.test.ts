@@ -10,7 +10,12 @@ import { Visitor } from './visitor.ts';
 import { asked, walk } from './walk.ts';
 
 /** On day six this place is 60 degrees east, or 10 degrees east at rest on the moving lid. */
-const here = viewOf('planet', 0.01, { stars: [90, 0], ground: [60, 15] }, { date: midnight(6) });
+const here = viewOf(
+  'planet',
+  0.01,
+  { stars: [90, 0], ground: [60, 15] },
+  { release: HAND.release.name, date: midnight(6) },
+);
 const back = { pace: { days: -1, nanoseconds: 0 } };
 const forward = { pace: { days: 1, nanoseconds: 0 } };
 const size = { across: 720, down: 720 };
@@ -101,12 +106,37 @@ describe.each(['land', 'coordinates'] as const)('tracking %s', (follow) => {
       asked(3, { zoom: 0.9, at: [0.1, 0] }),
       asked(4, { date: midnight(5) }),
     ];
-    visit.next([asked(5, { open: visit.view }), asked(6, { follow }), ...actions]);
+    visit.next([asked(5, { open: visit.view, tracking: follow }), ...actions]);
     expect(visit.now.tracking).toBe(follow);
     expect(visit.view.pin).toEqual(pin);
     expect(visit.view.angles.ground?.[0]).not.toEqual(follow === 'land' ? 10 : 60);
     visit.next([asked(7, { choose: 'block:hand/star' })]);
     expect(visit.now.tracking).toBeUndefined();
+  });
+
+  test('changing mode after a turn in space applies the new choice at the next ground crossing', () => {
+    const moves = warm();
+    const visit = walk({ world: HAND, from: { view: here }, moves });
+    const other = follow === 'land' ? 'coordinates' : 'land';
+    visit.next([asked(1, { follow: other }), asked(2, { zoom: 500 }), asked(3, { turn: [0.001, 0] })]);
+    const outer = visit.view;
+    expect(outer.pin).toEqual({ follows: 'body' });
+    visit.next([asked(4, { follow })]);
+    expect(visit.now.tracking).toBe(follow);
+    expect(visit.view).toEqual(outer);
+    const visitor = new Visitor(new Host(pages), HAND.release.name, { first: outer });
+    visitor.act({ follow });
+    expect(visitor.untilSettled()).toBeLessThan(5000);
+    expect(visitor.shown?.tracking).toBe(follow);
+    expect(visitor.view.pin).toEqual({ follows: 'body' });
+    const reopened = walk({ world: HAND, moves });
+    reopened.next([asked(5, { open: outer, tracking: follow })]);
+    for (const route of [visit, reopened]) {
+      route.next([asked(6, { zoom: 0.002 }), asked(7, { date: midnight(5) })]);
+      expect(route.now.tracking).toBe(follow);
+      expect(route.view.pin).toEqual(pin);
+    }
+    expect(reopened.view).toEqual(visit.view);
   });
 });
 
@@ -157,4 +187,23 @@ test('an uncovered point reports fixed geography without forgetting the requeste
   visitor.act({ follow: 'coordinates' });
   visitor.goOn(60);
   expect(visitor.shown?.tracking).toBe('coordinates');
+});
+
+test('opening unresolved land and seeking in one action batch waits for the original plate', () => {
+  const moves = warm();
+  let ready = false;
+  const visit = walk({
+    world: HAND,
+    moves: { ...moves, riding: (view, taken) => (ready ? moves.riding(view, taken) : undefined) },
+  });
+  const open = { ...here, pin: { follows: 'place' as const } };
+  const start = visit.next([asked(1, { open, tracking: 'land' }), asked(2, { date: midnight(5) })]);
+  expect(start.done).toEqual([1]);
+  expect(visit.view.date).toEqual(here.date);
+  expect(visit.now.place?.latest).toBe(true);
+  ready = true;
+  expect(visit.next().done).toEqual([2]);
+  expect(visit.view.date).toEqual(midnight(5));
+  expect(visit.view.pin.rides).toBe('lid');
+  expect(visit.view.angles.ground?.[0]).toBeCloseTo(10, 8);
 });
