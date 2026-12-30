@@ -5,7 +5,15 @@ import type { View } from '../../contract/view.ts';
 import type { OpenView } from '../act/actions.ts';
 import { widthOfArrival } from '../brain/arrival.ts';
 import type { Going } from './going.ts';
-import { atBoundary, beforeBranch, isDistant, isWaiting, onlyWhole, waitingIn } from './navigation.ts';
+import {
+  atBoundary,
+  beforeBranch,
+  isDistant,
+  isWaiting,
+  onlyWhole,
+  waitingFrame,
+  waitingIn,
+} from './navigation.ts';
 import type { Parts } from './parts.ts';
 
 type Known = Pick<Parts, 'wayTo' | 'moves'> & { readonly release: Omit<Release, 'clocks'> };
@@ -70,7 +78,7 @@ function redirected(action: OpenView, { release, wayTo }: Known): View | undefin
 
 /** Both halves of a saved visit pass the same release, pin and access checks. Wait for their pages together. */
 export function opened(action: OpenView, known: Known): Reading<Going> | undefined {
-  const { release, moves, wayTo } = known;
+  const { release, wayTo } = known;
   const { navigation } = release;
   if (linkChange(action, release)) {
     const initial = openedIn(action.open, release);
@@ -99,9 +107,15 @@ export function opened(action: OpenView, known: Known): Reading<Going> | undefin
   const wait = waitingIn(navigation, view, way);
   if (!wait || view.chosen !== wait.chosen) return { faults: BAD_INTENT };
   const dormant = { ...requested.value, ...(full !== undefined && { inFull: full }) };
-  if (!onlyWhole(navigation, view)) return { value: { ...visible.value, dormant } };
-  const whole = moves.widened({ ...visible.value.view, width: release.ruler.largest }, view.date);
-  return whole && { value: { ...whole, dormant } };
+  const frame = waitingFrame(visible.value.view, dormant, wait.width, known);
+  if (!frame) return;
+  // A visitor can zoom the surrounding view independently. Recover the width in metres
+  // only when the saved picture agrees with the one obtained from the request.
+  if (onlyWhole(navigation, view)) return { value: { ...frame, dormant } };
+  const same = frame.view.width === visible.value.view.width;
+  return {
+    value: { ...visible.value, ...(same && frame.inFull !== undefined && { inFull: frame.inFull }), dormant },
+  };
 }
 
 /** No pages are needed to refuse an individual star. Other choices wait for the appropriate branch. */

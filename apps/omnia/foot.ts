@@ -62,7 +62,9 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
   /** The line that stands on the page, and the life that it was made from. */
   let drawn: Drawn | undefined;
   let date: ExactDate | undefined;
-  let isHeld = false;
+  // Crossing a birth can put another life in front. Until this pointer lets go,
+  // a pixel must keep the date (and uncertainty) it had when the drag began.
+  let held: { pointerId: number; line: Drawn; left: number; width: number; sent?: number } | undefined;
   let size = sizeNow();
   const resized = new ResizeObserver(() => {
     const next = sizeNow();
@@ -98,8 +100,9 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
     act({ glide: { pace: active?.pace ?? 'flow' } });
   });
   const goTo = (x: number) => {
-    const { left, width } = line.getBoundingClientRect();
-    if (drawn && width > 0) act(meantOn(drawn.ages, (x - left) / width, 1 / width));
+    if (!held || held.sent === x) return;
+    held.sent = x;
+    act(meantOn(held.line.ages, (x - held.left) / held.width, 1 / held.width));
   };
   let pending: number | undefined;
   let frame: number | undefined;
@@ -108,24 +111,30 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
     pending = frame = undefined;
   };
   line.addEventListener('pointerdown', ({ button, pointerId, clientX }) => {
-    if (button !== 0) return;
+    if (button !== 0 || held || !drawn) return;
+    const { left, width } = line.getBoundingClientRect();
+    if (width <= 0) return;
+    held = { pointerId, line: drawn, left, width };
     if (last && !isStill(last.view.pace)) act({ pace: STILL });
     beforeTime();
     if (active) choice = active.label;
-    isHeld = true;
     line.setPointerCapture(pointerId);
     goTo(clientX);
   });
-  line.addEventListener('pointermove', ({ clientX }) => {
-    if (!isHeld) return;
+  line.addEventListener('pointermove', ({ pointerId, clientX }) => {
+    if (held?.pointerId !== pointerId) return;
     pending = clientX;
     frame ??= requestAnimationFrame(send);
   });
   for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-    line.addEventListener(end, () => {
+    line.addEventListener(end, ({ pointerId, clientX }) => {
+      if (held?.pointerId !== pointerId) return;
       if (frame !== undefined) cancelAnimationFrame(frame);
+      if (end === 'pointerup') pending = clientX;
       send();
-      isHeld = false;
+      held = undefined;
+      // A paused picture may already have given its last notice.
+      if (last) foot.shown(last);
     });
   }
   line.addEventListener('keydown', (event) => {
@@ -195,14 +204,14 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       if (moment.textContent !== words) line.setAttribute('aria-valuetext', words);
       write(moment, words);
       write(speed, speedInWords(pace, calendar));
-      const earth = time?.of === 'block:cosmos/earth';
+      const earth = (held?.line.given ?? time)?.of === 'block:cosmos/earth';
       if (!earth) {
         choice = undefined;
         fixed = false;
       }
       range.hidden = !earth;
       waiting.hidden = !shown.intentPending;
-      if (!isHeld) {
+      if (!held) {
         active = earth ? periodOf(periods, view, choice) : undefined;
         // A link to fixed coordinates should offer the same choice as a visitor arriving from today.
         if (fresh && active?.label === 'Deep time') {
@@ -243,8 +252,8 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       flow.hidden = active ? !reverse : isStill(view.pace) || isByFlow(view.pace);
       back.disabled = isAtEnd(view.date, 'flow back', release);
       byId('now').hidden = compareDates(view.date, release.present) === 0;
-      if (!time) return;
-      const span = active ? periodLine(time, active) : time;
+      const span = held?.line.given ?? (time && active ? periodLine(time, active) : time);
+      if (!span) return;
       if (!drawn || !isSameLine(drawn.given, span) || drawn.across !== size.line) draw(span, dated);
       const gone = drawn?.ages.shareOf(view.date) ?? 0;
       const share = `${(100 * gone).toFixed(3)}%`;
