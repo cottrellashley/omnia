@@ -82,12 +82,22 @@ function branches([x, y, z]: Direction) {
   return Math.min(Math.abs(up), Math.hypot(Math.atan2(y, x) * Math.cos(JUNCTION), Math.min(0, up)));
 }
 
+// A road averaged onto a coarser map. Neither of the two nearest rows
+// samples the centre. The four rows still agree on its direction.
+const WORN = -32 * STEP;
+function wornRoad([x, y, z]: Direction) {
+  // Stay halfway between sample rows on the cube face, even at its edges.
+  const across = Math.abs(Math.atan2(z, x) - WORN) / STEP;
+  const along = Math.abs(Math.atan2(y, x)) / STEP;
+  return STEP * Math.hypot(0.97 + 0.5 * Math.max(0, across - 0.5), Math.max(0, along - 7));
+}
+
 /** The land is light round the rivers, and dark round the roads. */
 const land: MadeUpGround = (way) => ({
   colour: way[2] > 0 ? [220, 200, 170] : [30, 60, 30],
   shore: 1,
   river: Math.min(awayFrom('river', way), branches(way)),
-  road: awayFrom('road', way),
+  road: Math.min(awayFrom('road', way), wornRoad(way)),
   lean: Math.asin(way[2]) > RIDGE - 0.08 ? [-0.08 * Math.sign(way[1]), 0] : [0, 0],
 });
 
@@ -156,6 +166,17 @@ async function atLatitude(latitude: number, width: number) {
   expect(world.faults).toEqual([]);
   return (x: number, y: number) => data[4 * ((DOWN / 2 - y) * ACROSS + ACROSS / 2 + x)] as number;
 }
+
+test('a continuous road survives averaging between two rows of samples', { timeout: PATIENCE }, async () => {
+  const red = await atLatitude(WORN, DOWN * A_PIXEL);
+  const bare = red(0, 40);
+  const gap: number[] = [];
+  for (let x = -75; x <= 75; x++) {
+    if (Math.max(red(x, -1), red(x, 0), red(x, 1)) - bare < 15) gap.push(x);
+    expect(red(x, 8) - bare).toBeLessThan(15);
+  }
+  expect(gap).toEqual([]);
+});
 
 test('ink follows a tributary into its river', { timeout: PATIENCE }, async () => {
   const red = await atLatitude(JUNCTION, 0.07);

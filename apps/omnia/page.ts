@@ -22,7 +22,7 @@ import { listSources } from './sources.ts';
 import { makeSteps } from './steps.ts';
 import { onceStill } from './still.ts';
 import { keepTheme, keptTheme } from './theme.ts';
-import { worldFor } from './world.ts';
+import { terrainFor, worldFor } from './world.ts';
 
 /*
  * The page. It opens a world, takes to the engine what a person does, and shows round the picture what the engine tells:
@@ -47,10 +47,12 @@ const release = new URL(at, location.href).href;
 const place = byId('place');
 byId('unstarted').remove();
 const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const terrain = terrainFor(world);
 const engine = openEngine(place, {
   release,
   theme,
   isStill: wantsLessMotion,
+  ...(terrain && { terrain }),
   ...(linked && { view: linked }),
 });
 let moves = 0;

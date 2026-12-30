@@ -36,6 +36,7 @@ import { buildTone, type ToneStage } from '../stages/ground/tone.ts';
 import type { CataloguesHeld } from '../stages/space/listed.ts';
 import { buildSpace, type SpaceStage } from '../stages/space/space.ts';
 import { buildSpecimenStage, type SpecimenStage, type SpecimensHeld } from '../stages/specimen/stage.ts';
+import { type ElevationSource, makeElevation } from '../stages/surface/elevation.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
 import { buildSystem } from '../stages/system/system.ts';
@@ -109,6 +110,7 @@ export interface Held
 
 /** What a drawing is built for. */
 export interface Built {
+  readonly terrain?: ElevationSource;
   /** For how many there is room in each pool. */
   readonly slots: Readonly<Record<'tiles' | 'looks' | 'pictures' | 'climates' | 'heights' | 'stays', number>>;
   /** The format of the textures that it draws on. They have to allow a view of `shownAs` this format. */
@@ -146,6 +148,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     bytes: SIGHT_BYTES,
     usage: GPUBufferUsage.UNIFORM,
   });
+  const elevation = makeElevation(chip, built.terrain);
   const sky = new SkyMap(chip);
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
@@ -168,6 +171,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       sights.at(0),
       pools,
       { bricks, sky: sky.map, rims: rims.at(0), rimsUnderAll: rims.at(1) },
+      elevation.entries,
       looks,
     ),
     buildLight(chip, sights.at(0), shade, { theme: themes, paint, winter, brick: hills }, () => drawn),
@@ -241,7 +245,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   async function buildForGround(): Promise<void> {
     const covering = { stays: pools.stays, rims: rims.at(0), winter: winter.numbers };
     const [cover, tone, land, ground, fit, ink] = await Promise.all([
-      buildCover(chip, sights.at(0), covering, standing, bricks, slots.stays, surface.lay),
+      buildCover(chip, sights.at(0), covering, standing, bricks, slots.stays, surface.lay, elevation.entries),
       buildTone(chip, sights.at(0), rims.at(0), surface.layWhole),
       buildLand(chip, sights.at(0), pools.heights),
       buildGround(chip, sights.at(0), pools, standing, shade.numbers, bricks, style.pens),
@@ -414,10 +418,10 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       return space?.leansBack === true || close?.cover.isCoarse === true;
     },
     get isWhole() {
-      return sky.isWhole;
+      return sky.isWhole && !elevation.waiting && !elevation.hasMore;
     },
     get hasMore() {
-      return sky.hasMore;
+      return sky.hasMore || elevation.hasMore;
     },
     async whole() {
       await Promise.all([behind.all(), sky.whole()]);
@@ -428,7 +432,8 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const plan = isCovered ? asked : { ...asked, lands: [], stays: [] };
       // A cover that is late has the look of its ball laid under it. Until there is a shader for that, the ball itself shows
       // wherever the cover is missing.
-      const isLate = canShowThrough && isCoverLate(plan);
+      const reliefUnder = elevation.take(plan, canShowThrough);
+      const isLate = canShowThrough && (isCoverLate(plan) || reliefUnder);
       const { across, down } = plan.window.quality;
       makeRoomFor({ width: across, height: down });
       drawn = [across, down];
@@ -450,7 +455,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const nearest = nearestOver(plan, sight, highest);
       sights.write(0, numbersOf(sight, nearest));
       sights.write(1, numbersOf(onScreen, nearest));
-      if (surface.take(plan, sight, held, sky.next(follows))) sky.want();
+      if (surface.take(plan, sight, held, sky.next(follows), reliefUnder)) sky.want();
       const how = { tall: close?.ground.between, isMoving: follows, isLate };
       close?.cover.take(plan, held, sight, how);
       close?.tone.take(plan);

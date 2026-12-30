@@ -7,6 +7,7 @@ import { drawnLikeLate, FROZEN, GROUNDS, hasEdge, isOpenWater, isWet } from '../
 import {
   BY_DATE,
   CUBE,
+  ELEVATION,
   EYE,
   KEPT,
   LAID,
@@ -166,6 +167,7 @@ export async function buildCover(
   most: number,
   /** Lays the balls that show through the cover into its pictures, under all that is there already. */
   layBalls: (pass: GPURenderPassEncoder) => void,
+  elevation: readonly GPUBindGroupEntry[],
 ): Promise<CoverStage> {
   const { device } = chip;
   const patterns = makeBufferPool(chip, 'patterns of the ground', {
@@ -175,7 +177,7 @@ export async function buildCover(
   });
   const file = 'engine/stages/ground/cover.wgsl';
   const season = [LIVING, BY_DATE, CUBE, WINTER, WINTER_OF_GROUNDS];
-  const pieces = [EYE, LAID, KEPT, LIVES, NOISE, STRIPES, ...season];
+  const pieces = [EYE, LAID, KEPT, ELEVATION, LIVES, NOISE, STRIPES, ...season];
   const module = await buildShader(chip, file, coverCode, ...pieces, LOOKS_OF_GROUNDS);
 
   const [corners, pixels] = [GPUShaderStage.VERTEX, GPUShaderStage.FRAGMENT];
@@ -240,10 +242,7 @@ export async function buildCover(
   ]);
   const readsToKeep = device.createBindGroup({
     layout: keep.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: sight },
-      { binding: 10, resource: rims },
-    ],
+    entries: [{ binding: 0, resource: sight }, { binding: 10, resource: rims }, ...elevation],
   });
   const looks = [
     patterns.at(0),

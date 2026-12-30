@@ -1,6 +1,6 @@
 # Where the build stands
 
-Last updated: 29 December 2026.
+Last updated: 30 December 2026.
 
 **[Omnia is the vision](why-omnia.md).** The Block Universe with Views and the independent Pages website together make knowledge explorable. [Where the two meet](handoff/knowledge.md) records what works, what is proposed and what to test. The owner's current assignment leads. [The engineering backlog](handoff/README.md#what-is-unfinished-in-order-of-importance) lists work within the existing route.
 
@@ -9,6 +9,8 @@ Last updated: 29 December 2026.
 **What the engine is proving.** One continuous route joins the two halves at satellite scale ([plan](plan.md)). The full New York pack needs the owner. Late pieces, transitions and testing what another author can replace can proceed independently. The two measure laptops have yet to run the rig. No performance limit is certified.
 
 ## Now
+
+**[Relief from above](decisions/0281-height-surveys.md).** The Earth view streams elevation at the displayed location. The same ridges guide shading, rock, seasonal snow and how much generated cover can be seen. Try the [Alpine and Hudson routes](handoff/landscape.md#inspect-the-same-ridge). The source is a modern survey, including while the visitor changes the date.
 
 **[One place through time and zoom](decisions/0280-observations-and-zoom.md).** Over New York choose **Cities** to reach the years from 1600 to the present. Reverse runs ten years per second at the initial setting. **All time** restores the complete line and its usual pace. [The checked-in survey](../content/new-york/README.md) includes earlier plots, reconstructed shorelines and individual construction dates. Farther out, the aerial plan and the streets share their orientation. Borders leave the ground visible. Finer drainage and shaded relief are strongest over the mountains at regional widths.
 
@@ -88,6 +90,8 @@ The rig draws a field of plain shapes: ground, 10,000 domes, and gas above them.
 ![Part of a field of ground with many small domes on it, under thin bands of gas](pictures/plain-field.png)
 
 ## Waiting on the owner
+
+Inspect the [same ridge](handoff/landscape.md#inspect-the-same-ridge) through the 8 to 6 km crossing. Repeat the travel and reversal on the two measure laptops before accepting frame pacing.
 
 For [the landscape changes](handoff/landscape.md#check-a-change), inspect the harbour at 3 km, then move out through 6 to 7 km. The check on the two measure laptops remains as below.
 

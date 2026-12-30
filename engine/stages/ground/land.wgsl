@@ -119,7 +119,10 @@ fn fill(drawn: Drawn) -> Filled {
   let hill = normalize(drawn.faces);
   let faces = leaning(hill, cover.leans);
   let laid = textureSampleLevel(cover_lamps, cover_between, cover.at, 0).rg;
-  let colour = toned(cover, eye);
+  // The aerial part already has the intended hue. Matching it against a
+  // neighbourhood average a second time washes the colours off the slopes.
+  let toned_share = select(1.0,smoothstep(0.0,0.72,cover.own),drawn.is_late>0);
+  let colour = mix(cover.colour,toned(cover, eye),toned_share);
   let gives = in_lamplight(colour, laid.r);
   var ink = laid.g;
   var gloss = cover.gloss;
