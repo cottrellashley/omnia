@@ -19,7 +19,7 @@ From the Earth the step to the observable universe changes width and leaves the 
 
 ## What it gives up
 
-During a drag into another life the visitor must lift the pointer to use that life's time line. The expanding view can have different framings before the first branch. Zooming in is still unavailable there. A hand that zooms all the way out while waiting keeps the wider framing on return.
+During a drag into another life the visitor must lift the pointer to use that life's time line. The expanding view can have different framings before the first branch. [D-0296](0296-zoom-within-the-whole.md) lets a visitor change that framing before the first branch opens. A hand that zooms all the way out while waiting keeps the wider framing on return.
 
 ## What it changes
 

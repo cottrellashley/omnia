@@ -1,7 +1,11 @@
-import { expect, test } from 'vitest';
-import { shareOfWidth, stepAt, widthAtShare } from '../../apps/omnia/ruler.ts';
+import { expect, test, vi } from 'vitest';
+import { makeRuler, shareOfWidth, stepAt, widthAtShare } from '../../apps/omnia/ruler.ts';
 import { goalOf, stepsHere } from '../../apps/omnia/steps.ts';
+import { STILL } from '../../contract/time/pace.ts';
+import type { Action } from '../../engine/act/actions.ts';
 import type { Around } from '../../engine/act/notices.ts';
+import { WINDOW } from '../brain/views.ts';
+import { tinyWorld } from '../worlds/worlds.ts';
 
 /* The ruler of sizes: where a width stands on it, and which step on the way to a thing a width belongs to. */
 
@@ -63,4 +67,86 @@ test('close journeys omit remote ground suggestions and keep steps in space', ()
   ];
   expect(stepsHere(steps, true).map((step) => step.name)).toEqual(['Moon', 'Bay']);
   expect(stepsHere(steps, false)).toBe(steps);
+});
+
+test('the ruler offers only reachable zooms while the whole expands and restores ordinary travel at the opening', () => {
+  class Control extends EventTarget {
+    clientHeight = 300;
+    disabled = false;
+    style = { top: '' };
+    textContent = '';
+    classList = { toggle() {} };
+    attributes = new Map<string, string>();
+    children: Control[] = [];
+    get childElementCount() {
+      return this.children.length;
+    }
+    get lastElementChild() {
+      return { remove: () => this.children.pop() };
+    }
+    append(item: Control) {
+      this.children.push(item);
+    }
+    setPointerCapture() {}
+    setAttribute(name: string, value: string) {
+      this.attributes.set(name, value);
+    }
+    getAttribute(name: string) {
+      return this.attributes.get(name);
+    }
+    getBoundingClientRect() {
+      return { top: 0, height: this.clientHeight };
+    }
+  }
+  const items = new Map<string, Control>();
+  const get = (id: string) => {
+    const control = items.get(id) ?? new Control();
+    items.set(id, control);
+    return control;
+  };
+  vi.stubGlobal('document', { getElementById: get, createElement: () => new Control() });
+  try {
+    const sent: Action[] = [];
+    const ruler = makeRuler((action) => sent.push(action));
+    ruler.opened(RULER);
+    const line = get('ruler');
+    const marks = () => get('ruler-marks').children.map((x) => x.textContent);
+    const ends = () => [get('closer').disabled, get('further').disabled];
+    const { firstView } = tinyWorld('one').release;
+    const show = (width: number, largest?: number) =>
+      ruler.shown({
+        view: { ...firstView, width },
+        picture: 1,
+        quality: WINDOW.quality,
+        names: [],
+        done: [],
+        chosen: { state: 'there', about: firstView.chosen },
+        pace: STILL,
+        settled: 'yes',
+        around: [{ name: 'Whole', thing: 'block:made/whole', width }],
+        ...(largest && { wholeRuler: { largest, smallest: largest / 8 } }),
+      });
+    show(800, 800);
+    expect(marks()).toEqual(['1×', '2×', '4×', '8×']);
+    expect(ends()).toEqual([false, true]);
+    expect(get('ruler-steps').children).toHaveLength(0);
+    show(400, 800);
+    expect(get('width-here').style.top).toBe('33.333%');
+    expect(line.getAttribute('aria-valuetext')).toBe('2× · 400 m');
+    line.dispatchEvent(Object.assign(new Event('pointerdown'), { button: 0, clientY: 200 }));
+    show(800, 1600);
+    line.dispatchEvent(Object.assign(new Event('pointerup'), { clientY: 200 }));
+    for (const key of ['End', 'Home']) line.dispatchEvent(Object.assign(new Event('keydown'), { key }));
+    expect(sent).toEqual([{ fly: { width: 400 } }, { fly: { width: 200 } }, { fly: { width: 1600 } }]);
+    show(200.0000000000001, 1600);
+    expect(ends()).toEqual([true, false]);
+    expect(line.getAttribute('aria-valuenow')).toBe('0.00');
+    show(200);
+    expect(ends()).toEqual([false, false]);
+    expect(marks()).toContain('1 m');
+    expect(marks()).not.toContain('2×');
+    expect(get('ruler-steps').children).toHaveLength(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

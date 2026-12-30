@@ -1,3 +1,4 @@
+import type { Ruler } from '../../contract/release.ts';
 import { isByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Size } from '../act/threads.ts';
@@ -53,14 +54,19 @@ export interface During extends PictureTime {
  * A picture's part of a glide. A step in can go to something else than what the view is about, and that is chosen from then
  * on. While a page is not here that a zoom needs, the glide waits as a whole.
  */
-export function glided(going: Going, { aSecond, passed, size, moves }: During): Going {
+export function glided(going: Going, { aSecond, passed, size, moves }: During, whole?: Ruler): Going {
   const { glide, aim: before, ...rest } = going;
   const { view } = going;
   if (!glide) return going;
-  const now = glideOn(glide, view.width, passed / aSecond);
+  // The ruler can move with time between two pictures of one gesture.
+  const target =
+    whole && glide.width !== undefined
+      ? { ...glide, width: Math.max(whole.smallest, Math.min(whole.largest, glide.width)) }
+      : glide;
+  const now = glideOn(target, view.width, passed / aSecond);
   const isZoom = now.width !== undefined && now.width !== view.width;
   const isIn = isZoom && now.width < view.width;
-  const spot = glide.at && aimAt(glide.at, before);
+  const spot = !whole && glide.at ? aimAt(glide.at, before) : undefined;
   const at = spot && isIn ? moves.aimedFrom(view, spot) : spot;
   const aimed = at && !at.rests && isZoom ? moves.zoomedAt(view, now.width, at, size) : undefined;
   const zoomed = aimed ? { view: aimed.view, times: 1 } : zoomedTo(now.width);
@@ -87,7 +93,8 @@ export function glided(going: Going, { aSecond, passed, size, moves }: During): 
 
   function zoomedTo(width: number | undefined): SteppedIn | undefined {
     if (width === undefined || width === view.width) return { view, times: 1 };
-    if (width < view.width) return moves.steppedIn(view, width);
+    // An inward step normally selects the thing at the centre. It may not exist yet.
+    if (!whole && width < view.width) return moves.steppedIn(view, width);
     const zoomed = moves.zoomed(view, width);
     return zoomed && { view: zoomed, times: 1 };
   }

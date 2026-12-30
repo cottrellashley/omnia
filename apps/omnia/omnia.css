@@ -372,7 +372,7 @@
   color: var(--ash);
 }
 
-/* The ruler has the widest at its top, and the Planck length at its foot. */
+/* The ruler has the widest available view at its top. */
 .omnia #side {
   position: fixed;
   top: 47%;
@@ -734,7 +734,11 @@
 .omnia #steps-around button:is([aria-pressed="true"], :hover, :focus-visible) {
   color: var(--gold);
 }
-.omnia #side > button:hover {
+.omnia #side > button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.omnia #side > button:enabled:hover {
   border-color: var(--gold);
   color: var(--gold);
 }

@@ -12,6 +12,7 @@ import { aimedFrom, zoomedAt } from '../../../engine/brain/pointer.ts';
 import { joinOf } from '../../../engine/brain/stand.ts';
 import { runIntoEnd } from '../../../engine/brain/stopping.ts';
 import { runTo } from '../../../engine/brain/time.ts';
+import { wholeRuler } from '../../../engine/brain/whole.ts';
 import type { Known } from '../../../engine/plan/known.ts';
 import type { Held, Moves, Parts } from '../../../engine/run/parts.ts';
 import type { Painted } from '../../../engine/shared/theme.ts';
@@ -49,6 +50,7 @@ export function movesIn(world: World): Moves {
     return held;
   };
   return {
+    wholeRuler: (view) => wholeRuler(known(), view),
     aboutAt: ({ chosen, date }) => aboutAt(world, chosen, date),
     paceOf: (view) => paceIn(world, view),
     aroundAt: (view) => calledAround(known(), view),

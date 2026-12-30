@@ -5,6 +5,7 @@ import { isThere } from '../../contract/time/life.ts';
 import type { Kept, View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
+import { waitingIn } from './access.ts';
 import { ballAt } from './balls.ts';
 import { fromMiddle, widthAt } from './perspective.ts';
 import { placesAhead } from './places.ts';
@@ -204,9 +205,14 @@ export function inside(known: Known, { away: _, ...view }: View): Inside | undef
  * at a date, or no page here says so, it is what the first view is about.
  */
 function homeAt(known: Known, date: ExactDate): Id {
-  const { firstView } = known.release;
+  const { firstView, navigation } = known.release;
   const own = wayTo(known, firstView.chosen);
-  if (!own || isOnGround(own)) return firstView.chosen;
+  if (!own) return firstView.chosen;
+  // An automatic step and a width flight follow the same open part of the
+  // route as a rewind. Trying to choose the closed child would cancel both.
+  const wait = navigation && waitingIn(navigation, { date }, own);
+  if (wait) return wait.chosen;
+  if (isOnGround(own)) return firstView.chosen;
   const onIt = placesAhead(known, firstView).ways.filter((way) => way.length === own.length + 1);
   const [place] = onIt.map(lastOf).sort((one, other) => other.rank - one.rank);
   return place && isThere(date, place.life) ? place.id : firstView.chosen;

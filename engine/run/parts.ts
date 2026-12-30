@@ -1,7 +1,7 @@
 import type { NameEntry, TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
-import type { Release } from '../../contract/release.ts';
+import type { Release, Ruler } from '../../contract/release.ts';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
@@ -93,6 +93,8 @@ export interface Moves {
   turned(view: View, hand: Hand, size: Size): View;
   /** Nothing, while a page is not here yet that says what the view is about. */
   zoomed(view: View, width: number): View | undefined;
+  /** The range of widths that follow the whole as it grows on this date. */
+  wholeRuler(view: View): Ruler;
   /** A system with a distant body at its centre stops at the handover to that body. */
   nearestWidth?(view: View): number | undefined;
   /**

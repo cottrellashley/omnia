@@ -1,5 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
+import type { Ruler } from '../../contract/release.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -19,9 +20,16 @@ const { standsForPartOf, standsForDoublings, slowsForDoublings, goesAlongWithin 
 
 /** Where the ruler ends on a date, in metres. */
 export function widestOn(known: Known, chosen: Id, date: ExactDate): number {
-  const { largest } = known.release.ruler;
   const whole = wayTo(known, chosen)?.[0];
+  const { largest } = known.release.ruler;
   return whole?.growth ? largest * (roomFor(whole, date) / boundsOf(whole.growth).largest) : largest;
+}
+
+/** The widths that follow the expansion. Until the first branch opens these are the
+ * only framings of the one available subject, both for a gesture and for the page. */
+export function wholeRuler(known: Known, { chosen, date }: View): Ruler {
+  const largest = widestOn(known, chosen, date);
+  return { largest, smallest: Math.max(known.release.ruler.smallest, largest / goesAlongWithin) };
 }
 
 /**
@@ -92,9 +100,11 @@ export function wideOn(
   const [here, there] = [date, to].map((date) => widestOn(known, chosen, date)) as [number, number];
   const isHere = compareDates(date, to) === 0;
   if (width <= here && (isHere || (here === largest && there === largest))) return asWide(width, inFull);
-  const own = inFull ?? (goesAlong(width, here) ? Math.min(largest, width * (largest / here)) : width);
+  // Take the fraction first. At the exact inner edge multiplying by the ratio of
+  // two enormous widths can round down and turn an expanding view into a local one.
+  const own = inFull ?? (goesAlong(width, here) ? Math.min(largest, (width / here) * largest) : width);
   return asWide(
-    goesAlong(own, largest) ? own * (there / largest) : Math.min(own, there / goesAlongWithin),
+    goesAlong(own, largest) ? (own / largest) * there : Math.min(own, there / goesAlongWithin),
     own,
   );
 }

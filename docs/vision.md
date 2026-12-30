@@ -343,7 +343,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | | |
 |---|---|
 | A person sees | Sheets and threads of galaxies round great empty places, turning in depth. At the widest it is one ball, seen from outside. Beyond its edge the ruler shows a labelled diagram with a ring for each age, and never just black |
-| They can | Turn it and move time from the Bang to now. The way in opens when the Milky Way starts to form. Choose a galaxy with a recipe once its own time has come ([D-0284](decisions/0284-when-the-way-in-opens.md)) |
+| They can | Turn it, [zoom within it](decisions/0296-zoom-within-the-whole.md) and move time from the Bang to now. The way in opens when the Milky Way starts to form. Choose a galaxy with a recipe once its own time has come ([D-0284](decisions/0284-when-the-way-in-opens.md)) |
 | It looks like | Points and small discs of light, each leaning its own way, in the colours of their stars |
 | Time | The whole grows. A galaxy keeps its share of the way from the middle, so it rides outward by itself ([D-0143](decisions/0143-how-a-thing-grows.md)). On each date the ruler ends where the whole did then. So whoever looks at all of it sees it from its first spark to today ([D-0192](decisions/0192-the-ruler-ends-where-the-whole-does.md)) |
 | Stored | One thing with its size by date. For the web a seed, a count, how far the empty places lie apart, and the brightest and the faintest galaxy. A few galaxies by name |

@@ -2,11 +2,11 @@ import type { Quality, View } from '../../contract/view.ts';
 import type { Move, Search } from '../act/actions.ts';
 import type { AboutLine, Notice, Settled } from '../act/notices.ts';
 import type { Asked, Opening, ToEngine } from '../act/threads.ts';
+import { isDistant, isWaiting, onlyWhole } from '../brain/access.ts';
 import { isChanging } from '../brain/clock.ts';
 import { phaseFor, runOn } from './beat.ts';
 import { runningNow } from './going.ts';
 import { everyPicture, type PictureTime } from './loop.ts';
-import { isDistant, isWaiting, onlyWhole } from './navigation.ts';
 import { type Painting, paintedIn, painting } from './painting.ts';
 import type { Held, Parts } from './parts.ts';
 import { nextVisit, type Visit } from './visit.ts';
@@ -188,6 +188,7 @@ function runVisit(
         const around = moves.aroundAt(view);
         notice = {
           picture: next.visit.picture,
+          ...(whole && { wholeRuler: moves.wholeRuler(view) }),
           ...(dormant?.place?.latest && { intentPending: true }),
           ...(dormant && {
             intent: {

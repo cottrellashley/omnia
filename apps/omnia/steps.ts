@@ -25,12 +25,13 @@ export function stepsHere(around: readonly Around[], local: boolean): readonly A
 export function makeSteps(act: (action: Action) => void): (shown: Shown) => void {
   const row = byId('steps-around');
   let around: Shown['around'] = [];
+  let whole: number | undefined;
   /** The button of the step that the picture is at. */
   let current: HTMLElement | undefined;
   row.addEventListener('click', ({ target }) => {
     const at = [...row.children].findIndex((step) => target instanceof Node && step.contains(target));
     const step = around[at];
-    if (step) act({ fly: goalOf(step) });
+    if (step) act({ fly: whole === undefined ? goalOf(step) : { width: whole } });
   });
 
   /** Where the row is longer than its room, it goes along until that step stands in the middle. Else nothing moves. */
@@ -57,6 +58,7 @@ export function makeSteps(act: (action: Action) => void): (shown: Shown) => void
 
   return (shown) => {
     const before = around;
+    whole = shown.wholeRuler?.largest;
     const { time, view } = shown;
     around = stepsHere(shown.around, !!localEarth(time?.of, view.angles.ground, view.width));
     const here = stepAt(around, shown.view.width);

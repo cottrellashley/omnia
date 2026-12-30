@@ -3,17 +3,10 @@ import type { Reading } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
 import type { View } from '../../contract/view.ts';
 import type { OpenView } from '../act/actions.ts';
+import { beforeBranch, isDistant, isWaiting, onlyWhole, waitingIn } from '../brain/access.ts';
 import { widthOfArrival } from '../brain/arrival.ts';
 import type { Going } from './going.ts';
-import {
-  atBoundary,
-  beforeBranch,
-  isDistant,
-  isWaiting,
-  onlyWhole,
-  waitingFrame,
-  waitingIn,
-} from './navigation.ts';
+import { atBoundary, waitingFrame } from './navigation.ts';
 import type { Parts } from './parts.ts';
 
 type Known = Pick<Parts, 'wayTo' | 'moves'> & { readonly release: Omit<Release, 'clocks'> };
@@ -111,7 +104,9 @@ export function opened(action: OpenView, known: Known): Reading<Going> | undefin
   if (!frame) return;
   // A visitor can zoom the surrounding view independently. Recover the width in metres
   // only when the saved picture agrees with the one obtained from the request.
-  if (onlyWhole(navigation, view)) return { value: { ...frame, dormant } };
+  if (onlyWhole(navigation, view) && visible.value.view.width < known.moves.wholeRuler(view).smallest) {
+    return { value: { ...frame, dormant } };
+  }
   const same = frame.view.width === visible.value.view.width;
   return {
     value: { ...visible.value, ...(same && frame.inFull !== undefined && { inFull: frame.inFull }), dormant },

@@ -89,10 +89,40 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
     if (isLate) write('opening', waitInWords({ chip: hasChip, world: world !== undefined }));
   };
 
-  const forget = () => byId('wrong').replaceChildren();
-  const warn = (...sentences: readonly string[]) => {
-    byId('wrong').append(...sentences.map((words) => element('p', words)));
+  // The live region announces only new warnings. A wheel can send hundreds
+  // of actions while the same refusal is still on screen.
+  const wrong = byId('wrong');
+  wrong.setAttribute('aria-atomic', 'false');
+  wrong.setAttribute('aria-relevant', 'additions');
+  type Warning = { words: string; lines: HTMLElement[]; request: number | undefined };
+  const notices: Warning[] = [];
+  const gestures: Warning[] = [];
+  const forget = () => {
+    notices.length = gestures.length = 0;
+    wrong.replaceChildren();
   };
+  const remove = (list: Warning[], warning: Warning) => {
+    list.splice(list.indexOf(warning), 1);
+    for (const line of warning.lines) line.remove();
+  };
+  const tell = (lead: string, details: readonly string[], request?: number) => {
+    // Keep two distinct messages of each kind. A gesture must never
+    // push the details of a bad link or field off the page.
+    const list = request === undefined ? notices : gestures;
+    const reason = [...new Set(details)].join(' ');
+    const words = reason ? `${lead} ${reason}` : lead;
+    const same = list.find((notice) => notice.words === words);
+    if (same) {
+      if (request !== undefined) same.request = Math.max(request, same.request ?? request);
+      return;
+    }
+    if (list.length >= 2 && list[0]) remove(list, list[0]);
+    const sentences = request === undefined && reason ? [lead, reason] : [words];
+    const lines = sentences.map((sentence) => element('p', sentence));
+    list.push({ words, lines, request });
+    wrong.append(...lines);
+  };
+  const warn = (lead: string, ...details: readonly string[]) => tell(lead, details);
   /** Says what is wrong with something that the page has a line for, or takes it back. */
   const sayWrong = (id: string, words = '') => {
     write(id, words);
@@ -165,10 +195,15 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
     warn,
     forget,
     wrongLink: (faults) => warn(linkRefused(last !== undefined), ...faults.map(({ said }) => said)),
-    refused({ refused, why }) {
+    refused({ refused, why, number }) {
       // Something else was asked for before its turn came, and that is what is shown.
       if (why.length === 0) return;
-      warn(refusalInWords(refused, last !== undefined), ...why.map(({ said }) => said));
+      const request = 'choose' in refused || 'open' in refused ? undefined : number;
+      tell(
+        refusalInWords(refused, last !== undefined),
+        why.map(({ said }) => said),
+        request,
+      );
       if ('choose' in refused) thing.giveBack(refused.choose);
     },
     opened(release) {
@@ -182,6 +217,13 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
       choice.replaceChildren(...words.map((words) => element('option', words)));
     },
     shown(shown) {
+      // A new frame alone says nothing about whether the next action worked.
+      if (gestures.length && shown.done.length) {
+        for (const notice of [...gestures]) {
+          const request = notice.request;
+          if (request !== undefined && shown.done.some((done) => done > request)) remove(gestures, notice);
+        }
+      }
       if (!world) return;
       const { release, calendar } = world;
       const { view, chosen, pace, settled } = shown;
@@ -223,10 +265,9 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
     },
     line: (about) => sayWrong('line', lineInWords(about)),
     broken(words) {
+      if (!isBroken) forget();
       isBroken = true;
       sayOpening();
-      // An engine may break again and again.
-      forget();
       warn(BROKEN, words);
     },
   };
