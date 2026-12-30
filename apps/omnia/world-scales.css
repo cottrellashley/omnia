@@ -1,0 +1,277 @@
+/* The dates and widths have the same meaning as in the tile. Only their occupied rectangles intercept a gesture. */
+.world-scale {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  border: 1px solid #bed4ed2e;
+  border-top-color: #d4e4f04d;
+  border-radius: 13px;
+  color: var(--paper);
+  background: linear-gradient(135deg, #152336ce, #080f19c9);
+  backdrop-filter: blur(16px) saturate(1.1);
+  box-shadow: 0 5px 24px #0003;
+  font:
+    500 12px / 1.25 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  container: scale / size;
+}
+.world-scale button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  font: inherit;
+  font-size: 17px;
+  color: var(--paper);
+  background: transparent;
+}
+.world-scale button:hover {
+  background: #d0e1fa1f;
+  color: var(--gold);
+}
+.world-scale .world-remove {
+  position: absolute;
+  top: 2px;
+  color: var(--ash);
+}
+.world-scale .world-remove::before,
+.world-scale .world-remove::after {
+  position: absolute;
+  content: "";
+  width: 10px;
+  height: 1.25px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.world-scale .world-remove::after {
+  transform: rotate(-45deg);
+}
+.world-scale [role="slider"] {
+  position: absolute;
+  touch-action: none;
+}
+.world-scale [role="slider"] * {
+  pointer-events: none;
+}
+.world-scale :focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 0;
+}
+.world-scale [role="slider"] > i {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.world-scale [role="slider"] > i::before {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow:
+    0 0 0 2px #14212f,
+    0 0 0 4px #f2d59a2e;
+  transform: translate(-50%, -50%);
+}
+.world-scale [role="slider"]:is(:hover, :focus-visible) > i::before {
+  background: var(--paper);
+  box-shadow:
+    0 0 0 2px #14212f,
+    0 0 0 5px #f2d59a55;
+}
+
+/* The current date, playback and the two ends of the selected period. */
+.world-readout {
+  display: flex;
+  gap: 9px;
+  padding: 3px 33px 0 6px;
+  align-items: center;
+}
+#world-time-remove {
+  right: 3px;
+}
+#world-time-play {
+  background: #ead09c1c;
+  color: var(--gold);
+}
+#world-time-play:hover {
+  background: #ead09c33;
+}
+#world-time-play::before {
+  content: "";
+  width: 10px;
+  height: 11px;
+  background: currentColor;
+  clip-path: polygon(13% 0, 100% 50%, 13% 100%);
+}
+#world-time-play[data-time="runs"]::before {
+  clip-path: none;
+  background: linear-gradient(90deg, currentColor 32%, transparent 32% 68%, currentColor 68%);
+}
+#world-time-play[data-time="over"]::before {
+  width: 16px;
+  height: 16px;
+  clip-path: path("M7 0L2 3.5L7 7V4.5A4.5 4.5 0 1 1 3.8 8H2A6.3 6.3 0 1 0 7 2.7Z");
+}
+#world-time span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#world-time-value {
+  color: var(--gold);
+}
+#world-time-speed {
+  margin-left: auto;
+  color: var(--ash);
+  font-size: 11px;
+}
+#world-time-slider {
+  inset: 28px 15px 3px;
+  cursor: ew-resize;
+  color: var(--ash);
+  font-size: 10px;
+}
+#world-time-slider::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 12px;
+  background:
+    linear-gradient(90deg, var(--gold) var(--gone, 100%), #849ab2 var(--gone, 100%)) bottom / 100% 1.5px
+    no-repeat,
+    repeating-linear-gradient(90deg, #b8d7f47a 0 1px, transparent 1px 10%) bottom / 100% 100% no-repeat,
+    repeating-linear-gradient(90deg, #b8d7f45a 0 1px, transparent 1px 2%) bottom / 100% 45% no-repeat;
+}
+#world-time-slider > i {
+  top: 11px;
+  left: var(--gone, 100%);
+}
+#world-time-pins i {
+  position: absolute;
+  top: 11px;
+  width: 5px;
+  height: 5px;
+  background: #b0cde6;
+  box-shadow: 0 0 0 1px #0c1421;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+#world-first,
+#world-last {
+  position: absolute;
+  bottom: 2px;
+  max-width: 65%;
+}
+#world-last {
+  right: 0;
+  max-width: 34%;
+}
+@container scale (max-width: 419px) {
+  #world-time-speed {
+    display: none;
+  }
+}
+@container scale (max-width: 279px) {
+  .world-readout {
+    gap: 5px;
+    padding-right: 27px;
+  }
+  #world-time-value {
+    font-size: 10.5px;
+  }
+}
+
+/* Width grows towards the top of this logarithmic scale. */
+#world-zoom-remove {
+  left: 2px;
+}
+#world-zoom-out,
+#world-zoom-in {
+  position: absolute;
+  right: 3px;
+}
+#world-zoom-out {
+  top: 2px;
+}
+#world-zoom-in {
+  bottom: 2px;
+}
+#world-zoom-slider {
+  inset: 34px 0;
+  cursor: ns-resize;
+  font-size: 10px;
+}
+#world-zoom-slider::before {
+  position: absolute;
+  content: "";
+  inset: 0 15.5px 0 auto;
+  width: 1px;
+  background: linear-gradient(#809ab5 var(--at, 0%), var(--gold) var(--at, 0%));
+}
+#world-zoom-slider > i,
+#world-zoom-divisions i,
+#world-zoom-marks span {
+  right: 16px;
+  position: absolute;
+}
+#world-zoom-slider > i {
+  top: var(--at, 0%);
+}
+#world-zoom-divisions i {
+  width: 4px;
+  height: 1px;
+  background: #b0caeb70;
+}
+#world-zoom-marks span {
+  padding-right: 12px;
+  color: var(--ash);
+  transform: translateY(-50%);
+}
+#world-zoom-marks span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  height: 1px;
+  width: 8px;
+  background: #adc0d6b5;
+}
+#world-zoom-marks .under {
+  visibility: hidden;
+}
+#world-zoom-value {
+  position: absolute;
+  right: 10px;
+  transform: translateY(-50%);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--gold);
+  white-space: nowrap;
+}
+@container scale (max-width: 90px) {
+  #world-zoom-slider {
+    font-size: 9px;
+  }
+}
+@container scale (max-height: 210px) {
+  #world-zoom-divisions i:not(:nth-child(5n)) {
+    display: none;
+  }
+}
+@container scale (max-height: 145px) {
+  #world-zoom-slider {
+    inset-block: 26px;
+  }
+  #world-zoom-out,
+  #world-zoom-in {
+    height: 22px;
+  }
+}

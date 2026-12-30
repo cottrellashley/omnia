@@ -15,6 +15,7 @@
     <div id="universe">
       <div id="place" role="application" aria-label="The picture" aria-describedby="hands"></div>
       <div id="names" aria-hidden="true"></div>
+      <i id="sample" hidden aria-hidden="true"></i>
       <i id="ring" hidden></i>
       <section id="card" aria-label="Picked" hidden>
         <button id="card-name" type="button" title="Open a reading tab"></button>
@@ -23,7 +24,7 @@
       </section>
 
       <button id="home-open" type="button" data-over-picture aria-controls="pages" aria-label="Open Omnia">
-        <i class="orbit" aria-hidden="true"></i><span id="rest-title">Omnia</span>
+        <i class="orbit" aria-hidden="true"></i><span id="rest-title">Omnia</span><span id="rest-spot" hidden></span>
         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="m2 4 4 4 4-4" fill="none" stroke="currentColor"/></svg>
       </button>
       <footer>
@@ -83,11 +84,20 @@
       <div id="tile-body">
         <section id="home" hidden>
           <div class="home-story">
-            <div class="in-view"><i></i>In view<span id="field"></span></div>
+            <div class="in-view"><i></i><span id="attention-label">In view</span><span id="field"></span></div>
             <h1 id="home-title">Omnia</h1>
             <p id="lead"></p>
             <button type="button" id="open-pages"><span id="question">Read the page</span> <span aria-hidden="true">↗</span></button>
           </div>
+          <button id="daylight-invite" type="button" data-go="daylight" hidden>
+            <span class="scene">
+              <canvas id="here-sky" aria-hidden="true"></canvas>
+              <span class="horizon-note"><span id="here-hours"></span><span id="here-time"></span></span>
+            </span>
+            <span class="invitation"><span><small id="daylight-label">Interactive lesson</small>Catch the midnight Sun</span>
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="14" cy="14" r="13"/><path d="M10 14h8m-4-4 4 4-4 4"/></svg>
+            </span>
+          </button>
           <div id="measurements">
             <button id="home-time" type="button" aria-controls="time-page">
               <span class="reading-label">Time</span>
@@ -120,7 +130,8 @@
               <button id="history" type="button" aria-controls="history-page" hidden>History</button>
               <button id="borders" type="button" aria-controls="borders-page" hidden>Borders</button>
             </div>
-            <h2>Reading</h2>
+            <h2>Learn</h2>
+            <button type="button" data-go="daylight">Catch the midnight Sun</button>
             <button type="button" id="follow-view">Follow the view</button>
             <button type="button" id="page-library-button">Browse all pages</button>
             <button type="button" id="guide-open" data-go="guide" aria-keyshortcuts="?">How to explore</button>
@@ -135,6 +146,7 @@
           <input id="library-words" type="search" placeholder="Search all pages" aria-label="Search Pages" autocomplete="off" />
           <div id="catalog"></div>
         </section>
+        <section id="daylight" hidden></section>
         <section id="time-page" hidden></section>
         <section id="scale-page" hidden></section>
         <section id="history-page" hidden></section>
@@ -147,9 +159,9 @@
             <dt>Open another page</dt>
             <dd>Choose + to search or browse. Select a name to read, or a destination to travel. In an article, hold ⌘ or Ctrl when following a link to open a separate tab.</dd>
             <dt>Explore time and scale</dt>
-            <dd>Select a measurement on Home. Space plays or pauses the world. Point along the timeline to preview a date.</dd>
+            <dd>Select a measurement on Home. Space plays or pauses the world. In the ••• menu, turn the time and zoom scales on or off independently.</dd>
             <dt>Pick a place</dt>
-            <dd>Select a label to learn about it. Double-click to fly there. Escape releases a selection.</dd>
+            <dd>Point at a name or the globe to preview it. Click to keep the selection on Home. Double-click to fly there. Escape releases a selection.</dd>
             <dt>Keep your place</dt>
             <dd>Minimise the tile to see the whole world. Select its title to resume. Drag the top edge to move the tile or double-click to expand it.</dd>
           </dl>
@@ -158,8 +170,13 @@
           <details id="sources"><summary>Sources and credits</summary></details>
         </section>
       </div>
+      <span id="pointing" hidden></span>
       <div id="view-options" hidden>
         <fieldset id="tab-list" aria-label="Open tabs"></fieldset>
+        <fieldset id="on-world" aria-label="On the world">
+          <button type="button" data-world-scale="time">Time scale</button>
+          <button type="button" data-world-scale="zoom">Zoom scale</button>
+        </fieldset>
         <fieldset id="layouts" aria-label="Tile position">
           <button type="button" data-layout="tile">Compact</button>
           <button type="button" data-layout="free">Float</button>

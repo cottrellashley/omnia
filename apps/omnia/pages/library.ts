@@ -47,6 +47,12 @@ export function findPages(query: string) {
       field: `${e.place} · ${dated(e)}`,
       words: [subjects.get(e.story)?.title, e.text],
     })),
+    {
+      id: 'daylight',
+      title: 'Catch the midnight Sun',
+      field: 'Interactive lesson',
+      words: ['Earth daylight polar night latitude solstice seasons solar time'],
+    },
     ...(query.trim() ? borderEntries() : []),
   ];
   return results.filter((item) => {

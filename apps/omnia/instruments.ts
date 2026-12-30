@@ -7,6 +7,7 @@ export function mountInstruments(): void {
     <div class="instrument" id="time">
       <div class="instrument-heading">
         <span class="instrument-label">Current date</span>
+        <button type="button" data-world-scale="time">On world</button>
         <button type="button" id="now" title="Return to the present">Now</button>
       </div>
       <h2 id="moment"></h2>
@@ -63,6 +64,7 @@ export function mountInstruments(): void {
     <div class="instrument" id="side">
       <div class="instrument-heading">
         <span class="instrument-label">View width</span>
+        <button type="button" data-world-scale="zoom">On world</button>
         <div class="zoom-pair">
           <button id="further" type="button" aria-label="Further away" title="Zoom out (−)">−</button>
           <button id="closer" type="button" aria-label="Closer" title="Zoom in (+)">+</button>

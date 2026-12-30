@@ -228,6 +228,131 @@ describe('a link', { timeout: PATIENCE }, () => {
 });
 
 describe('round the picture', { timeout: PATIENCE }, () => {
+  test('a lesson can be interrupted, explored freely and completed without moving the world', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await untilLinked(page, isAsWide(FIRST.width));
+    const view = new URL(page.url()).hash;
+    await fromHome(page, 'new-tab');
+    await page.click('#index [data-go=daylight]');
+    expect(new URL(page.url()).searchParams.get('page')).toBe('daylight');
+    await page.click('#light-choices button:first-child');
+    await untilSaid(page, { 'light-total': '0h of daylight' });
+    expect(await page.isVisible('#light-next')).toBe(false);
+    await page.click('#light-choices button:last-child');
+    await untilSaid(page, { 'light-total': '24h of daylight' });
+    await page.click('#light-next');
+    await page.press('#light-latitude', 'Home');
+    expect(await page.isVisible('#light-next')).toBe(false);
+    await page.press('#light-latitude', 'End');
+    await page.press('#light-latitude', 'ArrowLeft');
+    await page.click('#light-play');
+    await until(() => page.inputValue('#light-clock')).not.toBe('0');
+    await page.click('#tab-home');
+    expect(await page.getAttribute('#light-play', 'aria-label')).toBe('Play a day');
+    expect(new URL(page.url()).searchParams.has('page')).toBe(false);
+    await page.click('#tab-daylight');
+    expect(await page.inputValue('#light-latitude')).toBe('89');
+    await page.click('#light-mode');
+    await page.press('#light-month', 'End');
+    await untilSaid(page, { 'light-total': '0h of daylight' });
+    await page.press('#light-clock', 'Home');
+    await page.press('#light-clock', 'ArrowRight');
+    await untilSaid(page, { 'light-time': '00:01 solar time' });
+    await page.click('#light-mode');
+    await untilSaid(page, { 'light-total': '24h of daylight', 'light-title': 'Find the Arctic Circle' });
+    await page.click('#light-next');
+    await page.click('#light-choices button:nth-child(2)');
+    expect(await page.isVisible('#light-next')).toBe(false);
+    await page.click('#light-choices button:last-child');
+    await page.click('#light-next');
+    await untilSaid(page, { 'light-total': '24h of daylight', 'light-title': 'Two summers, one tilt' });
+    expect(await page.inputValue('#light-latitude')).toBe('-70');
+    expect(await page.inputValue('#light-month')).toBe('11');
+    await page.click('#light-read');
+    await untilSaid(page, { 'page-title': 'The Earth' });
+    await page.click('#tab-daylight');
+    expect(new URL(page.url()).hash).toBe(view);
+    await page.reload();
+    await until(() => page.isVisible('#daylight')).toBe(true);
+    await untilSaid(page, { 'light-title': 'Catch the midnight Sun', ...saidOf('one', FIRST) });
+    await page.click('[data-close="daylight"]');
+    expect(new URL(page.url()).searchParams.has('page')).toBe(false);
+  });
+
+  test('Home previews a mark and its label, then keeps a selection after the pointer moves on', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, { ...saidOf('one', FIRST), 'rest-title': 'Home' });
+    await page.mouse.move(...MARK);
+    await untilSaid(page, { 'rest-title': 'A mark' });
+    await page.mouse.move(760, 180);
+    await untilSaid(page, { 'rest-title': 'Home' });
+
+    // Dock Home so the mark and its label both have room beside it.
+    await unfold(page);
+    await page.click('[data-layout="left"]');
+    const label = page.locator('#names span').filter({ hasText: 'A mark' });
+    // The dock shifts the old labels before the worker paints the narrower view.
+    // In that view the mark sits between the dock edge and the picture's centre.
+    await until(async () => {
+      const box = await label.boundingBox();
+      return box && box.x > WINDOW.width / 2 && box.x < (3 * WINDOW.width) / 4;
+    }).toBe(true);
+    const { x, y, width, height } = (await label.boundingBox()) as Box;
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await untilSaid(page, { 'attention-label': 'Pointing at', 'home-title': 'A mark' });
+    expect(await page.isVisible('#card')).toBe(false);
+    await page.mouse.click(x + width / 2, y + height / 2);
+    await page.mouse.move(780, 500);
+    await untilSaid(page, { 'attention-label': 'Selected', 'home-title': 'A mark', chosen: FIRST.chosen });
+    await page.click('#let-go');
+    await untilSaid(page, { 'attention-label': 'In view', 'home-title': 'Home', ...saidOf('one', FIRST) });
+  });
+
+  test('the time and zoom scales work independently on the world and remember which one remains', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const scales = async (time: boolean, zoom: boolean) => {
+      for (const [kind, on] of [
+        ['time', time],
+        ['zoom', zoom],
+      ] as const) {
+        await until(() => page.isVisible(`#world-${kind}`)).toBe(on);
+        const buttons = page.locator(`[data-world-scale="${kind}"]`);
+        const values = await buttons.evaluateAll((all) => all.map((el) => el.getAttribute('aria-pressed')));
+        expect(values).toEqual([String(on), String(on)]);
+      }
+    };
+    await scales(false, false);
+    await unfold(page);
+    await page.click('#view-options [data-world-scale="time"]');
+    await scales(true, false);
+    await fromHome(page, 'home-scale');
+    await page.click('#scale-page [data-world-scale="zoom"]');
+    await scales(true, true);
+    expect(await overlapping(page, ['#world-time', '#world-zoom', '#pages'])).toEqual([]);
+    await fold(page);
+    await scales(true, true);
+
+    await page.press('#world-time-slider', 'ArrowLeft');
+    const earlier = await untilLinked(page, ({ date }) => compareDates(date, FIRST.date) < 0);
+    expect(earlier.width).toBe(FIRST.width);
+    await untilSaid(page, { 'world-time-value': (await said(page, 'moment')) as string });
+    await page.press('#world-zoom-slider', 'ArrowUp');
+    const wider = await untilLinked(page, isAsWide(FIRST.width * Math.SQRT2));
+    expect(wider.date).toEqual(earlier.date);
+    expect(await page.getAttribute('#world-zoom-slider', 'aria-valuetext')).toBe(lengthInWords(wider.width));
+
+    await page.click('#world-time-remove');
+    await scales(false, true);
+    await page.reload();
+    await untilSaid(page, saidOf('one', wider));
+    await scales(false, true);
+    await page.click('#world-zoom-remove');
+    await scales(false, false);
+    await untilSaid(page, saidOf('one', wider));
+  });
+
   test('a click on a thing picks it, and its card flies there', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));

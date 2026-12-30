@@ -530,6 +530,12 @@
   padding-block: 12px 8px;
 }
 #themes {
+  color-scheme: dark;
+  background: #091321;
+  border: 1px solid #8da7bf52;
+  color: var(--paper);
+  border-radius: 7px;
+  min-height: 31px;
   margin-bottom: 5px;
 }
 .query {

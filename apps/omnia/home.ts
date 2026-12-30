@@ -1,10 +1,16 @@
 import type { Shown } from '../../engine/act/notices.ts';
+import { coordinates } from './attention.ts';
 import { byId, write } from './by-id.ts';
+import { daylight, solarMoment } from './daylight.ts';
+import { clock, duration, skyCanvas } from './horizon.ts';
+import { daylightLesson } from './lesson.ts';
+import type { Look } from './look.ts';
 import { chapters, startingPoints } from './pages/chapters.ts';
-import { subjectOf } from './pages/subject.ts';
+import './light.css';
 import { makeTabs } from './tabs.ts';
 
 const tools = {
+  daylight: 'Daylight',
   time: 'Time',
   scale: 'Scale',
   history: 'History',
@@ -18,13 +24,19 @@ type Tool = keyof typeof tools;
 interface Actions {
   read(id?: string): void;
   find(): void;
-  changed(): void;
+  changed(lesson: boolean): void;
   leave(id: Tool): void;
 }
 
 /** The overview, instruments, and articles share one window. Only the overview always tracks the picture. */
 export function setUpHome(actions: Actions) {
-  const tabs = makeTabs(actions.changed);
+  const sky = skyCanvas(byId<HTMLCanvasElement>('here-sky'));
+  const lesson = daylightLesson(actions.read);
+  const tabs = makeTabs(() => {
+    const active = !byId('daylight').hidden && !byId('pages').hidden;
+    if (!active) lesson.pause();
+    actions.changed(active);
+  });
   let subject = '';
   const library = byId<HTMLInputElement>('library-words');
   const list = byId('catalog');
@@ -50,6 +62,7 @@ export function setUpHome(actions: Actions) {
   function go(id: Tool) {
     const panel = byId(['history', 'borders', 'time', 'scale'].includes(id) ? `${id}-page` : id);
     tabs.open(id, tools[id], panel, () => actions.leave(id));
+    if (id === 'daylight') lesson.start();
     if (id === 'find') actions.find();
     if (id === 'credits') byId<HTMLDetailsElement>('sources').open = true;
     if (id === 'library') {
@@ -63,7 +76,9 @@ export function setUpHome(actions: Actions) {
   byId('home-scale').onclick = () => go('scale');
   byId('page-library-button').onclick = () => go('library');
   byId('follow-view').onclick = () => actions.read();
-  byId('card-name').onclick = byId('open-pages').onclick = () => actions.read(subject);
+  let selection: string | undefined;
+  byId('card-name').onclick = () => actions.read(selection);
+  byId('open-pages').onclick = () => actions.read(subject);
   byId('owed').addEventListener('click', () => go('credits'), true);
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-go]')) {
     button.onclick = () => go(button.dataset.go as Tool);
@@ -91,29 +106,72 @@ export function setUpHome(actions: Actions) {
       ['width-now', 'home-width'],
     ] as const
   ).map(([from, to]) => [byId(from), byId(to)] as const);
-  function shown(notice: Shown) {
+  const earth = 'block:cosmos/earth';
+  const invite = byId('daylight-invite');
+  const status = byId('pointing');
+  function shown(notice: Shown, look: Look) {
     for (const [from, to] of fields) write(to, from.textContent || '—');
     trace('time-trace', byId('date-here').style.left);
     trace('scale-trace', byId('width-here').style.top);
-    const { id, name, kind } = subjectOf(notice);
-    if (id === subject && name === byId('home-title').textContent) return;
+    const { view, picked, pointed, point, marked, centre, body } = look;
+    selection = picked?.id;
+    const hovering = !!(pointed || point);
+    const target = pointed ?? (point ? view : (picked ?? view));
+    const { id, name, kind } = target;
+    const where = hovering ? point : (marked ?? centre);
+    const chapter = chapters[id];
+    const label = hovering ? 'Pointing at' : picked || marked ? 'Selected' : 'In view';
+    const field =
+      where && (id === body || kind === 'place' || point || marked)
+        ? coordinates(where)
+        : (chapter?.field ?? (kind === 'place' ? 'Geography' : ''));
+    write(byId('attention-label'), label);
+    write(byId('field'), field);
+    const compact = byId('rest-spot');
+    compact.hidden = !(hovering ? point : marked);
+    if (!compact.hidden && where) write(compact, coordinates(where));
+    status.hidden = !hovering;
+    if (hovering) write(status, name + (where ? `  ·  ${coordinates(where)}` : ''));
+    const globe = body === earth ? (marked ?? centre) : undefined;
+    lesson.locate(globe?.[1]);
+    const local =
+      body === earth && where && (id === earth || point || marked || kind === 'place')
+        ? solarMoment(notice.view.date, where[0])
+        : undefined;
+    const scenic = !!local || id === earth;
+    invite.hidden = !scenic;
+    if (scenic) {
+      const location =
+        local && where ? { ...local, latitude: where[1] } : { latitude: 70, month: 5, hour: 0 };
+      sky(location);
+      const { hours } = daylight(location.latitude, location.month, location.hour);
+      write(byId('here-hours'), local ? `${duration(hours)} of daylight` : 'June at 70° N');
+      write(byId('here-time'), `${clock(location.hour)} solar time`);
+    }
+    const root = byId('home');
+    const changed = root.hasAttribute('data-sky') !== scenic;
+    if (!changed && id === subject && name === byId('home-title').textContent) return;
+    root.toggleAttribute('data-sky', scenic);
     subject = id;
     write(byId('home-title'), name);
-    const chapter = chapters[id];
-    write(byId('field'), chapter?.field ?? (kind === 'place' ? 'Geography' : ''));
-    const nearby = notice.around
-      .filter((step) => step.thing !== id)
-      .reverse()
-      .slice(0, 3);
-    const related = chapter?.next ?? startingPoints[notice.view.release];
-    const connections = related
-      ? related.slice(0, 3).map((key) => entry(key, chapters[key]?.name ?? key, actions.read))
-      : nearby.map((step) => entry(step.thing, step.name, actions.read));
+    const nearby = notice.around.filter((step) => step.thing !== id).reverse();
+    const related = chapter?.next ?? (scenic ? [earth, 'block:cosmos/sun', 'block:cosmos/moon'] : []);
+    const keys = new Set([
+      ...related,
+      ...nearby.map((step) => step.thing),
+      ...(startingPoints[notice.view.release] ?? []),
+    ]);
+    keys.delete(id);
+    const connections = [...keys].slice(0, 3).map((key) => {
+      const title = chapters[key]?.name ?? nearby.find((step) => step.thing === key)?.name ?? key;
+      return entry(key, scenic ? title.replace(/^The /, '') : title, actions.read);
+    });
     byId('context').hidden = !connections.length;
     byId('connections').replaceChildren(...connections);
     const parent = notice.around[notice.around.findIndex((step) => step.thing === id) - 1];
     write(byId('lead'), chapter?.lead ?? (parent ? `Part of ${parent.name.replace(/^The /, 'the ')}.` : ''));
-    write(byId('question'), chapter?.question ?? `Read about ${name}`);
+    write(byId('question'), scenic ? 'Read' : (chapter?.question ?? `Read about ${name}`));
+    byId('open-pages').title = chapter?.question ?? `Read about ${name}`;
     tabs.rest();
   }
   return { tabs, go, shown, overview: () => tabs.open('home', 'Home', byId('home'), () => {}) };

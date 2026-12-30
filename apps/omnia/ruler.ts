@@ -55,8 +55,16 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
     byId('width-now'),
     byId('ruler-steps'),
   ];
-  const marks = byId('ruler-marks');
-  const divisions = byId('ruler-divisions');
+  const outside = document.getElementById('world-zoom-slider');
+  const tracks = [{ axis: line, marks: byId('ruler-marks'), divisions: byId('ruler-divisions'), height: 0 }];
+  if (outside) {
+    tracks.push({
+      axis: outside,
+      marks: byId('world-zoom-marks'),
+      divisions: byId('world-zoom-divisions'),
+      height: 0,
+    });
+  }
   const valueOnLine = byId('ruler-value');
   const target = byId('width-target');
   const destinations = byId('steps-around');
@@ -79,88 +87,96 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
   /** Where each length that is named stands. */
   let shares: readonly number[] = [];
   let ruler: Ruler | undefined;
-  /** Where the hand was that holds the ruler, and whether it has moved. */
-  let hand: { y: number; readonly from: number; hasMoved: boolean } | undefined;
-
-  // Opening Scale can give the ruler its height while the picture is completely still.
   let share = 0;
-  let height = 0;
-  const fitLabels = () => {
+  const fitLabels = ({ axis, marks, height }: (typeof tracks)[number]) => {
     if (!height) return;
     let previous = -Infinity;
     for (const [at, mark] of [...marks.children].entries()) {
       const row = (shares[at] ?? 0) * height;
-      const crowded = row - previous < UNDER || Math.abs(row - share * height) < UNDER;
+      const crowded =
+        row - previous < (axis === outside ? 29 : UNDER) || Math.abs(row - share * height) < UNDER;
       mark.classList.toggle('under', crowded);
       if (!crowded) previous = row;
     }
   };
-  new ResizeObserver(() => {
-    height = line.clientHeight;
-    fitLabels();
-  }).observe(line);
 
-  const shareAt = (y: number) => {
-    const { top, height } = line.getBoundingClientRect();
-    return (y - top) / height;
-  };
-  line.addEventListener('pointerdown', ({ button, pointerId, clientY }) => {
-    if (button !== 0) return;
-    hand = { y: clientY, from: clientY, hasMoved: false };
-    line.setPointerCapture(pointerId);
-  });
-  line.addEventListener('pointermove', ({ clientY }) => {
-    if (!hand || !ruler || (!hand.hasMoved && Math.abs(clientY - hand.from) <= TREMBLE)) return;
-    const [before, now] = [hand.y, clientY].map((y) => widthAtShare(ruler as Ruler, shareAt(y)));
-    if (before && now && before !== now) act({ glide: { zoom: now / before } });
-    hand = { ...hand, y: clientY, hasMoved: true };
-  });
-  line.addEventListener('pointerup', ({ clientY }) => {
-    if (hand && !hand.hasMoved && ruler) act({ fly: { width: widthAtShare(ruler, shareAt(clientY)) } });
-  });
-  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-    line.addEventListener(end, () => {
-      hand = undefined;
+  for (const track of tracks) {
+    const { axis } = track;
+    // Opening an instrument may change its height without the picture moving.
+    new ResizeObserver(() => {
+      track.height = axis.clientHeight;
+      fitLabels(track);
+    }).observe(axis);
+
+    const shareAt = (y: number) => {
+      const { top, height } = axis.getBoundingClientRect();
+      return (y - top) / height;
+    };
+    let hand: { id: number; y: number; from: number; moved: boolean } | undefined;
+    axis.addEventListener('pointerdown', ({ button, pointerId, clientY }) => {
+      if (button !== 0 || hand || !ruler) return;
+      hand = { id: pointerId, y: clientY, from: clientY, moved: false };
+      axis.setPointerCapture(pointerId);
+    });
+    axis.addEventListener('pointermove', ({ pointerId, clientY }) => {
+      if (!hand || hand.id !== pointerId || !ruler) return;
+      if (!hand.moved && Math.abs(clientY - hand.from) <= TREMBLE) return;
+      const before = widthAtShare(ruler, shareAt(hand.y));
+      const now = widthAtShare(ruler, shareAt(clientY));
+      if (before !== now) act({ glide: { zoom: now / before } });
+      hand.y = clientY;
+      hand.moved = true;
+    });
+    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+      axis.addEventListener(end, ({ pointerId, clientY }) => {
+        if (!hand || hand.id !== pointerId) return;
+        if (end === 'pointerup' && !hand.moved && ruler) {
+          act({ fly: { width: widthAtShare(ruler, shareAt(clientY)) } });
+        }
+        hand = undefined;
+      });
+    }
+    axis.addEventListener('keydown', (event) => {
+      if (ruler && (event.key === 'Home' || event.key === 'End')) {
+        event.preventDefault();
+        act({ fly: { width: event.key === 'Home' ? ruler.smallest : ruler.largest } });
+        return;
+      }
+      const times = {
+        ArrowUp: A_KEY,
+        ArrowRight: A_KEY,
+        ArrowDown: 1 / A_KEY,
+        ArrowLeft: 1 / A_KEY,
+        PageUp: A_PAGE,
+        PageDown: 1 / A_PAGE,
+      }[event.key];
+      if (times === undefined) return;
+      event.preventDefault();
+      act({ glide: { zoom: times } });
     });
   }
-  line.addEventListener('keydown', (event) => {
-    if (ruler && (event.key === 'Home' || event.key === 'End')) {
-      event.preventDefault();
-      act({ fly: { width: event.key === 'Home' ? ruler.smallest : ruler.largest } });
-      return;
-    }
-    const times = {
-      ArrowUp: A_KEY,
-      ArrowRight: A_KEY,
-      ArrowDown: 1 / A_KEY,
-      ArrowLeft: 1 / A_KEY,
-      PageUp: A_PAGE,
-      PageDown: 1 / A_PAGE,
-    }[event.key];
-    if (times === undefined) return;
-    event.preventDefault();
-    act({ glide: { zoom: times } });
-  });
 
   return {
     opened(given) {
       ruler = given;
       const { smallest, largest } = given;
-      // The slider counts powers of ten. Its spoken value gives the actual length.
-      line.setAttribute('aria-valuemin', String(Math.log10(smallest)));
-      line.setAttribute('aria-valuemax', String(Math.log10(largest)));
-      const first = Math.floor(Math.log10(largest));
-      const count = first - Math.ceil(Math.log10(smallest)) + 1;
-      for (const [at, mark] of fitted(divisions, count, () => document.createElement('i')).entries()) {
-        place(mark, 10 ** (first - at));
-      }
       const lengths = NAMED.filter((length) => length >= smallest && length <= largest);
       shares = lengths.map((length) => shareOfWidth(given, length));
-      const all = fitted(marks, lengths.length, () => document.createElement('span'));
-      for (const [at, mark] of all.entries()) {
-        const length = lengths[at] ?? largest;
-        write(mark, shortLength(length));
-        place(mark, length);
+      const first = Math.floor(Math.log10(largest));
+      const count = first - Math.ceil(Math.log10(smallest)) + 1;
+      for (const { axis, divisions, marks } of tracks) {
+        // The slider counts powers of ten. Its spoken value gives the actual length.
+        axis.setAttribute('aria-valuemin', String(Math.log10(smallest)));
+        axis.setAttribute('aria-valuemax', String(Math.log10(largest)));
+        for (const [at, mark] of fitted(divisions, count, () => document.createElement('i')).entries()) {
+          place(mark, 10 ** (first - at));
+        }
+        const all = fitted(marks, lengths.length, () => document.createElement('span'));
+        for (const [at, mark] of all.entries()) {
+          const length = lengths[at] ?? largest;
+          write(mark, shortLength(length));
+          place(mark, length);
+        }
       }
     },
     shown({ view: { width }, around: next }) {
@@ -168,15 +184,23 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
       if (!ruler) return;
       place(here, width);
       const value = String(Math.log10(Math.min(ruler.largest, Math.max(ruler.smallest, width))));
-      if (line.getAttribute('aria-valuenow') !== value) line.setAttribute('aria-valuenow', value);
       const words = lengthInWords(width);
-      if (readout.textContent !== words) {
-        line.setAttribute('aria-valuetext', words);
-        write(readout, words);
-        write(valueOnLine, shortLength(width));
-      }
       share = shareOfWidth(ruler, width);
-      fitLabels();
+      for (const track of tracks) {
+        const { axis } = track;
+        if (axis.getAttribute('aria-valuenow') !== value) axis.setAttribute('aria-valuenow', value);
+        if (readout.textContent !== words) axis.setAttribute('aria-valuetext', words);
+        fitLabels(track);
+      }
+      if (outside && outside.style.getPropertyValue('--at') !== here.style.top) {
+        outside.style.setProperty('--at', here.style.top);
+      }
+      if (readout.textContent !== words) {
+        write(readout, words);
+        const label = shortLength(width);
+        write(valueOnLine, label);
+        if (outside) write(byId('world-zoom-value'), label);
+      }
       const under = underMiddle(around);
       for (const [at, notch] of fitted(steps, under.length, () => document.createElement('i')).entries()) {
         place(notch, under[at]?.width ?? width);

@@ -3,7 +3,7 @@ import { type ByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
-import { addressOf, askedFor, keepAddress, linkAction } from './address.ts';
+import { addressOf, askedFor, keepAddress, linkAction, setReadingKey } from './address.ts';
 import type { borderView } from './borders/view.ts';
 import { byId } from './by-id.ts';
 import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
@@ -14,6 +14,7 @@ import { followHands } from './hand.ts';
 import type { historyView } from './history/view.ts';
 import { setUpHome } from './home.ts';
 import { mountInstruments } from './instruments.ts';
+import { followLook } from './look.ts';
 import { makeNames } from './names.ts';
 import { openNewer } from './newer.ts';
 import type { Reader } from './pages/window.ts';
@@ -25,6 +26,7 @@ import { makeSteps } from './steps.ts';
 import { onceStill } from './still.ts';
 import { keepTheme, keptTheme } from './theme.ts';
 import { terrainFor, worldFor } from './world.ts';
+import { mountWorldScales } from './world-scales.ts';
 
 /*
  * The page. It opens a world, takes to the engine what a person does, and shows round the picture what the engine tells:
@@ -63,6 +65,12 @@ const engine = openEngine(place, {
 let moves = 0;
 const act = (action: Action) => {
   if ('choose' in action) panel.forget();
+  if (
+    'fly' in action ||
+    'choose' in action ||
+    ('glide' in action && ('turn' in action.glide || 'zoom' in action.glide))
+  )
+    look.release();
   if (!('find' in action)) {
     moves++;
     chronicles?.interrupt();
@@ -89,6 +97,7 @@ const stopOrGoOn = () => {
 };
 
 mountInstruments();
+mountWorldScales();
 const panel = makePanel({
   act,
   stopOrGoOn,
@@ -130,6 +139,7 @@ const pages = byId<HTMLButtonElement>('open-pages');
 const historyButton = byId<HTMLButtonElement>('history');
 const requested = new URLSearchParams(location.search);
 async function openPages(id?: string) {
+  if (id === 'daylight') return home.go('daylight');
   try {
     if (id?.startsWith('border/')) await borderCatalogue();
     if (!reader) {
@@ -267,8 +277,11 @@ const home = setUpHome({
   find() {
     finder.open();
   },
-  changed() {
+  changed(lesson) {
     reader?.activeChanged();
+    if (lesson) setReadingKey('page', 'daylight');
+    else if (new URLSearchParams(location.search).get('page') === 'daylight')
+      setReadingKey('page', undefined);
   },
   leave(id) {
     if (id === 'history') chronicles?.leave();
@@ -276,6 +289,7 @@ const home = setUpHome({
     if (id === 'find') byId<HTMLInputElement>('find-words').value = '';
   },
 });
+const look = followLook(place, names, home.shown);
 const finder = makeFinder(place, act, home.overview, read);
 for (const [id, zoom] of [
   ['closer', 0.5],
@@ -290,10 +304,11 @@ engine.listen(hear);
 followHands(place, {
   act,
   stopOrGoOn,
-  pointAt: names.pointAt,
+  pointAt: look.pointAt,
   click(x, y) {
     if (borders?.click(x, y)) return true;
-    const thing = names.hitAt(x, y);
+    const sampled = look.click(x, y);
+    const thing = sampled ? undefined : names.hitAt(x, y);
     const pick = thing ?? 'nothing';
     if (pick !== (last?.view.picked ?? 'nothing')) act({ pick });
     const goal = thing === undefined && last && goalOfClick(last, names.spotAt(x, y));
@@ -312,6 +327,7 @@ followHands(place, {
   },
   spotAt: names.spotAt,
   flyOrLetGo(what) {
+    if (what === 'let go') look.release();
     const picked = last?.view.picked;
     if (picked !== undefined) act(what === 'fly' ? { fly: { to: picked } } : { pick: 'nothing' });
   },
@@ -354,7 +370,7 @@ function hear(notice: Notice): void {
       const historyKey = requested.get('history');
       if (historyKey) void openHistory(historyKey, true);
       const page = requested.get('page');
-      if (page) void openPages(page);
+      if (page && page !== 'daylight') void openPages(page);
     }
     borders?.shown(notice);
     chronicles?.shown(notice);
@@ -362,7 +378,8 @@ function hear(notice: Notice): void {
     document.body.dataset.shown = notice.settled;
     for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps, finder.shown])
       shown(notice);
-    home.shown(notice);
+    look.shown(notice);
+    if (first && requested.get('page') === 'daylight') home.go('daylight');
     if (notice.settled !== 'not here yet') nameOnPicture();
     reader?.shown(notice);
     atRest(notice);

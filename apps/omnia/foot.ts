@@ -41,6 +41,8 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
     byId<HTMLButtonElement>('flow'),
   ];
   const [line, here, ticks] = [byId('ages'), byId('date-here'), byId('ticks')];
+  const outside = document.getElementById('world-time-slider');
+  const tracks = outside ? [line, outside] : [line];
   const [names, passing] = [byId('moments'), byId('happens')];
   const [events, count, pins] = [byId('time-events'), byId('moment-count'), byId('time-pins')];
   const preview = previewDates(line, names);
@@ -105,53 +107,68 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
     beforeTime();
     act({ glide: { pace: active?.pace ?? 'flow' } });
   });
-  const goTo = (x: number) => {
-    const { left, width } = line.getBoundingClientRect();
-    if (drawn && width > 0) act(meantOn(drawn.ages, (x - left) / width, 1 / width));
-  };
-  let pending: number | undefined;
-  let frame: number | undefined;
-  const send = () => {
-    if (pending !== undefined) goTo(pending);
-    pending = frame = undefined;
-  };
-  line.addEventListener('pointerdown', ({ button, pointerId, clientX }) => {
-    if (button !== 0) return;
+  function beginSeek() {
     if (last && !isStill(last.view.pace)) act({ pace: STILL });
     beforeTime();
     if (active) choice = active.label;
-    isHeld = true;
-    line.setPointerCapture(pointerId);
-    goTo(clientX);
-  });
-  line.addEventListener('pointermove', ({ clientX }) => {
-    if (!isHeld) return;
-    pending = clientX;
-    frame ??= requestAnimationFrame(send);
-  });
-  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-    line.addEventListener(end, () => {
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      send();
-      isHeld = false;
+  }
+  // Both tracks use the same dates. The uncertainty of a click depends on the width of the track it hit.
+  for (const track of tracks) {
+    let pointer: number | undefined;
+    let pending: number | undefined;
+    let frame: number | undefined;
+    const seek = (x: number) => {
+      const { left, width } = track.getBoundingClientRect();
+      if (drawn && width > 0) act(meantOn(drawn.ages, (x - left) / width, 1 / width));
+    };
+    const send = () => {
+      if (pending !== undefined) seek(pending);
+      pending = frame = undefined;
+    };
+    track.addEventListener('pointerdown', ({ button, pointerId, clientX }) => {
+      if (button !== 0 || isHeld || !drawn) return;
+      beginSeek();
+      isHeld = true;
+      pointer = pointerId;
+      track.setPointerCapture(pointerId);
+      seek(clientX);
+    });
+    track.addEventListener('pointermove', ({ pointerId, clientX }) => {
+      if (pointerId !== pointer) return;
+      pending = clientX;
+      frame ??= requestAnimationFrame(send);
+    });
+    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+      track.addEventListener(end, ({ pointerId }) => {
+        if (pointerId !== pointer) return;
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        send();
+        pointer = undefined;
+        isHeld = false;
+      });
+    }
+    track.addEventListener('keydown', (event) => {
+      if (event.key === ' ') {
+        event.preventDefault();
+        if (!event.repeat) byId('pause').click();
+        return;
+      }
+      const by = {
+        ArrowRight: A_KEY,
+        ArrowUp: A_KEY,
+        ArrowLeft: -A_KEY,
+        ArrowDown: -A_KEY,
+        PageUp: A_PAGE,
+        PageDown: -A_PAGE,
+        Home: -1,
+        End: 1,
+      }[event.key];
+      if (by === undefined || !drawn || !date) return;
+      event.preventDefault();
+      beginSeek();
+      act(meantOn(drawn.ages, drawn.ages.shareOf(date) + by, 1 / Math.max(1, track.clientWidth)));
     });
   }
-  line.addEventListener('keydown', (event) => {
-    const by = {
-      ArrowRight: A_KEY,
-      ArrowLeft: -A_KEY,
-      PageUp: A_PAGE,
-      PageDown: -A_PAGE,
-      Home: -1,
-      End: 1,
-    }[event.key];
-    if (by === undefined || !drawn || !date) return;
-    event.preventDefault();
-    beforeTime();
-    if (active) choice = active.label;
-    if (last && !isStill(last.view.pace)) act({ pace: STILL });
-    act(meantOn(drawn.ages, drawn.ages.shareOf(date) + by, 1 / Math.max(1, drawn.across)));
-  });
 
   names.addEventListener('click', ({ target }) => {
     if (!(target instanceof Element)) return;
@@ -202,9 +219,23 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       bar.style.width = `${((length / view.width) * aWidth).toFixed(2)}px`;
 
       const words = whenInWords(view.date, release, calendar, pace);
-      if (moment.textContent !== words) line.setAttribute('aria-valuetext', words);
+      if (moment.textContent !== words) {
+        for (const track of tracks) track.setAttribute('aria-valuetext', words);
+      }
       write(moment, words);
-      write(speed, speedInWords(pace, calendar));
+      const rate = speedInWords(pace, calendar);
+      write(speed, rate);
+      if (outside) {
+        write(byId('world-time-value'), words);
+        write(byId('world-time-speed'), isStill(view.pace) ? 'Paused' : rate);
+        const play = byId('world-time-play');
+        const pause = byId('pause');
+        if (play.title !== pause.title) {
+          play.title = pause.title;
+          play.setAttribute('aria-label', pause.title);
+          play.dataset.time = pause.dataset.time ?? 'still';
+        }
+      }
       const earth = time?.of === 'block:cosmos/earth';
       if (!earth) {
         choice = undefined;
@@ -258,9 +289,12 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       if (!drawn || !isSameLine(drawn.given, span) || drawn.across !== size.line) draw(span, dated);
       const gone = drawn?.ages.shareOf(view.date) ?? 0;
       const share = `${(100 * gone).toFixed(3)}%`;
-      line.setAttribute('aria-valuenow', String(Math.round(100 * gone)));
+      for (const track of tracks) {
+        const value = String(Math.round(100 * gone));
+        if (track.getAttribute('aria-valuenow') !== value) track.setAttribute('aria-valuenow', value);
+        if (track.style.getPropertyValue('--gone') !== share) track.style.setProperty('--gone', share);
+      }
       here.style.left = share;
-      line.style.setProperty('--gone', share);
       const current = momentAt(drawn?.moments ?? [], gone);
       write(passing, current && current.name !== words ? current.name : '');
       if (drawn && drawn.current !== current) {
@@ -291,6 +325,12 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       const { share = 0, words = '' } = dates[at] ?? {};
       write(tick, words);
       standAt(tick, share);
+    }
+    if (outside) {
+      write(byId('world-first'), dates[0]?.words ?? '');
+      write(byId('world-last'), dates.at(-1)?.words ?? '');
+      const worldPins = fitted(byId('world-time-pins'), moments.length, () => document.createElement('i'));
+      for (const [at, pin] of worldPins.entries()) standAt(pin, moments[at]?.share ?? 0);
     }
     events.hidden = moments.length === 0;
     write(count, String(moments.length));
