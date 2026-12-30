@@ -1,0 +1,5 @@
+# Slopes across adjacent height tiles
+
+At a close mountain view a straight crease could run across unrelated slopes. The renderer sampled a neighbour for the height, then ran out of that neighbour’s data while calculating the light. The [height texture](../../engine/stages/surface/relief.ts) now copies two rows and columns at every edge, including the corners. The [shader](../../kit/shaders/elevation.wgsl) takes the padding from the texture dimensions. The source tiles, number of requests, camera and sampling positions stay the same.
+
+[D-0281](../decisions/0281-height-surveys.md) gives the revised memory cost. The [test](../../tests/draw/relief.test.ts) follows a sloping plane across four tiles and checks the derivatives at the sampling distances used for lighting. It also covers missing neighbours, their return and wrapping at the date line. The [landscape guide](../handoff/landscape.md) gives three return routes. The survey can carry its own seams, and device performance still needs checking.

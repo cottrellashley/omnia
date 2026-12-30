@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'vitest';
+import { assert, describe, expect, test } from 'vitest';
 import {
   RELIEF_FLOATS,
+  RELIEF_GUTTER,
   RELIEF_LAYERS,
   RELIEF_SIZE,
   type ReadRelief,
@@ -11,6 +12,31 @@ const SIDE = 256;
 const RADIUS = 6_400_000;
 const TAU = 2 * Math.PI;
 const WIDTH = 12_000;
+
+function plane(x: number, y: number) {
+  const data = new Float32Array(SIDE * SIDE);
+  const base = SIDE * (x + 2 * y);
+  for (let i = 0; i < data.length; i++) data[i] = base + (i % SIDE) + 2 * Math.floor(i / SIDE);
+  return data;
+}
+
+function texel(x: number, y: number) {
+  return x + RELIEF_GUTTER + (y + RELIEF_GUTTER) * RELIEF_SIZE;
+}
+
+// Read the uploaded layer as a bilinear sampler with clamped edges does.
+// Tile coordinates measure from the edge. The first sample is half a texel in.
+function heightAt(pixels: Float32Array, x: number, y: number) {
+  const clamp = (n: number) => Math.max(0, Math.min(n + RELIEF_GUTTER - 0.5, RELIEF_SIZE - 1));
+  const u = clamp(x);
+  const v = clamp(y);
+  const mix = (a: number, b: number, t: number) => a + (b - a) * (t - Math.floor(t));
+  const row = (j: number) => {
+    const at = j * RELIEF_SIZE;
+    return mix(pixels[at + Math.floor(u)] as number, pixels[at + Math.ceil(u)] as number, u);
+  };
+  return mix(row(Math.floor(v)), row(Math.ceil(v)), v);
+}
 
 function inspect(block: Float32Array, level: number, x: number, y: number) {
   const n = block[4 * level] as number;
@@ -108,30 +134,50 @@ describe('streamed relief', () => {
       const a = layers.get(first?.layer as number);
       const b = layers.get(last?.layer as number);
       expect(a?.length).toBe(RELIEF_SIZE ** 2);
-      expect(a?.[RELIEF_SIZE]).toBe(3 * y + n - 1);
-      expect(b?.[2 * RELIEF_SIZE - 1]).toBe(3 * y);
-      expect(a?.[0]).toBe(3 * (y - 1) + n - 1);
-      expect(a?.[1]).toBe(3 * (y - 1));
-      expect(a?.[RELIEF_SIZE + 1]).toBe(3 * y);
+      expect(a?.[texel(0, 0)]).toBe(3 * y);
+      for (const d of [1, 2]) {
+        expect(a?.[texel(-d, 0)]).toBe(3 * y + n - 1);
+        expect(b?.[texel(SIDE - 1 + d, 0)]).toBe(3 * y);
+        expect(a?.[texel(-d, -d)]).toBe(3 * (y - 1) + n - 1);
+        expect(a?.[texel(0, -d)]).toBe(3 * (y - 1));
+      }
     }
   });
 
-  test('a sloping surface has identical gradients through all four gutters, including diagonal samples', async () => {
-    const { settle, layers } = fixture(async (_z, x, y) => {
-      const data = new Float32Array(SIDE * SIDE);
-      const base = SIDE * (x + 2 * y);
-      for (let i = 0; i < data.length; i++) data[i] = base + (i % SIDE) + 2 * Math.floor(i / SIDE);
-      return data;
-    });
+  test('each gutter and corner contains both rows of the neighbouring survey in order', async () => {
+    const { settle, layers } = fixture(async (_z, x, y) => plane(x, y));
     const block = await settle(0, 0, 0, WIDTH, 1);
     const half = (block[8] as number) / 2;
     const cell = inspect(block, 2, half, half);
     expect(cell?.missing).toBe(0);
     const pixels = layers.get(cell?.layer as number);
     const base = SIDE * 3 * half;
-    for (const x of [0, 1, 128, 256, 257]) {
-      for (const y of [0, 1, 128, 256, 257]) {
-        expect(pixels?.[x + RELIEF_SIZE * y]).toBe(base + (x - 1) + 2 * (y - 1));
+    const positions = [-2, -1, 0, 127, SIDE - 1, SIDE, SIDE + 1];
+    for (const x of positions) {
+      for (const y of positions) expect(pixels?.[texel(x, y)]).toBe(base + x + 2 * y);
+    }
+  });
+
+  test('a sloping surface keeps its gradient and zero curvature on both sides of a four-way join', async () => {
+    const { settle, layers } = fixture(async (_z, x, y) => plane(x, y));
+    const block = await settle(0, 0, 0, WIDTH, 1);
+    const half = (block[8] as number) / 2;
+    // local_relief samples both sides of the same pixel. A clamped outer tap
+    // would change the slope and draw a false ridge on this plane.
+    const step = 0.85;
+    const positions = [-0.125, 0, 0.125, 127.25];
+    for (const x of positions) {
+      for (const y of positions) {
+        const tx = Math.floor(x / SIDE);
+        const ty = Math.floor(y / SIDE);
+        const tile = inspect(block, 2, half + tx, half + ty);
+        const pixels = layers.get(tile?.layer as number);
+        assert.isDefined(pixels);
+        const h = (dx: number, dy: number) => heightAt(pixels, x - tx * SIDE + dx, y - ty * SIDE + dy);
+        expect(h(0, 0)).toBeCloseTo(3 * SIDE * half + x + 2 * y - 1.5, 7);
+        expect((h(step, 0) - h(-step, 0)) / (2 * step)).toBeCloseTo(1, 7);
+        expect((h(0, step) - h(0, -step)) / (2 * step)).toBeCloseTo(2, 7);
+        expect(4 * h(0, 0) - h(step, 0) - h(-step, 0) - h(0, step) - h(0, -step)).toBeCloseTo(0, 7);
       }
     }
   });
@@ -186,13 +232,22 @@ describe('streamed relief', () => {
     let online = false;
     const { settle, frame, calls, layers } = fixture(async (z, x, y) => {
       if (!online && y === 2 ** (z - 1) && x === 2 ** (z - 1)) throw new Error('offline');
-      return new Float32Array(SIDE ** 2).fill(x);
+      return plane(x, y);
     });
     const block = await settle(0);
     const x = (block[8] as number) / 2;
     const edge = inspect(block, 2, x - 1, x);
     expect((edge?.missing as number) & 2).toBe(2);
-    expect(layers.get(edge?.layer as number)?.[2 * RELIEF_SIZE - 1]).toBe(x - 1);
+    const above = inspect(block, 2, x, x - 1);
+    const diagonal = inspect(block, 2, x - 1, x - 1);
+    const base = 3 * SIDE * x;
+    for (const d of [0, 1]) {
+      expect(layers.get(edge?.layer as number)?.[texel(SIDE + d, 0)]).toBe(base - 1);
+      expect(layers.get(above?.layer as number)?.[texel(0, SIDE + d)]).toBe(base - 2);
+      // The tile to the south can still supply the last value on each missing row.
+      const corner = layers.get(diagonal?.layer as number);
+      for (const i of [0, 1]) expect(corner?.[texel(SIDE + i, SIDE + d)]).toBe(base - 1 + 2 * d);
+    }
     expect(inspect(block, 2, x, x)).toBeUndefined();
     const count = calls.length;
     online = true;
@@ -201,7 +256,12 @@ describe('streamed relief', () => {
     const back = await settle(16_000);
     expect(inspect(back, 2, x, x)?.arrival).toBe(0);
     expect((inspect(back, 2, x - 1, x)?.missing as number) & 2).toBe(0);
-    expect(layers.get(edge?.layer as number)?.[2 * RELIEF_SIZE - 1]).toBe(x);
+    for (const d of [0, 1]) {
+      expect(layers.get(edge?.layer as number)?.[texel(SIDE + d, 0)]).toBe(base + d);
+      expect(layers.get(above?.layer as number)?.[texel(0, SIDE + d)]).toBe(base + 2 * d);
+      const corner = layers.get(diagonal?.layer as number);
+      for (const i of [0, 1]) expect(corner?.[texel(SIDE + i, SIDE + d)]).toBe(base + i + 2 * d);
+    }
   });
 
   test('a ten-metre view loads the finest survey and keeps it through closer zooms', async () => {
