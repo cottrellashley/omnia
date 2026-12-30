@@ -1,5 +1,7 @@
 # What does a contribution change?
 
+For a district, a surface that changes over time or an event at a place, start with [world modules](world-modules.md).
+
 **People exploring Omnia should experience one extraordinary world. People building Omnia should be able to work on one small part of it.**
 
 Start with a question. Can the contribution make a claim using a kind of fact Omnia already understands? If so, let the author supply those facts. When a change alters what the world does, check it with the people responsible for the experience. A one-line change to the Moon’s orbit deserves more scrutiny than a thousand dated places.

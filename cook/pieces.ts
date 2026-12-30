@@ -138,7 +138,9 @@ export function piecesOf(world: World): Readonly<Record<string, string>> {
     ...world.specimens.flatMap((specimen) => fieldsOf(calledSpecimen(specimen.id), specimen)),
     ...world.descents.flatMap((descent) => fieldsOf(calledDescent(descent.of), descent)),
     ...world.journeys.flatMap((journey) => fieldsOf(`journey "${journey.name}"`, journey)),
-    ...world.typicalGrounds.flatMap((ground) => fieldsOf(calledTypical(ground.of), ground)),
+    ...world.typicalGrounds.flatMap((ground) =>
+      fieldsOf(calledTypical(ground.of), block.typical(ground.of) ?? ground),
+    ),
     ...world.climates.flatMap((climate) => fieldsOf(calledClimate(climate.of), climate)),
     ...world.knownGrounds.flatMap((ground) => fieldsOf(calledKnown(ground.of), ground)),
     ...world.sources.flatMap((source) => fieldsOf(`source ${source.id}`, source)),

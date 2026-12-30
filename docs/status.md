@@ -10,6 +10,8 @@ Last updated: 30 December 2026.
 
 ## Now
 
+**[World modules](handoff/world-modules.md)** add the Chicago Loop, Wicker Park, Muir Inlet and ancient Lake Bonneville. Search for a district or a dated event. [Page counts](measurements/2026-12-30-modules.md) distinguish the synthetic scaling tests from these limited surveys.
+
 **[One sky](log/2026-12-30-one-sky.md)** integrates the early thermal volume, the moving web, assembling galaxies, the Moon-forming encounter and a saved destination that can wait through a rewind. The branch is under review. See [deep space](handoff/deep-space.md) for inspection routes and the distinction between prepared fields and illustrative motion.
 
 **[Earth continuity](decisions/0285-earth-continuity.md).** Keep the same place when changing the order of a zoom and rewind. [Shared visits](handoff/moving-and-time.md#sharing-a-visit) keep the land or coordinates choice through a turn in space and the next descent. Inspect the park, the dated shore and the retreating ice on the [audit routes](handoff/landscape.md#repeat-the-earth-audit). Check the status of a pending plate lookup before reading a seek result. Terrain can recover while the view is stationary.

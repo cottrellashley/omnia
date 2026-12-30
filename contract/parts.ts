@@ -35,6 +35,7 @@ import type { Tilting } from './tilt.ts';
 import { addSpan, compareDates, type ExactDate, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, duration, inOrder } from './time/life.ts';
+import { SURFACES, type Surface } from './typical.ts';
 
 /** One piece of how a thing or a happening is drawn. */
 export type Part = MapOnGlobe | Body | Ground | Swarm | Cloud | Catalogue | Lines;
@@ -124,6 +125,8 @@ export interface PlateTurn {
 }
 
 export interface MapLayer {
+  /** What this layer contributes directly to typical ground wherever the globe has it. */
+  readonly surface?: Surface;
   readonly name: string;
   readonly look: string;
   /**
@@ -378,6 +381,7 @@ function isHalfTurn(before: PlateTurn, turn: PlateTurn): boolean {
 
 function layer(terms: Terms): Reader<MapLayer> {
   const fields = record<MapLayer>({
+    surface: optional(oneOf(...SURFACES)),
     name: andThen(name, (name, given) => {
       if (name !== PICTURE) return name;
       return refuse(given, 'The picture of a map goes by that word. Give another name.');
@@ -396,6 +400,9 @@ function layer(terms: Terms): Reader<MapLayer> {
     ),
   });
   return andThen(fields, (layer, given) => {
+    if (layer.surface && layer.shown !== 'always') {
+      say(inside(given, 'surface'), 'A physical surface must be shown in every view.');
+    }
     if (layer.shown === 'never' && layer.material === undefined) {
       say(
         inside(given, 'shown'),

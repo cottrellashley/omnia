@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { agesOf, momentAt, momentsOn, type Tick, ticksOn } from '../../apps/omnia/ages.ts';
+import { agesOf, localEarth, momentAt, momentsOn, type Tick, ticksOn } from '../../apps/omnia/ages.ts';
 import { whenInWords } from '../../apps/omnia/words.ts';
 import type { TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
@@ -293,6 +293,32 @@ describe('what took place', () => {
         .map(({ name }) => name)
         .slice(0, 3),
     ).toEqual(['Everywhere', 'On its star', 'On its moon']);
+  });
+
+  test('a region sees its own events and shared history without removing distant marks', () => {
+    const earth = 'block:cosmos/earth';
+    const line = { ...ofThePlanet, of: earth };
+    const moments = momentsOn(line, ages, [
+      past('Shared', 1e9, { years: 2e9 }),
+      past('Inlet', 1.5e9, {
+        ...at(ALL, STAR, earth),
+        years: 1e9,
+        where: { thing: earth, ground: [179.95, 58], width: 40000 },
+      }),
+      past('Flood', 2e9, {
+        ...at(ALL, STAR, earth),
+        where: { thing: earth, ground: [-74, 40.6], plate: 'none' },
+      }),
+    ]);
+    const share = moments.find(({ name }) => name === 'Flood')?.share ?? -1;
+    const caption = (longitude: number, latitude: number, width: number) =>
+      momentAt(moments, share, localEarth(earth, [longitude, latitude], width))?.name;
+    expect(caption(-74, 40.6, 1000)).toBe('Flood');
+    expect(caption(-179.9, 58, 1000)).toBe('Inlet');
+    expect(caption(-113, 41, 850000)).toBe('Shared');
+    expect(caption(-113, 41, 20000000)).toBe('Flood');
+    expect(localEarth(PLANET, [-74, 40], 40000)).toBeUndefined();
+    expect(localEarth(earth, undefined, 40000)).toBeUndefined();
   });
 
   test('stands at its date, or in the middle of the room that it takes', () => {

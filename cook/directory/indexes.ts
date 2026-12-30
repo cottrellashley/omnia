@@ -34,7 +34,9 @@ export function namesIn(block: Block, onGlobes: TownsOnGlobes = new Map()): Piec
   const entries = [
     ...block.things.flatMap((id) => {
       const { parent, ...thing } = block.thing(id);
-      const entries = called(block, { ...thing, of: { thing: id }, at: id, around: parent });
+      const width = block.ground(id)?.arrival;
+      const of = width === undefined ? { thing: id } : { thing: id, width };
+      const entries = called(block, { ...thing, of, at: id, around: parent });
       return entries.map((entry) => {
         const town = towns.of(id, entry.from, entry.until);
         return town ? { ...entry, of: { thing: id, town } } : entry;
@@ -42,9 +44,16 @@ export function namesIn(block: Block, onGlobes: TownsOnGlobes = new Map()): Piec
     }),
     ...block.happenings.flatMap(({ id, where, ...happening }) => {
       const at = where === 'everywhere' ? block.root : where.thing;
+      const place = where !== 'everywhere' &&
+        where.width !== undefined &&
+        where.ground && {
+          on: at,
+          at: where.ground,
+          width: where.width,
+        };
       return called(block, {
         ...happening,
-        of: { happening: id, from: happening.life.start.date },
+        of: { happening: id, from: happening.life.start.date, ...(place && { place }) },
         at,
         around: at,
       });

@@ -486,6 +486,8 @@ A recipe says what a thing is, where and when it was, how sure that is, where it
 
 ## The engine knows kinds, and never things
 
+[Independent modules](decisions/0294-world-modules.md) contribute facts, assets and events through the common recipe reader. A new kind or a surface shader can be added as one reviewed file and indexed automatically. An authoring boundary is independent of a page boundary. Adjacent disjoint surfaces with identical clocks and rules may share a drawing layer. The same physical surface feeds generated local ground. A named event on fixed ground can give the width at which a search flight reaches it.
+
 Nothing in the engine is special. The Earth, the Moon and their collision are entries in the block, and so will be the birth of Saturn, the asteroid that ended the age of the dinosaurs, and every great extinction. Any of them can be added, changed or taken out, and no code changes.
 
 **The laws are authored once, and the world follows from them** (R46). A recipe holds facts, and nobody writes down what follows from them. A train goes by behind a tree, and part of it is hidden, because of where the two stand and how large they are. Every law gives its answer directly from the facts and the date, so any date opens at once and looks the same by every way to it. What has to be worked out step by step, such as a collision, runs in the cook, and comes out as facts with dates. Decision note [D-0029](decisions/0029-the-laws-are-authored-once.md) says how far the design holds to this.

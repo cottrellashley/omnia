@@ -9,7 +9,7 @@ import { warmthOf } from '../../../kit/looks/warmth.ts';
 import { LAID } from '../../../kit/shaders/pieces.ts';
 import { numbersOfDate } from '../../plan/dated.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
-import { heldByCover, isCoverLate, showsThrough, tonedIn } from '../../plan/land.ts';
+import { depthBelow, heldByCover, isCoverLate, showsThrough, tonedIn } from '../../plan/land.ts';
 import { fillsPicture, isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
 import type {
   AxesSeen,
@@ -189,10 +189,7 @@ export class BallNumbers {
       this.balls.broken(row + 24, ...box);
       const cloudy = cloudsOver(ball, radius);
       if (cloudy > 0) this.isCloudy = true;
-      const under = plan.lands.reduce(
-        (most, land) => (land.on === thing ? Math.max(most, land.under) : most),
-        0,
-      );
+      const under = depthBelow(plan, thing);
       const coarse = this.#coarse(ball);
       const picture = this.#picture(ball, globe?.picture, ground);
       this.isPictured ||= picture > 0;

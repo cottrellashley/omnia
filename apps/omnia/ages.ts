@@ -1,5 +1,7 @@
+import { directionOf, dot } from '../../contract/directions.ts';
 import type { TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
+import { NO_PLATE, type Pair } from '../../contract/places.ts';
 import type { Release } from '../../contract/release.ts';
 import type { Calendar } from '../../contract/time/calendar.ts';
 import {
@@ -111,6 +113,8 @@ function slowsDownAt(flow: Flow): ExactDate | undefined {
 
 /** Something that took place in the life that a line goes over. */
 export interface Moment {
+  /** A fixed place on the globe. The line keeps all its marks even as the eye moves. */
+  readonly place?: { readonly ground: Pair; readonly width: number };
   readonly name: string;
   /** Where it stands on the line. What took a while stands in the middle of its room, and not where it began. */
   readonly share: number;
@@ -178,14 +182,23 @@ export function momentsOn(
   return happened
     .filter((one) => (isInIt(one) || isRoundIt(one)) && isInItsLife(one))
     .toSorted((one, other) => Number(isInIt(other)) - Number(isInIt(one)) || other.rank - one.rank)
-    .flatMap(({ names: [name], life }): Moment[] => {
+    .flatMap(({ names: [name], life, where }): Moment[] => {
       if (!name) return [];
       const [start, end] = [life.start.date, life.end?.date ?? to];
       const first = ages.shareOf(start);
       const isMoment = compareDates(end, addSpan(start, A_MOMENT)) === 0;
       const last = isMoment ? first : ages.shareOf(end);
       // At the end of the line time stands still, so what is over there would be named for ever.
-      const until = { from: first, to: Math.max(last, ages.shareOf(dateAfter(flow, start, STAYS))) };
+      const until = {
+        from: first,
+        to: Math.max(last, ages.shareOf(dateAfter(flow, start, STAYS))),
+        ...(where !== 'everywhere' &&
+          where.thing === of &&
+          where.ground &&
+          (where.plate ?? NO_PLATE) === NO_PLATE && {
+            place: { ground: where.ground, width: where.width ?? 0 },
+          }),
+      };
       // What takes no room stands at its own date, to the last digit.
       if (last - first < A_POINT) {
         return [{ name: name.name, share: first, date: start, doubt: life.start.doubt, ...until }];
@@ -198,13 +211,33 @@ export function momentsOn(
     });
 }
 
+interface Local {
+  readonly ground: Pair;
+  readonly width: number;
+}
+
+/** Only narrow the suggestions when a region of Earth is under the eye. */
+export function localEarth(of: Id | undefined, ground: Pair | undefined, width: number): Local | undefined {
+  return of === 'block:cosmos/earth' && ground && width < 2_000_000 ? { ground, width } : undefined;
+}
+
+/** Allow the extent of a regional event and some room around an unscaled point in a city. */
+function nearby(place: Local, eye: Local): boolean {
+  const metres = Math.max(10_000, (place.width + eye.width) / 2);
+  return (
+    dot(directionOf(place.ground), directionOf(eye.ground)) >= Math.cos(Math.min(Math.PI, metres / 6_371_000))
+  );
+}
+
 /**
  * What goes on at a place on a line, or has just passed: the last that began there. Of two that began together it is the
  * one that goes on for longer.
  */
-export function momentAt(moments: readonly Moment[], share: number): Moment | undefined {
+export function momentAt(moments: readonly Moment[], share: number, local?: Local): Moment | undefined {
   return moments
-    .filter(({ from, to }) => from <= share && share < to)
+    .filter(
+      ({ from, to, place }) => from <= share && share < to && (!local || !place || nearby(place, local)),
+    )
     .toSorted((one, other) => one.from - other.from || one.to - other.to)
     .at(-1);
 }

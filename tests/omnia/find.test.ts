@@ -90,6 +90,13 @@ describe('what stands beside a name', () => {
 describe('the way to it', () => {
   const entry = { name: 'The town', language: 'en', typed: 'the town', at: 'block:one/town', rank: 5 };
 
+  test('can arrive inside the local survey while choosing its owner', () => {
+    const of = { ...THING.of, width: 530 };
+    expect(wayTo({ ...entry, of, from: day(0) }, day(100), { present: PRESENT })).toEqual([
+      { fly: { to: entry.at, width: 530 } },
+    ]);
+  });
+
   test('is a flight alone where the thing is there already', () => {
     expect(wayTo({ ...entry, ...THING, from: day(0) }, day(100), { present: PRESENT })).toEqual([
       { fly: { to: 'block:one/town' } },
@@ -109,6 +116,17 @@ describe('the way to it', () => {
     });
     const late = { ...entry, ...THING, from: day(200) };
     expect(wayTo(late, day(100), { present: PRESENT })[0]).toEqual({ date: PRESENT });
+  });
+
+  test('a local event lands at the feature, including when the date is already right', () => {
+    const moment = { ...entry, of: { ...MOMENT.of, place: PLACE }, from: day(-50), at: PLACE.on };
+    const doubt = { days: 10, nanoseconds: 0 };
+    for (const now of [day(-50), day(400)]) {
+      expect(wayTo(moment, now, { present: PRESENT }, new Map([[MOMENT.of.happening, doubt]]))).toEqual([
+        { date: day(-50), doubt, over: PLACE },
+        { fly: { place: PLACE } },
+      ]);
+    }
   });
 
   test('to a town leads down to its houses by daylight, on the very date where it stands', () => {

@@ -55,12 +55,21 @@ export function* onTypicalGround({ typicalGrounds, typicalTowns }: Records): Fau
 export function* underItsMaps({ parts, typicalGrounds }: Records): Faults {
   for (const held of typicalGrounds) {
     const { of, under } = held.value;
+    const declared = new Set<string>();
     const layers = parts.flatMap(({ value }) => {
       if (value.kind !== 'map on a globe' || value.of !== of) return [];
-      return value.layers.map(({ name }) => name);
+      return value.layers.map(({ name, surface }) => {
+        if (surface) declared.add(name);
+        return name;
+      });
     });
     for (const [u, { layers: named }] of under.entries()) {
       for (const [at, name] of named.entries()) {
+        if (declared.has(name))
+          yield held.wrong(
+            ['under', u, 'layers', at],
+            `The layer "${name}" already declares its surface. Give it only once.`,
+          );
         if (layers.includes(name)) continue;
         const said = `No map of "${of}" has a layer "${name}".${perhaps(name, layers)} Correct the name, or leave it out.`;
         yield held.wrong(['under', u, 'layers', at], said);

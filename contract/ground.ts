@@ -38,6 +38,8 @@ import { type Life, lifeOnGround } from './time/life.ts';
 export interface Ground extends OfAnyKind<'ground'> {
   /** How wide it is, in metres. It is round. */
   readonly across: number;
+  /** Width in metres on finding a name, when the first view should be inside the survey. */
+  readonly arrival?: number;
   /** The way that is up in every picture of it, in degrees from the north of its middle toward east (`tilt.ts`). */
   readonly heading: number;
   /** The size in metres of the smallest thing that its layers show. */
@@ -174,6 +176,7 @@ export function ground(terms: Terms): Reader<Ground> {
       return say(given, 'A thing has one ground, so it goes by no name of its own. Leave the "name" out.');
     },
     across: metres,
+    arrival: optional(metres),
     heading: optional(
       number('degrees, from 0 up to 360', (angle) => angle >= 0 && angle < 360),
       0,

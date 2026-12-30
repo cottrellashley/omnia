@@ -1,5 +1,6 @@
 import type { Action, Goal } from '../../engine/act/actions.ts';
 import type { Around, Shown } from '../../engine/act/notices.ts';
+import { localEarth } from './ages.ts';
 import { byId, fitted, write } from './by-id.ts';
 import { stepAt } from './ruler.ts';
 import { withoutArticle } from './words.ts';
@@ -14,6 +15,11 @@ import { withoutArticle } from './words.ts';
 /** Where a click on a step flies. What lies elsewhere on the globe is not under the middle, so the eye has to go there. */
 export function goalOf({ thing, width, isElsewhere }: Around): Goal {
   return isElsewhere ? { to: thing } : { width };
+}
+
+/* At close range, the next step should not suggest a town on another coast. */
+export function stepsHere(around: readonly Around[], local: boolean): readonly Around[] {
+  return local ? around.filter(({ isElsewhere, isOnGround }) => !isElsewhere || !isOnGround) : around;
 }
 
 export function makeSteps(act: (action: Action) => void): (shown: Shown) => void {
@@ -51,7 +57,8 @@ export function makeSteps(act: (action: Action) => void): (shown: Shown) => void
 
   return (shown) => {
     const before = around;
-    ({ around } = shown);
+    const { time, view } = shown;
+    around = stepsHere(shown.around, !!localEarth(time?.of, view.angles.ground, view.width));
     const here = stepAt(around, shown.view.width);
     const buttons = fitted(row, around.length, () => {
       const made = document.createElement('button');

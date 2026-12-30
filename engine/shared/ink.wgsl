@@ -108,6 +108,9 @@ fn round_the_nearer(here: Piece, at: vec2f, wide: f32, depth: f32) -> Found {
       let there = piece_at(place, wide);
       if there.thing < ON_GROUND { continue; }
       if here.thing < ON_GROUND && (there.thing & GOES_OVER) != 0 { continue; }
+      // A surveyed surface and the procedural ground outside it can have different
+      // depths at their common rim. The join is not the silhouette of a cliff.
+      if (here.thing & LAND) != 0 && (here.thing ^ there.thing) == GOES_OVER { continue; }
       if (there.thing & THIN_AS_INK) != 0 { continue; }
       if step == 1 {
         let cut = cut_beside(there.edge, side);

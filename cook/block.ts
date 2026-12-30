@@ -18,6 +18,7 @@ import type { Thing } from '../contract/things.ts';
 import type { TypicalGround } from '../contract/typical.ts';
 import type { World } from '../contract/world.ts';
 import { type CoverMap, mapOfGround } from './ground/cover.ts';
+import { batched, withSurfaces } from './map/batches.ts';
 
 /** What the recipes of a world say, each at hand by what it belongs to. */
 export interface Block {
@@ -94,22 +95,27 @@ function laidOut(world: World): Block {
   const balls = new Map(parts.flatMap((part) => (part.kind === 'body' ? [[part.of, part]] : [])));
   const catalogues = new Map(parts.flatMap((part) => (part.kind === 'catalogue' ? [[part.of, part]] : [])));
   const grounds = new Map(parts.flatMap((part) => (part.kind === 'ground' ? [[part.of, part]] : [])));
-  const maps = parts
-    .filter((part) => part.kind === 'map on a globe')
-    .toSorted((a, b) => inOrder(a.name, b.name))
-    .map((map): MapInBlock => {
-      const [told, layers] = [
-        map.layers.filter(isNeverShown),
-        map.layers.filter((layer) => !isNeverShown(layer)),
-      ];
-      return { ...map, layers: layers.map(withCarriers), ...(told.length > 0 && { told }) };
-    });
+  // Explicit local surfaces have the last word over broad material maps, including hidden ones.
+  const physical = (map: MapOnGlobe) => Number(map.layers.some((layer) => layer.surface));
+  const maps = batched(
+    parts
+      .filter((part) => part.kind === 'map on a globe')
+      .toSorted((a, b) => inOrder(a.of, b.of) || physical(a) - physical(b) || inOrder(a.name, b.name)),
+  ).map((map): MapInBlock => {
+    const [told, layers] = [
+      map.layers.filter(isNeverShown),
+      map.layers.filter((layer) => !isNeverShown(layer)),
+    ];
+    return { ...map, layers: layers.map(withCarriers), ...(told.length > 0 && { told }) };
+  });
   const mapsOf = Map.groupBy(maps, ({ of }) => of);
   const matter = parts
     .filter((part) => part.kind === 'swarm' || part.kind === 'cloud')
     .toSorted((a, b) => inOrder(a.name, b.name));
   const matterOf = Map.groupBy(matter, ({ of }) => of);
-  const typical = new Map(world.typicalGrounds.map((ground) => [ground.of, ground]));
+  const typical = new Map(
+    world.typicalGrounds.map((ground) => [ground.of, withSurfaces(ground, mapsOf.get(ground.of) ?? [])]),
+  );
   const climates = new Map(world.climates.map((climate) => [climate.of, climate]));
   const known = new Map(world.knownGrounds.map((ground) => [ground.of, ground]));
   const covers = new Map<Id, readonly MapInBlock[]>();

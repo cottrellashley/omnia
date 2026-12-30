@@ -4,7 +4,16 @@ import { compareDates } from '../../contract/time/dates.ts';
 import { isByFlow, isStill, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { LineOfTime, Shown } from '../../engine/act/notices.ts';
-import { type Ages, agesOf, type Dated, type Moment, momentAt, momentsOn, ticksOn } from './ages.ts';
+import {
+  type Ages,
+  agesOf,
+  type Dated,
+  localEarth,
+  type Moment,
+  momentAt,
+  momentsOn,
+  ticksOn,
+} from './ages.ts';
 import { byId, fitted, write } from './by-id.ts';
 import { isAtEnd } from './ends.ts';
 import { meant, meantOn } from './meant.ts';
@@ -251,7 +260,8 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       line.setAttribute('aria-valuenow', String(Math.round(100 * gone)));
       here.style.left = share;
       line.style.setProperty('--gone', share);
-      const { name = '' } = momentAt(drawn?.moments ?? [], gone) ?? {};
+      const { name = '' } =
+        momentAt(drawn?.moments ?? [], gone, localEarth(time.of, view.angles.ground, view.width)) ?? {};
       write(passing, name === words ? '' : name);
     },
   };

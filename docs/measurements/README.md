@@ -2,7 +2,7 @@
 
 This folder holds the files of numbers that the rig writes on the two measure laptops. They are the only source of any claim of speed in this repository.
 
-**There are no files yet.** The measuring page is ready, and neither measure laptop has run it.
+[Module scale](2026-12-30-modules.md) counts cooked pages and dependencies in synthetic worlds. It makes no claim of speed. **There are no laptop timing files yet.** The measuring page is ready, and neither measure laptop has run it.
 
 ## For the owner: how to run the measuring page
 

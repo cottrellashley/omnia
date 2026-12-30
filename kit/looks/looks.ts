@@ -40,6 +40,7 @@ import skinCode from './skin.wgsl?raw';
 import smokeCode from './smoke.wgsl?raw';
 import starCode from './star.wgsl?raw';
 import sulphurCode from './sulphur.wgsl?raw';
+import { SURFACE_LOOKS } from './surface-looks.ts';
 import thickCloudCode from './thick-cloud.wgsl?raw';
 import type { Colour } from './warmth.ts';
 import whiteCloudCode from './white-cloud.wgsl?raw';
@@ -173,6 +174,7 @@ const LOOKS: Readonly<Record<string, Look>> = {
     living: true,
     afar: [1, 0.8, 0.62],
   },
+  ...SURFACE_LOOKS,
 };
 
 const NAMES = Object.keys(LOOKS);

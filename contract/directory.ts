@@ -142,8 +142,8 @@ export interface NameEntry extends Pick<NameByDate, 'name' | 'language'> {
    * Where a thing is no more than a name on a ground, and a table has a town of that name there, it says which one.
    */
   readonly of:
-    | { readonly thing: Id; readonly town?: TownNamed }
-    | { readonly happening: Id; readonly from: ExactDate }
+    | { readonly thing: Id; readonly town?: TownNamed; readonly width?: number }
+    | { readonly happening: Id; readonly from: ExactDate; readonly place?: Omit<TownNamed, 'largest'> }
     | { readonly town: TownNamed };
   /** The thing that shows it: the one that is called so, the one at which the happening takes place, or a town's globe. */
   readonly at: Id;
