@@ -38,7 +38,7 @@ The ice of the last 3.6 million years follows the outlines of Batchelor and othe
 
 ## The Solar System: `solar-system`
 
-`write-today.ts.txt` writes the planets and moons as they stand today, out of the numbers in `bodies.ts.txt`. `birth.ts.txt` writes the small worlds and the great impact. `theia.ts.txt` fits the way of Theia, so that it meets the Earth on the day of the impact. If the way of the Earth changes, run it again.
+`write-today.ts.txt` writes the planets and moons as they stand today, out of the numbers in `bodies.ts.txt`. `birth.ts.txt` writes the small worlds and the great impact. `theia.ts.txt` fits the way of Theia, so that it meets the Earth on the day of the impact. If the way of the Earth changes, run it again. Run the current script with Node from the repository root. Its output replaces Theia's orbit keys and zero. Its four directions go in the launch phase of the [Earth recipe](../../../content/cosmos/solar-system.yaml). The archived writers predate the [three paths for hot material](../../decisions/0291-impact-and-transfer.md). Keep that phase, Theia's frame and compression and the new orbit if rebuilding the rest.
 
 ## Looking at it: `looking`
 

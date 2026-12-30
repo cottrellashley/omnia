@@ -81,3 +81,39 @@ test.each(['not there', 'wrong'] as const)(
     expect(visitor.shown?.tracking).toBe('unavailable');
   },
 );
+
+test('a waiting place can switch to fixed coordinates while its outline is offline', async () => {
+  const navigation = { root: 'block:hand/all', wholeUntil: midnight(2), distantBodies: [] };
+  const world = { ...HAND, release: { ...HAND.release, navigation } };
+  const limited = await pagesOn((await cooked(world)).shelf);
+  const host = new Host(limited);
+  let offline = true;
+  host.faultOf = (key) =>
+    offline && 'layers' in (limited.get(key)?.unpacked ?? {}) ? 'no answer' : undefined;
+  const visitor = new Visitor(host, world.release.name);
+  const open = viewOf('all', 1e6, { stars: [90, 0] }, { date: midnight(1), release: world.release.name });
+  const view = { ...here, pin: { follows: 'place' as const } };
+  visitor.act({ open, source: 'link', intent: { view, tracking: 'land' } });
+  const first = visitor.act({ date: destination });
+  visitor.goOn(900);
+  expect(host.wentWrong).toBeGreaterThan(0);
+  expect(visitor.isWaiting(first)).toBe(true);
+  expect(visitor.view.chosen).toBe(navigation.root);
+  expect(visitor.shown?.intent?.tracking).toBe('land');
+  expect(visitor.shown?.intentPending).toBe(true);
+  expect(visitor.shown?.tracking).toBeUndefined();
+  visitor.act({ turn: [0.05, 0] });
+  visitor.act({ follow: 'coordinates' });
+  visitor.goOn(100);
+  expect(visitor.refused.map(({ number }) => number)).toContain(first);
+  expect(visitor.shown?.intent?.tracking).toBe('coordinates');
+  expect(visitor.shown?.intentPending).toBeUndefined();
+  visitor.act({ date: destination });
+  visitor.goOn(100);
+  expect(visitor.view.date).toEqual(destination);
+  expect(visitor.shown?.tracking).toBe('coordinates');
+  offline = false;
+  visitor.goOn(3000);
+  expect(visitor.view.angles.ground).toEqual(here.angles.ground);
+  expect(visitor.view.pin).toEqual({ follows: 'place' });
+});

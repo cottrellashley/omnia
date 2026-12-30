@@ -4,12 +4,13 @@ import type { DrawPass, Pass } from '../../gpu/passes.ts';
 import { giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader, type ShaderPiece } from '../../gpu/shaders.ts';
 import { keptWhileNeeded } from '../../gpu/spare.ts';
-import type { Sight } from '../../plan/eye.ts';
+import { numbersOf, type Sight } from '../../plan/eye.ts';
 import type { Plan } from '../../plan/plan.ts';
 import { GLARE } from '../../plan/space.ts';
 import { BILLOWS, makeBillows } from './billows.ts';
 import { Bodies } from './bodies.ts';
 import { ARM } from './discs.ts';
+import { makeFields } from './fields.ts';
 import { Gases } from './gas.ts';
 import gasCode from './gas.wgsl?raw';
 import glowCode from './glow.wgsl?raw';
@@ -41,7 +42,7 @@ export interface SpaceStage {
    * Takes in what a plan says of deep space. It is drawn until the next plan comes. A picture that follows another one,
    * with so many of them `aSecond`, may take a part of its glow from there.
    */
-  take(plan: Plan, held: CataloguesHeld, sight: Sight, aSecond?: number): void;
+  take(plan: Plan, held: CataloguesHeld, sight: Sight, aSecond?: number, eye?: Float32Array): void;
   /** Whether the last picture took a part of its glow from the one before. */
   readonly leansBack: boolean;
   /** Draws onto this picture from now on. */
@@ -100,7 +101,14 @@ export async function buildSpace(
   };
   const lens = pool('lens', 16, GPUBufferUsage.UNIFORM);
   const ofParts = pool('parts of the glow', PARTS_BYTES, GPUBufferUsage.UNIFORM);
-  const [members, stars, halos, gas, glow, joined, laid, billows, threads] = await Promise.all([
+  const volume = shader('glow', glowCode, EYE, ARMS, BEHIND, PARTS);
+  const lightOf = (forming: boolean) =>
+    drawing(forming ? 'forming' : 'glow', volume, INNER, LAY, {
+      SIDE: BILLOWS.side,
+      LAST: BILLOWS.levels - 1,
+      FORMING: Number(forming),
+    });
+  const [members, stars, halos, gas, glow, forming, joined, laid, billows, threads] = await Promise.all([
     buildMembers(chip, sight, lens.at(0)),
     drawing('stars', shader('stars', starsCode, EYE, POINTS, SEEN), format, ADD, {
       FIRST_BODY,
@@ -109,10 +117,8 @@ export async function buildSpace(
     }),
     drawing('halos', shader('halos', halosCode, EYE, POINTS, SEEN), INNER, ADD, { FIRST_BODY }),
     drawing('gas', shader('gas', gasCode, EYE, BEHIND, PARTS, GRID), INNER, LAY),
-    drawing('glow', shader('glow', glowCode, EYE, ARMS, BEHIND, PARTS), INNER, LAY, {
-      SIDE: BILLOWS.side,
-      LAST: BILLOWS.levels - 1,
-    }),
+    lightOf(false),
+    lightOf(true),
     drawing('joined', shader('joined', joinedCode, EYE, BEHIND, PARTS), INNER),
     drawing('laid', shader('laid', laidCode, EYE, BEHIND), format, { color: COVER, alpha: UNTOLD }),
     makeBillows(chip),
@@ -120,6 +126,7 @@ export async function buildSpace(
   ]);
 
   const [matters, gases, bodies, ofLens] = [new Matters(), new Gases(), new Bodies(), roomFor(16)];
+  const fields = makeFields(device);
   const things = pool('things that glow', matters.things.bytes.byteLength);
   const allMatters = pool('what glows and what dims', matters.matters.bytes.byteLength);
   const allGases = pool('gas of webs', gases.bytes);
@@ -175,7 +182,16 @@ export async function buildSpace(
       return [read(glows[0], glows[1]), read(glows[1], glows[0])] as const;
     };
     const listed = [sight, lens.at(0), members.points.at(0), members.before.at(0), depths];
-    const shining = [things.at(0), allMatters.at(0), billows.view, billows.sampler];
+    const shining = [
+      sight,
+      things.at(0),
+      allMatters.at(0),
+      billows.view,
+      billows.sampler,
+      depths,
+      ofParts.at(0),
+      fields.view,
+    ];
     let readsGas: GPUBindGroup | undefined;
     return {
       light,
@@ -185,7 +201,8 @@ export async function buildSpace(
       reads: {
         stars: reading(stars, listed),
         halos: reading(halos, listed),
-        glow: reading(glow, [sight, ...shining, depths, ofParts.at(0)]),
+        glow: reading(glow, shining),
+        forming: reading(forming, shining),
         gas(cubes) {
           const tornBy = [billows.view, billows.sampler];
           readsGas ??= reading(gas, [sight, allGases.at(0), ...cubes, ...tornBy, depths, ofParts.at(0)]);
@@ -206,15 +223,16 @@ export async function buildSpace(
     get leansBack() {
       return leansBack;
     },
-    take(plan, held, sight, aSecond) {
+    take(plan, held, sight, aSecond, eye = numbersOf(sight)) {
       // A flat picture is one of the ground, and no sky shows over it.
       const { exposure, width } = plan;
       const shown: Sky = sight.perspective > 0 ? plan : { exposure, width, strewn: [], points: [] };
       const { strewn, points: seen } = shown;
       drawn = sight.pixels;
       const lensNow = lensOf(sight, exposure);
-      members.take(shown, held, lensNow);
+      members.take(shown, held, lensNow, eye);
       matters.take(strewn, width, sight, lensNow);
+      if (matters.fields.size) fields.take(matters.fields);
       gases.take(strewn, sight);
       bodies.take(seen, width, sight, exposure);
       if (matters.count.things > 0) {
@@ -272,8 +290,8 @@ export async function buildSpace(
             pass.draw(3, gases.count);
           }
           if (matters.count.things > 0) {
-            pass.setPipeline(glow);
-            pass.setBindGroup(0, there(inner).reads.glow);
+            pass.setPipeline(matters.forming ? forming : glow);
+            pass.setBindGroup(0, there(inner).reads[matters.forming ? 'forming' : 'glow']);
             pass.draw(4, matters.count.things);
           }
         },
@@ -324,7 +342,7 @@ interface Inner {
   /** The pixels of the glow that a picture works out where it takes the others from the one before. */
   readonly fresh: GPUTextureView;
   readonly halos: GPUTextureView;
-  readonly reads: Readonly<Record<'stars' | 'halos' | 'glow', GPUBindGroup>> &
+  readonly reads: Readonly<Record<'stars' | 'halos' | 'glow' | 'forming', GPUBindGroup>> &
     /** One for each of the two pictures that the glow may be in. */
     Readonly<Record<'joined' | 'laid', readonly [GPUBindGroup, GPUBindGroup]>> & {
       /** The gas of webs, along the threads that these cubes hold. */

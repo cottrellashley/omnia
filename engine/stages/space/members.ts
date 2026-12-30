@@ -6,7 +6,7 @@ import { buildShader } from '../../gpu/shaders.ts';
 import type { Plan } from '../../plan/plan.ts';
 import { FULL, NEAREST, ROOM, THINNEST, TOGETHER } from '../../plan/space.ts';
 import countedCode from './counted.wgsl?raw';
-import { LAID, Laying } from './laying.ts';
+import { LAID, LastLayout, Laying } from './laying.ts';
 import type { Lens } from './lens.ts';
 import { type CataloguesHeld, Listed } from './listed.ts';
 import membersCode from './members.wgsl?raw';
@@ -14,8 +14,8 @@ import { ARMS, GRID, POINTS } from './pieces.ts';
 import { POINT_BYTES } from './points.ts';
 
 /**
- * The members of all swarms, and the lights of a catalogue, laid out by the chip for each picture. Nothing of them is kept
- * from one to the next.
+ * The chip lays out the members of the swarms and catalogue. Their positions and light can stay on it while
+ * the ground loads or a surface changes, provided every input to that calculation remains identical.
  */
 export interface Members {
   /** The points of a picture. Those of the members stand in their own part, and the bodies behind all of them. */
@@ -28,7 +28,12 @@ export interface Members {
   /** How many eighths of cells the last plan names. */
   readonly eighths: number;
   /** Takes in the swarms of a plan, and its catalogue. */
-  take(plan: Pick<Plan, 'strewn' | 'catalogue' | 'width'>, held: CataloguesHeld, lens: Lens): void;
+  take(
+    plan: Pick<Plan, 'strewn' | 'catalogue' | 'width'>,
+    held: CataloguesHeld,
+    lens: Lens,
+    eye: Float32Array,
+  ): void;
 }
 
 /** The first of the bodies in the list of points. */
@@ -84,6 +89,8 @@ export async function buildMembers(
   const laidOut = [swarms, bands, cells, eighths, points, seenIn, lights].map((pool) => pool.at(0));
   const layingOutReads = reading(layingOut, [sight, ...laidOut]);
   const countingReads = reading(counting, [seenIn.at(0), before.at(0), squares.at(0), lens]);
+  const last = new LastLayout();
+  let needed = false;
 
   return {
     points,
@@ -92,11 +99,13 @@ export async function buildMembers(
     get eighths() {
       return laying.count.eighths;
     },
-    take({ strewn, catalogue, width }, held, lens) {
+    take({ strewn, catalogue, width }, held, lens, eye) {
       const found = catalogue && held.catalogue(catalogue.page);
       const anew = found && listed.take(catalogue.page, found);
       if (anew) lights.write(0, anew);
       laying.take(strewn, width, lens, found && catalogue);
+      needed = last.changed(laying, eye, !!anew);
+      if (!needed) return;
       const { written } = laying;
       for (const name of Object.keys(numbers) as (keyof typeof numbers)[]) {
         if (written[name].byteLength > 0) numbers[name].write(0, written[name]);
@@ -104,7 +113,7 @@ export async function buildMembers(
     },
     pass: {
       name: 'members laid out',
-      isNeeded: () => laying.count.eighths > 0,
+      isNeeded: () => needed && laying.count.eighths > 0,
       work(pass) {
         pass.setPipeline(layingOut);
         pass.setBindGroup(0, layingOutReads);
@@ -112,6 +121,7 @@ export async function buildMembers(
         pass.setPipeline(counting);
         pass.setBindGroup(0, countingReads);
         pass.dispatchWorkgroups(1);
+        last.drawn();
       },
     },
   };

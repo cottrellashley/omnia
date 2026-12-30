@@ -7,6 +7,7 @@ import type { Ball, Centre, Chosen, Crossing, Eye, Need, OrbitSeen, Plan, ThingS
 import { catalogueAhead, catalogueRead } from './catalogues.ts';
 import { pagesOf } from './cuts.ts';
 import { atItsDate, lampsOn } from './dated.ts';
+import { ejectaIn } from './ejecta.ts';
 import { paceOf } from './flow.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { type GroundOnBall, landsRead } from './land.ts';
@@ -97,6 +98,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const extent = { width: 1, perspective: stand.perspective };
   const things = withClearRings(allSeen, extent, view, (thing) => known.outside(thing)?.parent);
   const rings = ringsIn(here, stand, view.date, halves);
+  const ejecta = ejectaIn(here, stand, view.date, halves);
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
   const asked = pagesOfThings(known, view);
   const light = lightIn(here, width, (thing) => drawnAsBall.has(thing));
@@ -117,6 +119,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     orbits: orbitsBeside(matter, orbitsSeen(here, stand, view, halves)),
     ...light,
     ...(rings.length > 0 && { rings }),
+    ...(ejecta.length > 0 && { ejecta }),
     ...space,
     ...(listed.catalogue && { catalogue: listed.catalogue }),
     globes: [...read.globes.values()].map(({ globe }) => {

@@ -11,6 +11,7 @@ import type { Swarm } from '../../contract/swarms.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Frame, Window } from '../../contract/view.ts';
+import type { EjectaSeen } from './ejecta.ts';
 import type { Box } from './eye.ts';
 import type { RingsSeen } from './rings.ts';
 import type { SamplesSeen } from './samples.ts';
@@ -63,6 +64,8 @@ export interface Plan {
   readonly shadows: readonly Shadow[];
   /** The rings round the balls. Left out where no ball in the picture has any. */
   readonly rings?: readonly RingsSeen[];
+  /** Hot material in flight. Present only during a visible transfer. */
+  readonly ejecta?: readonly EjectaSeen[];
   /** The globes that are drawn from tiles: two at most, from the middle of the picture outward. */
   readonly globes: readonly Globe[];
   /** What is strewn round the things in the picture, such as the stars of a galaxy and its gas. The farthest comes first. */
@@ -750,6 +753,8 @@ interface Part {
   readonly arms: number;
   /** The share of it that is there at the date. */
   readonly there: number;
+  /** Progress into the web, independent of the light at that date. Absent on older, fully gathered webs. */
+  readonly gathering?: number;
 }
 
 /** A great many things of one sort. Each is laid out on the chip, from the rule. */
@@ -787,6 +792,15 @@ export interface CellSeen {
 }
 
 export interface CloudSeen extends Part {
+  /** Two spatial samples and how far between them the cloud has come. */
+  readonly field?: {
+    readonly first: string;
+    readonly next: string;
+    readonly share: number;
+    readonly kelvin: number;
+  };
+  /** How far a forming disc has come. Absent for an ordinary cloud. */
+  readonly assembly?: number;
   readonly rule: Pick<Cloud, 'seed' | 'spread' | 'rags' | 'light' | 'dims'>;
   /**
    * With how much of its light it is drawn: more than 0, and up to 1. It is less than 1 while a part of it is there before

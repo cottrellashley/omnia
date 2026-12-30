@@ -105,6 +105,8 @@ Send `{ follow: 'land' }` over a planet before moving its clock to follow the pa
 
 The site includes `tracking=land` or `tracking=coordinates` in the address when the visitor chose a mode. An ocean point can have no plate even with land selected. Sharing that point saves the land choice so a later drag can find a plate. Older place links with a plate resume land tracking and older place links without a plate resume fixed coordinates.
 
+When a rewind closes the way to a place, its choice travels inside [the waiting destination](../decisions/0289-sharing-a-waiting-destination.md). Save `shown.intent` with the visible view and pass the pair back to `open`. The mode in that intent belongs to the place, even when the visible universe has no ground.
+
 A client can send `{ open: view, tracking: 'land' }` or `{ open: view, tracking: 'coordinates' }` to restore the choice before the first movement. Pass `tracking` alongside `view` at engine startup for the same effect. Use `requestedTracking(shown.tracking)` to turn a lookup status back into a choice. A scripted `{ open: view }` alone keeps its original behaviour.
 
 ### Waiting for a plate

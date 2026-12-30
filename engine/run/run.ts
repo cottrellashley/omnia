@@ -6,6 +6,7 @@ import { isChanging } from '../brain/clock.ts';
 import { phaseFor, runOn } from './beat.ts';
 import { runningNow } from './going.ts';
 import { everyPicture, type PictureTime } from './loop.ts';
+import { isDistant, isWaiting, onlyWhole } from './navigation.ts';
 import { type Painting, paintedIn, painting } from './painting.ts';
 import type { Held, Parts } from './parts.ts';
 import { nextVisit, type Visit } from './visit.ts';
@@ -88,9 +89,17 @@ function runVisit(
   }
 
   /** Answers whoever looks for a name, and says whether it could. It changes nothing, so no view follows from it. */
-  function hasAnswered({ action: { find: typed }, number }: Asked<Search>): boolean {
-    const found = parts.found(typed);
-    if (found) tell({ found, typed, number });
+  function hasAnswered({ action: { find: typed }, number }: Asked<Search>, view: View | undefined): boolean {
+    const navigation = parts.release?.navigation;
+    if (navigation && !view) return false;
+    const found = view && onlyWhole(navigation, view) ? [] : parts.found(typed);
+    if (found) {
+      const open =
+        navigation && view
+          ? found.filter(({ at }) => !isDistant(navigation, at) && !isWaiting(navigation, at, view))
+          : found;
+      tell({ found: open, typed, number });
+    }
     return found !== undefined;
   }
 
@@ -113,11 +122,11 @@ function runVisit(
     isOpened = true;
     if (parts.happened && !isToldOfTimes) tell({ happened: parts.happened });
     isToldOfTimes = parts.happened !== undefined;
-    seeking = seeking.filter((one) => !hasAnswered(one));
 
     const known = { release, moves, wayTo: (id: string) => parts.wayTo(id) };
     const next = nextVisit(visit, { asked, size, ...time }, known);
-    const { view, run, glide, flight, place, tracking } = next.visit;
+    const { view, run, glide, flight, place, tracking, dormant } = next.visit;
+    seeking = seeking.filter((one) => !hasAnswered(one, view));
     const pin = place?.latest
       ? 'pending'
       : tracking === 'land' && view?.pin.follows === 'place' && !view.pin.rides
@@ -145,7 +154,12 @@ function runVisit(
       paint.painted === shown.painting.painted &&
       (parts.terrainDegraded === true) === shown.terrainDegraded &&
       isSame(quality, shown.quality);
-    const isAsked = !isAsBefore || hasNews || next.done.length > 0 || place?.latest !== visit.place?.latest;
+    const isAsked =
+      !isAsBefore ||
+      hasNews ||
+      next.done.length > 0 ||
+      place?.latest !== visit.place?.latest ||
+      dormant !== visit.dormant;
     // A chip that is too slow for all the pixels rests while the view does, and so does the beat. Later that goes on from there.
     const isSlow = parts.drawnAt(size, true).across < best.across;
     if (!isStill && (isMoving || !isSlow)) beat = runOn(beat, time.passed / time.aSecond);
@@ -154,7 +168,7 @@ function runVisit(
     if (view && drawing && (isAsked || (parts.loops !== undefined && phase !== shown?.phase))) {
       const held = parts.show(drawing, { ...size, quality, beat: phase }, paint.painted, goesOn);
       const settled = settledAs(held, {
-        isOnItsWay: Boolean(glide ?? flight ?? paint.change ?? place?.latest),
+        isOnItsWay: Boolean(glide ?? flight ?? paint.change ?? place?.latest ?? dormant?.place?.latest),
         isRunning: Boolean(run),
         isEased: drawn.across < best.across,
         leansBack: parts.leansBack === true,
@@ -164,17 +178,34 @@ function runVisit(
       if (isAsked || settled !== shown?.settled || terrainDegraded !== shown?.terrainDegraded) {
         const lineOfTime = moves.timeAt(view);
         const surface = held !== 'not here yet' && parts.surface;
+        const { navigation } = release;
+        const whole = onlyWhole(navigation, view);
+        const available = ({ thing }: { readonly thing: string }) =>
+          whole
+            ? thing === navigation?.root
+            : !isDistant(navigation, thing) && !isWaiting(navigation, thing, view);
+        const names = parts.names ?? [];
+        const around = moves.aroundAt(view);
         notice = {
           picture: next.visit.picture,
+          ...(dormant?.place?.latest && { intentPending: true }),
+          ...(dormant && {
+            intent: {
+              view: dormant.view,
+              ...(dormant.tracking && { tracking: dormant.tracking }),
+              ...(dormant.inFull !== undefined && { full: dormant.inFull }),
+            },
+          }),
+          ...(next.redirected && { redirected: next.redirected }),
           view,
           quality,
           chosen: moves.aboutAt(view),
           pace: moves.paceOf(view),
           settled,
           ...(pin && { tracking: pin }),
-          names: parts.names ?? [],
+          names: navigation ? names.filter(available) : names,
           ...(surface && { surface }),
-          around: moves.aroundAt(view),
+          around: navigation ? around.filter(available) : around,
           ...(lineOfTime && { time: lineOfTime }),
           done: next.done,
           ...(terrainDegraded && { terrainDegraded }),

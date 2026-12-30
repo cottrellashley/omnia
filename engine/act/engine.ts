@@ -28,7 +28,7 @@ export interface Engine {
   end(): void;
 }
 
-export interface Wanted extends Pick<OpenView, 'tracking'> {
+export interface Wanted extends Pick<OpenView, 'intent' | 'source' | 'tracking'> {
   /** The address of the folder of the release, which bears its name. The cook leaves it so. */
   readonly release: string;
   /** An optional height survey for one body. This comes from the host, never from a visitor's link. */
@@ -61,7 +61,18 @@ const NOT_OURS = [
  */
 export function openEngine(
   place: HTMLElement,
-  { release, terrain, view, tracking, theme = THEMES[0], isStill, onStays, deferForms }: Wanted,
+  {
+    release,
+    terrain,
+    view,
+    intent,
+    tracking,
+    source,
+    theme = THEMES[0],
+    isStill,
+    onStays,
+    deferForms,
+  }: Wanted,
 ): Engine {
   const listeners = makeListeners();
   /** What was asked for and is neither done nor refused yet, by its number. */
@@ -74,7 +85,8 @@ export function openEngine(
   let isLost = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  if (view) ask({ open: view, ...(tracking && { tracking }) });
+  if (view)
+    ask({ open: view, ...(intent && { intent }), ...(source && { source }), ...(tracking && { tracking }) });
   const picture = fillPlace(place, (size) => worker.say({ size }));
   const worker = keepWorker({ freshCanvas: picture.freshCanvas, opening, hear, ...(onStays && { onStays }) });
   return {
@@ -116,7 +128,16 @@ export function openEngine(
   function opening(): Opening {
     const tracking = requestedTracking(last?.tracking);
     const stood: Asked[] = last
-      ? [{ action: { open: last.view, ...(tracking && { tracking }) }, number: 0 }]
+      ? [
+          {
+            action: {
+              open: last.view,
+              ...(tracking && { tracking }),
+              ...(last.intent && { intent: last.intent }),
+            },
+            number: 0,
+          },
+        ]
       : [];
     return {
       release: new URL(release, document.baseURI).href,

@@ -43,6 +43,7 @@ import { buildSystem } from '../stages/system/system.ts';
 import {
   asksForAllLooks,
   asksForCrowds,
+  asksForEjecta,
   asksForGround,
   asksForNear,
   asksForPaint,
@@ -285,6 +286,15 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
           rings = stage;
         },
       },
+      {
+        isIn: asksForEjecta,
+        isRare: true,
+        async build() {
+          await system.buildEjecta();
+          // A resize can have replaced the depth texture while the pipeline was being prepared.
+          system.over(picture.depths);
+        },
+      },
       { isIn: asksForGround, build: bringGround },
       {
         isIn: (plan) => needsUnder(plan) || tonedIn(plan) > 0,
@@ -469,7 +479,8 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       crowds?.take(plan, held, { pixels: drawn, lit: sight.lit ?? 0 });
       const highest = Math.max(close?.ground.between?.[1] ?? 0, crowds?.between?.[1] ?? 0);
       const nearest = nearestOver(plan, sight, highest);
-      sights.write(0, numbersOf(sight, nearest));
+      const eye = numbersOf(sight, nearest);
+      sights.write(0, eye);
       sights.write(1, numbersOf(onScreen, nearest));
       if (surface.take(plan, sight, held, sky.next(follows), reliefUnder)) sky.want();
       const how = { tall: close?.ground.between, isMoving: follows, isLate };
@@ -482,7 +493,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       paint.take(plan, sight);
       winter.take(plan);
       light.take(plan, sight.drawn > 0);
-      space?.take(plan, held, sight, follows ? plan.window.quality.pictures : undefined);
+      space?.take(plan, held, sight, follows ? plan.window.quality.pictures : undefined, eye);
       rings?.take(plan, sight);
       close?.ink.take(plan, sight, style, paints);
       system.take(plan, onScreen);

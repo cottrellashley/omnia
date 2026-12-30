@@ -54,7 +54,8 @@ const engine = openEngine(place, {
   theme,
   isStill: wantsLessMotion,
   ...(terrain && { terrain }),
-  ...(linked && { view: linked }),
+  ...(opening && { view: opening.open, source: opening.source }),
+  ...(opening?.intent && { intent: opening.intent }),
   ...(opening?.tracking && { tracking: opening.tracking }),
 });
 let moves = 0;
@@ -88,7 +89,7 @@ const panel = makePanel({
   act,
   stopOrGoOn,
   going: () => going,
-  linkNow: () => (last ? addressOf(last.view, theme, last.tracking) : location.href),
+  linkNow: () => (last ? addressOf(last.view, theme, last.tracking, last.intent) : location.href),
   paint(chosen) {
     paint(chosen);
     keepTheme(chosen);
@@ -105,14 +106,14 @@ const address = keepAddress((request) => {
   else if (view.faults) panel.wrongLink(view.faults);
 });
 const nameOnPicture = listSources(byId<HTMLDetailsElement>('sources'), byId('owed'), release);
-const atRest = onceStill(({ view, tracking }) => {
-  address.write(view, theme, tracking);
+const atRest = onceStill(({ view, tracking, intent }) => {
+  address.write(view, theme, tracking, intent);
   panel.sayAloud();
 });
 
 const standsOpen = openNewer(() => {
   // A picture that is still coarse has not left its link in the address yet.
-  if (last) address.write(last.view, theme, last.tracking);
+  if (last) address.write(last.view, theme, last.tracking, last.intent);
   location.reload();
 });
 
@@ -281,14 +282,21 @@ function hear(notice: Notice): void {
     foot.happened(notice.happened);
     finder.happened(notice.happened);
   } else if ('found' in notice) finder.found(notice);
-  else if ('refused' in notice) {
-    panel.refused(notice);
-  } else if ('chip' in notice) panel.chip(notice);
+  else if ('refused' in notice) panel.refused(notice);
+  else if ('chip' in notice) panel.chip(notice);
   else if ('line' in notice) panel.line(notice);
   else if ('broken' in notice) panel.broken(notice.broken);
   else {
     const first = !last;
     last = notice;
+    if (notice.redirected === 'parent') {
+      const parent = notice.around.find(({ thing }) => thing === notice.view.chosen)?.name;
+      panel.warn(
+        `This link points to an individual star. The view now follows ${parent ?? 'its surroundings'}.`,
+      );
+    }
+    if (notice.redirected === 'selection')
+      panel.warn('The selected star in this link is now visible only as part of the surrounding sky.');
     if (first) {
       borderButton.hidden = world !== 'cosmos';
       const borderKey = requested.get('borders');

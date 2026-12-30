@@ -492,15 +492,30 @@ phases:
   - { date: -4540966000, takes: 1 day, radius: 6.16e6, look: molten, material: rock, state: molten }
   - { date: -4540916000, takes: 250000 years, radius: 6.16e6, look: cooling crust, material: rock }
   # The great impact. For two days nothing of it holds still.
-  - {
-      date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:22" },
-      takes: 5 hours,
-      radius: 6.371008e6,
-      look: molten,
-      material: rock,
-      state: molten,
-      surface: not stable,
-    }
+  - date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:22" }
+    takes: 5 hours
+    radius: 6.371008e6
+    look: molten
+    material: rock
+    state: molten
+    surface: not stable
+    # The date is disputed. This is a worked example of a rapid origin.
+    # The fixed directions meet the native incoming orbit and the Moon's
+    # first orbit. Its radius grows from 200 to 1,737.4 km over eight hours.
+    ejecta:
+      seed: 68133
+      from: [156.5412575172, -22.5537862494]
+      pole: [173.217, 66.561]
+      to: [-8.8851404088, 27.6292821749]
+      axis: [166.524, 62.295]
+      distance: 2.399e7
+      period: 10.2232 hours
+      after: 878 minutes
+      takes: 8 hours
+      mass: 1.05e23
+      fallback: 0.27
+      escape: 0.03
+      core: 0.0015254238611047803
   # Rock boils off it, and its air is rock as well, with clouds of melted rock. For a thousand years it shines like a small
   # star, until all of that has rained down.
   - {

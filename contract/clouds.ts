@@ -1,5 +1,6 @@
 import { kelvin, type ShareByDate, share, sharesByDate, watts } from './amounts.ts';
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+import { fields as cloudFields, type Field } from './fields.ts';
 import type { Light } from './parts.ts';
 import {
   andThen,
@@ -42,8 +43,13 @@ export interface Cloud extends OfAnyKind<'cloud'> {
    * of it lies. It is thicker further in, and thinner further out. In a disc with arms, this is the mean of all round.
    */
   readonly dims?: number;
-  /** The share of it that is there. Without this, all of it is. In a web, it has not come together before all of it is. */
+  /** The share of its light at a date, by default all. A web with a gathering history moves independently of this.
+   * Other webs follow the original rule and come together as they light up. */
   readonly there?: readonly ShareByDate[];
+  /** Progress of a young luminous disc from infalling groups to settled gas. Independent of its total power. */
+  readonly assembly?: readonly ShareByDate[];
+  /** A dated temperature and a prepared pattern in the co-moving volume of a ball. */
+  readonly field?: readonly Field[];
 }
 
 /** The light of something hot. In a web, the knots where its threads meet may have a colour of their own. */
@@ -67,7 +73,19 @@ export interface Line {
 
 export function cloud(terms: Terms): Reader<Cloud> {
   const fields = record<Cloud>({
-    ...ofAnyKind('cloud', terms, 'material', 'state', 'spread', 'rags', 'light', 'dims', 'there'),
+    ...ofAnyKind(
+      'cloud',
+      terms,
+      'material',
+      'state',
+      'spread',
+      'rags',
+      'light',
+      'dims',
+      'there',
+      'assembly',
+      'field',
+    ),
     look: name,
     material: substance('Say what the cloud is made of.'),
     state: optional(name),
@@ -85,9 +103,31 @@ export function cloud(terms: Terms): Reader<Cloud> {
       }),
     ),
     there: optional(sharesByDate(terms)),
+    assembly: optional(sharesByDate(terms)),
+    field: optional(cloudFields(terms)),
   });
   return andThen(fields, (cloud, given) => {
     const { spread, light, dims } = cloud;
+    if (cloud.field) {
+      if (!('ball' in spread) || !light || !('kelvin' in light) || dims) {
+        return say(inside(given, 'field'), 'A field belongs to a ball glowing by its heat alone.');
+      }
+      if (light.kelvin !== cloud.field[0]?.kelvin) {
+        return say(inside(given, 'field'), 'Start the field at the temperature of its light.');
+      }
+    }
+    if (cloud.assembly) {
+      const field = inside(given, 'assembly');
+      if (!('disc' in spread) || spread.disc.hole || spread.disc.arms || !light || dims) {
+        return say(field, 'Give "assembly" to a glowing disc without a hole, arms or dimming.');
+      }
+      if (cloud.assembly.some(({ share }, at, keys) => share < (keys[at - 1]?.share ?? 0))) {
+        return say(
+          field,
+          'The share of assembly goes up with the date. Put changes of brightness in "there".',
+        );
+      }
+    }
     if ('web' in spread) return gasOfWeb(cloud, given);
     if (light && 'knots' in light && light.knots) {
       return say(

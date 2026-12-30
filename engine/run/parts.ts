@@ -93,6 +93,8 @@ export interface Moves {
   turned(view: View, hand: Hand, size: Size): View;
   /** Nothing, while a page is not here yet that says what the view is about. */
   zoomed(view: View, width: number): View | undefined;
+  /** A system with a distant body at its centre stops at the handover to that body. */
+  nearestWidth?(view: View): number | undefined;
   /**
    * On the way the pin can take up the place under the eye. Which plate carries that is asked apart. It gives nothing
    * while a page is not here yet that says what the view is about on the way to the date. With a doubt it goes to the date

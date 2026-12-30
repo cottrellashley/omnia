@@ -68,7 +68,10 @@ export class Gases {
     const start = (at * BYTES) / 4;
     const { real } = this.#room;
     real.set([...right, radius / one], start);
-    real.set([...up, THICK * (1 + (AT_FIRST - 1) * (1 - there))], start + 4);
+    const gathered = cloud.gathering ?? there;
+    const loose = 1 - gathered;
+    const stretch = cloud.gathering === undefined ? loose : loose * loose * loose;
+    real.set([...up, THICK * (1 + (AT_FIRST - 1) * stretch)], start + 4);
     real.set([...toward, web.focus.away / one], start + 8);
     real.set([...eyeFrom(thing.axes, thing.at, one, perspective), one / web.focus.deep], start + 12);
     real.set([...shiftOf(rule.seed), TORN * rule.rags], start + 16);
@@ -77,5 +80,6 @@ export class Gases {
       colourOfHeat(knots).map((part) => part * light),
       start + 24,
     );
+    real[start + 27] = cloud.gathering ?? 1;
   }
 }

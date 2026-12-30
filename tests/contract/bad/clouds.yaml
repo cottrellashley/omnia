@@ -127,3 +127,27 @@ spread:
     radius: 1e5 # says: This ends 100 km from the middle of "block:good/ball", which is a ball with a radius of 5,000 km. So all of it lies inside the ball, and nobody sees it. Count from the middle, and give more.
 dims: 0.5
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Assembly without a disc to settle into
+part: cloud
+of: block:good/all
+look: gas
+material: gas
+seed: 1
+spread: { ball: { radius: 1e10 } }
+light: { watts: 1e30, kelvin: 5000 }
+assembly: [{ date: 1800, share: 0 }, { date: 1900, share: 1 }] # says: Give "assembly" to a glowing disc without a hole, arms or dimming.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Running the history of a disc backwards in the recipe
+part: cloud
+of: block:good/all
+look: gas
+material: gas
+seed: 1
+spread: { disc: { radius: 1e10, thick: 1e8 } }
+light: { watts: 1e30, kelvin: 5000 }
+assembly: [{ date: 1800, share: 1 }, { date: 1900, share: 0 }] # says: The share of assembly goes up with the date. Put changes of brightness in "there".
+evidence: [{ source: block:good/source, sure: made up }]

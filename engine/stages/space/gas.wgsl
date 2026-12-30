@@ -25,6 +25,7 @@ struct Gas {
   // One empty place takes so many widths of the view.
   width: f32,
   knots: vec3f,
+  gathering: f32,
 }
 
 @group(0) @binding(0) var<uniform> eye: Eye;
@@ -119,8 +120,19 @@ fn met(gas: Gas, place: vec3f, step: vec3f, pixel: f32) -> vec3f {
   let veil = VEIL.x * long * exp(-dot(way, way) / (2 * VEIL.y * VEIL.y * gas.thick * gas.thick));
   let rough = exp(gas.torn * (pattern.x - MEAN));
   let warm = saturate(1.6 * knot.x + pattern.z - 0.5);
-  return ((core + veil) * thread.w * mix(gas.threads, gas.knots, warm) + SHEET * long * knot.y * gas.threads) * rough
-    + KNOT * long * knot.x * gas.knots;
+  let strands = (core + veil) * thread.w * mix(gas.threads, gas.knots, warm);
+  let sheets = SHEET * long * knot.y * gas.threads;
+  let lights = KNOT * long * knot.x * gas.knots;
+  if (gas.gathering == 1) { return (strands + sheets) * rough + lights; }
+  // The broad component gives way to sheets, then fine strands and knots. A thread covers more area when it is wide.
+  let left = 1 - gas.gathering;
+  let remaining = left * left;
+  let spread = 1 + 3 * remaining * left;
+  let veil_light = (0.011 + 0.012 * pattern.y) * long * gas.threads;
+  let thin = (1 - remaining) / spread;
+  let broad = (1 - remaining * remaining * left) * (1 + 5 * left);
+  return (thin * strands + broad * sheets) * rough + gas.gathering * lights
+    + remaining * veil_light * (0.25 + 0.75 * rough);
 }
 
 // Against the middle of a thread: how bright the veil round it is and how many times wider, a knot, and a sheet.

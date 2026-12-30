@@ -119,6 +119,40 @@ describe.for([...WAYS, EACH_ITS_OWN] as const)('what grows %s', (grows) => {
   });
 });
 
+test('a jump to any age reads only a search path and its two neighbours, even on the finest clock', () => {
+  const start = RELEASE.first;
+  const tick = (at: number) => addSpan(start, spanOfSteps(BigInt(at)));
+  const count = 2 ** 14 + 1;
+  let reads = 0;
+  // Each pair of ticks adds two metres. Count dates read even on the very first jump.
+  const sizes = Array.from({ length: count }, (_, at) => ({
+    metres: 1 + 2 * at,
+    get date() {
+      reads += 1;
+      return { date: tick(2 * at), doubt: { days: 0, nanoseconds: 0 } };
+    },
+  }));
+  const growth: Growth = { grows: 'evenly', sizes };
+  const last = 2 * (count - 1);
+  const jumps = [last - 1, 1, last, 0, 731, 732, last + 1, 21, -1];
+  for (const at of [...jumps, ...jumps.toReversed()]) {
+    reads = 0;
+    expect(reachAt(growth, start, tick(at))).toBe(1 + Math.min(last, Math.max(0, at)));
+    expect(reads).toBeLessThanOrEqual(Math.ceil(Math.log2(count + 1)) + 2);
+  }
+});
+
+test('finds a peak in a history too long to pass as arguments to one call', () => {
+  const count = 2 ** 18;
+  const peak = 100_000;
+  const doubt = { days: 0, nanoseconds: 0 };
+  const sizes = Array.from({ length: count }, (_, day) => ({
+    metres: count - Math.abs(day - peak),
+    date: { date: { day, nanoseconds: 0 }, doubt },
+  }));
+  expect(largestOf({ grows: 'evenly', sizes })).toBe(count);
+});
+
 test('only what grows in steps ever jumps', () => {
   /** How much changes in the last nanosecond before each size, as a share of the larger of the two that lie round it. */
   const jumps = (grows: Grows) => {

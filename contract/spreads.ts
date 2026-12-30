@@ -1,4 +1,4 @@
-import { share } from './amounts.ts';
+import { type ShareByDate, share, sharesByDate } from './amounts.ts';
 import { metres, type Turn, turn } from './places.ts';
 import {
   andThen,
@@ -71,6 +71,8 @@ export interface Web {
   readonly radius: number;
   /** How far it is from the middle of one empty place to the middle of the next. */
   readonly voids: number;
+  /** How far matter has gone from its initial places into this web. Independent of how much of it shines. */
+  readonly gathering?: readonly ShareByDate[];
 }
 
 /** Nothing of it lies further from the middle than this. */
@@ -80,7 +82,7 @@ export function radiusOf(spread: Spread): number {
 }
 
 export function spread(dating: Dating): Reader<Spread> {
-  return oneForm<Spread>({ ...formsRound(dating), web: record<{ web: Web }>({ web }) });
+  return oneForm<Spread>({ ...formsRound(dating), web: record<{ web: Web }>({ web: web(dating) }) });
 }
 
 export function spreadRound(dating: Dating): Reader<SpreadRound> {
@@ -162,7 +164,17 @@ function arms(dating: Dating): Reader<Arms> {
   });
 }
 
-const web = andThen(record<Web>({ radius: metres, voids: metres }), (web, given) => {
-  if (web.voids < web.radius) return web;
-  return say(inside(given, 'voids'), 'One empty place would fill all of this. Give less than the "radius".');
-});
+function web(dating: Dating): Reader<Web> {
+  const fields = record<Web>({ radius: metres, voids: metres, gathering: optional(sharesByDate(dating)) });
+  return andThen(fields, (web, given) => {
+    const keys = web.gathering ?? [];
+    if (keys.some((one, i) => one.share < (keys[i - 1]?.share ?? 0))) {
+      return say(inside(given, 'gathering'), 'The share gathered cannot fall as the dates go on.');
+    }
+    if (web.voids < web.radius) return web;
+    return say(
+      inside(given, 'voids'),
+      'One empty place would fill all of this. Give less than the "radius".',
+    );
+  });
+}

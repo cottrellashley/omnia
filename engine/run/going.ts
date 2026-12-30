@@ -19,6 +19,8 @@ import type { Moves } from './parts.ts';
 /** A view, and what goes on in it by itself until it comes to its end. */
 export interface Going {
   readonly view: View;
+  /** The view to return to once this release opens the way in. */
+  readonly dormant?: Pick<Going, 'view' | 'inFull' | 'place' | 'tracking'>;
   /** While time runs. */
   readonly run?: Run;
   /** What is still to go of a zoom and a turn that a hand has asked for. */
@@ -114,7 +116,7 @@ export function byRun(
  */
 export function afterTime(going: Going, during: During): Going {
   // An explicit land request must resolve at its source date. Never show a new date on a provisional fixed pin.
-  if (going.place?.latest) return going;
+  if (going.place?.latest || going.dormant?.place?.latest) return going;
   const { passed } = during;
   const from = nearEnd(going, during);
   const next = runOn(from, during);
@@ -267,6 +269,11 @@ export function takingLand(
 
 /** A page that has come since may say which plate carries the place that the pin took up. */
 export function riding(going: Going, moves: Moves): Going {
+  // A shared destination can be waiting on both a branch and the outline for its original date.
+  if (going.dormant?.place) {
+    const dormant = riding(going.dormant, moves);
+    if (dormant !== going.dormant) going = { ...going, dormant };
+  }
   if (!going.place) return going;
   const { place, ...rest } = going;
   const view = moves.riding(going.view, place);

@@ -1,7 +1,7 @@
-import { linkOf, readLink } from '../../contract/link.ts';
+import { readVisitLink, visitLink } from '../../contract/link.ts';
 import { type Reading, read } from '../../contract/reading.ts';
 import { type Theme, theme } from '../../contract/theme.ts';
-import type { View } from '../../contract/view.ts';
+import type { Intent, View } from '../../contract/view.ts';
 import type { OpenView, Tracking } from '../../engine/act/actions.ts';
 import { requestedTracking, type Shown } from '../../engine/act/notices.ts';
 
@@ -18,6 +18,7 @@ export interface Asked {
   /** The view, or what is wrong with its link. */
   readonly view: Reading<View> | undefined;
   readonly tracking?: Tracking;
+  readonly intent?: Intent;
   /** The theme that it names, where there is one of that name. */
   readonly theme: Theme | undefined;
 }
@@ -30,33 +31,37 @@ export function askedFor(address = location.href): Asked {
   words.delete(STYLE);
   words.delete(TRACKING);
   if (words.size === 0) return { view: undefined, theme: named };
+  const reading = readVisitLink(link);
+  if (reading.faults) return { view: { faults: reading.faults }, theme: named };
+  const { view, intent } = reading.value;
   return {
-    view: readLink(link),
+    view: { value: view },
+    ...(intent && { intent }),
     ...(tracking === 'land' || tracking === 'coordinates' ? { tracking } : {}),
     theme: named,
   };
 }
 
 /** Older place links carry only the pin. A new link can distinguish unmapped land from fixed coordinates. */
-export function linkAction({ view, tracking }: Asked): OpenView | undefined {
+export function linkAction({ view, tracking, intent }: Asked): (OpenView & { source: 'link' }) | undefined {
   const open = view?.value;
   if (!open) return;
   const choice =
     tracking ?? (open.pin.follows === 'place' ? (open.pin.rides ? 'land' : 'coordinates') : undefined);
-  return { open, ...(choice && { tracking: choice }) };
+  return { open, source: 'link', ...(choice && { tracking: choice }), ...(intent && { intent }) };
 }
 
 /** The address of this page with the link of a view in a theme. */
-export function addressOf(view: View, theme: Theme, status?: Shown['tracking']): string {
+export function addressOf(view: View, theme: Theme, status?: Shown['tracking'], intent?: Intent): string {
   const tracking = requestedTracking(status);
   const keep = tracking ? `&${TRACKING}=${tracking}` : '';
-  return new URL(`#${linkOf(view)}${keep}&${STYLE}=${theme}`, location.href).href;
+  return new URL(`#${visitLink(view, intent)}${keep}&${STYLE}=${theme}`, location.href).href;
 }
 
 /** Keeps the address and the view together. */
 export interface KeptAddress {
   /** Writes the link of the view that stands now, in its theme. */
-  write(view: View, theme: Theme, status?: Shown['tracking']): void;
+  write(view: View, theme: Theme, status?: Shown['tracking'], intent?: Intent): void;
 }
 
 /**
@@ -73,8 +78,8 @@ export function keepAddress(open: (asked: Asked) => void): KeptAddress {
     open(askedFor(newURL));
   });
   return {
-    write(view, theme, status) {
-      written = addressOf(view, theme, status);
+    write(view, theme, status, intent) {
+      written = addressOf(view, theme, status, intent);
       if (location.href !== written) history.replaceState(history.state, '', written);
     },
   };

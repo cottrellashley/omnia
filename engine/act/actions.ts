@@ -4,7 +4,7 @@ import { number, oneForm, oneOf, optional, type Reader, record, refuse } from '.
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import { exactDate, exactSpan } from '../../contract/time/exact.ts';
 import { type ByFlow, type Pace, paceOrFlow } from '../../contract/time/pace.ts';
-import { type View, view } from '../../contract/view.ts';
+import { type Intent, type View, view } from '../../contract/view.ts';
 
 /** How far a hand has gone over the picture: to the right and upward, in widths of the picture. */
 export type Hand = readonly [right: number, up: number];
@@ -51,13 +51,17 @@ export type Search = Extract<Action, { readonly find: string }>;
 /** All the others. */
 export type Move = Exclude<Action, Search>;
 
-export type Tracking = 'land' | 'coordinates';
+export type Tracking = NonNullable<Intent['tracking']>;
 
 /** What can glide. Each means what the action of its name does. */
 export type Glided = Extract<Action, { zoom: number } | { turn: Hand } | { pace: Pace | ByFlow }>;
 
 export interface OpenView {
   readonly open: View;
+  /** A previous choice while only its surroundings are open. */
+  readonly intent?: Intent;
+  /** Browser links can be redirected from an old destination to its enclosing system. */
+  readonly source?: 'link';
   /** A shared visit can keep following its ground. A scripted view alone makes no such request. */
   readonly tracking?: Tracking;
 }
@@ -143,7 +147,14 @@ const typed: Reader<string> = ({ value, ...given }) => {
 
 /** Reads an action that comes from outside, such as one out of a recorded session. */
 export const action = oneForm<Action>({
-  open: record<OpenView>({ open: view, tracking: optional(oneOf('land', 'coordinates')) }),
+  open: record<OpenView>({
+    open: view,
+    intent: optional(
+      record<Intent>({ view, full: optional(metres), tracking: optional(oneOf('land', 'coordinates')) }),
+    ),
+    source: optional(oneOf('link')),
+    tracking: optional(oneOf('land', 'coordinates')),
+  }),
   ...glides,
   follow: record<{ follow: Tracking }>({ follow: oneOf('land', 'coordinates') }),
   choose: record<{ choose: Id }>({ choose: id }),

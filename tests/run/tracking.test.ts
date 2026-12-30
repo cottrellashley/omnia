@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { readVisitLink, visitLink } from '../../contract/link.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { joinOf, standOf } from '../../engine/brain/stand.ts';
@@ -20,8 +21,12 @@ const back = { pace: { days: -1, nanoseconds: 0 } };
 const forward = { pace: { days: 1, nanoseconds: 0 } };
 const size = { across: 720, down: 720 };
 let pages: Awaited<ReturnType<typeof pagesOn>>;
+let limited: typeof pages;
+const navigation = { root: 'block:hand/all', wholeUntil: midnight(2), distantBodies: [] };
 beforeAll(async () => {
   pages = await pagesOn((await cooked(HAND)).shelf);
+  const world = { ...HAND, release: { ...HAND.release, navigation } };
+  limited = await pagesOn((await cooked(world)).shelf);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -37,6 +42,50 @@ function warm() {
 
 describe.each(['land', 'coordinates'] as const)('tracking %s', (follow) => {
   const pin = follow === 'land' ? { follows: 'place', rides: 'lid' } : { follows: 'place' };
+  test('a shared place keeps the same frame through a closed branch, a cold reload and an immediate seek', () => {
+    const make = () => new Visitor(new Host(limited), HAND.release.name);
+    const live = make();
+    live.act({ open: here });
+    live.act({ follow });
+    expect(live.untilSettled()).toBeLessThan(5000);
+    expect(live.shown?.tracking).toBe(follow);
+    const first = live.view;
+    expect(first.pin).toEqual(pin);
+    // The direct link and the visit that waits must agree at a different position of the moving lid.
+    const direct = make();
+    direct.act({ open: first, source: 'link' });
+    const date = midnight(4);
+    direct.act({ date });
+    expect(direct.untilSettled()).toBeLessThan(5000);
+    live.act({ date: midnight(1) });
+    expect(live.untilSettled()).toBeLessThan(5000);
+    expect(live.view.chosen).toBe(navigation.root);
+    expect(live.shown?.tracking).toBeUndefined();
+    const link = readVisitLink(visitLink(live.view, live.shown?.intent)).value;
+    if (!link?.intent) throw new Error('The link lost its waiting place.');
+    expect(link.intent.view.pin).toEqual(pin);
+    expect(link.intent.tracking).toBe(follow);
+    const cold = make();
+    cold.act({ open: link.view, intent: link.intent, source: 'link' });
+    cold.act({ date });
+    live.act({ date });
+    for (const visit of [direct, live, cold]) {
+      expect(visit.untilSettled()).toBeLessThan(5000);
+      expect(visit.refused).toEqual([]);
+      expect(visit.shown?.tracking).toBe(follow);
+      expect(visit.shown?.intent).toBeUndefined();
+      expect(visit.view).toMatchObject({ chosen: here.chosen, pin, date, width: first.width });
+      expect(visit.view.angles.ground?.[0]).toBeCloseTo(follow === 'land' ? 10 : 60, 8);
+      // A one-picture pin alone would be lost at this hand movement.
+      visit.act({ zoom: 0.9, at: [0.001, 0] });
+      expect(visit.untilSettled()).toBeLessThan(5000);
+      expect(visit.view.pin).toEqual(pin);
+      expect(visit.shown?.tracking).toBe(follow);
+    }
+    expect(cold.view).toEqual(live.view);
+    expect(cold.view.angles.ground).toEqual(direct.view.angles.ground);
+  });
+
   test.each([0.99, 0.5, 2])(
     'a wheel glide of %s one pixel off centre can overlap rewind, pause and reversal',
     (zoom) => {
@@ -206,4 +255,53 @@ test('opening unresolved land and seeking in one action batch waits for the orig
   expect(visit.view.date).toEqual(midnight(5));
   expect(visit.view.pin.rides).toBe('lid');
   expect(visit.view.angles.ground?.[0]).toBeCloseTo(10, 8);
+});
+
+test('a link with a waiting ground choice can seek before its delayed outline arrives', () => {
+  const moves = warm();
+  const world = { ...HAND, release: { ...HAND.release, navigation } };
+  let ready = false;
+  const visit = walk({
+    world,
+    moves: { ...moves, riding: (view, taken) => (ready ? moves.riding(view, taken) : undefined) },
+  });
+  const open = viewOf('all', 1e6, { stars: [90, 0] }, { date: midnight(1), release: HAND.release.name });
+  const original = { ...here, pin: { follows: 'place' as const } };
+  const intent = { view: original, tracking: 'land' as const };
+  const start = visit.next([asked(1, { open, source: 'link', intent }), asked(2, { date: midnight(5) })]);
+  expect(start.refused).toEqual([]);
+  expect(start.done).toEqual([1]);
+  expect(visit.now.dormant?.place?.latest).toBe(true);
+  expect(visit.view.chosen).toBe(navigation.root);
+  ready = true;
+  expect(visit.next().done).toEqual([2]);
+  expect(visit.view.date).toEqual(midnight(5));
+  expect(visit.view.pin.rides).toBe('lid');
+  expect(visit.now.tracking).toBe('land');
+  expect(visit.view.angles.ground?.[0]).toBeCloseTo(10, 8);
+});
+
+test('unavailable land and a turn off the ground each keep the chosen frame in a waiting link', () => {
+  for (const ground of [[-75, 15], undefined] as const) {
+    const source = new Visitor(new Host(limited), HAND.release.name);
+    const target = ground
+      ? { ...here, angles: { ...here.angles, ground } }
+      : { ...here, width: 5, angles: { stars: here.angles.stars } };
+    source.act({ open: target, tracking: 'land' });
+    expect(source.untilSettled()).toBeLessThan(5000);
+    expect(source.shown?.tracking).toBe(ground ? 'unavailable' : 'land');
+    expect(source.view.pin.rides).toBeUndefined();
+    source.act({ date: midnight(1) });
+    expect(source.untilSettled()).toBeLessThan(5000);
+    const link = readVisitLink(visitLink(source.view, source.shown?.intent)).value;
+    if (!link?.intent) throw new Error('The waiting frame was lost.');
+    expect(link.intent.tracking).toBe('land');
+    const cold = new Visitor(new Host(limited), HAND.release.name);
+    cold.act({ open: link.view, source: 'link', intent: link.intent });
+    cold.act({ date: here.date });
+    expect(cold.untilSettled()).toBeLessThan(5000);
+    expect(cold.refused).toEqual([]);
+    expect(cold.shown?.tracking).toBe(ground ? 'unavailable' : 'land');
+    expect(cold.view.pin.follows).toBe(ground ? 'place' : 'body');
+  }
 });
