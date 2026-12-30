@@ -1,0 +1,146 @@
+[
+  {
+    "year": 1457,
+    "title": "Edo Castle",
+    "ground": [139.757, 35.687],
+    "width": 3700,
+    "source": "https://www.city.chiyoda.lg.jp/documents/4204/guideline-1_1.pdf#page=27",
+    "note": "Ōta Dōkan established Edo Castle here in the mid-fifteenth century. The first fortification predated the extensive works of the Tokugawa era."
+  },
+  {
+    "year": 1603,
+    "title": "Seat of the shogunate",
+    "ground": [139.755, 35.685],
+    "width": 6100,
+    "source": "https://www.gotokyo.org/en/see-and-do/history/",
+    "note": "Tokugawa Ieyasu established his shogunate in Edo in 1603. The castle town became a centre of government."
+  },
+  {
+    "year": 1657,
+    "title": "The Great Fire of Meireki",
+    "ground": [139.772, 35.696],
+    "width": 11800,
+    "source": "https://www.library.metro.tokyo.lg.jp/portals/0/edo/tokyo_library/english/machi/page2-1.html",
+    "note": "After the fire, builders made broad roads and embankments to slow future fires. Neighbourhoods east of the river became part of Edo."
+  },
+  {
+    "year": 1661,
+    "title": "A crossing to Honjo",
+    "ground": [139.789, 35.693],
+    "width": 6500,
+    "source": "https://www.ndl.go.jp/en/landmarks/sights/ryogokubashi",
+    "note": "By the early 1660s a new bridge crossed the Sumida after the fire. It came to be called Ryōgoku, a reference to the two provinces it linked."
+  },
+  {
+    "year": 1733,
+    "title": "A festival on the Sumida",
+    "ground": [139.789, 35.694],
+    "width": 5200,
+    "source": "https://www.ndl.go.jp/en/imagebank/column/hanabikawabiraki",
+    "note": "Shogun Tokugawa Yoshimune held a riverside festival in memory of famine victims and to ward off disease."
+  },
+  {
+    "year": 1854,
+    "title": "Defending Edo Bay",
+    "ground": [139.773, 35.634],
+    "width": 14800,
+    "source": "https://www.ndl.go.jp/koyomi/e/quiz/a4.html",
+    "note": "After Commodore Perry’s ships arrived in 1853, the shogunate hurried to strengthen the bay’s defences in the area now called Odaiba."
+  },
+  {
+    "year": 1857,
+    "title": "Nihonbashi",
+    "ground": [139.774, 35.684],
+    "width": 4700,
+    "source": "https://www.library.metro.tokyo.lg.jp/portals/0/edo/tokyo_library/english/modal/index.html?d=5543",
+    "note": "Hiroshige pictured this bridge, the starting point of the Tōkaidō road, with another crossing visible downstream."
+  },
+  {
+    "year": 1868,
+    "title": "Edo becomes Tokyo",
+    "ground": [139.754, 35.685],
+    "width": 14200,
+    "source": "https://www.gotokyo.org/en/see-and-do/history/",
+    "note": "In 1868 the Meiji Restoration brought a new name to the shogun’s former seat. Edo became Tokyo."
+  },
+  {
+    "year": 1872,
+    "title": "The Shimbashi terminus",
+    "ground": [139.762, 35.666],
+    "width": 11300,
+    "source": "https://www.ndl.go.jp/en/imagebank/theme/tetsudoukiyoe",
+    "note": "Japan’s first railway opened between Shimbashi and Yokohama in October. Artists made colour prints of the new trains."
+  },
+  {
+    "year": 1914,
+    "title": "Tokyo Station",
+    "ground": [139.767, 35.681],
+    "width": 5200,
+    "source": "https://www.jreast.co.jp/development/tech/pdf_52/tech-52-65-70.pdf#page=1",
+    "note": "After six years of construction, the brick station at Marunouchi began serving passengers in December."
+  },
+  {
+    "year": 1923,
+    "title": "Bridges after the quake",
+    "ground": [139.79, 35.698],
+    "width": 13700,
+    "source": "https://tokyo-resilience.metro.tokyo.lg.jp/en/kanto-daishinsai/",
+    "note": "The Great Kantō earthquake destroyed wooden bridges along the Sumida. Reconstruction eventually brought nine new iron bridges."
+  },
+  {
+    "year": 1927,
+    "title": "The first subway",
+    "ground": [139.797, 35.71],
+    "width": 6600,
+    "source": "https://www.tokyometro.jp/lang_en/corporate/profile/history/index.html",
+    "note": "On 30 December the first section of subway opened between Asakusa and Ueno."
+  },
+  {
+    "year": 1945,
+    "title": "The March air raid",
+    "ground": [139.803, 35.691],
+    "width": 15200,
+    "source": "https://www.seikatubunka.metro.tokyo.lg.jp/documents/d/seikatubunka/05_27hokoku-3#page=12",
+    "note": "On 10 March American bombers attacked densely settled eastern Tokyo, including areas now in Sumida, Kōtō and Taitō."
+  },
+  {
+    "year": 1958,
+    "title": "Tokyo Tower",
+    "ground": [139.7454, 35.6586],
+    "width": 7200,
+    "source": "https://www.gotokyo.org/en/best-attractions/index.html",
+    "note": "The city gained a new broadcasting tower in 1958. Its open steel frame drew inspiration from the Eiffel Tower."
+  },
+  {
+    "year": 1964,
+    "title": "Yoyogi National Stadium",
+    "ground": [139.701, 35.667],
+    "width": 8500,
+    "source": "https://www.gotokyo.org/en/spot/346/index.html",
+    "note": "Architect Kenzō Tange designed a stadium with a suspended roof for the Tokyo Olympics."
+  },
+  {
+    "year": 1993,
+    "title": "Rainbow Bridge",
+    "ground": [139.763, 35.637],
+    "width": 13500,
+    "source": "https://www.gotokyo.org/book1/wp-content/uploads/2024/01/2401_minatoku_kankomap_EN_low.pdf#page=2",
+    "note": "A new crossing opened over Tokyo Bay. Walkways gave pedestrians a route between the waterfront and Odaiba."
+  },
+  {
+    "year": 2012,
+    "title": "Tokyo Skytree",
+    "ground": [139.8107, 35.71],
+    "width": 9900,
+    "source": "https://www.tokyo-skytree.jp/group/pre-learning/skytree/construction/overview.php",
+    "note": "The 634-metre broadcasting tower opened in May in Oshiage, on the eastern side of the Sumida."
+  },
+  {
+    "year": 2018,
+    "title": "Toyosu Market",
+    "ground": [139.782, 35.646],
+    "width": 9200,
+    "source": "https://www.gotokyo.org/en/destinations/eastern-tokyo/toyosu/index.html",
+    "note": "In October about 900 businesses moved from Tsukiji to a new wholesale market on the waterfront."
+  }
+]

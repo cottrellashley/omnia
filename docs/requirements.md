@@ -47,6 +47,7 @@ Given on 29 December 2026. These refine R1, R3, R21 to R26 and R67 to R70. The e
 | R103 | Let contributors add cities by the hundred, whole regions, glaciers, assets and events as data. Let authors add a new kind of behaviour in its own module without editing existing engine code. Keep the world alive through changes of date and scale. Given on 30 December 2026 |
 | R104 | Keep computation, optimisation, streaming and the clock in the core engine. Let a reusable behaviour library describe places and events. Let cities such as New York, London and Rome supply local data in their own folders and appear at the appropriate time and scale. Given on 30 December 2026 |
 | R106 | Make adding the next city or natural event a repeatable contribution. Keep place data separate from shared behaviours and engine work. Prove locality before scaling to hundreds of contributions. |
+| R108 | A city means a whole region of the Block Universe across its history. Use New York as the quality standard for every city, including London back to its early settlement. A single small district does not qualify. Preserve the information gathered for reuse. |
 | R107 | Bring the 100 cities and 100 natural events into Omnia in controlled stages. Make the world visibly change, keep the evidence explicit and let contributors add more modules independently. |
 | R91 | Preserve inflation and the size of the observable region while moving through galaxy clusters. A simulation boundary must stay out of sight. The Milky Way should feel full and three-dimensional on the way inside. Precompute detail and adapt the work to the view. Given on 29 December 2026 |
 
@@ -220,6 +221,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R103 | [Adding places and processes independently](decisions/0294-world-modules.md) |
 | R104 | [City behaviour and the shared engine](handoff/city-behaviours.md) |
 | R106 | [Growing the world one place at a time](handoff/scale-out.md) |
+| R108 | [Regional surveys and dated cities](handoff/metro-data.md), [London history](handoff/london-history.md) |
 | R107 | [Living Atlas](handoff/living-atlas.md) |
 | R91 | [The galaxy](../content/cosmos/milky-way.yaml), [the universe](../content/cosmos/universe.yaml), [the growing ruler](decisions/0192-the-ruler-ends-where-the-whole-does.md) and [the first way in](decisions/0284-when-the-way-in-opens.md) |
 | R79, R80 | [Contributing to Omnia](handoff/contributions.md), [dated geography](handoff/geography.md) and [D-0276](decisions/0276-dated-geography.md) |

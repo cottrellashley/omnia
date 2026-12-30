@@ -1,0 +1,36 @@
+{
+  "source": {
+    "title": "A Layer of Late Victorian London: The Building Footprints from the 1:1,056 Ordnance Survey Map (1891–1896)",
+    "by": "Rémi Petitpierre, Isabella di Lenardo, Polly Hudson, Hendrik Herold, Katherine McDonough, Robert Hecht, Beatrice Vaienti and Christopher Fleet",
+    "publisher": "EPFL, 2026",
+    "version": "1.1.2",
+    "link": "https://doi.org/10.5281/zenodo.25199855",
+    "licence": "https://creativecommons.org/licenses/by/4.0/",
+    "file": "london_buildings_1891-96_corr_v1.gpkg",
+    "sha256": "e6a513c24b891f6bbc7730c157c431245f87b90bc09625cc1fd27a6c876c54f7",
+    "rows": 1299040,
+    "note": "Automatic extraction with corrections from the 1891–95 survey. Quantised and simplified outlines at z13–14. Adjacent plots grouped at z11–12. No building dates or heights are recorded. Missing map sheets and extraction errors can leave gaps."
+  },
+  "levels": {
+    "11": {
+      "tiles": 9,
+      "shapes": 4568,
+      "bytes": 161457
+    },
+    "12": {
+      "tiles": 24,
+      "shapes": 35260,
+      "bytes": 815864
+    },
+    "13": {
+      "tiles": 78,
+      "shapes": 1275255,
+      "bytes": 17242886
+    },
+    "14": {
+      "tiles": 252,
+      "shapes": 1297797,
+      "bytes": 22458847
+    }
+  }
+}

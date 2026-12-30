@@ -147,3 +147,9 @@ npm test -- tests/cook/regions/selection.test.ts tests/cook/city-behaviours.test
 ## First Earth collection
 
 The [city gatherer and audit](../handoff/atlas-cities.md) produced 100 independently installed district files. Together they contain 32,304 plot rows, 13,558 street segments and 23,679 trees. The district files and their shared style library contain 3,448,955 bytes before compression and 1,293,563 bytes summed after gzip level 9 per file. These numbers exclude rendered art, indexes, cooked pages, event files and browser resources. They measure authoring data only. The [event catalogue](../handoff/atlas-events.md) contains 765 frames in 100 records.
+
+## Regional atlas trial on 30 December
+
+The [release probe](../../tools/atlas/metro-coverage.ts) and [preparation guide](../handoff/metro-data.md) describe the 16:10 checks. The local base installation includes 30,655 compressed files (2,234,236,784 bytes) shared by 100 regions. These are inspection data. The [London survey](../handoff/metro-data.md) adds 363 historical tiles (40,679,054 bytes). The [fields](../handoff/metro-extents.md) and [historical series](../handoff/metro-epochs.md) add 21,835,663, 17,909,053 and 1,126,765 bytes. The catalogue has 1,077 settlement points. A year with an estimated radius carries less information than an observation of the actual streets.
+
+A local Chrome run at 960 × 600 reached all 100 present-day arrivals. It verified the displayed date and title, completion of requested metro tiles and nonempty feature counts where the metro layer is used. New York uses the native surface. The run took a screenshot at each arrival. This measures geographic availability, with no conclusion about frame rate, historical accuracy or complete coverage of arbitrary pans. The programme does not load every city into GPU memory.

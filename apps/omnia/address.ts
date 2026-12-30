@@ -86,8 +86,12 @@ export function keepAddress(open: (asked: Asked) => void): KeptAddress {
 }
 
 /** Optional site state travels alongside the engine's hash. Changing it never commands the world. */
-export function setReadingKey(key: 'history' | 'page' | 'borders' | 'atlas', value: string | undefined) {
+export function setReadingKey(
+  key: 'history' | 'page' | 'borders' | 'atlas' | 'year',
+  value: string | undefined,
+) {
   const url = new URL(location.href);
+  if (key === 'atlas') url.searchParams.delete('scale');
   if (value) url.searchParams.set(key, value);
   else url.searchParams.delete(key);
   if (url.href !== location.href) history.replaceState(history.state, '', url);

@@ -20,7 +20,7 @@
     "apps/rig": ["engine", "contract", "limits", "apps/look"],
     "apps/look": ["engine/act", "engine/gpu", "engine/run", "limits"],
     "tools/browser": [],
-    "tools/atlas": ["contract", "engine/brain", "apps/omnia", "content"],
+    "tools/atlas": ["contract", "engine/brain", "apps/omnia", "content", "tools/gather"],
     "tools/build": ["cook", "tools/prove"],
     "tools/film": ["contract", "tools/browser", "tools/build"],
     "tools/gather": [],

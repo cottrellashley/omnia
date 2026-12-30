@@ -273,3 +273,39 @@
 #atlas-focus .atlas-site[hidden] {
   display: none;
 }
+.metro-scales {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.metro-scales[hidden] {
+  display: none;
+}
+#atlas-panel #atlas-focus .metro-scales button {
+  flex: 1;
+  padding: 6px 3px;
+  font-size: 12px;
+  background: #f4dbab0d;
+  border: 1px solid #f4dbab38;
+  border-radius: 5px;
+}
+#atlas-focus .metro-moments {
+  color: var(--paper);
+  width: 100%;
+  font: inherit;
+  background: #202f3b;
+  border: 1px solid #f4dbab38;
+  border-radius: 6px;
+  padding: 7px;
+  margin: 8px 0 2px;
+}
+#atlas-focus .metro-story {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #e5e7e4;
+  margin: 9px 0 4px;
+}
+#atlas-focus .metro-story a {
+  display: inline;
+}

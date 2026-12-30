@@ -1,0 +1,218 @@
+[
+  {
+    "year": 47,
+    "title": "The Thames crossing",
+    "ground": [-0.087, 51.51],
+    "width": 2100,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/timeline-roman-london-londinium/",
+    "note": "Around 47–50 CE, Roman settlers chose high ground above a stretch of the Thames that ships could reach from the North Sea."
+  },
+  {
+    "year": 61,
+    "title": "Boudica’s revolt",
+    "ground": [-0.087, 51.512],
+    "width": 2100,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/timeline-roman-london-londinium/",
+    "note": "In 60 or 61 CE, Boudica’s forces burned Londinium. The Romans rebuilt the port and its roads."
+  },
+  {
+    "year": 110,
+    "title": "The forum at Cornhill",
+    "ground": [-0.084, 51.513],
+    "width": 2650,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/timeline-roman-london-londinium/",
+    "note": "In the early second century, a larger forum at Cornhill gave Londinium a law court and town hall."
+  },
+  {
+    "year": 210,
+    "title": "Aldgate and the wall",
+    "ground": [-0.076, 51.514],
+    "width": 4400,
+    "source": "https://historicengland.org.uk/listing/the-list/list-entry/1002048?section=overview",
+    "note": "Between about 190 and 225 CE, builders enclosed nearly 330 acres. At Aldgate the road passed through the new defences."
+  },
+  {
+    "year": 450,
+    "title": "The old city empties",
+    "ground": [-0.09, 51.513],
+    "width": 3000,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/timeline-roman-london-londinium/",
+    "note": "By about 450 CE much of the walled town stood empty. People still lived on farms and in small settlements outside it."
+  },
+  {
+    "year": 700,
+    "title": "Lundenwic on the Strand",
+    "ground": [-0.121, 51.511],
+    "width": 3400,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/lundenwic-other-medieval-london/",
+    "note": "Around 700 CE the trading town lay west of the Roman walls. Its main street ran close to the river, whose bank lay farther north than today."
+  },
+  {
+    "year": 886,
+    "title": "Back inside the walls",
+    "ground": [-0.092, 51.513],
+    "width": 4400,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/vikings/",
+    "note": "King Alfred restored a fortified town inside the Roman walls in 886. At first it reached north only as far as Cheapside."
+  },
+  {
+    "year": 1065,
+    "title": "Westminster Abbey",
+    "ground": [-0.1276, 51.4993],
+    "width": 8100,
+    "source": "https://www.westminster-abbey.org/history/history-of-westminster-abbey",
+    "note": "Edward the Confessor built his palace on Thorney Island, upriver from the City. His new church was consecrated in December 1065."
+  },
+  {
+    "year": 1078,
+    "title": "The White Tower",
+    "ground": [-0.0762, 51.5084],
+    "width": 3600,
+    "source": "https://www.hrp.org.uk/blog/the-norman-white-tower-and-the-origins-of-the-tower-of-london/",
+    "note": "Work on the Norman keep probably began between 1075 and 1079. After a long pause, builders finished it around 1100."
+  },
+  {
+    "year": 1209,
+    "title": "Old London Bridge",
+    "ground": [-0.087, 51.508],
+    "width": 1400,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/london-bridge/",
+    "note": "The first stone bridge here opened in 1209. Its fortified crossing between the City and Southwark grew into a street of homes and shops."
+  },
+  {
+    "year": 1284,
+    "title": "Blackfriars expands",
+    "ground": [-0.104, 51.513],
+    "width": 3900,
+    "source": "https://colat.org.uk/wp-content/uploads/2024/07/London-Wall-Walk-guide.pdf#page=28",
+    "note": "In stages from 1284 to 1320, the city wall shifted west to enclose the Dominican friary and follow the River Fleet."
+  },
+  {
+    "year": 1348,
+    "title": "West Smithfield",
+    "ground": [-0.099, 51.521],
+    "width": 3500,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/history-london-charterhouse/",
+    "note": "As plague spread, land outside the walls was set aside for burials. The London Charterhouse later occupied the site."
+  },
+  {
+    "year": 1559,
+    "title": "Moorfields",
+    "ground": [-0.088, 51.52],
+    "width": 4200,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/10-historical-maps-london/",
+    "note": "A copperplate map from around 1559 shows open ground and windmills just north of the city wall."
+  },
+  {
+    "year": 1599,
+    "title": "The Globe on Bankside",
+    "ground": [-0.094, 51.507],
+    "width": 3600,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/outdoor-theatres-tudor-london/",
+    "note": "Builders reused timber from a playhouse in Shoreditch to erect the original Globe here on the south bank."
+  },
+  {
+    "year": 1666,
+    "title": "Pudding Lane",
+    "ground": [-0.0855, 51.51],
+    "width": 4900,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/great-fire-of-london/",
+    "note": "In September a bakery caught fire near London Bridge. Wind drove the Great Fire west through the City over four days."
+  },
+  {
+    "year": 1746,
+    "title": "Rocque’s London",
+    "ground": [-0.112, 51.511],
+    "width": 12200,
+    "source": "https://townmaps.history.ac.uk/townmap/middlesex-london-1746/",
+    "note": "John Rocque’s survey maps London and Westminster on the north bank together with Southwark and the surrounding streets."
+  },
+  {
+    "year": 1802,
+    "title": "West India Docks",
+    "ground": [-0.022, 51.507],
+    "width": 11700,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/west-india-docks/",
+    "note": "The new docks on the Isle of Dogs handled goods produced by enslaved people on Caribbean plantations."
+  },
+  {
+    "year": 1863,
+    "title": "Farringdon Street",
+    "ground": [-0.105, 51.52],
+    "width": 11900,
+    "source": "https://library.ltmuseum.co.uk/portal/Default/en-GB/RecordView/Index/108",
+    "note": "The first underground railway carried passengers from Paddington through King’s Cross to Farringdon Street."
+  },
+  {
+    "year": 1870,
+    "title": "Victoria Embankment",
+    "ground": [-0.12, 51.509],
+    "width": 4900,
+    "source": "https://www.londonmuseum.org.uk/collections/v/object-490991/victoria-embankment/",
+    "note": "The new riverfront between Westminster Bridge and Blackfriars housed a sewer beneath the embankment."
+  },
+  {
+    "year": 1894,
+    "title": "Tower Bridge",
+    "ground": [-0.0754, 51.5055],
+    "width": 1400,
+    "source": "https://www.towerbridge.org.uk/about-us",
+    "note": "Tower Bridge opened in June. Its two movable roadways let ships pass upriver."
+  },
+  {
+    "year": 1927,
+    "title": "Becontree Estate",
+    "ground": [0.13, 51.553],
+    "width": 15200,
+    "source": "https://historicengland.org.uk/education/schools-resources/educational-images/becontree-estate-barking-greater-london-epw017649",
+    "note": "An aerial photograph from 1927 records construction of this garden estate. Barges on the Thames brought materials to a purpose-built jetty."
+  },
+  {
+    "year": 1940,
+    "title": "The Blitz begins",
+    "ground": [-0.04, 51.501],
+    "width": 17100,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/black-saturday-first-day-blitz/",
+    "note": "On 7 September German bombers struck the docks. Fires spread on both sides of the Thames, close to thousands of homes."
+  },
+  {
+    "year": 1951,
+    "title": "The South Bank",
+    "ground": [-0.1168, 51.5057],
+    "width": 5800,
+    "source": "https://www.londonmuseum.org.uk/collections/london-stories/festival-britain-1951/",
+    "note": "The Festival of Britain brought visitors to the South Bank. The new Royal Festival Hall became a lasting part of the riverside."
+  },
+  {
+    "year": 1965,
+    "title": "Greater London",
+    "ground": [-0.12, 51.502],
+    "width": 39000,
+    "source": "https://www.legislation.gov.uk/ukpga/1963/33/data.html",
+    "note": "In April the new boroughs took on local government across Greater London. The City kept its own governing body."
+  },
+  {
+    "year": 1991,
+    "title": "One Canada Square",
+    "ground": [-0.0195, 51.505],
+    "width": 10900,
+    "source": "https://www.londonmuseum.org.uk/collections/v/object-104059/canary-wharf/",
+    "note": "The tower at One Canada Square was completed in 1991. It rose beside the old docks at Canary Wharf."
+  },
+  {
+    "year": 2012,
+    "title": "Stratford’s East Village",
+    "ground": [-0.009, 51.548],
+    "width": 12600,
+    "source": "https://www.queenelizabetholympicpark.co.uk/the-park/homes-and-living/current-homes/east-village",
+    "note": "The athletes’ village housed competitors during the London Games. The same buildings later became homes in East Village."
+  },
+  {
+    "year": 2022,
+    "title": "The Elizabeth line",
+    "ground": [-0.176, 51.516],
+    "width": 32100,
+    "source": "https://content.tfl.gov.uk/travel-in-london-2023-elizabeth-line-travel-trends-in-the-first-year-of-operation-acc.pdf#page=4",
+    "note": "In May passengers could ride the new central section from Paddington under London to Abbey Wood."
+  }
+]

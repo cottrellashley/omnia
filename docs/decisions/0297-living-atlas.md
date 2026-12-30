@@ -15,3 +15,9 @@ Write the incremental cook record as valid streamed JSON. The catalogue brought 
 ## Consequences
 
 A new city or event using a known behaviour needs data and a regenerated directory. A new shared behaviour requires review. New physical feedback, such as a flood closing a railway, needs simulation and evidence beyond this View. Shared directory size limits how much can be installed without changing discovery. See [the operating guide](../handoff/living-atlas.md).
+
+## Regional scope after the first visual review
+
+[R108](../requirements.md) makes New York the benchmark for a city. A few hundred metres of plotted detail cannot stand for the whole place. Store a regional catalogue, a land-cover field, dated urban fields and independently streamed feature layers. Share shaders, mesh construction and a worker across cities. Specific geometry that can be described with existing models belongs in a dated record. Additional procedural models still require code review. Reserve the native New York path as a control. [The contributor guide](../handoff/living-atlas.md) records the separate rendering pass and its current limitations.
+
+Do not put the multi-gigabyte inspection pack in Git or make a public client depend on the upstream preview service. Use a versioned geographic host with reproducible provenance before releasing the modern layers. Keep checks for source references in the offline C++ encoder. Binary MVT payloads declare no module dependencies.

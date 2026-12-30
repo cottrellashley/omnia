@@ -45,6 +45,10 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
+    "@mapbox/vector-tile": "3.0.0",
+    "earcut": "3.3.0",
+    "pbf": "5.2.1",
+    "pmtiles": "4.5.0",
     "yaml": "2.9.1"
   }
 }

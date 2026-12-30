@@ -10,7 +10,7 @@ Last updated: 30 December 2026.
 
 ## Now
 
-**[Living Atlas](handoff/living-atlas.md)** adds 100 modern districts and 100 natural event visits on this branch. The Atlas uses the ordinary clock and distinguishes reconstruction from observations. Each city entry covers a few blocks. The browser can fetch each event separately.
+**[Living Atlas](handoff/living-atlas.md)** on this branch has 100 regional visits and 100 natural events. The [regional installation](handoff/metro-data.md) adds modern geography around the small district surveys. Historical coverage varies. The independent local pack has been checked in Chrome. Public hosting of the modern vectors, full New York parity and complete city histories are outstanding.
 
 **[Regional discovery experiment](handoff/scale-out.md)** checks a fourth fictional district and a separate spatial and temporal lookup. The lookup runs only in tests. Public Earth still uses the existing directory.
 

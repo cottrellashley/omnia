@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Colosseum",
+    "shape": "arena",
+    "ground": [12.49232, 41.89021],
+    "degreesClockwiseFromEast": 23,
+    "outside": [189, 156],
+    "opening": [76, 46],
+    "height": 48,
+    "bays": 80,
+    "outerArcDegrees": [179, 350],
+    "source": "https://www.turismoroma.it/en/places/flavian-amphitheatre-colosseum",
+    "survival": "https://colosseo.it/en/southern-ambulatories/",
+    "interpretation": "The original envelope and arena dimensions are recorded. Orientation, tiers and the outline of the missing southern galleries are schematic. The same surviving form is used throughout its visible lifetime."
+  }
+]
