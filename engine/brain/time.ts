@@ -29,6 +29,8 @@ export interface Moved {
 
 /** A place under the eye that a pin has taken up. Only the pages of a map can say which plate carries it. */
 export interface PlaceTakenUp {
+  /** An explicit request to follow land may use the moving outlines at the end of a dated transition. */
+  readonly latest?: true;
   /** The body on whose ground it lies. */
   readonly of: Id;
   /** The view as the pin took it up. Its ground pair is the longitude and the latitude of the place at its date. */

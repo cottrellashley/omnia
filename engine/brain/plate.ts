@@ -7,8 +7,9 @@ import type { MapShape } from '../../contract/parts.ts';
 import type { Carrier, Pair } from '../../contract/places.ts';
 import { pairOf } from '../../contract/plane.ts';
 import { timesRound } from '../../contract/shapes.ts';
-import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import { addSpan, compareDates, type ExactDate, rightBefore } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
+import { pictureOn } from './layers.ts';
 import { carriedBy, carry } from './over.ts';
 import { lookingFrom, plus, times } from './vectors.ts';
 
@@ -17,6 +18,22 @@ import { lookingFrom, plus, times } from './vectors.ts';
 /** The pages that say which plate carries what, on the ground of a body at a date. */
 export function pagesOfPlates(body: Outside, date: ExactDate): readonly PageName[] {
   return mapsWithPlates(body, date).map(({ page }) => page);
+}
+
+/**
+ * An explicit request to follow land can start on a picture that has already covered the last
+ * moving outlines. Use their last instant only at an authored join. No search across missing eras.
+ */
+export function dateForPlate(body: Outside, date: ExactDate): ExactDate {
+  const picture = pictureOn(body, date);
+  const takes = picture?.picture?.takes;
+  if (!takes || pagesOfPlates(body, date).length) return date;
+  const end = addSpan((picture.life ?? body.life).start.date, takes);
+  if (compareDates(end, date) > 0) return date;
+  const meets = body.maps.some(
+    (map) => map.life?.end && compareDates(map.life.end.date, end) === 0 && map.layers.some(carries),
+  );
+  return meets ? rightBefore(end) : date;
 }
 
 /** The maps with a layer whose plates can carry a place, from the lowest up, each with the page that says where that lies. */

@@ -94,3 +94,9 @@ Nothing here has a clock or a memory. A glide, a run of time and a flight are pl
 - **Apple's chip is not the software chip.** There `tanh` of 45 and more, `pow(0, 0)` and `atan2(0, 0)` are not numbers, and `sin` of a large number is wrong. The check `chips` looks for these.
 - **A test of a change has to fail on the old code first.** And after a change of a limit, run `tests/oracles` as well.
 - **`exactly(Infinity)` in the oracles never ends,** and `sizeAt` throws for a thing that has no reach.
+
+## Following land
+
+Send `{ follow: 'land' }` over a planet before moving its clock to follow the patch in the centre, or `{ follow: 'coordinates' }` to stay at its current longitude and latitude. The action leaves the selected time and scale alone. The resulting `view.pin.rides` names the plate when its outline has arrived. An ocean point can have no carrier. A place without a carrier keeps its coordinates.
+
+[Deep time](../decisions/0283-follow-land.md) asks the engine for this once on selection and can take up a new place after a drag. Ordinary links and exact seeks retain their existing semantics. [Inspect the difference in the Alps](landscape.md#follow-the-land-back-in-time).

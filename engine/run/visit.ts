@@ -10,6 +10,9 @@ import type { Asked, Size } from '../act/threads.ts';
 import { stoppedAt } from '../brain/changing.ts';
 import { type Glide, turnOn, zoomOn } from '../brain/glide.ts';
 import { withoutPick } from '../brain/moves.ts';
+import { carriedBy, carry } from '../brain/over.ts';
+import { withGroundPair } from '../brain/showing.ts';
+import { isOnGround } from '../brain/tree.ts';
 import {
   afterTime,
   altered,
@@ -177,6 +180,25 @@ function after(
   const { moves } = known;
   const { aim, ...going } = visited;
   const { view } = going;
+  if ('follow' in action) {
+    const way = known.wayTo(view.chosen);
+    const body = way?.at(-1);
+    const { ground, sample } = view.angles;
+    if (!way || !body?.body || !ground || sample || isOnGround(way) || Math.abs(ground[1]) === 90)
+      return { value: visited };
+    const { rides, ...pin } = view.pin;
+    if (action.follow === 'land' && rides) return { value: visited };
+    const { place: _, ...rest } = visited;
+    const here: View = { ...view, pin: { ...pin, follows: 'place' } };
+    if (action.follow === 'coordinates') {
+      const at = carry(ground, carriedBy(rides, body, view.date));
+      return { value: { ...rest, view: withGroundPair(here, at) } };
+    }
+    // Reuse the normal late-outline path. A subsequent drag or another choice can supersede the request.
+    return {
+      value: riding({ ...rest, view: here, place: { of: body.id, view: here, latest: true } }, moves),
+    };
+  }
   if ('pick' in action) return picked(visited, action.pick, known);
   if ('pace' in action) return { value: atPace(visited, action.pace, moves) };
   if ('fly' in action) return setOff(going, action.fly, known);

@@ -1,6 +1,6 @@
 import { type Id, id } from '../../contract/names.ts';
 import { metres, type Pair, pair } from '../../contract/places.ts';
-import { number, oneForm, optional, type Reader, record, refuse } from '../../contract/reading.ts';
+import { number, oneForm, oneOf, optional, type Reader, record, refuse } from '../../contract/reading.ts';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import { exactDate, exactSpan } from '../../contract/time/exact.ts';
 import { type ByFlow, type Pace, paceOrFlow } from '../../contract/time/pace.ts';
@@ -25,6 +25,8 @@ export type Action =
   | { readonly turn: Hand }
   /** Makes another thing the one that the view is about. Nothing in the picture moves. */
   | { readonly choose: Id }
+  /** Pin the ground under the eye to its moving land or to its current longitude and latitude. */
+  | { readonly follow: 'land' | 'coordinates' }
   /**
    * Goes to another date at once. With a doubt it is only meant to within that, as on a line of time where one pixel is a
    * million years. Then the view goes to the date near by on which the light and the season are those of time at speed.
@@ -135,6 +137,7 @@ const typed: Reader<string> = ({ value, ...given }) => {
 export const action = oneForm<Action>({
   open: record<{ open: View }>({ open: view }),
   ...glides,
+  follow: record<{ follow: 'land' | 'coordinates' }>({ follow: oneOf('land', 'coordinates') }),
   choose: record<{ choose: Id }>({ choose: id }),
   date: record<ToDate>({ date: exactDate, doubt: optional(exactSpan), over: optional(placeToSee) }),
   glide: record<{ glide: Glided }>({ glide: oneForm<Glided>(glides) }),
