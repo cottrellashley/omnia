@@ -91,9 +91,10 @@ describe('the way to it', () => {
   const entry = { name: 'The town', language: 'en', typed: 'the town', at: 'block:one/town', rank: 5 };
 
   test('can arrive inside the local survey while choosing its owner', () => {
-    const of = { ...THING.of, width: 530 };
+    const of = { ...THING.of, place: PLACE };
     expect(wayTo({ ...entry, of, from: day(0) }, day(100), { present: PRESENT })).toEqual([
-      { fly: { to: entry.at, width: 530 } },
+      { date: day(100), doubt: { days: 1, nanoseconds: 0 }, over: PLACE },
+      { fly: { to: entry.at, width: PLACE.width } },
     ]);
   });
 
@@ -127,6 +128,16 @@ describe('the way to it', () => {
         { fly: { place: PLACE } },
       ]);
     }
+  });
+
+  test('search carries its own date uncertainty for a place outside the global timeline', () => {
+    const doubt = { days: 182, nanoseconds: 0 };
+    const moment = { ...entry, of: { ...MOMENT.of, place: PLACE, doubt }, from: day(-50), at: PLACE.on };
+    expect(wayTo(moment, day(100), { present: PRESENT }, new Map())[0]).toEqual({
+      date: day(-50),
+      over: PLACE,
+      doubt,
+    });
   });
 
   test('to a town leads down to its houses by daylight, on the very date where it stands', () => {

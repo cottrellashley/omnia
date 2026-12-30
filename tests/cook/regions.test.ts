@@ -182,4 +182,11 @@ test('entering matter follows the dated surface even where the global map undern
   const basin: Pair = [-113.65, 39.7];
   expect(sample(basin, -15500)).toEqual({ material: 'water', state: 'liquid' });
   expect(sample(basin, 2025)?.material).toBe('earth');
+  // Even with a cold cache a remote glacier cannot delay entering the material of another place.
+  const need = (at: Pair) =>
+    madeOfAt({ outlines: () => undefined }, body, at, checked(date(clock), 1903).date).missing;
+  const here = need(inlet);
+  const away = need(basin);
+  expect(away.length).toBeGreaterThan(0);
+  expect(here.filter((page) => !away.includes(page))).toHaveLength(2);
 });

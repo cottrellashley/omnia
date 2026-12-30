@@ -75,10 +75,12 @@ export function wayTo(
   }
   if ('happening' in of && of.place) {
     const { place } = of;
-    return [{ ...meant(date, doubts.get(of.happening)), over: place }, { fly: { place } }];
+    return [{ ...meant(date, of.doubt ?? doubts.get(of.happening)), over: place }, { fly: { place } }];
   }
-  const width = 'thing' in of ? of.width : undefined;
-  const flight: Action = { fly: width === undefined ? { to: entry.at } : { to: entry.at, width } };
+  if ('thing' in of && of.place) {
+    return [{ ...meant(date, A_DAY), over: of.place }, { fly: { to: of.thing, width: of.place.width } }];
+  }
+  const flight: Action = { fly: { to: entry.at } };
   if (compareDates(date, now) === 0) return [flight];
   if ('happening' in of) return [meant(date, doubts.get(of.happening)), flight];
   // The middle of the time in which a thing was there stands for all of that time.

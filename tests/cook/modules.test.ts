@@ -6,7 +6,7 @@ import { readWorld } from '../../contract/world.ts';
 import { blockOf } from '../../cook/block.ts';
 import { packsAsked } from '../../cook/command/pack.ts';
 import { recipesIn, recipesSharedBy, worldAsked } from '../../cook/command/recipes.ts';
-import { namesIn } from '../../cook/directory/indexes.ts';
+import { namesIn, timesIn } from '../../cook/directory/indexes.ts';
 import { distinctModules, expanded, expandedRecipes } from '../../cook/modules/expand.ts';
 import { ownCheck } from '../../cook/own-check.ts';
 
@@ -72,10 +72,28 @@ test('a dropped-in module reaches the command reader, with ordinary evidence, la
         },
       ],
     });
-    const arrival = namesIn(blockOf(world))
+    const first = world.happenings.find((h) => h.id === 'block:basin/history/first');
+    if (!first) throw new Error('The shoreline event was not installed.');
+    const busy = blockOf({
+      ...world,
+      happenings: [
+        first,
+        ...Array.from({ length: 499 }, (_, i) => ({
+          ...first,
+          id: `block:basin/history/other-${i}`,
+          rank: first.rank + 1,
+          names: first.names.map((one) => ({ ...one, name: `Other ${i}` })),
+        })),
+      ],
+    });
+    expect(timesIn(busy)[0]?.entries.some((row) => row.id === first.id)).toBe(false);
+    const arrival = namesIn(busy)
       .flatMap((piece) => piece.entries)
       .find((row) => row.name === event.name);
-    expect(arrival?.of).toMatchObject({ place: { on: of, at: event.ground, width: event.width } });
+    expect(arrival?.of).toMatchObject({
+      doubt: first.life.start.doubt,
+      place: { on: of, at: event.ground, width: event.width },
+    });
     writeFileSync(file, source({ version: 99 }).text);
     expect(worldAsked('check', [root])).toMatchObject({ fault: expect.stringContaining(path) });
     expect(await packsAsked(root)).toEqual([{ fault: expect.stringContaining(path) }]);

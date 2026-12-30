@@ -10,7 +10,7 @@ Give the author of a new behaviour a reviewed TypeScript file in the cook. Give 
 
 A physical map layer can declare its own `surface` in the vocabulary of typical ground. It must be visible in every view. A second declaration in the ground's `under` list is an error. The cook registers that surface with the rules of the parent globe and includes it in their dependency hash. Bodies without typical ground still get the map. The rules for ordinary layers remain unchanged.
 
-A happening at a fixed location can give its search arrival `width` in metres. Its name entry then carries a place. Picking it uses the ordinary date and flight controls. A local ground survey may give an arrival width as well. On Earth a close visit filters incidental captions and suggestions by distance. Time marks and search remain available everywhere.
+A happening at a fixed location can give its search arrival `width` in metres. Its name entry then carries a place and the uncertainty on its date even when its global rank is low. Picking it uses the ordinary date and flight controls. A local ground survey may give an arrival width as well. On Earth a close visit filters incidental captions and suggestions by distance. The first 128 global time marks remain available everywhere. Search can reach the rest. Material lookup skips remote outline pages only when every relevant carrier at the chosen date rules out the current place.
 
 At a local survey edge the ink pass ignores the coverage bit alone when comparing the same land. A small depth separation keeps flat streets above their ground. Neither change resolves a disagreement in street layout between adjacent surveys. Physical layers follow general background maps so that a closer material lookup also finds the local surface.
 

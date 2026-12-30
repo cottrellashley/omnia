@@ -19,7 +19,7 @@ import {
 import type { Release } from './release.ts';
 import type { NameByDate } from './things.ts';
 import { type Tile, tile } from './tiles.ts';
-import { compareDates, type ExactDate, type Stretch } from './time/dates.ts';
+import { compareDates, type ExactDate, type Span, type Stretch } from './time/dates.ts';
 import { exactDate } from './time/exact.ts';
 import type { WayDown } from './way-down.ts';
 
@@ -142,8 +142,13 @@ export interface NameEntry extends Pick<NameByDate, 'name' | 'language'> {
    * Where a thing is no more than a name on a ground, and a table has a town of that name there, it says which one.
    */
   readonly of:
-    | { readonly thing: Id; readonly town?: TownNamed; readonly width?: number }
-    | { readonly happening: Id; readonly from: ExactDate; readonly place?: Omit<TownNamed, 'largest'> }
+    | { readonly thing: Id; readonly town?: TownNamed; readonly place?: Omit<TownNamed, 'largest'> }
+    | {
+        readonly happening: Id;
+        readonly from: ExactDate;
+        readonly doubt?: Span;
+        readonly place?: Omit<TownNamed, 'largest'>;
+      }
     | { readonly town: TownNamed };
   /** The thing that shows it: the one that is called so, the one at which the happening takes place, or a town's globe. */
   readonly at: Id;
