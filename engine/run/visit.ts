@@ -28,7 +28,7 @@ import {
   takingLand,
 } from './going.ts';
 import type { PictureTime } from './loop.ts';
-import { atBoundary, beforeBranch, isDistant, isWaiting, onlyWhole } from './navigation.ts';
+import { afterZoom, atBoundary, beforeBranch, isDistant, isWaiting, onlyWhole } from './navigation.ts';
 import type { Moves, Parts } from './parts.ts';
 import { DISTANT, linkChange, opened, UNBORN } from './reopen.ts';
 
@@ -204,7 +204,7 @@ function goingIn({
 
 /** First a glide goes on, then the time, and then a flight, which goes by the date of the picture. */
 function goneOn(going: Going, during: During, known: Known): Going {
-  let here = glided(going, during);
+  let here = afterZoom(going, glided(going, during), known);
   if (
     here.view.chosen !== going.view.chosen &&
     (isDistant(known.release.navigation, here.view.chosen) ||
@@ -218,7 +218,7 @@ function goneOn(going: Going, during: During, known: Known): Going {
     here = selected;
   }
   const timed = atBoundary(afterTime(here, during), known, here);
-  let next = timed ? flown(timed, during) : here;
+  let next = timed ? afterZoom(timed, flown(timed, during), known) : here;
   // On the way back in time a later branch can close while the eye is still flying towards it.
   if (timed?.flight && next.view.chosen !== timed.view.chosen) {
     next = atBoundary(next, known) ?? timed;
@@ -357,7 +357,7 @@ function after(
       const { dormant: _, ...selected } = from;
       from = selected;
     }
-    return { value: altered(from, view, moves, zoom) };
+    return { value: afterZoom(from, altered(from, view, moves, zoom), known) };
   }
 }
 
