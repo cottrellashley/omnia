@@ -155,13 +155,21 @@ struct Raised {
   grows: vec2f,
 }
 
-// The heights lie on a curve that comes through each of them, as `heightAt` of contract/ground.ts has it. Where the net has
-// the squares of the page, each corner has one height, and the rest falls away.
+// The heights lie on a curve that comes through each of them, as `heightAt` of contract/ground.ts has it.
 fn height_at(land: Land, on: vec2f) -> Raised {
   if land.slot == NO_SLOT { return Raised(0, vec2f(0)); }
   let place = land.first + on * land.share;
   let start = clamp(floor(place), vec2f(0), vec2f(f32(SQUARES - 1)));
   let past = place - start;
+  // On a corner of the page the curves come through its own height, and grow as from one of its neighbours to the other. That
+  // is five heights in place of sixteen, and it is so for every corner of a net that has the squares of its page.
+  if all((past == vec2f(0)) | (past == vec2f(1))) {
+    let column = i32(start.x + past.x) + ROUND_IT;
+    let row = SQUARES + ROUND_IT - i32(start.y + past.y);
+    let aside = height_on(land.slot, column + 1, row) - height_on(land.slot, column - 1, row);
+    let above = height_on(land.slot, column, row - 1) - height_on(land.slot, column, row + 1);
+    return Raised(height_on(land.slot, column, row), vec2f(aside, above) / 2);
+  }
   let across = parts_of_four(past.x);
   let above = parts_of_four(past.y);
   let across_grows = growth_of_four(past.x);

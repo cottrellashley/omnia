@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { Ground } from '../../contract/ground.ts';
-import { apartAt, type HeightsOfTile, heightIn } from '../../contract/heights.ts';
+import { apartAt, type HeightsOfTile, heightIn, SQUARES } from '../../contract/heights.ts';
 import type { GroundOutside, Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import { NO_PLATE } from '../../contract/places.ts';
@@ -13,16 +13,21 @@ import { wordOf } from '../../cook/map/entries.ts';
 import type { BallSeen } from '../../engine/brain/globe.ts';
 import { type GroundOnBall, landsRead, pagesOfLand } from '../../engine/brain/land.ts';
 import { axesOfPlate } from '../../engine/brain/layers.ts';
+import type { Box } from '../../engine/plan/eye.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import {
   boxOf,
+  CORNERS_A_ROW,
   coverOver,
   coverShown,
   heldByCover,
   isAnyRising,
   isCoverLate,
   MOST_LANDS,
+  ROWS_OF_NET,
+  type Strips,
   showsThrough,
+  stripsWith,
 } from '../../engine/plan/land.ts';
 import type {
   AxesSeen,
@@ -223,8 +228,10 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
         const [x, y] = inPicture(look, at);
         if (Math.abs(x) > ASIDE || Math.abs(y) > ABOVE) continue;
         const way = wayTo(compass, at, laid.radius);
-        const tile = tiles.get(wordOf(spotUnder(way, level).tile));
+        const spot = spotUnder(way, level);
+        const tile = tiles.get(wordOf(spot.tile));
         expect(tile, `${JSON.stringify(look)} shows ${at.join(' ')} at ${x} ${y}`).toBeDefined();
+        expect(isDrawn(tile?.squares, spot), `${JSON.stringify(look)} at ${x} ${y}`).toBe(true);
         if (!tile?.heights) throw new Error('Every page is held, and still a tile is flat.');
         const { over = tile.tile, page } = tile.heights;
         const { across, up } = spotUnder(way, over.level);
@@ -253,6 +260,32 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
       if (pixels <= 8.1) fine += 1;
     }
     expect(fine).toBeGreaterThan(150);
+  });
+
+  test('most of the net that lies beside a picture is not drawn', () => {
+    const [lots, random] = [chances(304n), randomWholes(305n)];
+    const count = { pictures: 0, drawn: 0, inTiles: 0, seen: 0 };
+    for (let round = 0; round < 300; round += 1) {
+      const look = randomLook(lots, random);
+      const { view, on } = asked(look);
+      const [land] = landsRead(known, view, WINDOW, [on]).lands;
+      const [first] = land?.tiles ?? [];
+      if (!land || !first) continue;
+      const pixels = (apartAt(laid.radius, first.tile.level) / look.width) * WINDOW.down;
+      count.pictures += 1;
+      // An eye that leans back sees more of the ground in as many pixels.
+      const slant = Math.cos((look.tilt * Math.PI) / 180);
+      count.seen += (WINDOW.across * WINDOW.down) / (pixels * pixels * slant);
+      count.inTiles += land.tiles.length * SQUARES * SQUARES;
+      for (const { squares = [0, 0, 0, 0] } of land.tiles) {
+        const [left, bottom, right, top] = squares;
+        count.drawn += (right - left) * (top - bottom);
+      }
+    }
+    expect(count.pictures).toBeGreaterThan(150);
+    // A picture seldom lies along the rows of the net. So a box round it holds up to twice as much as the picture itself.
+    expect(count.drawn / count.seen).toBeLessThan(2);
+    expect(count.drawn / count.inTiles).toBeLessThan(0.5);
   });
 
   test('the ground ends where the recipe says, all the way round', () => {
@@ -487,8 +520,69 @@ function heightsIn(need: Need): readonly PageName[] {
   return 'heights' in need ? [need.heights] : [];
 }
 
+/** Whether a place on a tile lies in some squares of its net, with half a square to spare on every side that has more. */
+function isDrawn(squares: Box | undefined, { across, up }: ReturnType<typeof spotUnder>): boolean {
+  if (!squares) return false;
+  const [left, bottom, right, top] = squares;
+  const isIn = (share: number, from: number, to: number) => {
+    const at = share * SQUARES;
+    return (from === 0 || at >= from + 0.5) && (to === SQUARES || at <= to - 0.5);
+  };
+  return isIn(across, left, right) && isIn(up, bottom, top);
+}
+
 /** Whether a tile lies over another, or is the same. */
 function isOver(over: Tile, { face, level, x, y }: LandTile['tile']): boolean {
   const wider = 2 ** (level - over.level);
   return over.face === face && over.x === Math.floor(x / wider) && over.y === Math.floor(y / wider);
 }
+
+describe('the strips of a net', () => {
+  /** Which squares some strips draw, as the shader finds the corners of each: `raise` in `land.wgsl`. */
+  function drawnBy({ corners, rows, firstCorner, firstRow }: Strips): { row: number; squares: Set<string> } {
+    const squares = new Set<string>();
+    const tiles = new Set<number>();
+    for (let instance = firstRow; instance < firstRow + rows; instance += 1) {
+      tiles.add(Math.floor(instance / ROWS_OF_NET));
+      for (let along = firstCorner; along + 3 < firstCorner + corners; along += 2) {
+        squares.add(`${(along >> 1) - 1} ${(instance % ROWS_OF_NET) - 1}`);
+      }
+    }
+    expect(tiles.size).toBe(1);
+    return { row: [...tiles][0] as number, squares };
+  }
+
+  test.each<[string, Box, Box]>([
+    [
+      'a whole tile, with what hangs down all round it',
+      [0, 0, SQUARES, SQUARES],
+      [-1, -1, SQUARES + 1, SQUARES + 1],
+    ],
+    ['some squares in the middle of one', [30, 50, 41, 52], [30, 50, 41, 52]],
+    ['a single square at a corner', [0, SQUARES - 1, 1, SQUARES], [-1, SQUARES - 1, 1, SQUARES + 1]],
+    ['a part along its right edge', [100, 7, SQUARES, 9], [100, 7, SQUARES + 1, 9]],
+  ])('draw %s', (_, box, [left, bottom, right, top]) => {
+    for (const row of [0, 3, MOST_LANDS - 1]) {
+      const own = drawnBy(stripsWith(box, row));
+      expect(own.row).toBe(row);
+      expect(own.squares.size).toBe((right - left) * (top - bottom));
+      for (const [x, y] of [
+        [left, bottom],
+        [right - 1, bottom],
+        [left, top - 1],
+        [right - 1, top - 1],
+      ]) {
+        expect(own.squares).toContain(`${x} ${y}`);
+      }
+    }
+  });
+
+  test('of a whole tile are all that a net has', () => {
+    expect(stripsWith([0, 0, SQUARES, SQUARES], 2)).toEqual({
+      corners: CORNERS_A_ROW,
+      rows: ROWS_OF_NET,
+      firstCorner: 0,
+      firstRow: 2 * ROWS_OF_NET,
+    });
+  });
+});

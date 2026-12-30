@@ -229,9 +229,41 @@ const WORDS = 32;
 /** Stands for a tile that is flat. */
 const NO_SLOT = 0xffffffff;
 
+/**
+ * The net of a tile goes one square further on every side, and hangs down there. Each of its rows is a strip with two corners
+ * a column. So many rows it has, and so many corners a row.
+ */
+export const ROWS_OF_NET = SQUARES + 2;
+export const CORNERS_A_ROW = 2 * (SQUARES + 3);
+
+/** What a chip is told to draw of such strips: so many corners of so many rows, and which of each is the first. */
+export interface Strips {
+  readonly corners: number;
+  readonly rows: number;
+  readonly firstCorner: number;
+  readonly firstRow: number;
+}
+
+/**
+ * The strips with these squares of a tile, for the tile in a row of `LandNumbers`. Where they reach an edge of the tile, what
+ * hangs down there comes along.
+ */
+export function stripsWith([left, bottom, right, top]: Box, row: number): Strips {
+  const [from, to] = [left > 0 ? left + 1 : 0, right < SQUARES ? right + 1 : SQUARES + 2];
+  const [lowest, highest] = [bottom > 0 ? bottom + 1 : 0, top < SQUARES ? top : SQUARES + 1];
+  return {
+    corners: 2 * (to - from + 1),
+    rows: highest - lowest + 1,
+    firstCorner: 2 * from,
+    firstRow: ROWS_OF_NET * row + lowest,
+  };
+}
+
 /** The tiles of the net of one picture. */
 export class LandNumbers {
   readonly rows = new Rows(MOST_LANDS, WORDS);
+  /** What is drawn of the tile in each of these rows. */
+  readonly strips: Strips[] = [];
 
   /**
    * Writes the tiles of a plan in the place of those of the last one. `isLate` is for a cover that has the look of its ball
@@ -239,6 +271,7 @@ export class LandNumbers {
    */
   take({ lands, things }: Pick<Plan, 'lands' | 'things'>, held: HeightsOnChip, isLate = false): void {
     this.rows.count = 0;
+    this.strips.length = 0;
     for (const land of lands) {
       const ball = 1 + things.findIndex(({ thing }) => thing === land.on);
       const at = things[ball - 1]?.at;
@@ -254,12 +287,13 @@ export class LandNumbers {
 
   #tile(
     { axes, covered, rim }: LandSeen,
-    { tile, heights, radius, near }: LandTile,
+    { tile, heights, radius, near, squares }: LandTile,
     { slot, ball, flat, isLate }: OnChip,
   ): void {
-    const { rows } = this;
-    const at = rows.add();
-    if (at === undefined) return;
+    const { rows, strips } = this;
+    const at = squares && rows.add();
+    if (at === undefined || !squares) return;
+    strips.push(stripsWith(squares, strips.length));
     const { right, up, middle } = FACES[tile.face] as Face;
     const across = 2 ** tile.level;
     const over = heights?.over ?? tile;

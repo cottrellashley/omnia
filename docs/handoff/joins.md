@@ -27,7 +27,7 @@ The join at the satellite view matters most, because there the two halves of the
 | A way into matter, without cooking a world | `npm run way -- brick --faces=0,-1,0 --from 0.3 --each 6` |
 | A few widths of any place on the Earth, for made ground | `npm run look`, with a list of places ([the top of its file](../../tools/prove/look.ts) says how). A film takes over 10 s a picture there |
 
-- On a machine without a graphics chip add `--software` and `--each 2`. Each picture takes some seconds there. Films that run side by side slow each other down.
+- On a machine without a graphics chip add `--software` and `--each 2`. Each picture takes some seconds there, and close to New York up to a minute. `--size 480x360` makes that shorter, because there it is the pixels that take the time. Films that run side by side slow each other down.
 - **Look at the sheets, and not at the numbers alone.** The number says where to look. A picture that is black, empty or wrong from end to end has no step in it.
 - A step is large only beside its neighbours. Ten steps of 9 one after the other look smooth. One step of 12 among steps of 2 is seen as a jump.
 - While time runs, look for flashes too: gate 18 in [gates.md](../gates.md) allows no spot more than three flashes a second.
@@ -81,7 +81,7 @@ Nearly every fault so far was one of these.
 ## What nobody has looked at yet
 
 - The satellite join while time runs, at other dates than June 2026 and in other themes than ink and colour.
-- The whole way from the universe to a brick in one film, since all pull requests of 29 December. [handovers.md](../handovers.md) was read in pieces.
+- The way from 20 km over New York down into a brick in one film, since all pull requests of 29 December. [handovers.md](../handovers.md) was read in pieces. The way from the universe to there was filmed whole once more at 13:50 UTC that day, two pictures to a doubling, and joins evenly.
 - Time over the whole Earth from 10,000 to 2500 BC, and from 1700 to 2000.
 - The ice ages since pull request 213, which gives the real Earth ice for each of them. Look whether they come and go too quickly, and whether an ice sheet begins as a round spot.
 - Ground that rules make (R64) at other dates than today, by night, and where it meets the real New York. In stills it holds together from 25 km down to 1 m in Brittany, the Sahara, the Amazon and Siberia. [What its maker knows to be missing](the-core-and-made-ground.md).

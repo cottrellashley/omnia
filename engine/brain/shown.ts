@@ -105,16 +105,57 @@ function betweenIn(
   return [(header.lowest + least - more) * header.step, (header.lowest + most + more) * header.step];
 }
 
+/** What a picture shows of a tile. */
+export interface ShownOfTile {
+  /** Where that lies on level ground, in widths from the middle of the picture. */
+  readonly box: Box;
+  /**
+   * The squares of the net of the tile that lie there, as a box in squares from its left and its bottom. Where the box holds
+   * places beside the tile alone, there are none.
+   */
+  readonly squares?: Box;
+}
+
 /** What a picture shows of a tile. Of one that lies wholly beside the picture it shows nothing. */
-export function shownOf(sight: Sight, tile: Tile, highAt: HighAt): Box | undefined {
+export function shownOf(sight: Sight, tile: Tile, highAt: HighAt): ShownOfTile | undefined {
+  const corners = cornersOn(sight, tile);
   const box: [number, number, number, number] = [...NOTHING];
-  eachShown(sight, tile, highAt, (own) => {
+  eachShown(sight, corners, highAt, (own) => {
     for (const axis of [0, 1] as const) {
       box[axis] = Math.min(box[axis], own[axis]);
       box[axis + 2] = Math.max(box[axis + 2] as number, own[axis + 2] as number);
     }
   });
-  return box[0] <= box[2] ? box : undefined;
+  if (box[0] > box[2]) return undefined;
+  const squares = tile.level < STRAIGHT_FROM ? ALL : squaresIn(corners, box);
+  return { box, ...(squares && { squares }) };
+}
+
+/** From this level on, a side of a tile leaves the straight way from corner to corner by less than half a square of its net. */
+const STRAIGHT_FROM = 6;
+const ALL: Box = [0, 0, SQUARES, SQUARES];
+
+/**
+ * The squares of a net that lie in a box on level ground. One more comes along on every side, because only the corners of a
+ * square lie on the ground, and what is between them does so nearly.
+ */
+function squaresIn([one, two, three]: Corners, [left, bottom, right, top]: Box): Box | undefined {
+  // The two sides of the tile that begin at its first corner. So much of the one and so much of the other lead to any place.
+  const [across, acrossUp] = [two[0] - one[0], two[1] - one[1]];
+  const [aside, up] = [three[0] - one[0], three[1] - one[1]];
+  const squares = SQUARES / (across * up - acrossUp * aside);
+  if (!Number.isFinite(squares)) return ALL;
+  const [x, y] = [(left + right) / 2 - one[0], (bottom + top) / 2 - one[1]];
+  const [halfWide, halfHigh] = [(right - left) / 2, (top - bottom) / 2];
+  const [column, row] = [(x * up - y * aside) * squares, (y * across - x * acrossUp) * squares];
+  const columns = (halfWide * Math.abs(up) + halfHigh * Math.abs(aside)) * Math.abs(squares) + 1;
+  const rows = (halfWide * Math.abs(acrossUp) + halfHigh * Math.abs(across)) * Math.abs(squares) + 1;
+  const [first, last] = [
+    Math.max(0, Math.floor(column - columns)),
+    Math.min(SQUARES, Math.ceil(column + columns)),
+  ];
+  const [lowest, highest] = [Math.max(0, Math.floor(row - rows)), Math.min(SQUARES, Math.ceil(row + rows))];
+  return first < last && lowest < highest ? [first, lowest, last, highest] : undefined;
 }
 
 /** How far from the middle of the ball the lowest and the highest place lies that a picture may show of a tile. */
@@ -124,7 +165,7 @@ export function reachesShown(
   highAt: HighAt,
 ): readonly [low: number, high: number] | undefined {
   let [least, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
-  eachShown(sight, tile, highAt, (_, part) => {
+  eachShown(sight, cornersOn(sight, tile), highAt, (_, part) => {
     const [low, high] = highAt(part);
     [least, most] = [Math.min(least, low), Math.max(most, high)];
   });
@@ -134,16 +175,22 @@ export function reachesShown(
 /** How far a part of a tile lies from the middle of the ball at least and at most. */
 type HighAt = (part: number) => readonly [low: number, high: number];
 
-/** Goes through the parts of a tile that a picture may show, with what it shows of each. */
+/** Where the corners of a tile lie in a picture: the two at the bottom from the left, and then those at the top. */
+type Corners = ReturnType<typeof cornersOfTile>;
+
+/** The same on ground that is as high as the middle of the picture. */
+function cornersOn({ axes, at }: Sight, tile: Tile): Corners {
+  return cornersOfTile({ axes, at, radius: Math.hypot(...at) }, tile);
+}
+
+/** Goes through the parts of a tile with these corners that a picture may show, with what it shows of each. */
 function eachShown(
-  sight: Sight,
-  tile: Tile,
+  { at, halves }: Pick<Sight, 'at' | 'halves'>,
+  corners: Corners,
   highAt: HighAt,
   see: (own: readonly [number, number, number, number], part: number) => void,
 ): void {
-  const { at, halves } = sight;
   const radius = Math.hypot(...at);
-  const corners = cornersOfTile({ ...sight, radius }, tile);
   for (let part = 0; part < PARTS * PARTS; part += 1) {
     const [column, row] = [part % PARTS, Math.floor(part / PARTS)];
     const [low, high] = highAt(part);
