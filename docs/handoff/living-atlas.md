@@ -19,7 +19,7 @@ Review the arrival and twice its width on a built site. Scrub in both directions
 
 ## What the first batch proves
 
-There are 100 bounded modern surveys, including seven modern approaches to historic sites. Coverage spans 318–800 m per survey. Older fabric is plausible reconstruction. Plot heights, planting and styles include inferred values. The underlying globe can disagree near a patch edge. At the start of an event the player has the date, extent, evidence and source for that illustration. It cannot infer the water depth of a street or the damage to a particular building.
+There are 100 bounded modern surveys, including seven modern approaches to historic sites. Streets and buildings span 318–800 m per survey. Eight coastal ground patches reach beyond the built area to keep buildings clear of the fade. Older fabric is plausible reconstruction. Plot heights, planting and styles include inferred values. The underlying globe can disagree near a patch edge. At the start of an event the player has the date, extent, evidence and source for that illustration. It cannot infer the water depth of a street or the damage to a particular building.
 
 Event files load separately. An interval tree narrows the date selection. Angular reach filters by location before fetching. Four requests can run concurrently. The cache targets twelve entries while protecting current demand. Reopening a visit reads the current clock. A late completion cannot restore its old camera.
 

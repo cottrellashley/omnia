@@ -2,7 +2,7 @@
 
 Each visit opens a few real blocks. [Regent Street in London](../../content/cosmos/places/cities/london/centre.module.json) has 377 plot rows, left-hand traffic and 113 street segments. [Keizersgracht in Amsterdam](../../content/cosmos/places/cities/amsterdam/centre.module.json) has six water patches. [Ellery Street in Suva](../../content/cosmos/places/cities/suva/centre.module.json) has its own island ground beneath the streets. A district ends at its stated diameter. The rest of the city still depends on other coverage.
 
-The first 100 districts cover circles 318 to 800 metres across. Malcolm X Boulevard in New York and the Kennedy Expressway in Chicago sit outside the earlier surveys. Seven archaeological entries take visitors to modern approaches or facilities. A separate point from each linked UNESCO listing locates the site. It can be kilometres from the modern survey. Neither the street shapes nor the dates describe the ancient city.
+The first 100 surveys contain streets and buildings within circles 318 to 800 metres across. Eight coastal ground patches extend up to 1,120 metres across. The outer quarter can blend into the wider globe without reaching those streets or buildings. The gatherer reads adjacent base tiles where necessary and removes mapped water from the added land. Malcolm X Boulevard in New York and the Kennedy Expressway in Chicago sit outside the earlier surveys. Seven archaeological entries take visitors to modern approaches or facilities. A separate point from each linked UNESCO listing locates the site. It can be kilometres from the modern survey. Neither the street shapes nor the dates describe the ancient city.
 
 ## What a visit shows
 
@@ -46,11 +46,11 @@ The [geometry audit](../../tools/gather/atlas_cities_audit.py) checks invalid ri
 | Street segments | 13,558 |
 | Mapped trees retained | 8,033 |
 | Additional illustrative trees | 15,646 |
-| Lawn, water and coastal land rings | 1,119 / 110 / 15 |
+| Lawn, water and coastal land rings | 1,119 / 110 / 18 |
 
 Where two footprints overlap by more than 50 square metres or a fifth of the smaller footprint, the estimated taller roof keeps its shape. The lower plate loses the overlap and can split into several pieces. These are drawing records. Counting them cannot establish the number of distinct buildings.
 
-The 100 module files and their shared library total 3,447,768 bytes of source JSON. Compressing each independently with gzip level 9 gives 1,292,971 bytes in the audit environment. Cooked page sizes, network use and frame cost require separate checks.
+The 100 module files and their shared library total 3,448,955 bytes of source JSON. Compressing each independently with gzip level 9 gives 1,293,563 bytes in the audit environment. Cooked page sizes, network use and frame cost require separate checks.
 
 ## Credits and reuse
 

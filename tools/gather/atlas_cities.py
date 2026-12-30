@@ -115,19 +115,19 @@ def centred(seed, zoom):
     return (round(lon, 7), round(lat, 7))
 
 
-def features(archive, centre, wanted):
+def features(archive, centre, wanted, reach=435, tile=None):
     # Convert the local piece of Mercator to an east/north tangent grid in metres.
     lon, lat = centre
     zoom = archive.zoom
     u, v = grid(lon, lat, zoom)
-    x, y = int(u), int(v)
+    x, y = tile or (int(u), int(v))
     scale = 2**zoom
     east = math.cos(math.radians(lat)) * 6371000
     for name, layer in archive.tile(x, y).items():
         if name not in wanted:
             continue
         n = layer["extent"]
-        extent = (435 * n * scale) / (math.tau * east)
+        extent = (reach * n * scale) / (math.tau * east)
         px, py = (u - x) * n, (v - y) * n
 
         def here(a, b, n=n, px=px):
@@ -449,7 +449,7 @@ def sources(tile, names):
     ]
 
 
-def layers(archives, centre, coast):
+def layers(archives, centre):
     plots = list(
         features(
             archives["buildings"],
@@ -469,10 +469,7 @@ def layers(archives, centre, coast):
             centre,
             {
                 "water": lambda p: p.get("class") not in ("swimming_pool", "fountain"),
-                "land": lambda p: (
-                    p.get("class") in ("tree", "grass", "wood", "forest")
-                    or (coast and p.get("class") == "land")
-                ),
+                "land": lambda p: p.get("class") in ("tree", "grass", "wood", "forest"),
                 "land_use": lambda p: (
                     p.get("class")
                     in ("garden", "grass", "park", "pitch", "recreation_ground")
@@ -481,6 +478,38 @@ def layers(archives, centre, coast):
         )
     )
     return plots, routes, base
+
+
+def shoreline(archive, centre, radius, circle, water):
+    # The outer quarter of a survey may fade into the larger globe. Keep its
+    # full built area inside opaque ground, including the edges of tiny islands.
+    extended = math.ceil(radius * 1.4)
+    disc = Point(0, 0).buffer(extended - 0.4, quad_segs=48)
+    collar = disc.difference(circle)
+    zoom = archive.zoom
+    u, v = grid(*centre, zoom)
+    margin = (
+        (extended + 2)
+        * 2**zoom
+        / (math.tau * 6371000 * math.cos(math.radians(centre[1])))
+    )
+    land, wet = [], []
+    wanted = {
+        "water": lambda p: p.get("class") not in ("swimming_pool", "fountain"),
+        "land": lambda p: p.get("class") == "land",
+    }
+    for x in range(int(u - margin), int(u + margin) + 1):
+        for y in range(int(v - margin), int(v + margin) + 1):
+            for layer, _, shape in features(
+                archive, centre, wanted, extended + 2, (x, y)
+            ):
+                if isinstance(shape, Polygon):
+                    (land if layer == "land" else wet).append(shape)
+    # Exclude observed water beyond the buildings. Existing interior waterways
+    # and all inhabited features remain unchanged.
+    outside = union_all(wet).intersection(collar)
+    ground = union_all(land).intersection(disc).difference(water).difference(outside)
+    return extended, ground
 
 
 def write(path, value):
@@ -494,7 +523,7 @@ def build(seed, archives, out):
     x, y = grid(*centre, archives["buildings"].zoom)
     tile = f"14/{int(x)}/{int(y)}"
     coast = seed["coast"] == "yes"
-    plots, routes, base = layers(archives, centre, coast)
+    plots, routes, base = layers(archives, centre)
     # The radius shrinks in dense districts. Outside the disc the ordinary world keeps ownership.
     distances = sorted(
         g.centroid.distance(Point(0, 0)) for _, _, g in plots if g.area >= 18
@@ -506,10 +535,8 @@ def build(seed, archives, out):
     def cover(is_water):
         shapes = [
             g
-            for layer, prop, g in base
-            if isinstance(g, Polygon)
-            and (layer == "water") == is_water
-            and not (layer == "land" and prop.get("class") == "land")
+            for layer, _, g in base
+            if isinstance(g, Polygon) and (layer == "water") == is_water
         ]
         return union_all(shapes).intersection(circle).simplify(0.6)
 
@@ -565,18 +592,8 @@ def build(seed, archives, out):
         "water": [ring(poly) for poly in simple_patches(water)],
     }
     if coast:
-        # The globe may miss peninsulas and small islands. Only these surveys need
-        # an explicit land mask. The vector shoreline is distinct from green space.
-        ground = union_all(
-            [
-                g
-                for layer, prop, g in base
-                if layer == "land"
-                and prop.get("class") == "land"
-                and isinstance(g, Polygon)
-            ]
-        )
-        surface = ground.intersection(circle).difference(water)
+        edge, surface = shoreline(archives["base"], centre, radius, circle, water)
+        data["across"] = result["across"] = edge * 2
         data["land"] = [ring(poly) for poly in ground_patches(surface)]
         if not data["land"]:
             raise ValueError(f"Missing coastline for {key}")

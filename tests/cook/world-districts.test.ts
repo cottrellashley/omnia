@@ -61,6 +61,21 @@ function apart(a: Pair, b: Pair) {
   return 6371000 * Math.acos(Math.max(-1, Math.min(1, cosine)));
 }
 
+test('coastal plots, streets and trees all end before the widest possible ground fade', () => {
+  for (const { id, data } of city) {
+    if (!data.land?.length) continue;
+    // Coordinates are decimetres, the outer quarter of a survey may blend into the wider globe.
+    const solid = (data.across / 2) * 10 * 0.75;
+    const lines = [data.trees, ...data.streets.map((s) => s[2]), ...data.plots.map((p) => p[3])];
+    let farthest = 0;
+    for (const points of lines)
+      for (let i = 0; i < points.length; i += 2) {
+        farthest = Math.max(farthest, Math.hypot(points[i] ?? Infinity, points[i + 1] ?? Infinity));
+      }
+    expect(farthest, id).toBeLessThan(solid);
+  }
+});
+
 test('each listed centre has its own identity, room on Earth and an arrival inside its survey', () => {
   expect(city.length).toBeGreaterThanOrEqual(100);
   expect(new Set(city.map((c) => c.recipe.module)).size).toBe(city.length);
