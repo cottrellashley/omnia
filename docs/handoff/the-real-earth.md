@@ -2,6 +2,8 @@
 
 For whoever goes on with the Earth as it is seen from space and from the air: its map, its seas, its seasons, its ice ages and its deep past. As of 29 December 2026.
 
+For the current state of ice, heights and moving plates use [Earth detail](earth-detail.md), [the visual routes](landscape.md#follow-the-land-back-in-time) and [the checks on the chip](../decisions/0282-relief-through-time.md#checks). These supersede the early implementation and test notes below.
+
 ## What this work is
 
 The Earth is where the two halves of Omnia meet. From above come the stars and the planets, and below lies New York. The owner wants it to look real from space, in ink and colour close to the ground, and as one smooth movement between the two. The owner also wants every date to look right, and the sea to be part of the ice in the ice ages.

@@ -97,8 +97,10 @@ test('the same surveyed ridge lies between its bright and shaded slopes on the w
       },
       { thing: GLOBE, radius: RADIUS },
     );
-    const picture = async (width: number, show = true) => {
-      const plan = planOf({ angles: { stars: [0, 0], ground: [0, 0] }, width });
+    const picture = async (width: number, show = true, coarse = false) => {
+      const full = planOf({ angles: { stars: [0, 0], ground: [0, 0] }, width });
+      // A dated tile can be absent while the coarse colour and the independent heights are both held.
+      const plan = coarse ? { ...full, globes: full.globes.map((g) => ({ ...g, pictured: 0 })) } : full;
       await paint.evaluate((draw, { plan, show }) => draw(plan, show), { plan, show });
       const pixels = PNG.sync.read(await page.screenshot()).data;
       expect(faults).toEqual([]);
@@ -106,6 +108,7 @@ test('the same surveyed ridge lies between its bright and shaded slopes on the w
     };
     const flat = await picture(WIDE, false);
     const wide = await picture(WIDE);
+    const parent = await picture(WIDE, true, true);
     const close = await picture(CLOSE);
     const again = await picture(WIDE);
     const contrast = (pixels: Buffer, width: number) =>
@@ -116,6 +119,7 @@ test('the same surveyed ridge lies between its bright and shaded slopes on the w
     expect(Math.abs(plainLight(flat) - plainLight(wide))).toBeLessThan(3);
     expect(Math.abs(contrast(flat, WIDE))).toBeLessThan(3);
     expect(contrast(wide, WIDE)).toBeGreaterThan(20);
+    expect(contrast(parent, WIDE)).toBeGreaterThan(20);
     expect(contrast(close, CLOSE)).toBeGreaterThan(20);
     expect(again.equals(wide)).toBe(true);
     await page.close();
