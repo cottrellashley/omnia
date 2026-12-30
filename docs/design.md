@@ -239,6 +239,8 @@ Whether the three stages that turn freely are one program with three settings is
 
 ## One surface, from orbit to a street
 
+An application can opt a pictured globe into [a height survey](decisions/0281-height-surveys.md). Its registered tile reader supplies an additional shading field in metres. The wide view and the close cover consult the same field. The reader is optional, runs independently of the release loader and never holds a picture up. Its source revision is part of a reproducible visual comparison.
+
 The Surface stage is a pyramid of tiles on a sphere, and a settled picture is drawn at one level of it. Maps on the web are drawn this way, and the fixed tilt is what allows it here. A live picture shows at each place the finest tile that is there. One that was not here in time comes out over what was drawn in its place, so nothing leaps ([D-0036](decisions/0036-a-late-tile-comes-out-softly.md)). What stands on the ground and comes late rises out of it, and what stood in its place stays until it is out ([D-0039](decisions/0039-what-comes-late-rises-from-the-ground.md)).
 
 - **Levels.** A cube round the sphere cuts it into six tiles, and each level cuts a tile in four ([D-0017](decisions/0017-places-up-and-tiles.md)). Nineteen halvings take the side of a tile of the Earth from a quarter of the way round down to 19 metres, which is 7 cm to a pixel at 256 pixels a tile. The count of levels follows from the radius of the body and its finest data, which its recipe states.

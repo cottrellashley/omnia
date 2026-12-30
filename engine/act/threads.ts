@@ -32,10 +32,17 @@ export interface Asked<Of extends Action = Action> {
   readonly answers?: number;
 }
 
+/** A tiled height survey, in Terrarium PNGs at {base}/{level}/{column}/{row}.png. */
+export interface Terrain {
+  readonly thing: string;
+  readonly base: string;
+}
+
 /** What the page says first. */
 export interface Opening {
   /** The address of the folder of the release, which bears its name. */
   readonly release: string;
+  readonly terrain?: Terrain;
   readonly size: Size;
   /** What is to be done before anything is shown. A link stands here, or what stood before a breakdown. */
   readonly first: readonly Asked[];

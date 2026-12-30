@@ -95,6 +95,19 @@ describe('the workers that fetch pages', () => {
   });
 });
 
+test('a survey from the host stays with the release through a lost chip', async () => {
+  const page = madeUpPage();
+  const terrain = { thing: VIEW.chosen, base: 'https://maps.example/heights/' };
+  open(page, { terrain });
+  await settled();
+  expect(page.workers[0]?.opening?.terrain).toEqual(terrain);
+  page.workers[0]?.tells({ chip: 'lost', why: 'The driver broke down.' });
+  await settled();
+  await vi.advanceTimersByTimeAsync(5_000);
+  await settled();
+  expect(page.workers[1]?.opening?.terrain).toEqual(terrain);
+});
+
 describe('the theme', () => {
   test('is the first of all where none is named, and another one is told to the engine that runs', async () => {
     const page = madeUpPage();

@@ -324,7 +324,7 @@ fn whole(@builtin(vertex_index) corner: u32) -> Kept {
 @fragment
 fn keep(kept: Kept) -> Cover {
   // The blend goes by the last number of each picture alone.
-  let much = vec4f(kept_at(kept.place));
+  let much = vec4f(kept_at(kept.place)*visible_cover(kept.place));
   return Cover(much, much, much);
 }
 

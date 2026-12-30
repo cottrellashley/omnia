@@ -1,3 +1,5 @@
+import type { Terrain } from '../../engine/act/threads.ts';
+
 /* Which world the page opens. The build writes into the page which worlds it has cooked beside it. */
 
 /** The worlds that a person sees while working on the pages. No build has told of any then. */
@@ -23,6 +25,12 @@ export function worldFor(named: string | null, linked: string | undefined) {
   const world = revisions.has(wanted) ? wanted : first;
   const revision = revisions.get(world);
   return { wanted, world, at: `/worlds/${world}/${revision ? `?revision=${revision}` : ''}` };
+}
+
+/** Only the published survey has this body's coordinate system. Tiny worlds remain self-contained. */
+export function terrainFor(world: string): Terrain | undefined {
+  if (world !== 'cosmos') return;
+  return { thing: 'block:cosmos/earth', base: 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/' };
 }
 
 function told(name: string): string | undefined {

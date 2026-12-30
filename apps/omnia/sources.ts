@@ -57,12 +57,31 @@ async function sourcesOf(release: string): Promise<readonly Source[] | undefined
 }
 
 /** The credit comes first, because that is what is owed. */
-function inWords({ title, by, link, licence, credit, rules }: Source, all: readonly Source[]): HTMLElement {
+function inWords(
+  { id, title, by, link, licence, credit, rules }: Source,
+  all: readonly Source[],
+): HTMLElement {
   const name = element(link === undefined ? 'span' : 'a', title);
   if (link !== undefined) name.setAttribute('href', link);
   const maker = by === undefined ? '' : `, by ${by}`;
   const ruled = rules ? ` ${rulesInWords(rules, all)}` : '';
-  return element('li', credit, element('small', name, `${maker}. ${licence}.${ruled}`));
+  const line = element('li', credit, element('small', name, `${maker}. ${licence}.${ruled}`));
+  if (id === 'block:cosmos/terrain-tiles') {
+    const tiles = element('a', 'Terrain Tiles on AWS Open Data');
+    tiles.setAttribute('href', 'https://registry.opendata.aws/terrain-tiles/');
+    line.append(
+      element(
+        'small',
+        'Detailed relief uses modern surveys, including when viewing the past. As you zoom in, the browser requests the surrounding area from ',
+        tiles,
+        '. ArcticDEM was funded by NSF awards 1043681, 1559691 and 1542736. ',
+        'Geoscience Australia © 2017. Austria uses Digitales Geländemodell Österreich. ',
+        'Mexico uses INEGI Continental Relief 2016. New Zealand © Crown 2011, LINZ and the New Zealand Government, all rights reserved. ',
+        'UK © Environment Agency copyright and database right 2015, all rights reserved.',
+      ),
+    );
+  }
+  return line;
 }
 
 /** What rules worked something out, and what they worked with, by its title. */

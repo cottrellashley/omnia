@@ -8,6 +8,7 @@ import crownsCode from './crowns.wgsl?raw';
 import cubeCode from './cube.wgsl?raw';
 import drawnCode from './drawn.wgsl?raw';
 import edgesCode from './edges.wgsl?raw';
+import elevationCode from './elevation.wgsl?raw';
 import eyeCode from './eye.wgsl?raw';
 import facesCode from './faces.wgsl?raw';
 import filesCode from './files.wgsl?raw';
@@ -170,6 +171,9 @@ export const LAID = {
 
 /** How much counts there of what covers the ground. A shader binds the pieces of ground by name, and needs `LAID` too. */
 export const KEPT = { file: 'kit/shaders/kept.wgsl', code: keptCode };
+
+/** The streamed height survey and its share below a generated cover. Requires KEPT. */
+export const ELEVATION = { file: 'kit/shaders/elevation.wgsl', code: elevationCode };
 
 /** What covers the ground at a place. A shader binds those pictures, and a sampler, by name. It needs `EYE` and `LAID` too. */
 export const COVER = { file: 'kit/shaders/cover.wgsl', code: coverCode };

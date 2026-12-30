@@ -131,7 +131,7 @@ export class BallNumbers {
   };
 
   /** Writes the balls of a plan in the place of those of the last one. Of all clouds only a share is shown, from 0 to 1. */
-  take(plan: Plan, sight: Sight, held: GridsHeld, clouds: number): void {
+  take(plan: Plan, sight: Sight, held: GridsHeld, clouds: number, reliefUnder = false): void {
     this.#held = held;
     this.isCloudy = false;
     for (const rows of [this.balls, this.layers, this.sheets, this.carriers, this.tiles, this.table])
@@ -171,7 +171,7 @@ export class BallNumbers {
         hasLooks: told === 'all',
         carriers: new Map(),
       };
-      const isUnderLate = isCoverLate(plan) && plan.lands.some((land) => land.on === thing);
+      const isUnderLate = (isCoverLate(plan) || reliefUnder) && plan.lands.some((land) => land.on === thing);
       if (ground.isNear && (isUnderLate || showsThrough(plan, around, thing))) this.through.push(count);
       if (ground.isNear && tonedIn(plan, thing) > 0) this.toning.push(count);
       let beneath = 0;

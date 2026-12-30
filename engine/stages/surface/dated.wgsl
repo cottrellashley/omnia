@@ -73,8 +73,8 @@ fn with_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, radiu
     // Less of it holds where the ground is steep.
     let steep = smoothstep(0.25, 1.1, length(seen.rises));
     var cold = numbers.x;
-    // As the viewer reaches the ground, the heights and plants of the ground take over.
-    let relief = smoothstep(0.001, 0.0038, wide) * smoothstep(0.37, 1.05, seen.mapped / pixel);
+    // Even while a height survey loads, keep mapped ridges all the way down.
+    let relief = smoothstep(0.37, 1.05, seen.mapped / pixel);
     let broken = relief * smoothstep(0.005, 0.055, seen.rugged);
     var shade = vec3f(1);
     var holds = 1.0;
@@ -238,4 +238,80 @@ fn water_with_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, 
     ice = mixed(ice, Skin(OLD_SNOW * (1 + 0.05 * hills.w), 0, ICE_LEANS * hills.xyz, 1, vec3f(0), 0), grown);
   }
   return mixed(water, ice, lies);
+}
+
+// The relief belongs to the same land as the dated map. The material follows
+// the measured slope. Small variations are fixed to the body, never to a
+// tile or a zoom step. The old ice mask wins over exposed ground.
+fn on_survey(map:FromAbove, source:FromAbove, dated:Dated, own:vec3f, pixel:f32) -> FromAbove {
+  let terrain = relief_at(own);
+  let weight = terrain.weight*(1-map.coarse)*source.land;
+  if weight<=0 { return map; }
+  let slope = terrain.shape.xy;
+  let grade = length(slope);
+  let high = terrain.shape.z/survey_grid.metres;
+  let crest = clamp(terrain.shape.w,-0.65,0.65);
+  let steep = smoothstep(0.15,0.78,grade);
+  let east = normalize(vec3f(-own.y,own.x,0));
+  let north = cross(own,east);
+  let rise = east*slope.x + north*slope.y;
+  let close = 1-smoothstep(0.000016,0.00025,pixel);
+  let cut = mountains(own*11600, pixel*11600);
+  let fissure = mountains(TURNED*own*43800, pixel*43800);
+  let fine = hills(own.zxy*142000,pixel*142000);
+  let flecks = close*(cut.w-0.55+0.58*(fissure.w-0.55)+0.31*fine.w);
+  let season = lamp_stood(dated,SNOW_LAGS,own.z);
+  let belt = smoothstep(0.25,1.0,abs(own.z));
+  let summits = high*10000 + 0.51*flecks;
+  let snowline = 7.39 - 5.48*belt + 1.96*(1-smoothstep(0.24,0.68,belt))
+    + 2.4*season - 1.42*dated.ice;
+  let above = summits - snowline;
+  let alpine = smoothstep(-1.98,-0.86,above);
+  let wild = max(alpine,smoothstep(0.028,0.22,max(grade,length(terrain.broad))));
+  let rock = max(smoothstep(0.46,0.85,grade+0.32*flecks),
+     smoothstep(-1.23,-0.47,above+0.39*steep));
+  let evergreen = mix(vec3f(0.018,0.047,0.039),vec3f(0.060,0.097,0.067),
+      smoothstep(-0.32,0.27,flecks+0.37*slope.y));
+  let dry = max(is_desert(source.colour),
+     smoothstep(0.86,1.18,source.colour.r/max(0.01,source.colour.g)) * (1-smoothstep(0.27,0.42,greyness(source.colour))));
+  let wood = mix(evergreen,source.colour,0.18+0.82*dry);
+  let grass = mix(wood,vec3f(0.118,0.133,0.078),0.83*alpine);
+  let cliff = mix(vec3f(0.077,0.081,0.092),vec3f(0.246,0.211,0.172),
+     smoothstep(-0.39,0.25,flecks + 0.28*(1-steep)));
+  let ochre = mix(source.colour,cliff*vec3f(1.26,0.72,0.53),0.58);
+  let base = mix(mix(grass,cliff,rock),ochre,dry*(1-alpine));
+  let bare = thinned(by_season(base,source.dated.y,dated),source.dated.x,dated);
+  let snow = max(smoothstep(-0.38,0.14,above-0.4*steep),
+    snow_on_land(source.dated.x,own,pixel,dated)*(1-alpine))*(1-smoothstep(0.60,1.2,grade));
+  let ice = smoothstep(-0.003,0.009,lies_as_old_ice(source.dated.w,dated));
+  let cover = max(ice,snow);
+  let land = mix(bare,vec3f(0.78,0.835,0.905),cover);
+  // Oblique cartographic key for ridge readability even at high noon.
+  // The final pass still uses the actual lamp and local time.
+  let turn = dot(vec2f(0.78,-0.63),slope + 0.22*terrain.broad);
+  let sun = smoothstep(-0.46,0.52,turn + 0.32*crest);
+  let shadow = mix(vec3f(0.255,0.36,0.56),vec3f(1.67,1.53,1.35),sun);
+  // A few metres of variation below the survey's sampling interval.
+  // Rock fractures and tree crowns hold their places through the zoom.
+  let canopy = hills(own*374000, pixel*374000);
+  let crag = mountains(own.zxy*177000 + 0.19*fissure.yzx, pixel*177000);
+  let grain = mix(0.35*canopy.w,0.52*(crag.w-0.55),rock);
+  let edge = 1 + 0.56*crest + (0.39-0.23*cover)*flecks + close*grain*(1-0.7*cover);
+  let shade = mix(vec3f(1),shadow*edge,1-0.49*ice);
+  var seen = map;
+  let strength = weight * max(wild,0.66*smoothstep(0,0.11,grade));
+  // A cartographic centreline can run beside a separately surveyed water
+  // polygon. Let the bank own the magnified view there.
+  let detailed = 1-smoothstep(0.002,0.009,pixel*min(eye.pixels.x,eye.pixels.y));
+  let shore_distance = abs(map.off)*pixel;
+  let beside = 1-smoothstep(0.000115,0.00024,shore_distance);
+  // When a line is less precise than a valley, a magnified stroke cuts
+  // through the hillsides. Retire that symbol as the survey takes over.
+  let overdraw = smoothstep(0.026,0.11,source.mapped/max(0.000001,survey_grid.width/survey_grid.metres));
+  seen.lines.x *= 1 - weight*max(detailed*beside,overdraw);
+  seen.colour = mix(map.colour,land*max(shade,vec3f(0.09)),strength);
+  seen.rises = mix(map.rises,slope,weight);
+  seen.leans = mix(map.leans,(1-0.46*ice)*rise*1.08/sqrt(1+dot(rise,rise)),weight);
+  seen.buried = mix(map.buried,cover,strength);
+  return seen;
 }

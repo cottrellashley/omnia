@@ -1,0 +1,56 @@
+import type { Terrain } from '../act/threads.ts';
+import type { ElevationSource } from '../stages/surface/elevation.ts';
+
+export type TerrainSource = ElevationSource;
+
+const SIDE = 256;
+
+/** The three PNG channels are consecutive bytes of one height, in units of 1/256 metre. */
+export function metresOf(bytes: Uint8ClampedArray): Float32Array {
+  if (bytes.length !== SIDE * SIDE * 4) throw new Error('Incomplete height tile.');
+  const heights = new Float32Array(SIDE * SIDE);
+  for (let i = 0; i < heights.length; i++) {
+    const at = i * 4;
+    if (bytes[at + 3] !== 255) throw new Error('Missing height in tile.');
+    heights[i] = ((bytes[at] ?? 0) - 128) * 256 + (bytes[at + 1] ?? 0) + (bytes[at + 2] ?? 0) / 256;
+  }
+  return heights;
+}
+
+/**
+ * A missing tile leaves the broader survey in place. Pressure on this server must never
+ * hold up the release itself. Share a CPU canvas across decodes, entirely inside the worker.
+ */
+export function terrainSource({ thing, base }: Terrain): TerrainSource {
+  const root = base.endsWith('/') ? base : `${base}/`;
+  let canvas: OffscreenCanvasRenderingContext2D | null | undefined;
+  return {
+    thing,
+    async read(z, x, y, until) {
+      const signal = AbortSignal.any([until, AbortSignal.timeout(12_000)]);
+      const response = await fetch(new URL(`${z}/${x}/${y}.png`, root), {
+        mode: 'cors',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        signal,
+      });
+      if (!response.ok) throw new Error(`Height tile unavailable (${response.status}).`);
+      const body = await response.blob();
+      signal.throwIfAborted();
+      const image = await createImageBitmap(body, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+      try {
+        signal.throwIfAborted();
+        if (image.width !== SIDE || image.height !== SIDE)
+          throw new Error('Wrong dimensions for height tile.');
+        canvas ??= new OffscreenCanvas(SIDE, SIDE).getContext('2d', { willReadFrequently: true });
+        if (!canvas) throw new Error('Cannot read height tiles.');
+        // A transparent sample must never inherit the last tile's heights.
+        canvas.globalCompositeOperation = 'copy';
+        canvas.drawImage(image, 0, 0);
+        return metresOf(canvas.getImageData(0, 0, SIDE, SIDE).data);
+      } finally {
+        image.close();
+      }
+    },
+  };
+}

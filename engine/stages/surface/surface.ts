@@ -5,6 +5,7 @@ import {
   CLIMATE,
   CUBE,
   DEPTH_FORMAT,
+  ELEVATION,
   EYE,
   FILLED,
   FILLED_FORMATS,
@@ -41,7 +42,7 @@ export interface SurfaceStage {
    * Takes in the balls of a plan. They are drawn until the next plan comes. Of their clouds only a share is shown, from 0
    * to 1. It says whether there are any.
    */
-  take(plan: Plan, sight: Sight, held: GridsHeld, clouds: number): boolean;
+  take(plan: Plan, sight: Sight, held: GridsHeld, clouds: number, reliefUnder: boolean): boolean;
   draw(pass: GPURenderPassEncoder): void;
   /**
    * Lays the balls that show through what covers their ground into the pictures of that cover, under all that is there
@@ -91,6 +92,7 @@ export async function buildSurface(
   sight: GPUBufferBinding,
   { tiles, looks, pictures, climates }: GridPools,
   { bricks, sky, rims, rimsUnderAll }: SurfaceReads,
+  elevation: readonly GPUBindGroupEntry[],
   only?: readonly string[],
 ): Promise<SurfaceStage> {
   const { device } = chip;
@@ -105,6 +107,7 @@ export async function buildSurface(
   const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
   const dated = { file: 'engine/stages/surface/dated.wgsl', code: datedCode };
   const pieces = [
+    ELEVATION,
     fromAbove,
     { file: 'engine/stages/surface/settlements.wgsl', code: settlementsCode },
     dated,
@@ -182,7 +185,7 @@ export async function buildSurface(
     const reading = (more: readonly GPUBindGroupEntry[]) => {
       return device.createBindGroup({
         layout: pipeline.getBindGroupLayout(0),
-        entries: [...resources.map((resource, binding) => ({ binding, resource })), ...more],
+        entries: [...resources.map((resource, binding) => ({ binding, resource })), ...more, ...elevation],
       });
     };
     const kept = more.filter(({ binding }) => binding !== whole?.binding);
@@ -255,8 +258,8 @@ export async function buildSurface(
         for (const form of ['far', 'near', 'under', 'laid'] as const) plain[form] = await build[form](false);
       },
     },
-    take(plan, sight, held, clouds) {
-      numbers.take(plan, sight, held, clouds);
+    take(plan, sight, held, clouds, reliefUnder) {
+      numbers.take(plan, sight, held, clouds, reliefUnder);
       for (const [at, { written }] of lists.entries()) pools[at]?.write(0, written);
       return numbers.isCloudy;
     },

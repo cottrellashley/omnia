@@ -7,7 +7,7 @@ import { type Hear, makeListeners } from './listeners.ts';
 import type { Notice, Shown } from './notices.ts';
 import { fillPlace } from './place.ts';
 import type { HearStays } from './stays.ts';
-import type { Asked, Opening } from './threads.ts';
+import type { Asked, Opening, Terrain } from './threads.ts';
 
 export { type PlanPage, preloadPlans } from './preload.ts';
 export type { HearStays, StayEvent, StaysInView } from './stays.ts';
@@ -31,6 +31,8 @@ export interface Engine {
 export interface Wanted {
   /** The address of the folder of the release, which bears its name. The cook leaves it so. */
   readonly release: string;
+  /** An optional height survey for one body. This comes from the host, never from a visitor's link. */
+  readonly terrain?: Terrain;
   /** What is to be seen first. Where there is none, or where it does not fit the release, its first view is. */
   readonly view?: View;
   /** What the first picture is drawn in. Where none is named, it is the first of all themes. */
@@ -59,7 +61,7 @@ const NOT_OURS = [
  */
 export function openEngine(
   place: HTMLElement,
-  { release, view, theme = THEMES[0], isStill, onStays, deferForms }: Wanted,
+  { release, terrain, view, theme = THEMES[0], isStill, onStays, deferForms }: Wanted,
 ): Engine {
   const listeners = makeListeners();
   /** What was asked for and is neither done nor refused yet, by its number. */
@@ -115,6 +117,7 @@ export function openEngine(
     const stood: Asked[] = last ? [{ action: { open: last.view }, number: 0 }] : [];
     return {
       release: new URL(release, document.baseURI).href,
+      ...(terrain && { terrain }),
       size: picture.size,
       first: [...stood, ...asked.values()],
       picture: last?.picture ?? 0,

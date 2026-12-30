@@ -321,7 +321,7 @@ fn lay_under(seen: Seen) -> Cover {
   // before its buildings. Elsewhere the aerial streets can still show.
   // With cover a already laid and globe b beneath it, the share of the
   // cover after dividing by alpha is a / (a + b*(1-a)). Solve for b.
-  let shares = kept_together(seen.place);
+  let shares = kept_together(seen.place)*visible_cover(seen.place);
   let a = shares.x;
   // A map between two dates can contain only part of a water pixel.
   // Include its landward stroke, so the old waterline fades with it.
@@ -410,9 +410,13 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   var seen = FromAbove();
   if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
   if PICTURED && seen.share > 0 {
+    let source = seen;
     seen = at_its_date(seen, balls[ball].dated, bare.at, pixel, balls[ball].radius);
     if balls[ball].countryside != 0 && seen.land > 0 && eye.drawn > 0 {
       seen = over_fields(seen, balls[ball].countryside - 1, bare.at, covers, balls[ball].dated);
+    }
+    if balls[ball].thing == u32(survey_grid.thing) && seen.land > 0 {
+      seen = on_survey(seen,source,balls[ball].dated,bare.at,covers);
     }
     if balls[ball].settlements != 0 && seen.land > 0 && eye.drawn > 0 {
       seen = over_settlements(seen, balls[ball].settlements - 1, bare.at, covers, balls[ball].dated);

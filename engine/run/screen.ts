@@ -13,6 +13,7 @@ import type { Painted } from '../shared/theme.ts';
 import { makeEase } from './ease.ts';
 import { PLACES } from './held.ts';
 import type { Often } from './loop.ts';
+import type { TerrainSource } from './terrarium.ts';
 
 /** The canvas of the page with a chip behind it, and all that draws there. A lost chip takes it along. */
 export interface Screen {
@@ -56,7 +57,11 @@ const LOOKS = 4096;
 const MOST_PIXELS = (0.95 * limits.chipPeaks.globeToTown.picturesMiB * 2 ** 20) / BYTES_A_PIXEL;
 
 /** Builds all that draws on a canvas. A worker takes a while for that, and pages can come meanwhile. */
-export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | OffscreenCanvas): Promise<Screen> {
+export async function openScreen(
+  chip: Chip,
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  terrain?: TerrainSource,
+): Promise<Screen> {
   const context = canvas.getContext('webgpu') as GPUCanvasContext | null;
   if (!context)
     throw new Error('This browser offers WebGPU, and cannot show in a page what is drawn with it.');
@@ -74,6 +79,7 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
   const clock = clockFor(chip, (lasted, pixels) => ease.took(lasted, pixels, performance.now()));
   const first = drawnAt({ across: canvas.width, down: canvas.height });
   const drawing = await buildDrawing(chip, {
+    ...(terrain && { terrain }),
     slots: {
       tiles: PLACES.tiles,
       looks: LOOKS,

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { worldFor } from '../../apps/omnia/world.ts';
+import { terrainFor, worldFor } from '../../apps/omnia/world.ts';
 
 /* Which world the page opens. The page that the build has written into is made up. */
 
@@ -39,4 +39,15 @@ test('the revision of a world goes along in its address', () => {
   expect(at(null)).toBe('/worlds/cosmos/?revision=0f1e');
   expect(at('one')).toBe('/worlds/one/?revision=2d3c');
   expect(at('two')).toBe('/worlds/two/');
+});
+
+test('height requests belong to the opened release, never the one named in a link that could not open', () => {
+  pageWith({ worlds: 'one two' });
+  expect(terrainFor(worldFor(null, 'cosmos').world)).toBeUndefined();
+  expect(terrainFor('two')).toBeUndefined();
+  pageWith({ worlds: 'cosmos one' });
+  expect(terrainFor(worldFor(null, undefined).world)).toEqual({
+    thing: 'block:cosmos/earth',
+    base: 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/',
+  });
 });
