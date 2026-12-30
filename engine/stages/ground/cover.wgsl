@@ -249,6 +249,30 @@ fn along_the_cube(way: vec3f, page: StaysPage) -> vec2f {
   return page.radius * further / (1 + near * (near + further));
 }
 
+// Match the world-anchored, periodic reconstruction in land-dates.ts. All layers use the same front.
+fn survey_sample(x: i32, y: i32) -> f32 {
+  var h = u32(x & 63) * 1664525u + u32(y & 63) * 1013904223u;
+  h = (h ^ (h >> 16u)) * 0x7feb352du;
+  h = (h ^ (h >> 15u)) * 0x846ca68bu;
+  return f32(h ^ (h >> 16u)) / 4294967296.0;
+}
+
+fn survey_front(at: vec2f) -> f32 {
+  var p = at / 1536;
+  var front = 0.5;
+  var strength = 0.625;
+  for (var octave = 0; octave < 6; octave += 1) {
+    let cell = vec2i(floor(p));
+    let t = smoothstep(vec2f(0), vec2f(1), fract(p));
+    let a = mix(survey_sample(cell.x, cell.y), survey_sample(cell.x + 1, cell.y), t.x);
+    let b = mix(survey_sample(cell.x, cell.y + 1), survey_sample(cell.x + 1, cell.y + 1), t.x);
+    front += strength * (0.5 - mix(a, b, t.y));
+    p = 2 * p + vec2f(-p.y, p.x);
+    strength *= 0.58;
+  }
+  return clamp(front, 0.03, 0.97);
+}
+
 @fragment
 fn paint(piece: Piece) -> Cover {
   // How far a pixel goes along each of the two ways of the piece, to the right and down.
@@ -261,9 +285,7 @@ fn paint(piece: Piece) -> Cover {
   let is_rim = piece.stretch.x > 0 && !is_way;
   // The same world-space front as besideAt. The point belongs to exactly one survey, across all of its layers.
   if piece.change != 0 {
-    let p = (piece.on_ground + piece.further.xy) * (6.283185307 / 12288.0);
-    let along = p.y - 3 * p.x;
-    let front = 0.5 + 0.26 * sin(p.x + p.y) + 0.14 * cos(4 * along) + 0.07 * cos(12 * along);
+    let front = survey_front(piece.on_ground + piece.further.xy);
     if (front < abs(piece.change)) != (piece.change > 0) { discard; }
   }
   var much = piece.strength;

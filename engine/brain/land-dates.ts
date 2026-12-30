@@ -113,17 +113,35 @@ export function secondsIn({ start, end }: Life): number {
 }
 
 /**
- * A categorical material cannot be half ice and half soil. Let a front cross the footprint during the change, instead
- * of changing every point at midnight. These waves are a reconstruction between snapshots, not a surveyed margin.
- * The phase is anchored in the same metre coordinates (period 98,304 m) as the ground patterns in cover.wgsl.
+ * A categorical material cannot be half ice and half soil. Reconstruct an irregular moving margin anchored in the
+ * same metre coordinates as the ground patterns in cover.wgsl. The mask is illustrative between observations.
+ * Rotating the grid each octave avoids straight stripes. A repeat of 64 cells spans the 98,304 m cover pattern.
  */
 export function besideAt({ share, earlier }: SurveyBeside, point: Vector, radius: number): boolean {
   const at = placeIn(tileUnder(0, point), point);
   if (!at) return false;
-  const scale = (Math.PI / 2) * radius * ((2 * Math.PI) / 12288);
-  const x = (at[0] - 0.5) * scale;
-  const y = (at[1] - 0.5) * scale;
-  const front =
-    0.5 + 0.26 * Math.sin(x + y) + 0.14 * Math.cos(4 * (y - 3 * x)) + 0.07 * Math.cos(12 * (y - 3 * x));
-  return earlier ? front >= 1 - share : front < share;
+  const scale = ((Math.PI / 2) * radius) / 1536;
+  let x = (at[0] - 0.5) * scale;
+  let y = (at[1] - 0.5) * scale;
+  let front = 0.5;
+  let strength = 0.625;
+  for (let octave = 0; octave < 6; octave += 1) {
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const u = softly(x - i);
+    const v = softly(y - j);
+    const row = (k: number) => (1 - u) * sample(i, k) + u * sample(i + 1, k);
+    front += strength * (0.5 - ((1 - v) * row(j) + v * row(j + 1)));
+    [x, y] = [2 * x - y, x + 2 * y];
+    strength *= 0.58;
+  }
+  const edge = Math.min(0.97, Math.max(0.03, front));
+  return earlier ? edge >= 1 - share : edge < share;
+}
+
+function sample(x: number, y: number): number {
+  let h = Math.imul(x & 63, 1664525) + Math.imul(y & 63, 1013904223);
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }

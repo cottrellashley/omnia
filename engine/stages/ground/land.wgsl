@@ -181,11 +181,11 @@ struct Raised {
 fn height_at(land: Land, on: vec2f) -> Raised {
   if land.slot == NO_SLOT { return Raised(0, vec2f(0)); }
   let a = height_in_survey(land.slot, land.first + on * land.share);
-  var raised = Raised(a.high * land.step, a.grows * (land.step * land.share));
+  var raised = Raised(a.high * land.step, a.grows * land.share * land.step);
   if land.other_slot != NO_SLOT {
     let b = height_in_survey(land.other_slot, vec2f(land.other_x, land.other_y) + on * land.other_share);
     raised.high += b.high * land.other_step;
-    raised.grows += b.grows * (land.other_step * land.other_share);
+    raised.grows += b.grows * land.other_share * land.other_step;
   }
   return raised;
 }
