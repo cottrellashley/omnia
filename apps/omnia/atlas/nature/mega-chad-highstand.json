@@ -1,0 +1,29 @@
+{
+  "id": "mega-chad-highstand",
+  "name": "Lake Mega-Chad highstand",
+  "location": "Chad Basin, Central Africa",
+  "kind": "lake-level",
+  "period": "About 7,000 years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -7000,
+  "end": -3500,
+  "ground": [16, 15.9],
+  "width": 1480000,
+  "focus": -5000,
+  "doubt": 700,
+  "note": "Ancient shoreline deposits record a huge lake in the Chad Basin. The changing extent illustrates a wet interval and later retreat.",
+  "frames": [
+    [-7000, 15.3, 15.2, 582000, 311000, 22, 0.58],
+    [-5000, 16, 15.9, 910000, 593000, 24, 1],
+    [-3500, 15.3, 14, 421000, 254000, 18, 0.63]
+  ],
+  "sources": [
+    {
+      "title": "Remnants of an Ancient Lake",
+      "link": "https://science.nasa.gov/earth/earth-observatory/remnants-of-an-ancient-lake-146304/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "kosi-avulsion",
+  "name": "Kosi River avulsion",
+  "location": "Nepal and Bihar, India",
+  "kind": "river-channel",
+  "period": "August–September 2008",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2008-08-18",
+  "end": "2008-09-06",
+  "ground": [87.03, 26],
+  "width": 224000,
+  "focus": "2008-09-02",
+  "doubt": 0.01,
+  "note": "A breach diverted the Kosi into an older course across the Bihar floodplain. The line follows the broad diversion corridor.",
+  "path": [
+    [86.94, 26.6],
+    [86.99, 26.46],
+    [87.035, 26.31],
+    [87.017, 26.15],
+    [87.063, 26.04],
+    [87.079, 25.92],
+    [87.068, 25.81],
+    [87.12, 25.68],
+    [87.105, 25.59],
+    [87.12, 25.47]
+  ],
+  "frames": [
+    ["2008-08-18", 86.94, 26.6, 3100, 1100, 171, 0.22],
+    ["2008-08-23", 87.01, 26.36, 59000, 9500, 172, 0.7],
+    ["2008-09-02", 87.03, 26, 129000, 17000, 174, 1],
+    ["2008-09-06", 87.03, 26, 131000, 18000, 174, 0.87]
+  ],
+  "sources": [
+    {
+      "title": "Floods Cover Bihar, India",
+      "link": "https://science.nasa.gov/earth/earth-observatory/floods-cover-bihar-india-9075/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

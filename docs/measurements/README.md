@@ -143,3 +143,7 @@ node tests/cook/regions/measure.ts
 node tests/cook/regions/replay.ts
 npm test -- tests/cook/regions/selection.test.ts tests/cook/city-behaviours.test.ts tests/cook/fourth-city.test.ts
 ```
+
+## First Earth collection
+
+The [city gatherer and audit](../handoff/atlas-cities.md) produced 100 independently installed district files. Together they contain 32,304 plot rows, 13,558 street segments and 23,679 trees. The district files contain 3,447,768 bytes before compression and 1,292,971 bytes summed after gzip level 9 per file. These numbers exclude shared art, indexes, cooked pages, event files and browser resources. They measure authoring data only. The [event catalogue](../handoff/atlas-events.md) contains 765 frames in 100 records.

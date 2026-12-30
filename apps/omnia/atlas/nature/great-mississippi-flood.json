@@ -1,0 +1,39 @@
+{
+  "id": "great-mississippi-flood",
+  "name": "Great Mississippi River flood",
+  "location": "Missouri and Illinois, USA",
+  "kind": "flood-extent",
+  "period": "1993",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1993-06-01",
+  "end": "1993-09-15",
+  "ground": [-90.23, 38.8],
+  "width": 164000,
+  "focus": "1993-08-01",
+  "doubt": 0.015,
+  "note": "Floodwater spread across the Missouri and Mississippi confluence near St. Louis. The sketch follows one reach of the flooded plain.",
+  "path": [
+    [-90.78, 38.57],
+    [-90.65, 38.76],
+    [-90.48, 38.82],
+    [-90.28, 38.86],
+    [-90.15, 38.82],
+    [-90.19, 38.65],
+    [-90.24, 38.52]
+  ],
+  "frames": [
+    ["1993-06-01", -90.61, 38.81, 37000, 3000, 88, 0.23],
+    ["1993-07-15", -90.33, 38.86, 81000, 10000, 113, 0.74],
+    ["1993-08-01", -90.23, 38.8, 97000, 18000, 124, 1],
+    ["1993-09-15", -90.18, 38.72, 72000, 7000, 141, 0.41]
+  ],
+  "sources": [
+    {
+      "title": "Great Flood of the Mississippi River, 1993",
+      "link": "https://science.nasa.gov/earth/earth-observatory/great-flood-of-the-mississippi-river-1993-5422/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

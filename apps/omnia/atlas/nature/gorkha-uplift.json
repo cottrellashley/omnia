@@ -1,0 +1,49 @@
+{
+  "id": "gorkha-uplift",
+  "name": "Gorkha earthquake",
+  "location": "Kathmandu Valley, Nepal",
+  "kind": "ground-displacement",
+  "period": "April 2015",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2015-04-25 06:11",
+  "end": "2015-04-28",
+  "ground": [85.0793, 27.6223],
+  "width": 238000,
+  "focus": "2015-04-27",
+  "doubt": 0.000002,
+  "note": "Thrusting below Nepal deformed the Kathmandu region. This rupture was underground. The line joins selected upper edges of the USGS model. Its reveal is slowed for clarity.",
+  "path": [
+    [85.865, 27.405],
+    [85.468, 27.453],
+    [85.164, 27.55],
+    [84.891, 27.626],
+    [84.61, 27.764],
+    [84.478, 27.936]
+  ],
+  "frames": [
+    ["2015-04-25 06:11", 84.7314, 28.2305, 23680, 1600, 112, 0.22],
+    ["2015-04-27", 85.0793, 27.6223, 148000, 4000, 112, 1],
+    ["2015-04-28", 85.0793, 27.6223, 148000, 4000, 112, 0.35]
+  ],
+  "sources": [
+    {
+      "title": "Radar Shows Kathmandu Area Uplifted 5 Feet by Gorkha, Nepal Earthquake",
+      "link": "https://science.nasa.gov/photojournal/radar-shows-kathmandu-area-uplifted-5-feet-by-gorkha-nepal-earthquake/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "M 7.8 · us20002926",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us20002926",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    },
+    {
+      "title": "ShakeMap rupture model · us20002926",
+      "link": "https://earthquake.usgs.gov/product/shakemap/us20002926/atlas/1594162031303/download/rupture.json",
+      "credit": "U.S. Geological Survey",
+      "licence": "Simplified geometry derived from the USGS model."
+    }
+  ]
+}

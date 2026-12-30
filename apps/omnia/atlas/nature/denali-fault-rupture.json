@@ -1,0 +1,53 @@
+{
+  "id": "denali-fault-rupture",
+  "name": "Denali Fault earthquake",
+  "location": "Alaska Range, USA",
+  "kind": "ground-displacement",
+  "period": "November 2002",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2002-11-03 22:12",
+  "end": "2002-11-06",
+  "ground": [-145.819, 63.2219],
+  "width": 520000,
+  "focus": "2002-11-05",
+  "doubt": 0.000002,
+  "note": "The break extended eastward across the Alaska Range. The line joins selected upper edges of the USGS model. Its reveal is slowed for clarity.",
+  "path": [
+    [-147.807, 63.434],
+    [-147.551, 63.518],
+    [-147.21, 63.472],
+    [-146.952, 63.547],
+    [-146.951, 63.551],
+    [-145.996, 63.427],
+    [-145.968, 63.453],
+    [-143.669, 62.831],
+    [-143.586, 62.872],
+    [-142.5, 62.114]
+  ],
+  "frames": [
+    ["2002-11-03 22:12", -147.4529, 63.5141, 53920, 1600, 124, 0.22],
+    ["2002-11-05", -145.819, 63.2219, 337000, 4000, 124, 1],
+    ["2002-11-06", -145.819, 63.2219, 337000, 4000, 124, 0.35]
+  ],
+  "sources": [
+    {
+      "title": "Rupture in South-Central Alaska-The Denali Fault Earthquake of 2002 | USGS Fact Sheet 014-03",
+      "link": "https://pubs.usgs.gov/fs/2003/fs014-03/index.html",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "M 7.9 · ak002e435qpj",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/ak002e435qpj",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    },
+    {
+      "title": "ShakeMap rupture model · ak002e435qpj",
+      "link": "https://earthquake.usgs.gov/product/shakemap/usp000bg0m/atlas/1594171085558/download/rupture.json",
+      "credit": "U.S. Geological Survey",
+      "licence": "Simplified geometry derived from the USGS model."
+    }
+  ]
+}

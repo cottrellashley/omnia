@@ -10,6 +10,8 @@ Last updated: 30 December 2026.
 
 ## Now
 
+**[Living Atlas](handoff/living-atlas.md)** adds 100 modern districts and 100 natural event visits on this branch. The Atlas uses the ordinary clock and distinguishes reconstruction from observations. Each city entry covers a few blocks. The browser can fetch each event separately.
+
 **[Regional discovery experiment](handoff/scale-out.md)** checks a fourth fictional district and a separate spatial and temporal lookup. The lookup runs only in tests. Public Earth still uses the existing directory.
 
 **[City behaviour experiment](handoff/city-behaviours.md)** on the local branch uses three invented districts to test shared rules for buildings, streets and activity. The public world is unchanged. Street detail stays local in the sampled plans. Adding distant places still increases the shared directory cost.

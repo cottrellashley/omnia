@@ -61,6 +61,8 @@ export interface Shown {
   readonly tracking?: Tracking | 'pending' | 'unavailable';
   /** What has a name in the picture, the most important first. */
   readonly names: readonly Named[];
+  /** Reference ellipsoid for explanatory graphics above raised terrain. Ignores local occlusion. */
+  readonly referenceSurface?: Surface;
   /** The round, mapped globe in front, while its ground has yet to rise into hills and streets. */
   readonly surface?: Surface;
   /**

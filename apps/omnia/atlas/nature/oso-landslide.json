@@ -1,0 +1,29 @@
+{
+  "id": "oso-landslide",
+  "name": "Oso landslide",
+  "location": "Washington, USA",
+  "kind": "slope-failure",
+  "period": "March 2014",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2014-03-22",
+  "end": "2014-04-06",
+  "ground": [-121.851, 48.282],
+  "width": 5000,
+  "focus": "2014-03-23",
+  "doubt": 0.003,
+  "note": "A slope failed above the North Fork Stillaguamish River. The patch sketches the debris spread across the valley and its visible aftermath.",
+  "frames": [
+    ["2014-03-22", -121.852, 48.29, 350, 260, 177, 0.25],
+    ["2014-03-23", -121.851, 48.282, 1610, 1030, 177, 1],
+    ["2014-04-06", -121.851, 48.282, 1610, 1030, 177, 0.78]
+  ],
+  "sources": [
+    {
+      "title": "Landslide and Barrier Lake near Oso, Washington",
+      "link": "https://science.nasa.gov/earth/earth-observatory/landslide-and-barrier-lake-near-oso-washington-83409/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

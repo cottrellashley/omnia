@@ -102,6 +102,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `apps/rig` | The measuring page | `engine`, `contract`, `limits`, `apps/look` |
 | `apps/look` | The look tried in motion: two films, a globe and a sky. It is thrown away once the engine draws the look, so only the measuring page may use it | `engine/act`, `engine/gpu`, `engine/run`, `limits` |
 | `tools/browser` | The pinned Chrome on its software chip, with our own pages to open in it, and the machine's own Chrome | Nothing of ours |
+| `tools/atlas` | Verifies geographic contributions and extracts their small visit directory at build time | `contract`, `engine/brain`, `apps/omnia`, `content` |
 | `tools/build` | Builds the pages that are published and cooks the worlds that they open, and serves them on this machine as the host does | `cook`, `tools/prove` |
 | `tools/film` | Draws a way through Omnia picture by picture on the page itself, and says where one does not go over evenly into the next. It can also do on the page what a hand does, and keep pictures | `contract`, `tools/browser`, `tools/build` |
 | `tools/gather` | Turns open map data of a place into recipes: its heights, what covers it, and its buildings. It names no place, and is written in Python | Nothing of ours |

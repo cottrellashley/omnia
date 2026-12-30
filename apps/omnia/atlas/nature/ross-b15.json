@@ -1,0 +1,29 @@
+{
+  "id": "ross-b15",
+  "name": "Calving of iceberg B-15",
+  "location": "Ross Ice Shelf, Antarctica",
+  "kind": "ice-calving",
+  "period": "March 2000",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2000-03-15",
+  "end": "2000-04-13",
+  "ground": [-167.2, -78.21],
+  "width": 600000,
+  "focus": "2000-03-28",
+  "doubt": 0.01,
+  "note": "B-15 detached near Roosevelt Island. Its dimensions follow NASA’s estimate. Positions illustrate separation from the shelf.",
+  "frames": [
+    ["2000-03-15", -167, -78.35, 264000, 38000, 96, 0.5],
+    ["2000-03-28", -167.2, -78.21, 274000, 40000, 96, 1],
+    ["2000-04-13", -167.6, -78.1, 274000, 40000, 100, 0.91]
+  ],
+  "sources": [
+    {
+      "title": "Iceberg B-15, Ross Ice Shelf, Antarctica",
+      "link": "https://science.nasa.gov/earth/earth-observatory/iceberg-b-15-ross-ice-shelf-antarctica-552/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

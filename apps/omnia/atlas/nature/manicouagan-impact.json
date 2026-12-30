@@ -1,0 +1,35 @@
+{
+  "id": "manicouagan-impact",
+  "name": "Manicouagan impact",
+  "location": "Québec, Canada",
+  "kind": "impact-crater",
+  "period": "About 214 million years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -215000000,
+  "end": -213000000,
+  "ground": [-6.61799, 23.65051],
+  "width": 200000,
+  "focus": -214000000,
+  "doubt": 1000000,
+  "note": "A ring of uplifted rock survives around the central island of today’s Manicouagan reservoir. The time window reflects approximate age, not impact duration.",
+  "frames": [
+    [-215000000, -6.55947, 23.43041, 7000, 7000, 0, 0.16],
+    [-214000000, -6.61799, 23.65051, 100000, 100000, 0, 1],
+    [-213000000, -6.67722, 23.87048, 100000, 100000, 0, 0.78]
+  ],
+  "sources": [
+    {
+      "title": "Blast From the Past: A Modern Lake in an Ancient Crater",
+      "link": "https://science.nasa.gov/earth/earth-observatory/blast-from-the-past-a-modern-lake-in-an-ancient-crater-154493/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Plate reconstruction model 2.4",
+      "link": "https://zenodo.org/records/13628813",
+      "licence": "CC BY 4.0. Derived positions from Omnia’s simplified rotations.",
+      "credit": "X. Cao and colleagues (2024)"
+    }
+  ]
+}

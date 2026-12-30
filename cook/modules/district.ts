@@ -71,6 +71,10 @@ export function survey({ of, id, evidence, data, asset }: Contribution, extra: r
     outline: offsets(ring, 3, across),
     sure: 'example',
   }));
+  const land = items(row.land ?? []).map((ring) => ({ outline: offsets(ring, 3, across) }));
+  const water = items(row.water ?? []).map((ring) => ({
+    outline: offsets(ring, 3, across),
+  }));
   const stand = offsets(row.trees === undefined ? [] : row.trees, 0, across).map(([x, y]) => {
     const seed = seedIn(Math.round(x * 10), Math.round(y * 10));
     return [x, y, 5 + 6 * thrown(seed, 0), 3 + 3 * thrown(seed, 1)];
@@ -112,7 +116,9 @@ export function survey({ of, id, evidence, data, asset }: Contribution, extra: r
           leaf: 'leaf',
         }).map(([name, material]) => ({ name, material })),
         layers: [
+          ...(land.length ? [{ name: 'surveyed land', look: 'soil', material: 'earth', shapes: land }] : []),
           ...(lawns.length ? [{ name: 'lawns', look: 'grass', material: 'turf', shapes: lawns }] : []),
+          ...(water.length ? [{ name: 'waterways', look: 'water', material: 'water', shapes: water }] : []),
           ...layers,
         ],
         styles: choices,

@@ -1,0 +1,101 @@
+id	name	lon	lat	palette	side	label	radius	site_lon	site_lat	reference	start	paved	motors	module	coast
+chicago	Chicago	-87.6520	41.8912	brick	right						1830	1885	1910	chicago	no
+new-york	New York City	-73.9435	40.8118	brick	right						1830	1885	1910	city-new-york	no
+london	London	-0.1350	51.5120	slate	left						1750	1850	1905	london	no
+rome	Rome	12.4841	41.8994	clay	right						1700	1850	1915	rome	no
+amsterdam	Amsterdam	4.8783	52.3755	brick	right						1830	1885	1910	amsterdam	no
+rotterdam	Rotterdam	4.4771	51.9213	glass	right						1870	1920	1935	rotterdam	no
+lagos	Lagos	3.3916	6.4552	palm	right						1850	1910	1935	lagos	no
+tokyo	Tokyo	139.7011	35.6925	glass	left						1870	1920	1935	tokyo	no
+la-paz	La Paz	-68.1374	-16.4998	clay	right						1700	1850	1915	la-paz	no
+brisbane	Brisbane	153.0262	-27.4693	glass	left						1870	1920	1935	brisbane	no
+ur	Ur approaches	46.13262	30.9805	sand	right	Modern settlement to the northeast		46.10305556	30.96305556	https://whc.unesco.org/en/list/1481/maps/	1930	1960	1970	ur	no
+mohenjo-daro	Mohenjo-daro approaches	68.1392	27.3405	sand	left	Modern settlement to the north	230	68.13888889	27.32916667	https://whc.unesco.org/en/list/138/maps/	1930	1960	1970	mohenjo-daro	no
+babylon	Babylon approaches	44.4101	32.5477	sand	right	Modern settlement to the northwest		44.42083333	32.54196944	https://whc.unesco.org/en/list/278/maps/	1930	1960	1970	babylon	no
+athens	Athens	23.7305	37.9791	clay	right						1700	1850	1915	athens	no
+carthage	Carthage	10.3261	36.8523	clay	right						1700	1850	1915	carthage	yes
+pompeii	Pompeii	14.4982	40.7493	clay	right						1700	1850	1915	pompeii	no
+jerusalem	Jerusalem	35.2186	31.7788	sand	right						1810	1900	1930	jerusalem	no
+tikal	Tikal visitor area	-89.6118	17.2268	palm	right	Present-day visitor facilities	218	-89.61666667	17.21666667	https://whc.unesco.org/en/list/64/maps/	1930	1960	1970	tikal	no
+angkor	Angkor approaches	103.86085	13.4057	palm	right	Present-day blocks southwest of Angkor Wat	255	103.86777778	13.43888889	https://whc.unesco.org/en/list/668/maps/	1930	1960	1970	angkor	no
+great-zimbabwe	Great Zimbabwe approaches	30.9135	-20.2771	sand	right	Modern settlement to the west		30.93326889	-20.27117	https://whc.unesco.org/en/list/364/maps/	1930	1960	1970	great-zimbabwe	no
+chan-chan	Chan Chan approaches	-79.0631	-8.0984	sand	right	Modern settlement to the northeast		-79.07473694	-8.10783611	https://whc.unesco.org/en/list/366/maps/	1930	1960	1970	chan-chan	no
+timbuktu	Timbuktu	-3.0010	16.7735	sand	right						1810	1900	1930	timbuktu	no
+hoi-an	Hội An	108.3295	15.8781	clay	right						1700	1850	1915	hoi-an	no
+paris	Paris	2.3506	48.8652	slate	right						1750	1850	1905	paris	no
+mexico-city	Mexico City	-99.1375	19.4333	clay	right						1700	1850	1915	mexico-city	no
+beijing	Beijing	116.4078	39.9157	slate	right						1750	1850	1905	beijing	no
+kolkata	Kolkata	88.3565	22.5636	palm	left						1850	1910	1935	kolkata	no
+boston	Boston	-71.0598	42.3569	brick	right						1830	1885	1910	boston	no
+new-orleans	New Orleans	-90.0656	29.9583	palm	right						1850	1910	1935	new-orleans	no
+san-francisco	San Francisco	-122.4094	37.7872	slate	right						1750	1850	1905	san-francisco	no
+vancouver	Vancouver	-123.1208	49.2813	glass	right						1870	1920	1935	vancouver	no
+christchurch	Christchurch	172.6334	-43.5310	slate	left						1750	1850	1905	christchurch	no
+osaka	Osaka	135.5014	34.6728	glass	left						1870	1920	1935	osaka	no
+singapore	Singapore	103.8440	1.2823	palm	left						1850	1910	1935	singapore	no
+dubai	Dubai	55.307	25.2704	sand	right						1810	1900	1930	dubai	no
+hong-kong	Hong Kong	114.1715	22.3186	glass	left						1870	1920	1935	hong-kong	no
+busan	Busan	129.0587	35.1568	glass	right						1870	1920	1935	busan	no
+alexandria	Alexandria	29.9010	31.1967	sand	right						1810	1900	1930	alexandria	no
+dakar	Dakar	-17.4370	14.6707	sand	right						1810	1900	1930	dakar	yes
+freetown	Freetown	-13.2328	8.4864	palm	right						1850	1910	1935	freetown	no
+accra	Accra	-0.2060	5.5504	palm	right						1850	1910	1935	accra	no
+mombasa	Mombasa	39.6670	-4.0600	palm	left						1850	1910	1935	mombasa	yes
+durban	Durban	31.0214	-29.8581	glass	left						1870	1920	1935	durban	no
+perth	Perth	115.8588	-31.9520	glass	left						1870	1920	1935	perth	no
+adelaide	Adelaide	138.6008	-34.9252	brick	left						1830	1885	1910	adelaide	no
+gold-coast	Gold Coast	153.4255	-28.006	glass	left						1870	1920	1935	gold-coast	no
+dhaka	Dhaka	90.4147	23.7250	palm	left						1850	1910	1935	dhaka	no
+guwahati	Guwahati	91.7470	26.1812	palm	left						1850	1910	1935	guwahati	no
+varanasi	Varanasi	83.0023	25.3119	sand	left						1810	1900	1930	varanasi	no
+yangon	Yangon	96.1582	16.7790	palm	right						1850	1910	1935	yangon	no
+phnom-penh	Phnom Penh	104.9250	11.5681	palm	right						1850	1910	1935	phnom-penh	no
+wuhan	Wuhan	114.2882	30.5851	glass	right						1870	1920	1935	wuhan	no
+khartoum	Khartoum	32.5282	15.5950	sand	right						1810	1900	1930	khartoum	no
+kinshasa	Kinshasa	15.3130	-4.3236	palm	right						1850	1910	1935	kinshasa	no
+brazzaville	Brazzaville	15.2832	-4.2695	palm	right						1850	1910	1935	brazzaville	no
+manaus	Manaus	-60.0232	-3.1334	palm	right						1850	1910	1935	manaus	no
+iquitos	Iquitos	-73.2470	-3.7480	palm	right						1850	1910	1935	iquitos	no
+rosario	Rosario	-60.6403	-32.9470	clay	right						1700	1850	1915	rosario	no
+winnipeg	Winnipeg	-97.1392	49.8955	brick	right						1830	1885	1910	winnipeg	no
+st-louis	St. Louis	-90.1954	38.6284	brick	right						1830	1885	1910	st-louis	no
+nairobi	Nairobi	36.8227	-1.2846	glass	left						1870	1920	1935	nairobi	no
+addis-ababa	Addis Ababa	38.7550	9.0336	palm	right						1850	1910	1935	addis-ababa	no
+kigali	Kigali	30.0607	-1.9464	palm	right						1850	1910	1935	kigali	no
+kampala	Kampala	32.5760	0.3132	palm	left						1850	1910	1935	kampala	no
+dar-es-salaam	Dar es Salaam	39.2795	-6.8163	palm	left						1850	1910	1935	dar-es-salaam	no
+lusaka	Lusaka	28.2819	-15.4188	palm	left						1850	1910	1935	lusaka	no
+johannesburg	Johannesburg	28.0439	-26.2042	glass	left						1870	1920	1935	johannesburg	no
+luanda	Luanda	13.2360	-8.8166	clay	right						1700	1850	1915	luanda	no
+abidjan	Abidjan	-4.0180	5.3200	glass	right						1870	1920	1935	abidjan	no
+ouagadougou	Ouagadougou	-1.5230	12.3695	sand	right						1810	1900	1930	ouagadougou	no
+cairo	Cairo	31.2408	30.0500	sand	right						1810	1900	1930	cairo	no
+karachi	Karachi	67.0124	24.8560	sand	left						1810	1900	1930	karachi	no
+delhi	Delhi	77.2300	28.6540	sand	left						1810	1900	1930	delhi	no
+mumbai	Mumbai	72.8347	18.9370	palm	left						1850	1910	1935	mumbai	yes
+bengaluru	Bengaluru	77.5805	12.9723	palm	left						1850	1910	1935	bengaluru	no
+berlin	Berlin	13.4054	52.5285	slate	right						1750	1850	1905	berlin	no
+barcelona	Barcelona	2.1650	41.3915	clay	right						1700	1850	1915	barcelona	no
+warsaw	Warsaw	21.0090	52.2325	slate	right						1750	1850	1905	warsaw	no
+lisbon	Lisbon	-9.1380	38.7136	clay	right						1700	1850	1915	lisbon	no
+bucharest	Bucharest	26.0998	44.4344	clay	right						1700	1850	1915	bucharest	no
+helsinki	Helsinki	24.9429	60.1669	slate	right						1750	1850	1905	helsinki	yes
+reykjavik	Reykjavík	-21.9320	64.1440	slate	right						1750	1850	1905	reykjavik	no
+sao-paulo	São Paulo	-46.6394	-23.5468	glass	right						1870	1920	1935	sao-paulo	no
+rio-de-janeiro	Rio de Janeiro	-43.1817	-22.9063	glass	right						1870	1920	1935	rio-de-janeiro	no
+brasilia	Brasília	-47.8893	-15.8070	clay	right						1700	1850	1915	brasilia	no
+recife	Recife	-34.8836	-8.0620	clay	right						1700	1850	1915	recife	yes
+santiago	Santiago	-70.6516	-33.4400	clay	right						1700	1850	1915	santiago	no
+havana	Havana	-82.3579	23.1372	clay	right						1700	1850	1915	havana	no
+phoenix	Phoenix	-112.0752	33.4513	sand	right						1810	1900	1930	phoenix	no
+montreal	Montréal	-73.5695	45.5033	brick	right						1830	1885	1910	montreal	no
+yellowknife	Yellowknife	-114.3734	62.4541	slate	right						1750	1850	1905	yellowknife	no
+istanbul	Istanbul	28.9748	41.0326	clay	right						1700	1850	1915	istanbul	no
+tashkent	Tashkent	69.2797	41.3199	sand	right						1810	1900	1930	tashkent	no
+ulaanbaatar	Ulaanbaatar	106.9098	47.9173	slate	right						1750	1850	1905	ulaanbaatar	no
+shenzhen	Shenzhen	114.1125	22.5474	glass	right						1870	1920	1935	shenzhen	no
+jakarta	Jakarta	106.8187	-6.1881	palm	left						1850	1910	1935	jakarta	no
+manila	Manila	120.9767	14.6011	palm	right						1850	1910	1935	manila	no
+auckland	Auckland	174.7654	-36.8510	glass	left						1870	1920	1935	auckland	no
+suva	Suva	178.4277	-18.1398	palm	left						1850	1910	1935	suva	yes
+port-moresby	Port Moresby	147.1517	-9.4759	palm	left						1850	1910	1935	port-moresby	yes

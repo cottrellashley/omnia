@@ -1,0 +1,30 @@
+{
+  "id": "camp-fire",
+  "name": "Camp Fire",
+  "location": "Paradise, California, USA",
+  "kind": "burn-scar",
+  "period": "November 2018",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2018-11-08",
+  "end": "2018-11-25",
+  "ground": [-121.58, 39.76],
+  "width": 67000,
+  "focus": "2018-11-14",
+  "doubt": 0.01,
+  "note": "The Camp Fire burned through Paradise. This sketch of the affected ridges cannot identify damage to individual homes.",
+  "frames": [
+    ["2018-11-08", -121.43, 39.81, 5000, 2000, 232, 0.15],
+    ["2018-11-09", -121.55, 39.76, 23000, 12000, 233, 0.69],
+    ["2018-11-14", -121.58, 39.76, 34000, 22000, 231, 0.95],
+    ["2018-11-25", -121.58, 39.76, 38000, 24000, 227, 0.85]
+  ],
+  "sources": [
+    {
+      "title": "Camp Fire Adds Another Scar to 2018 Fire Season",
+      "link": "https://science.nasa.gov/earth/earth-observatory/camp-fire-adds-another-scar-to-2018-fire-season-144300/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

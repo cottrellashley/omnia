@@ -1,0 +1,31 @@
+{
+  "id": "chatham-barrier-change",
+  "name": "Chatham barrier beach migration",
+  "location": "Cape Cod, Massachusetts, USA",
+  "kind": "shoreline-change",
+  "period": "1984–2020",
+  "rank": 30,
+  "basis": "illustration",
+  "start": 1984,
+  "end": 2020,
+  "ground": [-69.939, 41.688],
+  "width": 18000,
+  "focus": 2007,
+  "doubt": 1,
+  "note": "Storms opened inlets in Chatham’s barrier beach. The band highlights the shifting reach affected by these breaches.",
+  "frames": [
+    [1984, -69.934, 41.715, 7800, 430, 171, 0.18],
+    [1987, -69.943, 41.678, 430, 150, 75, 0.73],
+    [1996, -69.945, 41.661, 1380, 390, 53, 0.86],
+    [2007, -69.939, 41.688, 4160, 530, 17, 0.99],
+    [2020, -69.947, 41.681, 5160, 580, 14, 0.8]
+  ],
+  "sources": [
+    {
+      "title": "World of Change: Coastline Change",
+      "link": "https://science.nasa.gov/earth/earth-observatory/world-of-change/cape-cod/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

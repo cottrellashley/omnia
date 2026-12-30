@@ -1,0 +1,63 @@
+{
+  "id": "talanico-mudslide",
+  "name": "Talanico mudslide",
+  "location": "Campania, Italy",
+  "kind": "slope-failure",
+  "period": "August 2024",
+  "rank": 30,
+  "basis": "observations",
+  "start": "2024-08-27",
+  "end": "2024-09-03",
+  "ground": [14.489966, 41.006282],
+  "width": 550,
+  "focus": "2024-08-29",
+  "doubt": 0.003,
+  "note": "Copernicus mapped one debris patch near Talanico. This simplified outer boundary omits holes and smaller patches. Only the outline at the highlighted observation is mapped. The timing of the fade is illustrative.",
+  "outline": [
+    [14.48991, 41.006025],
+    [14.489873, 41.006061],
+    [14.489751, 41.006073],
+    [14.489661, 41.006079],
+    [14.489572, 41.006115],
+    [14.489503, 41.006186],
+    [14.489571, 41.006234],
+    [14.489604, 41.006285],
+    [14.489666, 41.006327],
+    [14.489734, 41.006362],
+    [14.489785, 41.00641],
+    [14.489871, 41.006457],
+    [14.489993, 41.006526],
+    [14.490157, 41.006567],
+    [14.490216, 41.006591],
+    [14.49027, 41.006567],
+    [14.490261, 41.006499],
+    [14.490264, 41.006368],
+    [14.490303, 41.006309],
+    [14.490317, 41.006261],
+    [14.490317, 41.006219],
+    [14.490258, 41.006199],
+    [14.490166, 41.006181],
+    [14.490073, 41.006136],
+    [14.490008, 41.006098],
+    [14.489925, 41.006038]
+  ],
+  "frames": [
+    ["2024-08-27", 14.489966, 41.006282, 77, 43, 57.71, 0.03],
+    ["2024-08-29", 14.489966, 41.006282, 77, 43, 57.71, 0.99],
+    ["2024-09-03", 14.489966, 41.006282, 77, 43, 57.71, 0.81]
+  ],
+  "sources": [
+    {
+      "title": "EMSR751 Talanico mudslide",
+      "link": "https://rapidmapping.emergency.copernicus.eu/backend/dashboard-api/public-activations/?code=EMSR751",
+      "credit": "Copernicus Emergency Management Service",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "EMSR751_AOI01_GRA_PRODUCT_observedEventA_v1",
+      "link": "https://rapidmapping-viewer.s3.eu-west-1.amazonaws.com/EMSR751/AOI01/GRA_PRODUCT/EMSR751_AOI01_GRA_PRODUCT_observedEventA_v1.json",
+      "credit": "Contains modified Copernicus Emergency Management Service information (2024). Activation EMSR751.",
+      "licence": "Copernicus information, attribution required. Simplified event geometry."
+    }
+  ]
+}

@@ -178,6 +178,7 @@ function runVisit(
       if (isAsked || settled !== shown?.settled || terrainDegraded !== shown?.terrainDegraded) {
         const lineOfTime = moves.timeAt(view);
         const surface = held !== 'not here yet' && parts.surface;
+        const referenceSurface = !surface && held !== 'not here yet' && parts.referenceSurface;
         const { navigation } = release;
         const whole = onlyWhole(navigation, view);
         const available = ({ thing }: { readonly thing: string }) =>
@@ -206,6 +207,7 @@ function runVisit(
           ...(pin && { tracking: pin }),
           names: navigation ? names.filter(available) : names,
           ...(surface && { surface }),
+          ...(referenceSurface && { referenceSurface }),
           around: navigation ? around.filter(available) : around,
           ...(lineOfTime && { time: lineOfTime }),
           done: next.done,

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FaultInFile } from '../../contract/fit/records.ts';
 import type { World } from '../../contract/world.ts';
@@ -11,6 +11,7 @@ import { cookWorld, type Kitchen } from '../release.ts';
 import { type Shelf, shelfIn, writeWhole } from '../shelf.ts';
 import { thisCook } from '../version.ts';
 import { bytesInWords, inShort } from '../words.ts';
+import { readRecord, writeRecord } from '../work/cache.ts';
 import { gatherCrew } from '../work/crew.ts';
 import { type CookRecord, changesSince, type Memory, reachedFrom, rememberedBy } from '../work/record.ts';
 import { told, worldAsked } from './recipes.ts';
@@ -37,6 +38,8 @@ export async function cook(
   cooked: string,
   say: Say,
   packs: readonly Pack[] = [],
+  /** Publishing discards incremental build metadata. Do not materialise it on that path. */
+  output: 'incremental' | 'publish' = 'incremental',
 ): Promise<boolean> {
   const strange: FaultInFile[] = [];
   const asked = worldAsked('cook', given, {
@@ -58,7 +61,7 @@ export async function cook(
   }
   const own = join(cooked, world.release.name);
   const [shelf, path] = [shelfIn(join(own, 'pages')), join(own, 'record.json')];
-  const before = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as CookRecord) : undefined;
+  const before = output === 'incremental' && existsSync(path) ? await readRecord(path) : undefined;
 
   const start = performance.now();
   const crew = gatherCrew();
@@ -76,7 +79,7 @@ export async function cook(
     say(`else the cook is to blame, and not the recipes.\n\n${inShort(faults)}`);
     return false;
   }
-  writeWhole(path, JSON.stringify(record));
+  if (output === 'incremental') await writeRecord(path, record);
   // A page names whoever made what it shows. Most of them ask for that.
   writeWhole(join(own, 'sources.json'), JSON.stringify(world.sources));
   for (const line of ['', ...pagesOf(record, shelf)]) say(line);

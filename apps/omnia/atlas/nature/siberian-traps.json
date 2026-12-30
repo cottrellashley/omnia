@@ -1,0 +1,35 @@
+{
+  "id": "siberian-traps",
+  "name": "Siberian Traps eruptions",
+  "location": "Northern Siberia, Russia",
+  "kind": "lava-field",
+  "period": "Around 252 million years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -253000000,
+  "end": -251000000,
+  "ground": [37.36838, 67.17141],
+  "width": 3300000,
+  "focus": -252000000,
+  "doubt": 1000000,
+  "note": "Basalt spread over a vast region of Siberia. The growing field groups many different eruptions.",
+  "frames": [
+    [-253000000, 37.53321, 66.97789, 313500, 216600, 5, 0.16],
+    [-252000000, 37.36838, 67.17141, 1353000, 934800, 5, 1],
+    [-251000000, 37.20122, 67.36481, 1650000, 1140000, 5, 0.78]
+  ],
+  "sources": [
+    {
+      "title": "Underground magma pulse triggered end-Permian extinction | MIT News | Massachusetts Institute of Technology",
+      "link": "https://news.mit.edu/2017/underground-magma-pulse-triggered-end-permian-extinction-0731",
+      "credit": "Massachusetts Institute of Technology",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Plate reconstruction model 2.4",
+      "link": "https://zenodo.org/records/13628813",
+      "licence": "CC BY 4.0. Derived positions from Omnia’s simplified rotations.",
+      "credit": "X. Cao and colleagues (2024)"
+    }
+  ]
+}

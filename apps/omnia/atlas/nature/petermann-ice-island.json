@@ -1,0 +1,29 @@
+{
+  "id": "petermann-ice-island",
+  "name": "Petermann Glacier calving",
+  "location": "Northwest Greenland",
+  "kind": "ice-calving",
+  "period": "2010",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2010-07-20",
+  "end": "2010-08-15",
+  "ground": [-60.61, 81.15],
+  "width": 60000,
+  "focus": "2010-08-05",
+  "doubt": 0.01,
+  "note": "The break removed about 28 km of Petermann’s floating tongue. The drifting piece sketches the initial separation.",
+  "frames": [
+    ["2010-07-20", -60.45, 81.12, 28000, 10000, 325, 0.35],
+    ["2010-08-05", -60.61, 81.15, 28000, 10000, 325, 1],
+    ["2010-08-15", -60.97, 81.2, 28000, 10000, 327, 0.83]
+  ],
+  "sources": [
+    {
+      "title": "2010 Ice Break",
+      "link": "https://eros.usgs.gov/earthshots/2010-ice-break",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

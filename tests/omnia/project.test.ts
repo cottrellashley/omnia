@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { project } from '../../apps/omnia/history/project.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { View } from '../../contract/view.ts';
+import { projectOnGlobe } from '../../engine/act/geography.ts';
 import type { Shown, Surface } from '../../engine/act/notices.ts';
 import { coarser, cooked } from '../cook/cooked.ts';
 import { drawnAt, facesEye, pictureOf } from '../oracles/picture.ts';
@@ -113,3 +114,10 @@ test.for(WORLDS)(
       expect(open(visitor, { ...firstView, angles, width }).surface).toBeUndefined();
   },
 );
+
+test('a large overlay may extend offscreen but never projects a point behind the globe', () => {
+  const close = { surface: { ...surface, radius: 2 } };
+  expect(project(close, 'globe', [30, 0], 600, 600)).toBeUndefined();
+  expect(projectOnGlobe(close, 'globe', [30, 0], 600, 600)?.x).toBeCloseTo(900);
+  expect(projectOnGlobe(close, 'globe', [170, 0], 600, 600)).toBeUndefined();
+});

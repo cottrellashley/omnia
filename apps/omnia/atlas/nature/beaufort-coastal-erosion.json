@@ -1,0 +1,30 @@
+{
+  "id": "beaufort-coastal-erosion",
+  "name": "Beaufort Sea coastal retreat",
+  "location": "North Slope, Alaska, USA",
+  "kind": "shoreline-change",
+  "period": "1985–2024",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1985-07-15",
+  "end": "2024-07-15",
+  "ground": [-153.7, 70.885],
+  "width": 12000,
+  "focus": "2014-07-15",
+  "doubt": 2,
+  "note": "Thaw and waves erode the Beaufort coast. The mobile strip represents an example near Drew Point with retreat exaggerated for visibility. July dates give a summer view.",
+  "frames": [
+    ["1985-07-15", -153.7, 70.89, 6400, 160, 84, 0.29],
+    ["2000-07-15", -153.7, 70.887, 6400, 330, 84, 0.55],
+    ["2014-07-15", -153.7, 70.885, 6400, 530, 84, 0.9],
+    ["2024-07-15", -153.7, 70.883, 6400, 730, 84, 1]
+  ],
+  "sources": [
+    {
+      "title": "Erosion in the Beaufort Sea Coastline",
+      "link": "https://science.nasa.gov/svs/erosion-in-the-beaufort-sea-coastline/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

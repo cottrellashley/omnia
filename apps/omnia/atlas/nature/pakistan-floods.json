@@ -1,0 +1,30 @@
+{
+  "id": "pakistan-floods",
+  "name": "Pakistan monsoon floods",
+  "location": "Sindh, Pakistan",
+  "kind": "flood-extent",
+  "period": "2022",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2022-08-01",
+  "end": "2022-09-21",
+  "ground": [67.98, 27.42],
+  "width": 360000,
+  "focus": "2022-08-31",
+  "doubt": 0.02,
+  "note": "Visible standing water spread west of the lower Indus. This covers a part of Sindh and does not resolve individual flooded villages.",
+  "frames": [
+    ["2022-08-01", 68.22, 27.66, 67000, 12000, 181, 0.2],
+    ["2022-08-19", 68.04, 27.5, 129000, 33000, 174, 0.67],
+    ["2022-08-31", 67.98, 27.42, 217000, 63000, 177, 1],
+    ["2022-09-21", 67.89, 27.08, 164000, 52000, 174, 0.76]
+  ],
+  "sources": [
+    {
+      "title": "Devastating Floods in Pakistan",
+      "link": "https://science.nasa.gov/earth/earth-observatory/devastating-floods-in-pakistan-150279/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

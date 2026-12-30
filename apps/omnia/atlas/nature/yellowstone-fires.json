@@ -1,0 +1,31 @@
+{
+  "id": "yellowstone-fires",
+  "name": "Yellowstone fires and forest recovery",
+  "location": "Yellowstone National Park, USA",
+  "kind": "burn-scar",
+  "period": "1988 and following decades",
+  "rank": 30,
+  "basis": "illustration",
+  "start": 1988,
+  "end": 2020,
+  "ground": [-110.89, 44.53],
+  "width": 120000,
+  "focus": 1989,
+  "doubt": 1,
+  "note": "This example follows the western burn area near Old Faithful. Fading shows vegetation recovery over decades, without distinguishing individual fires.",
+  "frames": [
+    [1988, -110.93, 44.52, 37000, 20000, 25, 0.76],
+    [1989, -110.89, 44.53, 54000, 29000, 28, 1],
+    [1997, -110.89, 44.53, 54000, 29000, 28, 0.75],
+    [2009, -110.89, 44.53, 54000, 29000, 28, 0.38],
+    [2020, -110.89, 44.53, 54000, 29000, 28, 0.16]
+  ],
+  "sources": [
+    {
+      "title": "World of Change: Burn Recovery in Yellowstone",
+      "link": "https://science.nasa.gov/earth/earth-observatory/world-of-change/burn-recovery-in-yellowstone/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

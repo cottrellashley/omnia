@@ -1,0 +1,31 @@
+{
+  "id": "kilauea-lower-rift",
+  "name": "Kīlauea lower East Rift Zone eruption",
+  "location": "Hawaiʻi Island, USA",
+  "kind": "lava-field",
+  "period": "2018",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2018-05-03",
+  "end": "2018-08-06",
+  "ground": [-154.862, 19.486],
+  "width": 26000,
+  "focus": "2018-07-12",
+  "doubt": 0.03,
+  "note": "Multiple fissures opened in lower Puna. Later lava reached Kapoho Bay. The envelopes group flows that followed different routes.",
+  "frames": [
+    ["2018-05-03", -154.918, 19.459, 680, 310, 66, 0.38],
+    ["2018-05-21", -154.892, 19.447, 5400, 2600, 114, 0.72],
+    ["2018-06-06", -154.866, 19.49, 9900, 3700, 69, 0.86],
+    ["2018-07-12", -154.862, 19.486, 12100, 5100, 73, 0.99],
+    ["2018-08-06", -154.861, 19.488, 12600, 5800, 73, 0.72]
+  ],
+  "sources": [
+    {
+      "title": "2018 Eruption",
+      "link": "https://eros.usgs.gov/earthshots/2018-eruption",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

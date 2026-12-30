@@ -1,0 +1,35 @@
+{
+  "id": "vredefort-impact",
+  "name": "Vredefort impact",
+  "location": "Free State, South Africa",
+  "kind": "impact-crater",
+  "period": "About 2 billion years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -2040000000,
+  "end": -2000000000,
+  "ground": [-29.10106, 3.88561],
+  "width": 600000,
+  "focus": -2020000000,
+  "doubt": 20000000,
+  "note": "The Vredefort impact left a central uplift. Its location predates the plate reconstruction and uses the oldest available Kalahari position. The time window reflects approximate age, not impact duration.",
+  "frames": [
+    [-2040000000, -29.10106, 3.88561, 21000, 21000, 0, 0.16],
+    [-2020000000, -29.10106, 3.88561, 300000, 300000, 0, 1],
+    [-2000000000, -29.10106, 3.88561, 300000, 300000, 0, 0.78]
+  ],
+  "sources": [
+    {
+      "title": "Vredefort Crater",
+      "link": "https://science.nasa.gov/earth/earth-observatory/vredefort-crater-92689/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Plate reconstruction model 2.4",
+      "link": "https://zenodo.org/records/13628813",
+      "licence": "CC BY 4.0. Derived positions from Omnia’s simplified rotations.",
+      "credit": "X. Cao and colleagues (2024)"
+    }
+  ]
+}

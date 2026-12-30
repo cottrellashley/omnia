@@ -1,0 +1,36 @@
+{
+  "id": "isabel-inlet",
+  "name": "Isabel Inlet breach",
+  "location": "Hatteras Island, North Carolina, USA",
+  "kind": "shoreline-change",
+  "period": "September 2003",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2003-09-18",
+  "end": "2003-09-30",
+  "ground": [-75.6375, 35.2267],
+  "width": 18000,
+  "focus": "2003-09-26",
+  "doubt": 0.003,
+  "note": "Isabel opened a roughly 500 m gap across Hatteras Island. The patch marks its recorded location. The underlying coastline may omit the narrow barrier island.",
+  "frames": [
+    ["2003-09-18", -75.6375, 35.2267, 140, 70, 155, 0.24],
+    ["2003-09-19", -75.6375, 35.2267, 510, 370, 155, 0.74],
+    ["2003-09-26", -75.6375, 35.2267, 560, 480, 155, 1],
+    ["2003-09-30", -75.6375, 35.2267, 560, 480, 155, 0.84]
+  ],
+  "sources": [
+    {
+      "title": "Hurricane Isabel",
+      "link": "https://science.nasa.gov/earth/earth-observatory/hurricane-isabel-12156/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Isabel Inlet (historical), GNIS 2353119",
+      "link": "https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/2353119",
+      "credit": "U.S. Geological Survey",
+      "licence": "Reported location and approximate width only."
+    }
+  ]
+}

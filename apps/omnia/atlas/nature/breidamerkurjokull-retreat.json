@@ -1,0 +1,30 @@
+{
+  "id": "breidamerkurjokull-retreat",
+  "name": "Breiðamerkurjökull retreat",
+  "location": "Southeast Iceland",
+  "kind": "glacier-front",
+  "period": "From about 1930",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1930-07-15",
+  "end": "2020-07-15",
+  "ground": [-16.25, 64.125],
+  "width": 29000,
+  "focus": "2000-07-15",
+  "doubt": 5,
+  "note": "Retreat of the glacier above Jökulsárlón exposes a growing lagoon. The sketch follows the retreat direction without tracing individual margins. July dates give a summer view.",
+  "frames": [
+    ["1930-07-15", -16.222, 64.1, 13000, 7400, 330, 1],
+    ["1975-07-15", -16.235, 64.114, 10100, 6700, 331, 1],
+    ["2000-07-15", -16.25, 64.125, 7200, 5900, 329, 0.95],
+    ["2020-07-15", -16.264, 64.138, 4400, 4900, 328, 0.82]
+  ],
+  "sources": [
+    {
+      "title": "Breiðamerkurjökull Glacier, Iceland",
+      "link": "https://eros.usgs.gov/earthshots/breidamerkurjokull-glacier-iceland",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "mediterranean-refill",
+  "name": "Zanclean refilling of the Mediterranean",
+  "location": "Strait of Gibraltar",
+  "kind": "shoreline-change",
+  "period": "About 5.33 million years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -5340000,
+  "end": -5320000,
+  "ground": [-4.22486, 34.08071],
+  "width": 980000,
+  "focus": -5330000,
+  "doubt": 10000,
+  "note": "One proposed route for the Atlantic to refill the Mediterranean is through Gibraltar. The flow and timing remain under study. The centre follows the African plate as a proxy.",
+  "frames": [
+    [-5340000, -4.2239, 34.07368, 53900, 18700, 89, 0.16],
+    [-5330000, -4.22486, 34.08071, 343000, 119000, 89, 1],
+    [-5320000, -4.22582, 34.08775, 490000, 170000, 89, 0.78]
+  ],
+  "sources": [
+    {
+      "title": "When the Mediterranean was empty | CNRS News",
+      "link": "https://news.cnrs.fr/articles/when-the-mediterranean-was-empty",
+      "credit": "CNRS",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Plate reconstruction model 2.4",
+      "link": "https://zenodo.org/records/13628813",
+      "licence": "CC BY 4.0. Derived positions from Omnia’s simplified rotations.",
+      "credit": "X. Cao and colleagues (2024)"
+    }
+  ]
+}

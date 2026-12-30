@@ -1,0 +1,30 @@
+{
+  "id": "la-palma-lava-delta",
+  "name": "La Palma lava delta growth",
+  "location": "Canary Islands, Spain",
+  "kind": "lava-field",
+  "period": "2021",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2021-09-19",
+  "end": "2021-12-13",
+  "ground": [-17.899, 28.589],
+  "width": 17000,
+  "focus": "2021-11-15",
+  "doubt": 0.01,
+  "note": "Flows from Cumbre Vieja crossed the western slope and built new ground at the coast. The envelope suggests their combined reach.",
+  "frames": [
+    ["2021-09-19", -17.867, 28.57, 380, 210, 270, 0.32],
+    ["2021-09-28", -17.899, 28.583, 7170, 780, 292, 0.78],
+    ["2021-11-15", -17.899, 28.589, 8030, 1690, 291, 1],
+    ["2021-12-13", -17.9, 28.589, 8130, 2060, 291, 0.68]
+  ],
+  "sources": [
+    {
+      "title": "La Palma Volcano",
+      "link": "https://science.nasa.gov/photojournal/la-palma-volcano/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

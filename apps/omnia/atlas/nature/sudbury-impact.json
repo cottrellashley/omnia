@@ -1,0 +1,35 @@
+{
+  "id": "sudbury-impact",
+  "name": "Sudbury impact",
+  "location": "Ontario, Canada",
+  "kind": "impact-crater",
+  "period": "About 1.8 billion years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -1900000000,
+  "end": -1800000000,
+  "ground": [-155.69251, 55.59493],
+  "width": 450000,
+  "focus": -1850000000,
+  "doubt": 50000000,
+  "note": "The original basin was later distorted. The oldest model position stands in for the earlier impact site. The time window reflects approximate age, not impact duration.",
+  "frames": [
+    [-1900000000, -155.69251, 55.59493, 15750, 13650, 65, 0.16],
+    [-1850000000, -155.69251, 55.59493, 225000, 195000, 65, 1],
+    [-1800000000, -155.69251, 55.59493, 225000, 195000, 65, 0.78]
+  ],
+  "sources": [
+    {
+      "title": "Sudbury Impact Structure",
+      "link": "https://science.nasa.gov/earth/earth-observatory/sudbury-impact-structure-148844/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Plate reconstruction model 2.4",
+      "link": "https://zenodo.org/records/13628813",
+      "licence": "CC BY 4.0. Derived positions from Omnia’s simplified rotations.",
+      "credit": "X. Cao and colleagues (2024)"
+    }
+  ]
+}

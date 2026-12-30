@@ -1,0 +1,59 @@
+{
+  "id": "izmit-rupture",
+  "name": "İzmit earthquake",
+  "location": "North Anatolian Fault, Türkiye",
+  "kind": "ground-displacement",
+  "period": "August 1999",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1999-08-17 00:01",
+  "end": "1999-08-20",
+  "ground": [30.2944, 40.7353],
+  "width": 240000,
+  "focus": "1999-08-19",
+  "doubt": 0.000002,
+  "note": "Right-lateral faulting offset ground along the Gulf of İzmit. The line joins selected upper edges of the USGS model. Its reveal is slowed for clarity.",
+  "path": [
+    [29.3376, 40.70985],
+    [29.51528, 40.72733],
+    [29.61152, 40.70513],
+    [29.87519, 40.74903],
+    [29.88662, 40.72582],
+    [30.11126, 40.72336],
+    [30.19265, 40.73432],
+    [30.30494, 40.7121],
+    [30.4654, 40.71081],
+    [30.56511, 40.70739],
+    [30.57658, 40.71621],
+    [30.63731, 40.70068],
+    [30.729, 40.69947],
+    [30.93655, 40.79654],
+    [30.94688, 40.80199],
+    [31.01799, 40.84501]
+  ],
+  "frames": [
+    ["1999-08-17 00:01", 29.864, 40.748, 24800, 800, 85, 0.22],
+    ["1999-08-19", 30.2944, 40.7353, 155000, 2000, 85, 1],
+    ["1999-08-20", 30.2944, 40.7353, 155000, 2000, 85, 0.35]
+  ],
+  "sources": [
+    {
+      "title": "The surface rupture and slip distribution of the 17 August 1999 Izmit earthquake (M 7.4), North Anatolian fault",
+      "link": "https://pubs.usgs.gov/publication/70025089",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "M 7.6 · usp0009d4z",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/usp0009d4z",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    },
+    {
+      "title": "ShakeMap rupture model · usp0009d4z",
+      "link": "https://earthquake.usgs.gov/product/shakemap/usp0009d4z/atlas/1594169307058/download/rupture.json",
+      "credit": "U.S. Geological Survey",
+      "licence": "Simplified geometry derived from the USGS model."
+    }
+  ]
+}

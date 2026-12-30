@@ -1,0 +1,30 @@
+{
+  "id": "hunga-tonga-collapse",
+  "name": "Hunga Tonga–Hunga Haʻapai eruption",
+  "location": "Tonga",
+  "kind": "volcanic-collapse",
+  "period": "January 2022",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2022-01-14",
+  "end": "2022-01-24",
+  "ground": [-175.385, -20.545],
+  "width": 12000,
+  "focus": "2022-01-16",
+  "doubt": 0.003,
+  "note": "The eruption destroyed much of the island above a submerged caldera. The ring sketches the centre of collapse.",
+  "frames": [
+    ["2022-01-14", -175.385, -20.545, 910, 510, 54, 0.2],
+    ["2022-01-15", -175.385, -20.545, 3500, 2900, 54, 0.91],
+    ["2022-01-16", -175.385, -20.545, 4200, 3700, 54, 1],
+    ["2022-01-24", -175.385, -20.545, 4200, 3700, 54, 0.59]
+  ],
+  "sources": [
+    {
+      "title": "Island Nation Hit Hard by Eruption",
+      "link": "https://science.nasa.gov/earth/earth-observatory/island-nation-hit-hard-by-eruption-149391/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

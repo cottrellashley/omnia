@@ -66,6 +66,8 @@ export interface Parts {
   readonly loops?: Loops | undefined;
   /** What has a name in the picture that was shown last. */
   readonly names?: readonly Named[];
+  /** Reference ellipsoid for explanatory graphics above raised terrain. Ignores local occlusion. */
+  readonly referenceSurface?: Surface | undefined;
   /** Where the mapped globe lies in that same picture, while places on it still lie on a sphere. */
   readonly surface?: Surface | undefined;
   /** What goes by a name, the best first. Nothing, while a piece of the index is not here yet that may hold some of it. */

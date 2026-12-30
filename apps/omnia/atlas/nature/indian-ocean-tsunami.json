@@ -1,0 +1,36 @@
+{
+  "id": "indian-ocean-tsunami",
+  "name": "Indian Ocean tsunami",
+  "location": "Aceh, Indonesia",
+  "kind": "tsunami",
+  "period": "December 2004",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2004-12-26 00:58",
+  "end": "2004-12-26 01:55",
+  "ground": [94.78, 4.43],
+  "width": 562000,
+  "focus": "2004-12-26 01:30",
+  "doubt": 0.0001,
+  "note": "The source ruptured offshore from Sumatra. Rings illustrate the early spread near Aceh. Actual travel times depend on ocean depth and the extended rupture.",
+  "frames": [
+    ["2004-12-26 00:58", 95.982, 3.295, 33000, 16000, 345, 0.22],
+    ["2004-12-26 01:10", 95.28, 4.05, 186000, 131000, 335, 0.69],
+    ["2004-12-26 01:30", 94.78, 4.43, 328000, 245000, 328, 1],
+    ["2004-12-26 01:55", 94.58, 4.72, 554000, 462000, 328, 0.66]
+  ],
+  "sources": [
+    {
+      "title": "Tsunami Damage in Northwest Sumatra",
+      "link": "https://science.nasa.gov/earth/earth-observatory/tsunami-damage-in-northwest-sumatra-5127/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "M 9.1 · official20041226005853450_30",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/official20041226005853450_30",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    }
+  ]
+}

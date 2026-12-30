@@ -1,0 +1,37 @@
+{
+  "id": "columbia-river-basalts",
+  "name": "Columbia River flood basalts",
+  "location": "Pacific Northwest, USA",
+  "kind": "lava-field",
+  "period": "About 17–6 million years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -17000000,
+  "end": -6000000,
+  "ground": [-108.69421, 48.20402],
+  "width": 1120000,
+  "focus": -15000000,
+  "doubt": 2000000,
+  "note": "Most lava erupted early. The smaller later pulses covered parts of the older basalt.",
+  "frames": [
+    [-17000000, -107.70651, 48.08589, 56000, 42000, 88, 0.16],
+    [-16200000, -108.1011, 48.13395, 380800, 285600, 88, 0.7],
+    [-15000000, -108.69421, 48.20402, 504000, 378000, 88, 1],
+    [-10000000, -111.18043, 48.46954, 532000, 399000, 88, 0.78],
+    [-6000000, -115.50919, 47.21677, 560000, 420000, 88, 0.78]
+  ],
+  "sources": [
+    {
+      "title": "The Columbia River Basalt Group: from the gorge to the sea",
+      "link": "https://pubs.usgs.gov/publication/70117455",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Plate reconstruction model 2.4",
+      "link": "https://zenodo.org/records/13628813",
+      "licence": "CC BY 4.0. Derived positions from Omnia’s simplified rotations.",
+      "credit": "X. Cao and colleagues (2024)"
+    }
+  ]
+}

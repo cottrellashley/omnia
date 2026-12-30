@@ -1,0 +1,30 @@
+{
+  "id": "bear-glacier-retreat",
+  "name": "Bear Glacier retreat",
+  "location": "Kenai Fjords, Alaska, USA",
+  "kind": "glacier-front",
+  "period": "Late 20th to early 21st century",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1980-07-15",
+  "end": "2020-07-15",
+  "ground": [-149.75, 59.934],
+  "width": 18000,
+  "focus": "2008-07-15",
+  "doubt": 5,
+  "note": "A shrinking tongue illustrates retreat into the Harding Icefield above Bear Glacier Lagoon. Dates sample the broader trend. July dates give a summer view.",
+  "frames": [
+    ["1980-07-15", -149.73, 59.91, 9400, 4200, 344, 0.98],
+    ["1995-07-15", -149.74, 59.92, 7100, 3900, 343, 0.96],
+    ["2008-07-15", -149.75, 59.934, 5400, 3300, 341, 0.94],
+    ["2020-07-15", -149.755, 59.944, 3700, 2900, 340, 0.87]
+  ],
+  "sources": [
+    {
+      "title": "Bear Glacier, Alaska, USA",
+      "link": "https://eros.usgs.gov/earthshots/bear-glacier-alaska-usa",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

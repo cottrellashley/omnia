@@ -1,0 +1,43 @@
+{
+  "id": "chamoli-debris-flow",
+  "name": "Chamoli rock and ice avalanche",
+  "location": "Uttarakhand, India",
+  "kind": "slope-failure",
+  "period": "February 2021",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2021-02-07",
+  "end": "2021-02-10",
+  "ground": [79.725, 30.47],
+  "width": 47000,
+  "focus": "2021-02-08",
+  "doubt": 0.003,
+  "note": "Rock and ice fell from Ronti Peak into the Rishiganga catchment. The slowly revealed line sketches the route of the surge toward Tapovan.",
+  "path": [
+    [79.733, 30.376],
+    [79.735, 30.397],
+    [79.735, 30.42],
+    [79.747, 30.445],
+    [79.751, 30.463],
+    [79.748, 30.481],
+    [79.729, 30.488],
+    [79.702, 30.49],
+    [79.687, 30.5],
+    [79.689, 30.515],
+    [79.67, 30.52],
+    [79.646, 30.496]
+  ],
+  "frames": [
+    ["2021-02-07", 79.733, 30.376, 960, 420, 0, 0.23],
+    ["2021-02-08", 79.725, 30.47, 23600, 540, 350, 1],
+    ["2021-02-10", 79.725, 30.47, 23600, 540, 350, 0.64]
+  ],
+  "sources": [
+    {
+      "title": "A Deadly Debris Flow in India",
+      "link": "https://science.nasa.gov/earth/earth-observatory/a-deadly-debris-flow-in-india-147973/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

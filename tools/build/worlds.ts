@@ -60,7 +60,7 @@ export async function cookWorlds(
 async function cookedAnyway(recipes: string, into: string, say: Say, fetching?: Fetching) {
   const cookedWith = async (packs: readonly Pack[]) => {
     const said: string[] = [];
-    const isFine = await cook([recipes], into, (line) => said.push(line), packs);
+    const isFine = await cook([recipes], into, (line) => said.push(line), packs, 'publish');
     return { isFine, said: said.join('\n') };
   };
   if (!fetching || !existsSync(recipes)) return cookedWith([]);

@@ -1,0 +1,36 @@
+{
+  "id": "palu-liquefaction",
+  "name": "Palu earthquake ground flows",
+  "location": "Sulawesi, Indonesia",
+  "kind": "slope-failure",
+  "period": "September 2018",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2018-09-28 10:02",
+  "end": "2018-10-04",
+  "ground": [119.9, -0.935],
+  "width": 6000,
+  "focus": "2018-09-29",
+  "doubt": 0.003,
+  "note": "The Palu earthquake set saturated ground in motion. This patch represents one inland flow near Petobo. Timing after the shock and extent are approximate.",
+  "frames": [
+    ["2018-09-28 10:02", 119.906, -0.936, 120, 100, 278, 0.16],
+    ["2018-09-28 10:20", 119.9, -0.935, 1690, 760, 278, 0.97],
+    ["2018-09-29", 119.9, -0.935, 1700, 780, 278, 1],
+    ["2018-10-04", 119.9, -0.935, 1700, 780, 278, 0.66]
+  ],
+  "sources": [
+    {
+      "title": "Devastation in Palu After Earthquake, Tsunami",
+      "link": "https://science.nasa.gov/earth/earth-observatory/devastation-in-palu-after-earthquake-tsunami-92836/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "M 7.5 · us1000h3p4",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us1000h3p4",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    }
+  ]
+}

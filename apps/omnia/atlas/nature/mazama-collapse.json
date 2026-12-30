@@ -1,0 +1,29 @@
+{
+  "id": "mazama-collapse",
+  "name": "Mount Mazama collapse",
+  "location": "Oregon, USA",
+  "kind": "volcanic-collapse",
+  "period": "About 7,700 years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -5820,
+  "end": -5580,
+  "ground": [-122.1, 42.94],
+  "width": 25000,
+  "focus": -5700,
+  "doubt": 120,
+  "note": "Mount Mazama lost its summit when the caldera collapsed. Water later accumulated in the basin. The window reflects dating uncertainty.",
+  "frames": [
+    [-5820, -122.1, 42.94, 1100, 910, 76, 0.12],
+    [-5700, -122.1, 42.94, 9700, 8100, 76, 1],
+    [-5580, -122.1, 42.94, 9700, 8100, 76, 0.75]
+  ],
+  "sources": [
+    {
+      "title": "Crater Lake - Crater Lake National Park (U.S. National Park Service)",
+      "link": "https://www.nps.gov/crla/learn/nature/crater-lake.htm",
+      "credit": "U.S. National Park Service",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

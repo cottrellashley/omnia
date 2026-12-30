@@ -1,0 +1,29 @@
+{
+  "id": "indus-monsoon-flood",
+  "name": "Indus monsoon flood",
+  "location": "Jacobabad, Pakistan",
+  "kind": "flood-extent",
+  "period": "July–August 2010",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2010-07-30",
+  "end": "2010-08-31",
+  "ground": [68.42, 28.18],
+  "width": 200000,
+  "focus": "2010-08-17",
+  "doubt": 0.01,
+  "note": "MODIS images show July and August inundation around Jacobabad. The moving footprint illustrates the spread of water and is unsuitable for local flood depths.",
+  "frames": [
+    ["2010-07-30", 68.92, 28.5, 36000, 5000, 174, 0.18],
+    ["2010-08-17", 68.42, 28.18, 121000, 46000, 159, 1],
+    ["2010-08-31", 68.32, 27.91, 115000, 55000, 154, 0.89]
+  ],
+  "sources": [
+    {
+      "title": "Flooding in Pakistan",
+      "link": "https://science.nasa.gov/earth/earth-observatory/flooding-in-pakistan-45302/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "novarupta-eruption",
+  "name": "Novarupta eruption",
+  "location": "Katmai, Alaska, USA",
+  "kind": "ash-deposit",
+  "period": "June 1912",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1912-06-06",
+  "end": "1912-06-12",
+  "ground": [-155.265, 58.362],
+  "width": 56000,
+  "focus": "1912-06-08",
+  "doubt": 0.01,
+  "note": "The eruption filled the Valley of Ten Thousand Smokes. This outline suggests the valley fill rather than the broader airborne ash plume.",
+  "frames": [
+    ["1912-06-06", -155.157, 58.27, 3000, 2000, 323, 0.18],
+    ["1912-06-07", -155.22, 58.315, 16000, 5000, 325, 0.74],
+    ["1912-06-08", -155.265, 58.362, 25000, 7000, 323, 1],
+    ["1912-06-12", -155.265, 58.362, 25000, 7000, 323, 0.88]
+  ],
+  "sources": [
+    {
+      "title": "Valley of Ten Thousand Smokes (U.S. National Park Service)",
+      "link": "https://www.nps.gov/places/valley-of-ten-thousand-smokes.htm",
+      "credit": "U.S. National Park Service",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

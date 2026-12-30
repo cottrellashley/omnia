@@ -1,0 +1,30 @@
+{
+  "id": "larsen-c-a68",
+  "name": "Calving of iceberg A-68",
+  "location": "Larsen C Ice Shelf, Antarctica",
+  "kind": "ice-calving",
+  "period": "2016–2017",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2016-12-01",
+  "end": "2017-09-01",
+  "ground": [-60.96, -67.6],
+  "width": 375000,
+  "focus": "2017-07-12",
+  "doubt": 0.01,
+  "note": "The rift extended through Larsen C until A-68 detached in July 2017. Position and rotation are illustrative.",
+  "frames": [
+    ["2016-12-01", -61.25, -67.6, 114000, 29000, 12, 0.22],
+    ["2017-05-31", -61.14, -67.6, 147000, 39000, 13, 0.56],
+    ["2017-07-12", -60.96, -67.6, 151000, 43000, 15, 1],
+    ["2017-09-01", -60.37, -67.54, 151000, 43000, 17, 0.86]
+  ],
+  "sources": [
+    {
+      "title": "Calving of A-68 from the Larsen C Ice Shelf, Antarctica 2016-2017",
+      "link": "https://science.nasa.gov/svs/calving-of-a-68-from-the-larsen-c-ice-shelf-antarctica-2016-2017/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

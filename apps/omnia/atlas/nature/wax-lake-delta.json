@@ -1,0 +1,32 @@
+{
+  "id": "wax-lake-delta",
+  "name": "Wax Lake Delta growth",
+  "location": "Atchafalaya Bay, Louisiana, USA",
+  "kind": "shoreline-change",
+  "cover": "sediment",
+  "period": "1984–2017",
+  "rank": 30,
+  "basis": "illustration",
+  "start": 1984,
+  "end": 2017,
+  "ground": [-91.454, 29.522],
+  "width": 25000,
+  "focus": 2012,
+  "doubt": 2,
+  "note": "Sediment carried through the Wax Lake Outlet built new islands in Atchafalaya Bay. The envelope covers a growing mix of channels and bars.",
+  "frames": [
+    [1984, -91.464, 29.55, 3600, 2300, 167, 0.33],
+    [1995, -91.458, 29.536, 6500, 5100, 166, 0.63],
+    [2004, -91.456, 29.531, 8900, 6600, 165, 0.73],
+    [2012, -91.454, 29.522, 10100, 7500, 164, 0.94],
+    [2017, -91.454, 29.518, 11200, 8900, 164, 1]
+  ],
+  "sources": [
+    {
+      "title": "World of Change: Growing Deltas in Atchafalaya Bay",
+      "link": "https://science.nasa.gov/earth/earth-observatory/world-of-change/wax-lake/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

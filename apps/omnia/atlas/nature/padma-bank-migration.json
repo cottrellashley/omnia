@@ -1,0 +1,31 @@
+{
+  "id": "padma-bank-migration",
+  "name": "Padma River bank migration",
+  "location": "Bangladesh",
+  "kind": "river-channel",
+  "period": "From 1988",
+  "rank": 30,
+  "basis": "illustration",
+  "start": 1988,
+  "end": 2018,
+  "ground": [90.02, 23.64],
+  "width": 92000,
+  "focus": 2014,
+  "doubt": 2,
+  "note": "Banks shift and sandbars move south of the Ganges–Jamuna confluence. The band represents a changing channel corridor.",
+  "frames": [
+    [1988, 89.935, 23.708, 51000, 5300, 128, 0.61],
+    [1998, 89.975, 23.676, 54000, 8300, 134, 0.77],
+    [2008, 89.995, 23.644, 55000, 8600, 130, 0.82],
+    [2014, 90.02, 23.64, 58000, 10000, 129, 0.98],
+    [2018, 90.03, 23.646, 59000, 11900, 123, 0.91]
+  ],
+  "sources": [
+    {
+      "title": "World of Change: Padma River",
+      "link": "https://science.nasa.gov/earth/earth-observatory/world-of-change/padma-river/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "yellowstone-caldera",
+  "name": "Formation of Yellowstone Caldera",
+  "location": "Wyoming, USA",
+  "kind": "volcanic-collapse",
+  "period": "About 631,000 years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -632000,
+  "end": -626000,
+  "ground": [-110.63, 44.43],
+  "width": 160000,
+  "focus": -629000,
+  "doubt": 3000,
+  "note": "The Lava Creek eruption left the broad Yellowstone caldera. The dates bracket its estimated age.",
+  "frames": [
+    [-632000, -110.63, 44.43, 5000, 4000, 61, 0.2],
+    [-629000, -110.63, 44.43, 72000, 48000, 61, 1],
+    [-626000, -110.63, 44.43, 72000, 48000, 61, 0.8]
+  ],
+  "sources": [
+    {
+      "title": "Formation of Yellowstone Caldera",
+      "link": "https://www.nps.gov/yell/learn/upload/4_RI_2026_Geology.pdf",
+      "credit": "U.S. National Park Service",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

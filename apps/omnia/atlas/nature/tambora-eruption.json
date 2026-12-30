@@ -1,0 +1,30 @@
+{
+  "id": "tambora-eruption",
+  "name": "Tambora eruption",
+  "location": "Sumbawa, Indonesia",
+  "kind": "volcanic-collapse",
+  "period": "April 1815",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1815-04-05",
+  "end": "1815-04-18",
+  "ground": [118.01, -8.25],
+  "width": 15000,
+  "focus": "1815-04-11",
+  "doubt": 0.003,
+  "note": "The climactic eruption removed much of Tambora’s summit. The ring illustrates the caldera left behind.",
+  "frames": [
+    ["1815-04-05", 118.01, -8.25, 660, 500, 80, 0.2],
+    ["1815-04-10", 118.01, -8.25, 2300, 2100, 80, 0.68],
+    ["1815-04-11", 118.01, -8.25, 6300, 6000, 80, 1],
+    ["1815-04-18", 118.01, -8.25, 6300, 6000, 80, 0.71]
+  ],
+  "sources": [
+    {
+      "title": "Mount Tambora Volcano, Sumbawa Island, Indonesia",
+      "link": "https://science.nasa.gov/earth/earth-observatory/mount-tambora-volcano-sumbawa-island-indonesia-39412/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

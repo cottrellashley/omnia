@@ -12,6 +12,7 @@
     "fix": "biome check --write",
     "tables": "node tools/verify/make-tables.ts",
     "modules": "node cook/modules/index-kinds.ts",
+    "atlas": "node tools/atlas/index.ts",
     "check": "node cook/check.ts",
     "cook": "node --max-semi-space-size=128 cook/cook.ts",
     "pack": "node --max-old-space-size=12288 --max-semi-space-size=128 cook/pack.ts",

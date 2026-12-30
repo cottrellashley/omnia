@@ -1,0 +1,31 @@
+{
+  "id": "saharan-godzilla-dust",
+  "name": "Godzilla dust plume",
+  "location": "Sahara to the Caribbean",
+  "kind": "aerosol-plume",
+  "period": "June 2020",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2020-06-13",
+  "end": "2020-06-26",
+  "ground": [-46, 17],
+  "width": 5600000,
+  "focus": "2020-06-20",
+  "doubt": 0.01,
+  "note": "A schematic dust plume follows the observed transatlantic route. The shade is a visual cue for transport and dispersal, without concentration estimates.",
+  "frames": [
+    ["2020-06-13", -8, 17, 1500000, 760000, 89, 0.35],
+    ["2020-06-17", -26, 17, 2600000, 1210000, 83, 0.86],
+    ["2020-06-20", -46, 17, 3690000, 1420000, 89, 1],
+    ["2020-06-23", -65, 18, 3410000, 1330000, 96, 0.84],
+    ["2020-06-26", -88, 27, 2400000, 1150000, 116, 0.46]
+  ],
+  "sources": [
+    {
+      "title": "Godzilla Dust Storm",
+      "link": "https://science.nasa.gov/svs/godzilla-dust-storm/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

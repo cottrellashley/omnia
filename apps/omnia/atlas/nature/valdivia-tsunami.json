@@ -1,0 +1,36 @@
+{
+  "id": "valdivia-tsunami",
+  "name": "Valdivia earthquake tsunami",
+  "location": "Chile to Hawaiʻi and Japan",
+  "kind": "tsunami",
+  "period": "May 1960",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1960-05-22 19:11",
+  "end": "1960-05-22 22:30",
+  "ground": [-78, -40],
+  "width": 3150000,
+  "focus": "1960-05-22 20:30",
+  "doubt": 0.0002,
+  "note": "The Chile earthquake sent waves across the Pacific. Only the early offshore spread is illustrated. Rings simplify the wavefront and omit bathymetry.",
+  "frames": [
+    ["1960-05-22 19:11", -73.407, -38.143, 154000, 44000, 8, 0.2],
+    ["1960-05-22 19:23", -75, -40, 832000, 259000, 7, 0.72],
+    ["1960-05-22 20:30", -78, -40, 1660000, 1360000, 5, 1],
+    ["1960-05-22 22:30", -83, -40, 2840000, 2340000, 1, 0.63]
+  ],
+  "sources": [
+    {
+      "title": "Tsunami Historical Series: Chile - 1960 - Science On a Sphere",
+      "link": "https://sos.noaa.gov/catalog/datasets/tsunami-historical-series-chile-1960/",
+      "credit": "NOAA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "M 9.5 · official19600522191120_30",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/official19600522191120_30",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    }
+  ]
+}
