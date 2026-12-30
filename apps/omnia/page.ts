@@ -10,6 +10,7 @@ import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
 import { type Ends, stopOrGoOnFrom } from './ends.ts';
 import { makeFinder } from './find.ts';
 import { makeFoot } from './foot.ts';
+import { setUpGuide } from './guide.ts';
 import { followHands } from './hand.ts';
 import type { historyView } from './history/view.ts';
 import { makeNames } from './names.ts';
@@ -225,6 +226,7 @@ const [ruler, foot, steps] = [
   makeSteps(act),
 ];
 const finder = makeFinder(place, act);
+setUpGuide();
 for (const [id, zoom] of [
   ['closer', 0.5],
   ['further', 2],

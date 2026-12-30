@@ -24,39 +24,44 @@
       <header>
         <p id="wordmark" data-over-picture><i></i>Omnia</p>
         <nav id="steps-around" aria-label="What lies round it" data-over-picture></nav>
-        <button id="borders" type="button" hidden data-over-picture aria-label="Borders" aria-pressed="false" aria-controls="border-panel" title="Explore historical borders">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2 5.5 8.5 3l7 2.5L22 3v15.5L15.5 21l-7-2.5L2 21zM8.5 3v15.5m7-13V21"/>
-          </svg>
-          <span>Borders</span>
-        </button>
-        <button id="history" type="button" hidden data-over-picture aria-expanded="false" aria-pressed="false" aria-controls="history-list" title="Explore history">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/>
-          </svg>
-          <span>History</span>
-        </button>
-        <button id="open-pages" type="button" data-over-picture aria-controls="pages" aria-expanded="false" title="Open Pages">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>
-          </svg>
-          <span>Pages</span>
-        </button>
-        <button
-          id="search"
-          type="button"
-          popovertarget="find"
-          aria-label="Find a place or a moment"
-          title="Find a place or a moment ( / )"
-          data-over-picture
-        ></button>
+        <nav id="tools" aria-label="Explore">
+          <button id="search" type="button" popovertarget="find" aria-label="Find a place or a moment"
+            aria-keyshortcuts="/ Meta+k Control+k" title="Find a place or a moment (/)" data-over-picture>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/>
+            </svg>
+            <span>Find</span><kbd aria-hidden="true">/</kbd>
+          </button>
+          <button id="borders" type="button" hidden data-over-picture aria-label="Borders" aria-pressed="false" aria-controls="border-panel" title="Explore historical borders">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 5.5 8.5 3l7 2.5L22 3v15.5L15.5 21l-7-2.5L2 21zM8.5 3v15.5m7-13V21"/>
+            </svg>
+            <span>Borders</span>
+          </button>
+          <button id="history" type="button" hidden data-over-picture aria-expanded="false" aria-pressed="false" aria-controls="history-list" title="Explore history">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/>
+            </svg>
+            <span>History</span>
+          </button>
+          <button id="open-pages" type="button" data-over-picture aria-controls="pages" aria-label="Pages" aria-expanded="false" title="Open Pages">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>
+            </svg>
+            <span>Pages</span>
+          </button>
+        </nav>
       </header>
       <section id="find" popover aria-label="Find a place or a moment">
+        <div id="find-heading">
+          <label for="find-words">Find a place or a moment</label>
+          <button type="button" popovertarget="find" popovertargetaction="hide" aria-label="Close search" class="dismiss"></button>
+        </div>
         <input
           id="find-words"
           type="text"
           role="combobox"
-          placeholder="Where to?"
+          placeholder="Search by name"
           aria-label="The name of a place or a moment"
           aria-autocomplete="list"
           aria-controls="found"
@@ -68,7 +73,13 @@
           autofocus
         />
         <div id="found" role="listbox" aria-label="What goes by that name"></div>
-        <p id="none-found" role="status" hidden>Nothing here goes by that name.</p>
+        <p id="finding" role="status" hidden>Searching…</p>
+        <p id="none-found" role="status" hidden>No matches. Try a shorter name.</p>
+        <div id="find-keys" aria-hidden="true">
+          <span><kbd>↑</kbd><kbd>↓</kbd> Choose</span>
+          <span><kbd>Enter</kbd> Visit</span>
+          <span><kbd>Esc</kbd> Close</span>
+        </div>
       </section>
 
       <aside id="side" data-over-picture>
@@ -76,7 +87,7 @@
           id="ruler"
           role="slider"
           tabindex="0"
-          aria-label="How wide the picture is"
+          aria-label="How wide the picture is" title="Drag to zoom or select a width"
           aria-orientation="vertical"
           aria-valuemin="-35"
           aria-valuemax="27"
@@ -86,8 +97,10 @@
           <div id="ruler-steps"></div>
           <i id="width-here"><span id="width-now"></span></i>
         </div>
-        <button id="closer" type="button" aria-label="Closer">+</button>
-        <button id="further" type="button" aria-label="Further away">−</button>
+        <button id="guide-open" type="button" aria-label="How to explore" title="How to explore (?)"
+          aria-keyshortcuts="?" aria-haspopup="dialog" aria-controls="guide">?</button>
+        <button id="closer" type="button" aria-label="Closer" title="Zoom in (+)">+</button>
+        <button id="further" type="button" aria-label="Further away" title="Zoom out (−)">−</button>
       </aside>
 
       <footer>
@@ -105,7 +118,7 @@
           <div id="running">
             <button id="flow" type="button" hidden>By itself</button>
             <button id="back" type="button" aria-label="Run back by itself" title="Run back"></button>
-            <button id="pause" type="button" data-time="still">Go on</button>
+            <button id="pause" type="button" data-time="still" title="Go on">Go on</button>
             <button id="slower" type="button" title="Slower">Slower</button>
             <span id="speed"></span>
             <button id="faster" type="button" title="Faster">Faster</button>
@@ -122,11 +135,45 @@
           aria-valuenow="0"
         >
           <i id="date-here"></i>
+          <span id="preview-date" aria-hidden="true" hidden></span>
           <div id="ticks"></div>
         </div>
         <nav id="moments" data-over-picture aria-label="What took place"></nav>
         <p id="owed" hidden></p>
       </footer>
+
+      <dialog id="guide" aria-labelledby="guide-title">
+        <form method="dialog">
+          <h2 id="guide-title">How to explore</h2>
+          <button type="submit" autofocus aria-label="Close guide" class="dismiss"></button>
+        </form>
+        <dl>
+          <div>
+            <dt>Turn the view <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span></dt>
+            <dd>Drag the world with a mouse or one finger.</dd>
+          </div>
+          <div>
+            <dt>Zoom <span><kbd>+</kbd><kbd>−</kbd></span></dt>
+            <dd>Scroll or pinch over a place. Select a name at the top to jump between scales.</dd>
+          </div>
+          <div>
+            <dt>Fly to a subject <span><kbd>Enter</kbd></span></dt>
+            <dd>Select a marked object, then choose Fly here. Double-click to fly directly.</dd>
+          </div>
+          <div>
+            <dt>Find a place or moment <span><kbd>/</kbd></span></dt>
+            <dd>Search by name. Choose a result to travel to it.</dd>
+          </div>
+          <div>
+            <dt>Play or pause time <span><kbd>Space</kbd></span></dt>
+            <dd>Point to the timeline to preview a date. Drag to move through time or select an event.</dd>
+          </div>
+          <div>
+            <dt>Let go of a selection <span><kbd>Esc</kbd></span></dt>
+            <dd>Return to the view without flying anywhere.</dd>
+          </div>
+        </dl>
+      </dialog>
 
       <div id="told">
         <p id="opening" role="status">The world is being opened.</p>
@@ -141,7 +188,12 @@
       </div>
 
       <details id="panel">
-        <summary><h1>Details</h1></summary>
+        <summary data-over-picture title="Details and settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/>
+          </svg>
+          <h1>Details</h1>
+        </summary>
         <div id="shown" hidden>
           <dl id="account">
             <dt>Chosen</dt>
@@ -158,13 +210,13 @@
             <dd id="settled"></dd>
           </dl>
           <form>
-            <label for="thing">Choose a thing by its id</label>
-            <input id="thing" required autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <label for="thing">Choose by object ID</label>
+            <input id="thing" placeholder="Object ID" required autocomplete="off" autocapitalize="off" spellcheck="false" />
             <button type="submit">Choose</button>
           </form>
           <form>
             <label for="when">Go to a date</label>
-            <input id="when" required autocomplete="off" spellcheck="false" />
+            <input id="when" placeholder="Year or YYYY-MM-DD" required autocomplete="off" spellcheck="false" />
             <button type="submit">Go</button>
           </form>
           <form>
@@ -178,10 +230,7 @@
           <button id="copy" type="button">Copy the link</button>
         </div>
         <p id="hands">
-          Drag to turn. Zoom with the wheel or two fingers. Over a globe that leads to where you point. Click a thing to
-          pick it, and click it twice to fly there. In a town, click a wall, a roof or a street to fly to it. Two clicks
-          beside all things come closer. The arrows turn as well, plus and minus zoom into the middle, Enter flies to what is
-          picked, and the space bar stops and starts time. A slash opens the search for a place or a moment.
+          Drag to turn. Pinch or scroll to zoom. Press ? for controls and keyboard shortcuts.
         </p>
         <details id="sources">
           <summary>Sources and credits</summary>

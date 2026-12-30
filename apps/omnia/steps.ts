@@ -27,26 +27,37 @@ export function makeSteps(act: (action: Action) => void): (shown: Shown) => void
     if (step) act({ fly: goalOf(step) });
   });
 
-  /** Where the row is longer than its room, it goes along until that step stands in the middle. Else nothing moves. */
-  const toCurrent = () => {
-    if (!current) return;
-    const { offsetLeft, offsetWidth } = current;
-    row.scrollTo({ left: offsetLeft + offsetWidth / 2 - row.clientWidth / 2 });
-  };
   /** Marks each name that is not wholly in the row. In a wide window no piece of a word stands beside other words then. */
   const markCut = () => {
     const fades = Number.parseFloat(getComputedStyle(row).paddingLeft);
-    const [from, to] = [row.scrollLeft + fades, row.scrollLeft + row.clientWidth - fades];
-    for (const { offsetLeft, offsetWidth, dataset } of row.children as Iterable<HTMLElement>) {
-      const isCut = offsetLeft < from - 1 || offsetLeft + offsetWidth > to + 1;
-      dataset.cut = String(isCut);
+    const bounds = row.getBoundingClientRect();
+    for (const step of row.children as Iterable<HTMLElement>) {
+      const { left, right } = step.getBoundingClientRect();
+      const cut = String(left < bounds.left + fades - 1 || right > bounds.right - fades + 1);
+      if (step.dataset.cut !== cut) step.dataset.cut = cut;
     }
   };
   row.addEventListener('scroll', markCut, { passive: true });
+  // While someone tabs through the row, keep their place even if the picture moves.
+  // A pointer can still select a visible step without moving it on the way down.
   const settle = () => {
-    toCurrent();
+    const focused = row.querySelector<HTMLButtonElement>('button:focus-visible');
+    const step = focused ?? current;
+    if (focused) {
+      markCut();
+      if (focused.dataset.cut === 'false') return;
+    }
+    if (step) {
+      row.scrollTo({
+        left: step.offsetLeft + (step.offsetWidth - row.clientWidth) / 2,
+        behavior: focused ? 'instant' : 'auto',
+      });
+    }
     markCut();
   };
+  row.addEventListener('focusin', ({ target }) => {
+    if (target instanceof HTMLButtonElement && target.matches(':focus-visible')) settle();
+  });
   new ResizeObserver(settle).observe(row);
 
   return (shown) => {

@@ -106,6 +106,7 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
     byId('found'),
     byId('none-found'),
   ];
+  const finding = byId('finding');
   let dated: Dated | undefined;
   let now: ExactDate | undefined;
   let doubts: Doubts = new Map();
@@ -113,7 +114,6 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
   /** Which of them the Enter key takes, or none yet. */
   let marked = -1;
 
-  const ask = () => act({ find: field.value });
   const mark = (at: number) => {
     marked = at;
     for (const [index, line] of [...list.children].entries()) {
@@ -122,6 +122,16 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
     }
     if (at < 0) field.removeAttribute('aria-activedescendant');
     else field.setAttribute('aria-activedescendant', `found-${at}`);
+  };
+  const ask = () => {
+    // A click or Enter before the answer arrives must never take the previous result.
+    entries = [];
+    mark(-1);
+    list.hidden = true;
+    none.hidden = true;
+    finding.hidden = false;
+    field.setAttribute('aria-expanded', 'false');
+    act({ find: field.value });
   };
   const take = (entry: NameEntry | undefined) => {
     if (!entry || !dated || !now) return;
@@ -138,9 +148,11 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
   });
   field.addEventListener('input', ask);
   field.addEventListener('keydown', (event) => {
+    if (event.isComposing) return;
     const by = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (event.key === 'Enter') take(entries[marked]);
     else if (by === undefined || entries.length === 0) return;
+    else if (marked < 0) mark(by > 0 ? 0 : entries.length - 1);
     else mark((marked + by + entries.length) % entries.length);
     event.preventDefault();
   });
@@ -161,6 +173,7 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
     found({ found, typed }) {
       // Somebody has typed on since, and the answer to that is on its way.
       if (typed !== field.value || !dated || !now) return;
+      finding.hidden = true;
       entries = found;
       const lines = fitted(list, found.length, () => {
         const line = document.createElement('div');
@@ -176,8 +189,9 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
       }
       const isTyped = typed.trim() !== '';
       none.hidden = found.length > 0;
+      list.hidden = found.length === 0;
+      field.setAttribute('aria-expanded', String(!list.hidden));
       list.scrollTop = 0;
-      // Nobody is to be sent anywhere by an Enter that was pressed too soon.
       mark(isTyped && found.length > 0 ? 0 : -1);
     },
     open() {

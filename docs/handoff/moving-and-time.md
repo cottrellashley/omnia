@@ -32,6 +32,8 @@ All of it is in `main`. It was looked at on the owner's Mac, on the public page,
 
 Nothing here has a clock or a memory. A glide, a run of time and a flight are plain functions of the view, the date and the share of the way that is over.
 
+[The explorer controls](explorer.md) cover the guide, the date preview and how the page uses the space left by Pages in a short window.
+
 ## What is unfinished
 
 1. **A planet seen whole should turn under the eye while time runs.** It is designed and not built. The next part has the design.
@@ -44,7 +46,6 @@ Nothing here has a clock or a memory. A glide, a run of time and a flight are pl
    - The Sun from close by is a plain blur.
    - During a flight the title names what is being left until the flight goes over to the other thing.
    - Fog lies round the young Earth between 100 and 10 million km (`engine/brain/exposure.ts`).
-   - In a low window words lie on each other. At 640 by 400 pixels the width beside the ruler covers the scale, and the name of a moment covers the buttons of the zoom.
 3. Nothing here has been timed on the two measure laptops, so every number is a proposal.
 
 ## The next piece: a planet that turns under the eye

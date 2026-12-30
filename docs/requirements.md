@@ -98,6 +98,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 
 | No. | Requirement |
 |---|---|
+| R98 | Treat how a visitor interacts with the space, the appearance of the components, the behaviour of the web page and the interface rules as one user experience. Given on 30 December 2026 |
 | R37 | From the planets up to the observable universe, a visitor is to feel no difference from [Cosmoscope](https://www.cosmoscope.space). "We're ESSENTIALLY GOING FOR EXATLY THIS" as a user experience, and "they should feel NO difference at planets scales or hight then this". That is to zoom from the observable universe "all the way down to any start or any solar system planet and then change how fast time flows". "it's smooth, fast, it's high fidelity, it's zoom in and zoom out". Given on 28 December 2026 |
 | R38 | Omnia has fewer things to go to, and goes much further into them: "in ours, only a FEW objects can be zoomed in on... The difference is we can go MUCH smaller and in more detail WITHIN the planets". Given on 28 December 2026 |
 | R39 | Code and behaviour may come from open source tools: "find other open source tools which you CAN take the code and behaviour TOO AND ALSO ON TOP OF CosmosScope". Of the three that were offered with an open licence, "the ONLY ONLY ONE which is remotetly good is OpenSpacwe". Given on 28 December 2026 |
@@ -163,6 +164,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R27 | Design: "Lives long and short". Promise 15 |
 | R28 | Design: "When time runs too fast to show". Promises 12 and 18 |
 | R29, R33, R65 | This repository, [status.md](status.md), and [handoff/](handoff/README.md) |
+| R98 | [Controls, layout and keyboard interaction](handoff/explorer.md) |
 | R37, R38 | Design: "How a person moves", "Depth in space", "The look". [D-0090](decisions/0090-space-is-seen-in-perspective.md), [D-0091](decisions/0091-how-moving-feels.md) and [D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md) |
 | R39 | [D-0093](decisions/0093-what-is-taken-from-openspace.md) |
 | R40 | Design: "The look". [look.md](look.md) |

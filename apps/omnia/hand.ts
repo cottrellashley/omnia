@@ -40,7 +40,7 @@ export function followHands(place: HTMLElement, hands: Hands): void {
   addEventListener(
     'wheel',
     (event) => {
-      if (event.target !== place && isOnList(event)) return;
+      if (event.deltaY === 0 || (event.target !== place && isOnList(event))) return;
       // The browser would make its own page larger.
       event.preventDefault();
       glide({ zoom: 2 ** doublingsOf(event, place.clientHeight), ...aim.at(spotOf(event)) });
@@ -48,6 +48,7 @@ export function followHands(place: HTMLElement, hands: Hands): void {
     { passive: false },
   );
   addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.isComposing) return;
     if (asksToFind(event)) {
       event.preventDefault();
       hands.find();
@@ -109,12 +110,14 @@ function asksToFind({ key, ctrlKey, metaKey, altKey, target }: KeyboardEvent): b
   if (altKey) return false;
   if (ctrlKey || metaKey) return key === 'k';
   const isInField =
-    target !== null && 'closest' in target && (target as Element).closest('input, select') !== null;
+    target !== null &&
+    'closest' in target &&
+    (target as Element).closest('input, select, textarea, [contenteditable]') !== null;
   return key === '/' && !isInField;
 }
 
 function isOnControl(target: EventTarget | null): boolean {
-  const control = 'input, select, textarea, button, a, summary, [role=slider]';
+  const control = 'input, select, textarea, [contenteditable], button, a, summary, [role=slider]';
   return target !== null && 'closest' in target && (target as Element).closest(control) !== null;
 }
 
@@ -161,6 +164,7 @@ function followPointers(place: HTMLElement, hands: Hands, glide: (glided: Glided
   let still: Spot | undefined;
   /** Where one came up again just now that had not moved. */
   let clicked: Spot | undefined;
+  let firstWasClick = false;
   place.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
     still = down.size === 0 ? spotOf(event) : undefined;
@@ -185,12 +189,14 @@ function followPointers(place: HTMLElement, hands: Hands, glide: (glided: Glided
   place.addEventListener('pointerup', () => {
     clicked = still;
   });
-  // The browser counts the clicks. The second of two is told as two clicks, and not as one more.
+  // A drag that returns to its origin can still count as a click to the browser.
+  // Fly only when both releases were stationary. A drag followed by a tap picks once.
   place.addEventListener('click', ({ detail }) => {
-    if (clicked && detail < 2) hands.click(clicked.x, clicked.y);
+    if (clicked && detail === 2 && firstWasClick) hands.doubleClick(clicked.x, clicked.y);
+    else if (clicked && detail <= 2) hands.click(clicked.x, clicked.y);
+    firstWasClick = detail === 1 && clicked !== undefined;
     clicked = undefined;
   });
-  place.addEventListener('dblclick', ({ clientX, clientY }) => hands.doubleClick(clientX, clientY));
   for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
     place.addEventListener(end, ({ pointerId }) => {
       still = undefined;

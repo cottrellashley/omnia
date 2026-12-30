@@ -427,6 +427,54 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
   });
 
+  test('Up from an empty search marks the last suggestion and Down wraps to the first', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.keyboard.press('/');
+    const names = page.locator('#found [role=option]');
+    const field = page.locator('#find-words');
+    await until(() => names.count()).toBeGreaterThan(2);
+    expect(await field.getAttribute('aria-activedescendant')).toBeNull();
+    await field.press('ArrowUp');
+    expect(await field.getAttribute('aria-activedescendant')).toBe(await names.last().getAttribute('id'));
+    await field.press('ArrowDown');
+    expect(await field.getAttribute('aria-activedescendant')).toBe(await names.first().getAttribute('id'));
+  });
+
+  test('Enter before the next answer cannot fly to the previous search result', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.keyboard.press('/');
+    const field = page.locator('#find-words');
+    await field.fill('moon');
+    await until(() => page.locator('#found [aria-selected=true] strong').textContent()).toBe('The moon');
+    // In one task, so the worker cannot deliver a new answer between the two events.
+    const active = await field.evaluate((input) => {
+      (input as HTMLInputElement).value = 'nobody';
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      return input.getAttribute('aria-activedescendant');
+    });
+    expect(active).toBeNull();
+    await until(() => page.isVisible('#none-found')).toBe(true);
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
+  test('while composing a name the input method keeps the arrows and Enter', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.keyboard.press('/');
+    const field = page.locator('#find-words');
+    await field.fill('the');
+    await until(() => field.getAttribute('aria-activedescendant')).toBe('found-0');
+    for (const key of ['ArrowDown', 'ArrowUp', 'Enter']) {
+      await field.dispatchEvent('keydown', { key, isComposing: true });
+      expect(await field.getAttribute('aria-activedescendant')).toBe('found-0');
+    }
+    expect(await field.isVisible()).toBe(true);
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
   test('a click on the ruler flies to a width, and a drag takes the picture along', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
@@ -442,6 +490,118 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     // One pixel of the ruler is as many doublings everywhere.
     const doublings = (20 / height) * Math.log2(largest / smallest);
     await untilLinked(page, ({ width }) => Math.abs(Math.log2(flown.width / width) - doublings) < 0.1);
+  });
+
+  test('the guide keeps shortcuts inside it and returns the keys to the picture', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const guide = page.getByRole('dialog', { name: 'How to explore' });
+    await page.focus('#place');
+    await page.keyboard.press('?');
+    await guide.waitFor();
+    await page.keyboard.press('/');
+    await page.keyboard.press('ArrowUp');
+    expect(await page.isVisible('#find')).toBe(false);
+    await page.keyboard.press('Escape');
+    await guide.waitFor({ state: 'hidden' });
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('place');
+    await page.click('#guide-open');
+    await guide.getByRole('button', { name: 'Close guide' }).click();
+    expect(await guide.isVisible()).toBe(false);
+    await page.keyboard.press('/');
+    await page.locator('#find-words').press('?');
+    expect(await guide.isVisible()).toBe(false);
+    expect(await page.inputValue('#find-words')).toBe('?');
+    await page.click('[aria-label="Close search"]');
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
+  test('a date preview stays in the window and leaves the clock alone', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const line = page.locator('#ages');
+    const preview = page.locator('#preview-date');
+    const width = await line.evaluate((node) => node.clientWidth);
+    const hover = async (x: number) => {
+      await line.hover({ position: { x, y: 2 } });
+      await preview.waitFor();
+      const box = await preview.boundingBox();
+      expect(box?.x).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(WINDOW.width);
+    };
+    await hover(1);
+    const first = await preview.textContent();
+    await hover(width - 1);
+    await until(() => preview.textContent()).not.toBe(first);
+    await page.mouse.move(400, 300);
+    await until(() => preview.isVisible()).toBe(false);
+    const event = page.getByRole('button', { name: /^The collision,/ });
+    await event.focus();
+    await until(() => preview.textContent()).toBe('4.51 billion years ago');
+    expect(await preview.isVisible()).toBe(true);
+    await page.focus('#place');
+    expect(await preview.isVisible()).toBe(false);
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
+  test('Earth tools and time controls have separate targets when the reader leaves little room', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    for (const [width, height] of [
+      [1200, 650],
+      [640, 400],
+      [390, 844],
+      [390, 400],
+      [667, 188],
+      [320, 568],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      // Use a long date and the Earth-only options together, including the return from reverse playback.
+      const faults = await page.evaluate(() => {
+        const ids = [
+          'search',
+          'history',
+          'open-pages',
+          'borders',
+          'guide-open',
+          'closer',
+          'further',
+          'back',
+          'pause',
+          'now',
+          'slower',
+          'faster',
+          'flow',
+          'period',
+          'moment',
+          'ages',
+        ];
+        const controls = ids.map((id) => document.getElementById(id) as HTMLElement);
+        for (const item of controls) item.hidden = false;
+        (document.getElementById('moment') as HTMLElement).textContent = '22 September 2026, 19:00 UTC';
+        const period = document.getElementById('period') as HTMLSelectElement;
+        period.value = 'Civilisations';
+        const bounds = controls.map((item) => ({ id: item.id, box: item.getBoundingClientRect() }));
+        const results = [];
+        for (const { id, box } of bounds) {
+          if (!box.width || box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight)
+            results.push(id);
+          for (const other of bounds) {
+            const b = other.box;
+            if (
+              other.id < id &&
+              b.left < box.right &&
+              box.left < b.right &&
+              b.top < box.bottom &&
+              box.top < b.bottom
+            )
+              results.push(`${id} overlaps ${other.id}`);
+          }
+        }
+        return results;
+      });
+      expect(faults, `${width} × ${height}`).toEqual([]);
+    }
   });
 
   test('the line of time goes to a date, and its ends are those of what is shown', async () => {

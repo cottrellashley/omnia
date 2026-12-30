@@ -86,9 +86,16 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
     });
   }
   line.addEventListener('keydown', (event) => {
+    if (ruler && (event.key === 'Home' || event.key === 'End')) {
+      event.preventDefault();
+      act({ fly: { width: event.key === 'Home' ? ruler.smallest : ruler.largest } });
+      return;
+    }
     const times = {
       ArrowUp: A_KEY,
+      ArrowRight: A_KEY,
       ArrowDown: 1 / A_KEY,
+      ArrowLeft: 1 / A_KEY,
       PageUp: A_PAGE,
       PageDown: 1 / A_PAGE,
     }[event.key];
@@ -101,6 +108,9 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
     opened(given) {
       ruler = given;
       const { smallest, largest } = given;
+      // The slider counts powers of ten. Its spoken value gives the actual length.
+      line.setAttribute('aria-valuemin', String(Math.log10(smallest)));
+      line.setAttribute('aria-valuemax', String(Math.log10(largest)));
       const lengths = NAMED.filter((length) => length >= smallest && length <= largest);
       shares = lengths.map((length) => shareOfWidth(given, length));
       const all = fitted(marks, lengths.length, () => document.createElement('span'));
@@ -113,6 +123,8 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
     shown({ view: { width }, around }) {
       if (!ruler) return;
       place(here, width);
+      const value = String(Math.log10(Math.min(ruler.largest, Math.max(ruler.smallest, width))));
+      if (line.getAttribute('aria-valuenow') !== value) line.setAttribute('aria-valuenow', value);
       const words = lengthInWords(width);
       if (readout.textContent !== words) line.setAttribute('aria-valuetext', words);
       write(readout, words);

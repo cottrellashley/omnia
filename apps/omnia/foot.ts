@@ -10,6 +10,7 @@ import { isAtEnd } from './ends.ts';
 import { meant, meantOn } from './meant.ts';
 import { isBackward } from './paces.ts';
 import { type Period, periodBack, periodLine, periodOf, periodsIn } from './periods.ts';
+import { previewDates } from './preview.ts';
 import { stepAt } from './ruler.ts';
 import { lengthInWords, roundLength, speedInWords, whenInWords } from './words.ts';
 
@@ -43,6 +44,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
   ];
   const [line, here, ticks] = [byId('ages'), byId('date-here'), byId('ticks')];
   const [names, passing] = [byId('moments'), byId('happens')];
+  const preview = previewDates(line, names);
   const range = byId<HTMLSelectElement>('period');
   let periods: Period[] = [];
   let choice: string | undefined;
@@ -256,6 +258,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       button.style.setProperty('--aside', `${aside.toFixed(1)}px`);
       button.setAttribute('aria-label', `${moment.name}, ${whenInWords(moment.date, release, calendar)}`);
     }
+    preview(ages, dated, offered);
     drawn = { ages, given, across: size.line, moments, offered };
   }
 

@@ -127,6 +127,19 @@ describe('a pointer', () => {
     expect(glides).toEqual([{ turn: [0, 0.1] }]);
   });
 
+  test('a drag back to the starting point cannot complete a double click', () => {
+    pointer('down', 40, 50);
+    pointer('up', 40, 50);
+    send('click', { detail: 1 });
+    pointer('down', 40, 50);
+    pointer('move', 90, 50);
+    pointer('move', 40, 50);
+    pointer('up', 40, 50);
+    send('click', { detail: 2 });
+    send('dblclick', { clientX: 40, clientY: 50 });
+    expect(did).toEqual([['click', 40, 50]]);
+  });
+
   test('that clicks twice clicks once, and then says so', () => {
     for (const detail of [1, 2]) {
       pointer('down', 40, 50);
@@ -142,6 +155,11 @@ describe('a pointer', () => {
 });
 
 describe('a wheel', () => {
+  test('a horizontal scroll alone never interrupts a flight', () => {
+    send('wheel', { target: place, deltaX: 20, deltaY: 0, deltaMode: 0, clientX: 400, clientY: 300 });
+    expect([glides, isKept]).toEqual([[], false]);
+  });
+
   test('counts in pixels, in lines or in pages, and a pinch on a trackpad goes with the fingers', () => {
     const times = (deltaY: number, deltaMode = 0, ctrlKey = false) => {
       return 2 ** doublingsOf({ deltaY, deltaMode, ctrlKey }, DOWN);
@@ -206,6 +224,12 @@ describe('a wheel', () => {
 });
 
 describe('a key', () => {
+  test('keys used by a text composition or already handled leave the picture alone', () => {
+    send('keydown', { key: 'Enter', target: null, isComposing: true });
+    send('keydown', { key: 'Escape', target: null, defaultPrevented: true });
+    expect([did, isKept]).toEqual([[], false]);
+  });
+
   test.for([
     ['+', { zoom: Math.SQRT1_2 }],
     ['=', { zoom: Math.SQRT1_2 }],
