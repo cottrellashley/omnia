@@ -1,0 +1,34 @@
+# D-0285. Keep one location through changing surveys
+
+Accepted on 30 December 2026 for [R92](../requirements.md). The second Earth audit found different results when the same journey was run in a different order on 08efb8fc. This amends [D-0283](0283-follow-land.md).
+
+## Decision
+
+**Carry the visitor's chosen place.** An explicit tracking request belongs to the visit. An aimed zoom and an ordinary clock tick keep the chosen frame. A moving pin retains its carrier in an overlap while the new point is still on it. The visitor can switch to fixed coordinates. Hold an explicit seek at its source date during an unresolved lookup. Discard superseded answers. Expose the status through the existing visit so another client can wait for resolution.
+
+**Apply authority where a survey reaches.** A survey owns a disk on its carrier. A dated open block in the [known ground](../../contract/known-ground.ts) reserves its rectangle from development and leaves the natural surface. The [planner](../../engine/brain/made-ground.ts) passes local boundaries to the aerial table and the affected generated tiles. Include them in the page and fallback identities, independent of the viewport. A view wholly inside a survey can skip outside work. Keep mixed views within the existing land tile limit. Use the same exclusion when picking ground. Draw surveyed and ordinary ground together where both are in view.
+
+**Evaluate terrain at the date.** For [consecutive measurements](../../engine/brain/land-dates.ts) of the same patch, keep each short observation intact at its midpoint, and interpolate across the shared end using the shorter interval. Sample the two grids at the same position with their own resolutions. Select the categorical cover on a common spatial front for picking and drawing. For a smaller incoming survey inside its predecessor take the starting height from the surrounding survey and refine over at most a year. That interval is a visual inference. The city inventory still has its own start. Keep the surface available at speed even when a short-lived object would be filtered out.
+
+**Respect dated water.** The [chronology cook](../../cook/command/shore.ts) uses the dated survey's water polygons and supporting decks to defer unsupported land assets. Test route segments between crossings, including lanes. Use ordinary life columns at runtime. A route requiring a later link waits as a unit. The original table, water traffic and explicit observations remain available.
+
+**Recover detail.** Keep usable heights while entering or leaving finer levels. Retry failed survey and atlas requests, including short reads. Let the picture settle between attempts. The run loop can notice a deadline without camera input and a browser reconnect can wake it early.
+
+## Why
+
+A four-centimetre change of aim used to choose another reference frame in a later time step. An off-screen survey disabled entire towns. Rapid flow faded a short survey at both ends until almost nothing remained. Arrival order, speed and screen width had become additional inputs to history.
+
+## What it gives up
+
+A pending explicit seek may wait. Overlapping surveys can require a second sample, a second cover and extra pages. The dated open blocks are compact approximations. They cannot reproduce individual paths, landscaping or earlier settlements. The shoreline test covers reclamation polygons supplied in a chronology. It cannot infer unrecorded flooding. A smaller incoming survey still has a different inventory from its predecessor, and terrain outside its perimeter can revert to generation. The temporal front is an illustration, without a claim of measured physical ice dynamics.
+
+## What it changes
+
+The optional open blocks add words to the existing known-ground page. Generated page names change only where the applicable boundaries matter. These pages are made locally. The [design](../design.md), [visit handoff](../handoff/moving-and-time.md) and [landscape handoff](../handoff/landscape.md) describe the public behaviour. No gate, travel control or laptop limit changes.
+
+## How it is tested
+
+- [Visit tracking](../../tests/run/tracking.test.ts) and [plate selection](../../tests/brain/plate.test.ts)
+- [Mixed views](../../tests/run/made-ground.test.ts), [town tables](../../tests/brain/settlements.test.ts), [ground exclusions](../../tests/kit/made/covers.test.ts) and [open blocks](../../tests/content/known-ground.test.ts)
+- [Dated surveys](../../tests/brain/dated-land.test.ts), [the drawing pass](../../tests/draw/on-land.chip.test.ts) and [shore support](../../tests/cook/chronology.test.ts)
+- [Local relief](../../tests/draw/relief.test.ts) and [atlas recovery](../../tests/draw/atlas.test.ts)

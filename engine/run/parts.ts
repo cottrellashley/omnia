@@ -108,6 +108,10 @@ export interface Moves {
    * another size by then. `inFull` is what this gave with the view before. It gives nothing where another zoom does not.
    */
   widened(view: View, from: ExactDate, inFull?: number): Widened | undefined;
+  /** Whether a ground is in front, so a hand can take up a place on it. */
+  overGround(view: View): boolean;
+  /** Among the stars, keep the explicitly chosen ground point facing the eye at the new date. */
+  facingPlace(view: View): View;
   /** The view once it is known which plate carries a place that its pin took up. Nothing, while no page here says so. */
   riding(view: View, place: PlaceTakenUp): View | undefined;
   /**

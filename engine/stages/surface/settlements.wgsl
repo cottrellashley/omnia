@@ -62,12 +62,33 @@ fn town_net(seed: u32, at: vec2f, winds: f32) -> vec2f {
 fn over_settlements(seen: FromAbove, start: u32, own: vec3f, pixel: f32, dated: Dated) -> FromAbove {
   let east = settlement_row(start);
   let north = settlement_row(start + 4);
-  let at = 0.5 + east.w * vec2f(dot(own, east.xyz), dot(own, north.xyz));
+  let at = 0.5 + abs(east.w) * vec2f(dot(own, east.xyz), dot(own, north.xyz));
   if any(at < vec2f(0)) || any(at >= vec2f(1)) { return seen; }
   let cell = vec2u(at * 16);
   var towns = table[start + 8 + cell.x + 16 * cell.y];
   if towns == 0 { return seen; }
   let fine = pixel * north.w;
+  // Same signed distances as contract/reserves.ts, in quarters.
+  var first = start + 264;
+  var allowed = 1.0;
+  if east.w < 0 {
+    let count = table[first];
+    first += 1;
+    for (var i = 0u; i < count; i++) {
+      let middle = settlement_row(first);
+      let strip = settlement_row(first+4);
+      let delta = (own-middle.xyz)*north.w;
+      var room = length(delta) - middle.w;
+      if strip.w > 0 {
+        let across = dot(delta,strip.xyz);
+        let along = sqrt(max(0, dot(delta,delta)-across*across));
+        room = max(abs(across)-middle.w,along-strip.w);
+      }
+      allowed = min(allowed,smoothstep(0,max(fine,0.001),room));
+      first += 8;
+    }
+    if allowed <= 0 { return seen; }
+  }
   var best = 0.0;
   var closest = 1.0;
   var place = vec2f(0);
@@ -77,7 +98,7 @@ fn over_settlements(seen: FromAbove, start: u32, own: vec3f, pixel: f32, dated: 
   for (var step=0u; step<32 && towns!=0; step+=1) {
     let which = firstTrailingBit(towns);
     towns &= towns - 1;
-    let row = start + 264 + 12 * which;
+    let row = first + 12 * which;
     let middle = settlement_row(row);
     let delta = (own - middle.xyz) * north.w;
     let distance = length(delta) / middle.w;
@@ -106,6 +127,7 @@ fn over_settlements(seen: FromAbove, start: u32, own: vec3f, pixel: f32, dated: 
       light = vec2f(dot(dated.lamp, right.xyz), dot(dated.lamp, along));
     }
   }
+  best *= allowed;
   if best <= 0 { return seen; }
   let steep = smoothstep(0.10, 0.40, length(seen.rises));
   let cover = best * (1 - seen.buried) * (1 - steep) * (1 - seen.coarse);

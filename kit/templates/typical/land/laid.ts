@@ -103,7 +103,7 @@ export function laidAs(
 
 /** What the ground is at a place on the face. Nothing, where all of the tile is good. Asking looks at another place of `there`. */
 export function groundUnder(
-  { radius, here, land }: GroundToMake,
+  { radius, here, land, reserves }: GroundToMake,
   there: GroundThere,
   tile: Tile,
 ): ((place: Offset) => GroundUnder) | undefined {
@@ -111,7 +111,8 @@ export function groundUnder(
   const isAllGood =
     here.surfaces.every(({ is }) => is === 'land') &&
     !there.kinds.some(({ which }) => barren.includes(which));
-  if (isAllGood && (there.towns?.all ?? []).every(({ town }) => town.of.isVillage)) return undefined;
+  if (!reserves && isAllGood && (there.towns?.all ?? []).every(({ town }) => town.of.isVillage))
+    return undefined;
   const { left, low, wide } = onFace(tile, radius);
   return ([x, y]) => {
     const place = placeIn(tile, (x - left) / wide, (y - low) / wide);

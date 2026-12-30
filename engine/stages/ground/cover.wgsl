@@ -81,6 +81,8 @@ struct Piece {
   // How fast a place moves along each of the two ways of the pattern, for a step on the ground as the eye sees it.
   @location(13) @interpolate(flat) right: vec3f,
   @location(14) @interpolate(flat) up: vec3f,
+  // Positive for a patch coming in, negative for one going away, zero for a patch in both surveys.
+  @location(15) @interpolate(flat) change: f32,
 }
 
 // How far round a line the soft edge of a pixel may reach, in pixels. The ground is seen aslant, so it is more than one.
@@ -94,8 +96,20 @@ fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> 
   let page = pages[which];
   let stay = stay_of(row, page);
   var piece: Piece;
-  if !is_drawn(stay, page) { return piece; }
+  let current = is_drawn(stay, page);
+  var other = current;
+  if page.beside_share != 0 {
+    var beside = page;
+    beside.reached = page.beside_reached;
+    other = is_drawn(stay, beside);
+  }
+  if !current && !other { return piece; }
   piece = piece_of(at, stay, which);
+  if current != other {
+    let earlier = page.beside_share < 0;
+    let gone = select(page.beside_share, 1 + page.beside_share, earlier);
+    piece.change = select(-gone, gone, current == earlier);
+  }
   if !is_stretch(row) {
     return put(piece, corner_of(row, min(corner, 2)), stay, which);
   }
@@ -245,6 +259,13 @@ fn paint(piece: Piece) -> Cover {
   let fine = abs(turn * dpdx(piece.place)) + abs(turn * dpdy(piece.place));
   let is_way = piece.stretch.y > 0;
   let is_rim = piece.stretch.x > 0 && !is_way;
+  // The same world-space front as besideAt. The point belongs to exactly one survey, across all of its layers.
+  if piece.change != 0 {
+    let p = (piece.on_ground + piece.further.xy) * (6.283185307 / 12288.0);
+    let along = p.y - 3 * p.x;
+    let front = 0.5 + 0.26 * sin(p.x + p.y) + 0.14 * cos(4 * along) + 0.07 * cos(12 * along);
+    if (front < abs(piece.change)) != (piece.change > 0) { discard; }
+  }
   var much = piece.strength;
   if piece.stretch.x > 0 {
     let along = clamp(piece.own.x, 0, piece.stretch.x);

@@ -4,7 +4,12 @@ fn visible_cover(at:vec2f) -> f32 {
   if survey_grid.show_under==0 { return 1; }
   var survey = 0.0;
   for(var i=0u;i<rims.many;i++){
-    survey = max(survey,rims.each[i].survey);
+    let one = rims.each[i];
+    if one.survey > 0 {
+      let here = on_level_ground(at,one.ball);
+      let left = left_at(here,Rim(one.middle,one.rim_begins,one.rim_ends));
+      survey = max(survey,one.survey*left);
+    }
   }
   if survey>=1 { return 1; }
   let middle = survey_grid.middle;

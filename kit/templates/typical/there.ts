@@ -1,3 +1,5 @@
+import type { Reserve } from '../../../contract/made.ts';
+import { clearance } from '../../../contract/reserves.ts';
 import { seedIn } from '../../../contract/seeds.ts';
 import { groundsOfTowns } from '../../../contract/towns.ts';
 import { type KindOfGround, SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
@@ -20,6 +22,7 @@ import type { TownsHere } from './town/near.ts';
 
 /** All that a page of made ground is made from. */
 export interface GroundToMake {
+  readonly reserves?: readonly Reserve[];
   readonly rules: TypicalGround;
   /** The radius of the globe in metres. */
   readonly radius: number;
@@ -80,7 +83,7 @@ const PATCHES_OF_KINDS = 900;
 
 /** The ground, for whoever looks at places that lie so far apart, in metres. */
 export function groundThere(
-  { rules, radius, here, towns: reaching, pages }: GroundToMake,
+  { rules, radius, here, towns: reaching, pages, reserves }: GroundToMake,
   apart: number,
 ): GroundThere {
   const { surfaces, sheets } = here;
@@ -130,6 +133,7 @@ export function groundThere(
     }
     return weights > 0 ? (softly(-wet / RISES_OVER) * height) / Math.max(1, weights) : 0;
   }
+  let open = FAR;
   let on: PlaceOnGlobe | undefined;
 
   return {
@@ -140,9 +144,17 @@ export function groundThere(
       on = place;
       const [x, y, z] = [radius * place.way[0], radius * place.way[1], radius * place.way[2]];
       insideOf?.(place, all);
+      let unclaimed = FAR;
+      open = FAR;
+      if (reserves)
+        for (const r of reserves) {
+          const room = clearance(r, place.way, radius);
+          open = Math.min(open, room);
+          if (!r.strip) unclaimed = Math.min(unclaimed, room);
+        }
       let inTown = -FAR;
       for (const [own, { inside }] of towns?.grounds.entries() ?? []) {
-        const far = inside(place.way);
+        const far = Math.min(open, inside(place.way));
         insideTowns[own] = far;
         inTown = Math.max(inTown, far);
       }
@@ -157,7 +169,7 @@ export function groundThere(
         let before = 0;
         for (const shareOf of of) {
           const share = whole > 0 ? shareOf(place) / whole : 0;
-          inside[at] = Math.min(far, inPart(noise, before, share));
+          inside[at] = Math.min(unclaimed, far, inPart(noise, before, share));
           before += share;
           at += 1;
         }
@@ -177,7 +189,7 @@ export function groundThere(
       return best;
     },
     isToUse(from) {
-      return ofSurface.some((far, surface) => far > from && areToUse[surface]);
+      return open > from && ofSurface.some((far, surface) => far > from && areToUse[surface]);
     },
     fromShore(kind) {
       if (!insideOf) return FAR;

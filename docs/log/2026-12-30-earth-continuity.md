@@ -1,0 +1,3 @@
+# One Earth through zoom and rewind
+
+[Earth continuity](../decisions/0285-earth-continuity.md) keeps an explicit place through zoom and time, combines surveyed and generated ground in one view, carries elevation between dated surveys, and lets relief return after a network failure. The review's one-pixel Manhattan route now ends at the same position in either order. The Newark plan keeps its generated streets from 5,073 to 5,074 m, and the two dates of the ice margin agree between pause, play and reverse. At the 1800 Hudson pin the dated water has no trees or walkers. The park blocks and interpolated surfaces are illustrative. Full city surveys, complete historical coverage and laptop speed checks remain open.

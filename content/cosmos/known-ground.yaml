@@ -68,6 +68,14 @@ licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/
 credit: Where most towns lie, after GeoNames, changed. CC BY 4.0
 
 ---
+source: block:cosmos/central-park
+title: About the Davis Center
+by: Central Park Conservancy
+link: https://daviscenter.centralparknyc.org/about
+licence: Historical facts. No map or text reproduced.
+credit: Extent of Central Park after the Central Park Conservancy. Approximate districts.
+
+---
 known ground: block:cosmos/earth
 start: -800000
 
@@ -243,6 +251,13 @@ used:
 
 climate: { png: known/climate.png, png hash: df152265163dc3652c787ca2b6e257f6 }
 
+# Building sites held open. A rough block from 59th to 106th after clearance,
+# then the extension to 110th. These are neither surveys of the paths nor a
+# claim that the site was empty before the eviction of Seneca Village.
+commons:
+  - { at: [-73.96635, 40.78152], width: 800, length: 3730, bearing: 29, start: 1858 }
+  - { at: [-73.95482, 40.79742], width: 800, length: 330, bearing: 29, start: 1859 }
+
 # The towns that somebody counted: all with 3,000 people before 1500, with 6,000 in 1800, with 20,000 in 1900 or with 60,000
 # today. No list says how much ground a town took, so that follows from its people by one rule. The land it took grew more
 # slowly than its people, by the power 0.78. Until 1750 every place on the Earth kept to it, looser in some parts of the
@@ -331,6 +346,7 @@ towns:
   png hash: "a4aa08c5c459fda32484cad68036ba62"
 
 evidence:
+  - { source: block:cosmos/central-park, sure: worked out, facts: [commons] }
   - { source: block:cosmos/plants-of-the-ice-ages, sure: worked out }
   - { source: block:cosmos/ecoregions, sure: worked out, facts: [kinds] }
   - { source: block:cosmos/mountain-ice, sure: worked out, facts: [kinds] }

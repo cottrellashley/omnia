@@ -43,6 +43,7 @@ export async function pageOfKnown(known: KnownGround): Promise<PageFile> {
     ice,
     before,
     used: { kinds: used.kinds, notOn: used.notOn, dates: used.dates },
+    ...(known.commons && { commons: known.commons }),
     ...(towns && { towns: towns.words }),
   };
   const across: CellsAcross = { kinds: first.across, used: second.across, climate: third.across };

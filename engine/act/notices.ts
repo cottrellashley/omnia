@@ -42,6 +42,8 @@ export interface Shown {
   /** How much of the block's time passes in a second of watching. Where the view runs by the flow, the flow says it. */
   readonly pace: Pace;
   readonly settled: Settled;
+  /** The requested tracking mode, or why land is not yet following a plate. */
+  readonly tracking?: 'land' | 'coordinates' | 'pending' | 'unavailable';
   /** What has a name in the picture, the most important first. */
   readonly names: readonly Named[];
   /** The round, mapped globe in front, while its ground has yet to rise into hills and streets. */

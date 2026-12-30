@@ -159,3 +159,24 @@ test.for([undefined, 31])('the aerial net puts a street corner where the builder
     expect(row[10]).toBe(0x040404);
   }
 });
+
+test('survey boundaries travel with the town table without changing any town or cell', () => {
+  const wash = shown(1600);
+  if (!wash) throw new Error('Missing town.');
+  const plain = new Rows(1024, 1),
+    framed = new Rows(1024, 1);
+  const up = directionOf(location);
+  const reserves = [
+    { up, halfWidth: 800 },
+    { up, halfWidth: 40, strip: { right: [0, 1, 0] as const, halfLength: 300 } },
+  ];
+  expect(putSettlements(plain, wash)).toBe(1);
+  expect(putSettlements(framed, { ...wash, reserves })).toBe(1);
+  expect(framed.written.slice(8, 264)).toEqual(plain.written.slice(8, 264));
+  expect(framed.written[264]).toBe(2);
+  const words = new Float32Array(framed.written.buffer);
+  expect(words[3]).toBeLessThan(0);
+  expect(words[268]).toBeCloseTo(800 / QUARTER);
+  expect(words[280]).toBeCloseTo(300 / QUARTER);
+  expect(framed.written.slice(281)).toEqual(plain.written.slice(264));
+});

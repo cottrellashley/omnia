@@ -31,6 +31,9 @@ import { terrainFor, worldFor } from './world.ts';
 
 const asked = askedFor();
 const linked = asked.view?.value;
+// A shared place link resumes following its plate or its coordinates. An arbitrary scripted view
+// can use the same pin for one picture without opting into tracking subsequent hand movements.
+let restoring = linked;
 const { wanted, world, at } = worldFor(new URLSearchParams(location.search).get('world'), linked?.release);
 
 /** The last picture that was told of. */
@@ -97,6 +100,7 @@ const address = keepAddress(({ view, theme: named }) => {
   if (named) paint(named);
   if (!view) return;
   panel.forget();
+  restoring = view.value;
   if (view.value) act({ open: view.value });
   else panel.wrongLink(view.faults);
 });
@@ -277,13 +281,28 @@ function hear(notice: Notice): void {
     foot.happened(notice.happened);
     finder.happened(notice.happened);
   } else if ('found' in notice) finder.found(notice);
-  else if ('refused' in notice) panel.refused(notice);
-  else if ('chip' in notice) panel.chip(notice);
+  else if ('refused' in notice) {
+    if ('open' in notice.refused && notice.refused.open.chosen === restoring?.chosen) restoring = undefined;
+    panel.refused(notice);
+  } else if ('chip' in notice) panel.chip(notice);
   else if ('line' in notice) panel.line(notice);
   else if ('broken' in notice) panel.broken(notice.broken);
   else {
     const first = !last;
     last = notice;
+    if (restoring && restoring.chosen === notice.view.chosen && notice.done.length) {
+      const { pin, date } = restoring;
+      if (
+        pin.follows === 'place' &&
+        notice.view.pin.follows === 'place' &&
+        date.day === notice.view.date.day &&
+        date.nanoseconds === notice.view.date.nanoseconds &&
+        pin.rides === notice.view.pin.rides
+      ) {
+        engine.act({ follow: pin.rides ? 'land' : 'coordinates' }, notice);
+      }
+      restoring = undefined;
+    }
     if (first) {
       borderButton.hidden = world !== 'cosmos';
       const borderKey = requested.get('borders');

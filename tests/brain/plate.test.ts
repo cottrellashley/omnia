@@ -6,6 +6,7 @@ import { blockOf, type MapInBlock } from '../../cook/block.ts';
 import { outlinesIn } from '../../cook/outside/outlines.ts';
 import { naming, outsideOf } from '../../cook/outside/outside.ts';
 import { dateForPlate, pagesOfPlates, plateUnder } from '../../engine/brain/plate.ts';
+import { HAND, midnight } from '../oracles/by-hand.ts';
 import { plateUnder as plateByOracle } from '../oracles/plates.ts';
 import { side } from '../oracles/sides.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -96,4 +97,28 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     expect(found.size).toBeGreaterThan(1);
     expect(read.size).toBeGreaterThan(1);
   });
+});
+
+test('a pin crossing an overlap keeps its own sheet only where it contains the new place', () => {
+  const initial = outsideOf(blockOf(HAND), 'block:hand/planet');
+  const from = midnight(1);
+  const body = {
+    ...initial,
+    maps: initial.maps.map((map) => ({ ...map, outlines: [{ from, page: 'test' }] })),
+  };
+  const square = (degrees: number): readonly Pair[] => [
+    [-degrees, -degrees],
+    [degrees, -degrees],
+    [degrees, degrees],
+    [-degrees, degrees],
+  ];
+  const shapes = [
+    { plate: 'none', outline: square(20) },
+    { plate: 'lid', outline: square(10) },
+  ];
+  const outlines = () => [{ layer: 'land', keys: [{ from, shapes }] }];
+  expect(plateUnder(body, [0, 0], from, outlines)).toBe('none');
+  expect(plateUnder(body, [0, 0], from, outlines, 'lid')).toBe('lid');
+  expect(plateUnder(body, [15, 0], from, outlines, 'lid')).toBe('none');
+  expect(plateUnder(body, [30, 0], from, outlines, 'lid')).toBeUndefined();
 });
