@@ -7,6 +7,7 @@ import type { View } from '../../contract/view.ts';
 import type { Glided, Goal, Move, ToDate, Tracking } from '../act/actions.ts';
 import type { Refused, Shown } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
+import { beforeBranch, isDistant, isWaiting, onlyWhole } from '../brain/access.ts';
 import { stoppedAt } from '../brain/changing.ts';
 import { type Glide, turnOn, zoomOn } from '../brain/glide.ts';
 import { withoutPick } from '../brain/moves.ts';
@@ -28,7 +29,7 @@ import {
   takingLand,
 } from './going.ts';
 import type { PictureTime } from './loop.ts';
-import { afterZoom, atBoundary, beforeBranch, isDistant, isWaiting, onlyWhole } from './navigation.ts';
+import { afterZoom, atBoundary } from './navigation.ts';
 import type { Moves, Parts } from './parts.ts';
 import { DISTANT, linkChange, opened, UNBORN } from './reopen.ts';
 
@@ -69,7 +70,7 @@ export interface Next {
 /** What the next view follows from, beside what was asked. */
 type Known = Pick<Parts, 'wayTo' | 'moves'> & { readonly release: Omit<Release, 'clocks'> };
 
-const WHOLE = [{ path: [], said: 'Only the whole is open on this date. Turn it or change the time.' }];
+const WHOLE = [{ path: [], said: 'This destination is not available yet. Choose a later date.' }];
 
 const TOO_LATE = [
   {
@@ -204,7 +205,11 @@ function goingIn({
 
 /** First a glide goes on, then the time, and then a flight, which goes by the date of the picture. */
 function goneOn(going: Going, during: During, known: Known): Going {
-  let here = afterZoom(going, glided(going, during), known);
+  const whole =
+    going.glide?.width !== undefined && onlyWhole(known.release.navigation, going.view)
+      ? known.moves.wholeRuler(going.view)
+      : undefined;
+  let here = afterZoom(going, glided(going, during, whole), known);
   if (
     here.view.chosen !== going.view.chosen &&
     (isDistant(known.release.navigation, here.view.chosen) ||
@@ -283,18 +288,27 @@ function after(
 ): Reading<Going> | undefined {
   const { moves } = known;
   const { view } = visited;
-  const travels =
-    'choose' in action ||
-    'pick' in action ||
-    'fly' in action ||
-    'zoom' in action ||
-    ('glide' in action && 'zoom' in action.glide);
-  if (travels && onlyWhole(known.release.navigation, view)) return { faults: WHOLE };
   // A hand can adjust the visible surroundings without losing a waiting destination.
   const selects =
     'choose' in action ||
     ('pick' in action && action.pick !== 'nothing') ||
     ('fly' in action && ('to' in action.fly || 'place' in action.fly));
+  if (onlyWhole(known.release.navigation, view)) {
+    if (selects) return { faults: WHOLE };
+    // Ruler clicks and double clicks normally fly towards something. Here there is
+    // only one subject. Treat their widths as absolute destinations of the same glide.
+    const target = wholeZoom(visited, action);
+    if (target !== undefined) {
+      const { smallest, largest } = moves.wholeRuler(view);
+      // Limit the target before adding the next tick, so a reversal works at either end.
+      const width = Math.max(smallest, Math.min(largest, target));
+      const { aim: _, glide, ...rest } = visited;
+      if ('zoom' in action) return moved(rest, moves.zoomed(view, width));
+      const turn = glide?.turn;
+      if (!turn && width === view.width) return { value: rest };
+      return { value: { ...rest, glide: { width, ...(turn && { turn }) } } };
+    }
+  }
   if (selects && visited.dormant) {
     const { dormant: _, ...rest } = visited;
     visited = rest;
@@ -359,6 +373,16 @@ function after(
     }
     return { value: afterZoom(from, altered(from, view, moves, zoom), known) };
   }
+}
+
+/** A width request can be honoured even when every closer destination is closed. */
+function wholeZoom({ view, glide }: Going, action: Move): number | undefined {
+  if ('zoom' in action) return view.width * action.zoom;
+  if ('glide' in action && 'zoom' in action.glide) return (glide?.width ?? view.width) * action.glide.zoom;
+  if ('fly' in action && !('to' in action.fly || 'place' in action.fly)) {
+    return 'spot' in action.fly ? action.fly.spot.width : action.fly.width;
+  }
+  return undefined;
 }
 
 /** What is wrong with choosing a thing, or with flying to it. Nothing at all, while the way to it is not here yet. */

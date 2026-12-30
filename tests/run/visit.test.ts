@@ -303,6 +303,7 @@ test('a turn lets go of a thing on the ground that it takes out of the picture',
 
 /** Moves that change what they are for, and nothing else. An oracle takes some milliseconds for each. */
 const PLAIN: Moves = {
+  wholeRuler: () => ONE.release.ruler,
   aboutAt: ({ chosen }) => ({ state: 'there', about: chosen }),
   paceOf: () => STILL,
   aroundAt: () => [],
