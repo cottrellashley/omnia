@@ -153,6 +153,9 @@ export function createAtlas(calendar: Calendar, present: ExactDate, act: Engine[
   credit.rel = 'noopener noreferrer';
   credit.textContent = 'Source ↗';
   let landmarks: Landmark[] = [];
+  // Camera commands and the frame they select are asynchronous. A previously rendered
+  // date can still arrive between selecting a story and receiving its first frame.
+  let arriving: number | undefined;
   function selectYear(year: number, fly: boolean) {
     if (!chosen) return;
     const moment = landmarks.find((m) => m.year === year);
@@ -168,6 +171,7 @@ export function createAtlas(calendar: Calendar, present: ExactDate, act: Engine[
     if (fly) {
       release();
       fresh = false;
+      arriving = year;
       move(
         chosen,
         moment.ground,
@@ -287,7 +291,8 @@ export function createAtlas(calendar: Calendar, present: ExactDate, act: Engine[
     }
     if (row.kind === 'district') {
       const year = Number.parseInt(calendar.inWords(last.view.date), 10);
-      if (moments.value !== '' && Number(moments.value) !== year) {
+      if (arriving === year) arriving = undefined;
+      if (arriving === undefined && moments.value !== '' && Number(moments.value) !== year) {
         setReadingKey('year', undefined);
         moments.value = '';
         story.hidden = true;
@@ -365,6 +370,7 @@ export function createAtlas(calendar: Calendar, present: ExactDate, act: Engine[
     paint();
   }
   function release() {
+    arriving = undefined;
     if (slider !== undefined) cancelAnimationFrame(slider);
     slider = undefined;
     if (playing) {
@@ -503,6 +509,7 @@ export function createAtlas(calendar: Calendar, present: ExactDate, act: Engine[
     return;
   }
   function seek(part: number) {
+    arriving = undefined;
     if (!chosen) return;
     playing = false;
     fresh = false;

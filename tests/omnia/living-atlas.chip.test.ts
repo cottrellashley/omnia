@@ -118,3 +118,37 @@ test('a visitor interrupting a trip owns the clock again and a subday endpoint k
     date: calendar?.read('2011-03-11 06:47').value?.from,
   });
 });
+
+test('a delayed earlier frame cannot clear a source-linked stop, and moving time away clears it', async () => {
+  const { page } = opened;
+  const overview = notice({
+    release: 'cosmos',
+    chosen: earth,
+    pin: { follows: 'place' },
+    angles: { stars: [0, 0], ground: [0, 0] },
+    width: 75_000_000,
+    date: { day: 0, nanoseconds: 0 },
+    pace: STILL,
+    layers: [],
+    marks: [],
+  });
+  const action = await page.evaluate((first) => {
+    earthVisit.atlas.shown(first);
+    history.replaceState(null, '', '?atlas=london&year=210');
+    earthVisit.atlas.visit('london');
+    earthVisit.atlas.shown(first);
+    return earthVisit.actions.pop();
+  }, overview);
+  if (!action || !('open' in action)) throw Error('Expected a historical camera visit.');
+  const stop = page.locator('.metro-moments');
+  expect(await stop.inputValue()).toBe('210');
+  await page.evaluate(
+    (shown) => earthVisit.atlas.shown(shown),
+    notice({ ...overview.view, date: action.open.date }),
+  );
+  expect(await page.locator('.metro-story').isVisible()).toBe(true);
+  expect(await page.locator('.metro-story a').getAttribute('href')).toContain('historicengland.org.uk');
+  await page.evaluate((shown) => earthVisit.atlas.shown(shown), overview);
+  expect(await stop.inputValue()).toBe('');
+  expect(await page.locator('.metro-story').isVisible()).toBe(false);
+});

@@ -4,10 +4,11 @@
  * The first argument receives requests for the batch importer. If a directory
  * is supplied the command also checks every expected file at that location.
  */
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import directory from '../../apps/omnia/atlas/directory.json' with { type: 'json' };
 import type { Stop } from '../../apps/omnia/atlas/records.ts';
+import framing from '../../apps/omnia/metro/framing.json' with { type: 'json' };
 import { area, local, plan } from '../../apps/omnia/metro/region.ts';
 import anchors from '../../apps/omnia/metro/regions.json' with { type: 'json' };
 import type { Pair } from '../../contract/places.ts';
@@ -15,6 +16,7 @@ import type { Pair } from '../../contract/places.ts';
 const [output, installed] = process.argv.slice(2);
 if (!output)
   throw Error('Give a destination JSON file, followed optionally by a directory of installed XYZ files.');
+const frames = framing as unknown as Record<string, { ground: Pair; width: number }>;
 const additional = anchors as unknown as Record<string, { coverage?: Pair[] }>;
 const aspect = 16 / 10;
 const broad = 44_000;
@@ -51,10 +53,10 @@ for (const row of directory as unknown as Stop[]) {
   const visit = area(row);
   if (!visit) continue;
   const wanted = new Set<string>();
-  function take(name: string, point: Pair, width: number, onlyNine = false) {
+  function take(name: string, point: Pair, width: number, onlyNine = false, ratio = aspect) {
     const files = totals.get(name) ?? new Set<string>();
     totals.set(name, files);
-    for (const tile of drawnAt(point, width)) {
+    for (const tile of plan(point, width, ratio)) {
       if (onlyNine && tile.z !== 9) continue;
       const key = tile.key;
       if (installed && !all.has(key) && !existsSync(join(installed, `${key}.mvt`)))
@@ -70,6 +72,17 @@ for (const row of directory as unknown as Stop[]) {
     for (const width of widestAtEveryLevel(point)) take('central zoom', point, width);
     take('44 km view', point, broad);
     take('outer zoom 9', point, 61999.999, true);
+  }
+  const frame = frames[row.id];
+  if (frame) take('framed arrival', frame.ground, frame.width);
+  const file = join(import.meta.dirname, '../../apps/omnia/metro/stops', `${row.id}.json`);
+  const stops = existsSync(file)
+    ? (JSON.parse(readFileSync(file, 'utf8')) as { ground: Pair; width: number }[])
+    : [];
+  for (const ratio of [aspect, 0.6]) {
+    for (const stop of stops)
+      for (const width of [stop.width, 1400, 500]) take('dated arrival', stop.ground, width, false, ratio);
+    take('timeline', visit.ground, 19500, false, ratio);
   }
   regions[row.id] = {
     region: visit.ground,
