@@ -9,6 +9,8 @@
 3. While M87 waits, deliberately choose the Milky Way when available. M87 should no longer take over on its birth date.
 4. Open the old address fragment `#release=cosmos&chosen=block:cosmos/sun&follows=body&stars=116,40&width=1e7&date=0,0&style=ink`. Expect the Solar System with an explanation. Sirius B leads to Sirius. A new direct choice of either star is still refused.
 
+5. Reopen a saved place in the early universe with land tracking and no identified plate. If the outline cannot load, choose **Use fixed coordinates**, then **Now**. Check that the original longitude, latitude and width return. A late plate reply must leave them alone. The [offline test](../../tests/run/tracking-offline.test.ts) checks the notice and the cancellation.
+
 ## Use the control from a guide
 
 Save a visit with `visitLink(shown.view, shown.intent)`. To open it later through the public control, use the same release and validate the result of the reader.

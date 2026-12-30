@@ -675,6 +675,16 @@
   line-height: 14px;
   transform: translateX(calc(-50% + var(--aside)));
 }
+.omnia #plate-wait {
+  margin-bottom: 8px;
+  color: var(--ash);
+  font-size: 12px;
+}
+.omnia #use-coordinates {
+  color: var(--gold);
+  margin-left: 6px;
+}
+.omnia #use-coordinates,
 .omnia #time button {
   height: 32px;
   padding: 0 13px;
@@ -687,6 +697,15 @@
     color 160ms,
     background-color 160ms,
     border-color 160ms;
+}
+@container universe (max-width: 440px) {
+  .omnia #use-coordinates {
+    display: block;
+    margin: 4px 0 0;
+  }
+}
+.omnia #use-coordinates:is(:focus-visible, :hover) {
+  border-color: var(--gold);
 }
 /* These come and go, and the others stay where they are. */
 .omnia #time button[hidden] {
@@ -853,6 +872,7 @@
   pointer-events: none;
 }
 .omnia #told p {
+  overflow-wrap: anywhere;
   margin: 0 0 6px;
   padding: 10px 16px;
   border-left: 2px solid var(--gold);

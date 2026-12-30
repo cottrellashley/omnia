@@ -100,11 +100,14 @@ test('a waiting place can switch to fixed coordinates while its outline is offli
   expect(visitor.isWaiting(first)).toBe(true);
   expect(visitor.view.chosen).toBe(navigation.root);
   expect(visitor.shown?.intent?.tracking).toBe('land');
+  expect(visitor.shown?.intentPending).toBe(true);
+  expect(visitor.shown?.tracking).toBeUndefined();
   visitor.act({ turn: [0.05, 0] });
   visitor.act({ follow: 'coordinates' });
   visitor.goOn(100);
   expect(visitor.refused.map(({ number }) => number)).toContain(first);
   expect(visitor.shown?.intent?.tracking).toBe('coordinates');
+  expect(visitor.shown?.intentPending).toBeUndefined();
   visitor.act({ date: destination });
   visitor.goOn(100);
   expect(visitor.view.date).toEqual(destination);

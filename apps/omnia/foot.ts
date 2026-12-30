@@ -44,6 +44,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
   const [line, here, ticks] = [byId('ages'), byId('date-here'), byId('ticks')];
   const [names, passing] = [byId('moments'), byId('happens')];
   const range = byId<HTMLSelectElement>('period');
+  const waiting = byId('plate-wait');
   let periods: Period[] = [];
   let choice: string | undefined;
   let active: Period | undefined;
@@ -73,6 +74,10 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
   resized.observe(place);
   resized.observe(line);
 
+  // Far from the ground there is no Earth timeline. Keep the escape from an offline lookup in reach.
+  byId('use-coordinates').addEventListener('click', () => {
+    if (last?.intentPending) act({ follow: 'coordinates' });
+  });
   range.addEventListener('change', () => {
     if (!last) return;
     fixed = range.value === 'fixed';
@@ -196,6 +201,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
         fixed = false;
       }
       range.hidden = !earth;
+      waiting.hidden = !shown.intentPending;
       if (!isHeld) {
         active = earth ? periodOf(periods, view, choice) : undefined;
         // A link to fixed coordinates should offer the same choice as a visitor arriving from today.

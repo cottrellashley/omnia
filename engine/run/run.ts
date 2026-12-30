@@ -188,6 +188,7 @@ function runVisit(
         const around = moves.aroundAt(view);
         notice = {
           picture: next.visit.picture,
+          ...(dormant?.place?.latest && { intentPending: true }),
           ...(dormant && {
             intent: {
               view: dormant.view,

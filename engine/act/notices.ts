@@ -44,6 +44,8 @@ export interface Shown {
   readonly view: View;
   /** Include with the visible view when copying this visit or recovering it after a breakdown. */
   readonly intent?: Intent;
+  /** The saved place needs a plate outline before time can move. This status stays out of links. */
+  readonly intentPending?: boolean;
   /** A link used a former destination that this release now shows at a distance. */
   readonly redirected?: 'parent' | 'selection';
   readonly quality: Quality;
