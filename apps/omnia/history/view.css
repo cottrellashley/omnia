@@ -1,5 +1,4 @@
-#history-list,
-#history-bar {
+#universe :is(#history-list, #history-bar) {
   position: absolute;
   z-index: 5;
   border: var(--rule);
@@ -9,7 +8,7 @@
   max-width: calc(100% - 2 * var(--edge));
   top: calc(var(--top) + 56px);
 }
-#history-list {
+#universe #history-list {
   right: var(--edge);
   width: 355px;
   padding: 22px;
@@ -72,10 +71,12 @@
 #history-bar:not([hidden]) {
   display: flex;
   align-items: center;
+  white-space: nowrap;
+}
+#universe #history-bar {
   padding: 1px;
   left: 50%;
   transform: translateX(-50%);
-  white-space: nowrap;
   background: #081420de;
 }
 #history-bar button {
@@ -93,7 +94,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#history-choose::after {
+#universe #history-choose::after {
   content: "⌄";
   padding-left: 7px;
 }

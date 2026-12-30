@@ -48,12 +48,20 @@ export function makeNames(place: HTMLElement, act: (action: Action) => void): Na
   let cardOf: Id | undefined;
   /** Whether the card stands where its thing was once, and not where that is now. */
   let isBehind = false;
-  const sizes = new ResizeObserver(() => {
+  const measureRoom = () => {
     const { across, down } = room;
     room = roomIn(place);
     // In a window of another size the card has to find a new place.
     if (room.across !== across || room.down !== down) cardOf = undefined;
-  });
+  };
+  const sizes = new ResizeObserver(measureRoom);
+  // A free tile can cover a label without changing its own size.
+  const tile = document.getElementById('pages');
+  if (tile) {
+    new MutationObserver(() => {
+      if (!tile.hasAttribute('data-dragging')) measureRoom();
+    }).observe(tile, { attributes: true, attributeFilter: ['style', 'data-dragging'] });
+  }
   for (const measured of [place, ...allOver()]) sizes.observe(measured);
   fly.addEventListener('click', () => {
     if (picked !== undefined) act({ fly: { to: picked } });

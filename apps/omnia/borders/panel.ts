@@ -18,7 +18,7 @@ function button(text: string, label: string, run: () => void) {
 }
 
 interface Commands {
-  close(): void;
+  toggle(): void;
   firstCivilisations(): void;
   seek(year: number): void;
   visit(id: string, year?: number): void;
@@ -26,10 +26,10 @@ interface Commands {
   read(id: string): void;
 }
 
-export function borderPanel(polities: readonly Polity[], actions: Commands) {
+export function borderPanel(polities: readonly Polity[], actions: Commands, inline = false) {
   const panel = make('section', 'border-panel');
   panel.setAttribute('aria-label', 'Historical borders');
-  panel.dataset.overPicture = '';
+  if (!inline) panel.dataset.overPicture = '';
   panel.hidden = true;
   const top = make('div', 'border-controls');
   const output = make('output', 'border-date');
@@ -48,8 +48,15 @@ export function borderPanel(polities: readonly Polity[], actions: Commands) {
     if (next !== undefined) actions.seek(next);
   });
   const search = button('Find', 'Find a territory or year', () => expand(Boolean(drawer.hidden)));
-  const close = button('×', 'Hide borders', actions.close);
-  top.append(back, output, forward, search, close);
+  const outlines = button('Outlines', 'Outlines on the map', actions.toggle);
+  top.append(back, output, forward);
+  if (inline) {
+    const heading = make('h2', '', 'Borders');
+    heading.className = 'map-heading';
+    outlines.setAttribute('aria-controls', 'border-ink');
+    heading.append(outlines);
+    panel.append(heading);
+  } else top.append(search, button('×', 'Hide borders', actions.toggle));
   const dates = make('div', 'border-ends');
   const first = button('3400 BC', 'Visit the first recorded cities in Sumer, 3400 BC', () =>
     actions.visit('sumerian-city-states', firstYear),
@@ -69,12 +76,12 @@ export function borderPanel(polities: readonly Polity[], actions: Commands) {
   const selected = make('div', 'border-selection');
   selected.hidden = true;
   const drawer = make('div', 'border-drawer');
-  drawer.hidden = true;
+  drawer.hidden = !inline;
   search.setAttribute('aria-controls', drawer.id);
   search.setAttribute('aria-expanded', 'false');
   const input = make('input', 'border-query');
   input.type = 'search';
-  input.placeholder = 'Roman, Egypt, 3000 BC…';
+  input.placeholder = inline ? 'Find a territory or year' : 'Roman, Egypt, 3000 BC…';
   input.autocomplete = 'off';
   input.maxLength = 80;
   input.setAttribute('aria-label', 'Territory or year');
@@ -89,6 +96,7 @@ export function borderPanel(polities: readonly Polity[], actions: Commands) {
   const available = polities.filter((p) => !p.whole);
   const byId = new Map(available.map((p) => [p.id, p]));
   function expand(open: boolean) {
+    if (inline) return;
     drawer.hidden = !open;
     search.setAttribute('aria-expanded', String(open));
     if (open) {
@@ -101,6 +109,10 @@ export function borderPanel(polities: readonly Polity[], actions: Commands) {
     const control = button(name, `${name} ${when}`, () => {
       expand(false);
       run();
+      if (inline) {
+        slider.focus({ preventScroll: true });
+        slider.scrollIntoView({ block: 'nearest' });
+      }
     });
     control.append(make('small', '', when));
     results.append(control);
@@ -135,6 +147,7 @@ export function borderPanel(polities: readonly Polity[], actions: Commands) {
       results.append(make('small', '', 'Try another name or a year from 3400 BC to 2024.'));
     results.scrollTop = 0;
   }
+  if (inline) list();
   input.oninput = list;
   input.onkeydown = (event) => {
     if (event.key === 'Enter') {
@@ -143,7 +156,7 @@ export function borderPanel(polities: readonly Polity[], actions: Commands) {
     }
   };
   panel.onkeydown = (event) => {
-    if (event.key === 'Escape' && !drawer.hidden) {
+    if (!inline && event.key === 'Escape' && !drawer.hidden) {
       event.preventDefault();
       event.stopPropagation();
       expand(false);
@@ -155,8 +168,11 @@ export function borderPanel(polities: readonly Polity[], actions: Commands) {
   return {
     panel,
     show(open: boolean) {
-      panel.hidden = !open;
-      if (!open && !drawer.hidden) expand(false);
+      panel.hidden = !inline && !open;
+      if (inline) {
+        outlines.setAttribute('aria-pressed', String(open));
+        panel.dataset.outlines = String(open);
+      } else if (!open && !drawer.hidden) expand(false);
     },
     date(year: number) {
       if (last === year && slider.valueAsNumber === Math.max(firstYear, year)) return;

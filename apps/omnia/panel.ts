@@ -103,13 +103,6 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
     act(action);
   };
 
-  const thing = fieldOf('thing', {
-    standing: () => last?.view.chosen ?? '',
-    take(id) {
-      ask({ choose: id });
-      return true;
-    },
-  });
   fieldOf('when', {
     standing: () => (last && world?.calendar.inWords(last.view.date)) ?? '',
     take(words) {
@@ -169,7 +162,6 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
       // Something else was asked for before its turn came, and that is what is shown.
       if (why.length === 0) return;
       warn(refusalInWords(refused, last !== undefined), ...why.map(({ said }) => said));
-      if ('choose' in refused) thing.giveBack(refused.choose);
     },
     opened(release) {
       const calendar = calendarIn(release);
@@ -208,7 +200,6 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
         pause.title = PLAY_IN_WORDS[time];
         write('pause', PLAY_IN_WORDS[time]);
       }
-      byId('shown').hidden = false;
       last = shown;
       sayOpening();
       for (const { button, next } of steps) button.disabled = next() === undefined;
@@ -270,7 +261,7 @@ interface Use {
  * A field in a form of its own. It is empty until somebody goes into it. Then it holds what stands, to be altered, and
  * nothing writes over it any more.
  */
-function fieldOf(id: string, { standing, take }: Use): { giveBack(words: string): void } {
+function fieldOf(id: string, { standing, take }: Use): void {
   const input = byId<HTMLInputElement>(id);
   let offered = '';
   input.addEventListener('focus', () => {
@@ -286,11 +277,6 @@ function fieldOf(id: string, { standing, take }: Use): { giveBack(words: string)
     event.preventDefault();
     if (take(input.value.trim())) input.value = '';
   });
-  return {
-    giveBack(words) {
-      if (input.value === '') input.value = words;
-    },
-  };
 }
 
 /** Copies a link. A browser may refuse, and then the button says where else it stands. */
@@ -302,7 +288,7 @@ async function copy(link: string): Promise<void> {
   );
   button.textContent = words;
   setTimeout(() => {
-    button.textContent = 'Copy the link';
+    button.textContent = 'Copy view link';
   }, 2000);
 }
 

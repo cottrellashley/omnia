@@ -79,7 +79,7 @@ export function fileTools(
       local ? personal : undefined,
     );
     menu.replaceChildren(form);
-    menu.scrollTop = 0;
+    (menu.closest('#history-page') ?? menu).scrollTop = 0;
     form.querySelector('input')?.focus();
   }
   if (!personal)

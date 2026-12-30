@@ -101,9 +101,9 @@ test('without a name the plain page opens the first world of the site', {
   expect(await page.locator('#wrong').textContent()).toBe('');
 
   // Whoever made what is shown is named on the page itself.
-  await page.click('#home-open');
-  await page.click('#home-details');
-  await page.getByText('Sources and credits').click();
+  if (!(await page.isVisible('#pages'))) await page.click('#home-open');
+  await page.click('#view-menu');
+  await page.click('[data-go="credits"]');
   const credits = page.locator('#sources li');
   await credits.first().waitFor();
   expect(await credits.first().textContent()).toMatch(/\w.*\. .*\w/);
@@ -190,11 +190,15 @@ test('the picture itself names whoever asks for that, and leads to all the other
   expect(asked).not.toEqual([]);
   expect(await owed.textContent()).toBe(`${asked.join('. ')}. All sources`);
 
-  // The list lies within the details, which are folded away until somebody opens them.
+  // The credits are only listed once the Sources tab opens.
   const credits = page.locator('#sources li');
   expect(await credits.count()).toBe(0);
   await owed.getByRole('button').click();
   await credits.first().waitFor();
+  await page.click('#page-close');
+  expect(await page.isVisible('#pages')).toBe(false);
+  await page.click('#home-open');
+  expect(await credits.first().isVisible()).toBe(true);
   await page.close();
 
   const { page: other } = await opened('omnia/?world=two');
@@ -226,7 +230,7 @@ test('a page that stands open while the site is published anew gives way to the 
   const mark = () => page.evaluate(() => Object.assign(globalThis, { isMarked: true }));
   await mark();
 
-  await page.click('#home-open');
+  if (!(await page.isVisible('#pages'))) await page.click('#home-open');
   await page.click('#home-scale');
   for (let times = 0; times < 6; times += 1) await page.click('#closer');
   await page.waitForFunction(

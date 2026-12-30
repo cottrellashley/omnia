@@ -5,7 +5,7 @@
 }
 #life-heading {
   margin: 0;
-  font: 400 27px / 1.15 var(--serif);
+  font: 400 21px / 1.15 var(--serif);
 }
 #life-editor p,
 #life-editor small {
@@ -47,7 +47,7 @@
   display: block;
   margin-top: 3px;
   padding: 6px 8px;
-  background: #050b1599;
+  background: #ffffff08;
   border: var(--rule);
   font-size: 14px;
 }
@@ -71,7 +71,7 @@
   top: -28px;
   right: 0;
   padding: 9px 0 9px 10px;
-  background: #091420;
+  background: transparent;
   color: var(--ash);
   font-size: 12px;
 }
@@ -115,7 +115,7 @@
   border-radius: 6px;
 }
 
-@container universe (max-width: 380px) {
+@container (max-width: 380px) {
   #life-editor .pair label:first-child,
   #life-editor .here {
     grid-column: 1 / -1;

@@ -99,7 +99,12 @@ export function whenBeside(
   return when === entry.name ? '' : when;
 }
 
-export function makeFinder(place: HTMLElement, act: (action: Action) => void): Finder {
+export function makeFinder(
+  place: HTMLElement,
+  act: (action: Action) => void,
+  overview: () => void,
+  read: (id: string) => void,
+): Finder {
   const [box, field, list, none] = [
     byId('find'),
     byId<HTMLInputElement>('find-words'),
@@ -107,6 +112,33 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
     byId('none-found'),
   ];
   const finding = byId('finding');
+  const index = byId('index');
+  const readings = byId('read-results');
+  async function suggest(query: string) {
+    // World results still work if the optional catalogue is unavailable.
+    const catalogue = await import('./pages/library.ts').catch(() => undefined);
+    if (!catalogue || field.value !== query) return;
+    const pages = catalogue
+      .findPages(query)
+      .sort(
+        (a, b) =>
+          Number(b.title.toLowerCase().includes(query.toLowerCase())) -
+          Number(a.title.toLowerCase().includes(query.toLowerCase())),
+      )
+      .slice(0, 3);
+    readings.replaceChildren(
+      ...pages.map(({ id, title }) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.entry = id;
+        button.textContent = title;
+        button.onclick = () => read(id);
+        return button;
+      }),
+    );
+    readings.hidden = !pages.length;
+    if (pages.length) none.hidden = true;
+  }
   let dated: Dated | undefined;
   let now: ExactDate | undefined;
   let doubts: Doubts = new Map();
@@ -131,28 +163,29 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
     none.hidden = true;
     finding.hidden = false;
     field.setAttribute('aria-expanded', 'false');
+    index.hidden = Boolean(field.value.trim());
+    readings.hidden = true;
+    if (index.hidden) void suggest(field.value);
+    box.scrollTop = 0;
     act({ find: field.value });
   };
   const take = (entry: NameEntry | undefined) => {
     if (!entry || !dated || !now) return;
-    box.hidePopover();
-    box.closest('dialog')?.close();
+    overview();
     // The keys belong to the picture again, so that the arrows turn it and the space bar lets time run.
     place.focus({ preventScroll: true });
     for (const action of wayTo(entry, now, dated.release, doubts)) act(action);
   };
 
-  box.addEventListener('beforetoggle', ({ newState }) => {
-    if (newState !== 'open') return;
-    field.value = '';
-    ask();
-  });
   field.addEventListener('input', ask);
   field.addEventListener('keydown', (event) => {
     if (event.isComposing) return;
     const by = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (event.key === 'Enter') take(entries[marked]);
-    else if (by === undefined || entries.length === 0) return;
+    if (event.key === 'Enter' && /^block:\S+$/.test(field.value.trim())) act({ choose: field.value.trim() });
+    else if (event.key === 'Enter') {
+      if (marked < 0 && finding.hidden && !readings.hidden) readings.querySelector('button')?.click();
+      else take(entries[marked]);
+    } else if (by === undefined || entries.length === 0) return;
     else if (marked < 0) mark(by > 0 ? 0 : entries.length - 1);
     else mark((marked + by + entries.length) % entries.length);
     event.preventDefault();
@@ -189,14 +222,16 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
         for (const [part, said] of words.entries()) write(line.children[part] as HTMLElement, said);
       }
       const isTyped = typed.trim() !== '';
-      none.hidden = found.length > 0;
+      none.hidden = found.length > 0 || !readings.hidden;
       list.hidden = found.length === 0;
       field.setAttribute('aria-expanded', String(!list.hidden));
       list.scrollTop = 0;
       mark(isTyped && found.length > 0 ? 0 : -1);
     },
     open() {
-      if (dated && !box.matches(':popover-open')) box.showPopover();
+      field.focus();
+      field.select();
+      if (dated) ask();
     },
   };
 }

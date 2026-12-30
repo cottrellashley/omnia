@@ -19,6 +19,7 @@ import {
   type Territory,
 } from './records.ts';
 import './view.css';
+import '../history/map-page.css';
 
 export function borderView(
   calendar: Calendar,
@@ -28,6 +29,8 @@ export function borderView(
 ) {
   const world = byId('universe');
   const trigger = byId('borders');
+  const host = document.getElementById('borders-page');
+  let retained = false;
   const canvas = document.createElement('canvas');
   canvas.id = 'border-ink';
   canvas.hidden = true;
@@ -35,22 +38,25 @@ export function borderView(
   world.insertBefore(canvas, byId('names'));
   const map = borderMap(canvas);
   const cache = periodCache(index);
-  const controls = borderPanel(index.polities, {
-    close: () => show(false),
-    firstCivilisations() {
-      interrupt();
-      select();
-      go(49, 29, 3_800_000, -2999);
+  const controls = borderPanel(
+    index.polities,
+    {
+      toggle: () => show(!active),
+      firstCivilisations() {
+        show(true);
+        interrupt();
+        select();
+        go(49, 29, 3_800_000, -2999);
+      },
+      seek,
+      select,
+      read,
+      visit: (id, year) => void visit(id, year),
     },
-    seek,
-    select,
-    read,
-    visit: (id, year) => void visit(id, year),
-  });
-  world.append(controls.panel);
-  const obstacles = world.querySelectorAll(
-    '#home-open, #steps-around, #tool-done, footer, #side, #border-panel',
+    Boolean(host),
   );
+  (host ?? world).append(controls.panel);
+  const obstacles = document.querySelectorAll('[data-over-picture], #owed');
   let occupied: readonly DOMRect[] = [];
   let last: Shown | undefined;
   let selected: Polity | undefined;
@@ -101,17 +107,24 @@ export function borderView(
     canvas.hidden = false;
     map.draw(last, visible, width, height, selected?.id, occupied);
   }
-  // Measure around the lettering only when the controls actually resize.
-  const layout = new ResizeObserver(() => {
+  function measure() {
     const origin = world.getBoundingClientRect();
     occupied = Array.from(obstacles, (element) => {
       const box = element.getBoundingClientRect();
       return new DOMRect(box.left - origin.left, box.top - origin.top, box.width, box.height);
     }).filter((box) => box.width && box.height);
     paint();
-  });
+  }
+  const layout = new ResizeObserver(measure);
   layout.observe(world);
   for (const control of obstacles) layout.observe(control);
+  // Moving a tile can uncover labels without changing its size. Wait for the hand to lift.
+  const tile = host?.closest('#pages');
+  if (tile) {
+    new MutationObserver(() => {
+      if (!tile.hasAttribute('data-dragging')) measure();
+    }).observe(tile, { attributes: true, attributeFilter: ['style', 'data-dragging'] });
+  }
 
   function cancelLoad() {
     clearTimeout(timer);
@@ -199,7 +212,7 @@ export function borderView(
   function show(on: boolean) {
     if (on === active) return;
     active = on;
-    trigger.setAttribute('aria-pressed', String(on));
+    if (!host) trigger.setAttribute('aria-pressed', String(on));
     setReadingKey('borders', on ? 'on' : undefined);
     controls.show(on);
     if (!on) {
@@ -221,6 +234,7 @@ export function borderView(
     after = plan.after;
   }
   function seek(to: number) {
+    show(true);
     interrupt();
     controls.date(to);
     pendingYear = to;
@@ -263,9 +277,19 @@ export function borderView(
     interrupt,
     visit,
     toggle: () => show(!active),
+    // Switching tabs must not undo a visitor's choice to hide the outlines.
+    page() {
+      if (!retained) show(true);
+      retained = true;
+    },
+    leave() {
+      retained = false;
+      show(false);
+    },
     restore(id: string) {
       restoreId = id === 'on' ? undefined : id;
-      show(true);
+      if (active) refresh();
+      else show(true);
     },
     shown(shown: Shown) {
       last = shown;

@@ -68,6 +68,9 @@ function opened() {
 
 test('the halves share the screen across or down, and full leaves no gutter', () => {
   const site = opened();
+  expect(site.box()).toEqual([22, 22, 317, 484]);
+  expect(site.host.dataset.mode).toBe('tile');
+  site.set('right');
   expect(site.box()).toEqual([604, 8, 588, 784]);
   expect(site.host.dataset.mode).toBe('right');
   site.set('left');
@@ -83,11 +86,22 @@ test('the halves share the screen across or down, and full leaves no gutter', ()
   site.title.send('dblclick');
   expect(site.box()).toEqual([0, 0, 390, 800]);
   site.title.send('dblclick');
-  expect(site.modes).toEqual(['right', 'left', 'right', 'full', 'right']);
+  expect(site.modes).toEqual(['tile', 'right', 'left', 'right', 'full', 'right']);
+});
+
+test('the compact page shares the height on a portrait phone and uses a side in landscape', () => {
+  const site = opened();
+  screen(390, 844);
+  site.resize();
+  expect(site.box()).toEqual([8, 426, 374, 410]);
+  screen(667, 188);
+  site.resize();
+  expect(site.box()).toEqual([8, 8, 321.5, 172]);
 });
 
 test('only a drag of the title releases the window, and another finger cannot take it', () => {
-  const { host, title, mode, move, box } = opened();
+  const { host, title, mode, move, box, set } = opened();
+  set('right');
   const button = new Place();
   button.control = true;
   title.send('dblclick', { target: button });
@@ -134,6 +148,7 @@ test.each(['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'])(
 
 test('a corner can undock a half, but cannot cross the other corner or lose the title', () => {
   const site = opened();
+  site.set('right');
   site.grip('nw').send('pointerdown');
   site.move(5000, 5000);
   site.host.send('pointerup');
@@ -172,7 +187,7 @@ test('a fresh window remembers the last side and free position even after an unr
     },
   });
   const site = opened();
-  expect(site.mode()).toBe('right');
+  expect(site.mode()).toBe('tile');
   site.grip('w').send('pointerdown');
   site.move(-140, 0);
   site.host.send('pointerup');
@@ -198,5 +213,5 @@ test('a browser that refuses storage still keeps the free window between opening
   site.set('right');
   site.set('free');
   expect(site.box()).toEqual(first);
-  expect(site.modes).toEqual(['right', 'free', 'right', 'free']);
+  expect(site.modes).toEqual(['tile', 'free', 'right', 'free']);
 });

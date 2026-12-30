@@ -104,14 +104,12 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name
     expect(pixelsApart(world, view, exact)).toBeLessThan(JUMP);
   }
 
-  async function enter(page: Page, id: string, words: string): Promise<void> {
-    // The two fields share the Details panel. Open it from Home only when needed.
-    if (!(await page.isVisible(`#${id}`))) {
-      await page.click('#home-open');
-      await page.click('#home-details');
-    }
-    await page.fill(`#${id}`, words);
-    await page.press(`#${id}`, 'Enter');
+  async function enterDate(page: Page, date: string): Promise<void> {
+    if (!(await page.isVisible('#pages'))) await page.click('#home-open');
+    await page.click('#tab-home');
+    await page.click('#home-time');
+    await page.fill('#when', date);
+    await page.press('#when', 'Enter');
   }
 
   test('the page opens on the pages of the cook, and follows whatever a person does', async () => {
@@ -137,11 +135,13 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name
     // A thing that is there at the date, so that nothing stands in for it.
     const other = firstView.chosen === `block:${name}/sun` ? `block:${name}/home` : `block:${name}/sun`;
     const id = world.things.some((thing) => thing.id === other) ? other : (world.things[0]?.id ?? '');
-    await enter(page, 'thing', id);
+    await page.keyboard.press('/');
+    await page.fill('#find-words', id);
+    await page.press('#find-words', 'Enter');
     view = await settled(page, ({ chosen }) => chosen === id);
     expectSame(view, clicked(world, turned, id));
 
-    await enter(page, 'when', '1900-01-01 06:00');
+    await enterDate(page, '1900-01-01 06:00');
     const earlier = await settled(page, ({ date }) => date.day < 0);
     expectSame(earlier, dated(world, view, earlier.date));
     expect(faults()).toEqual([]);
@@ -173,7 +173,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name
       await breaking.breakDown();
       const isAnother = () => page.workers().some((worker) => !first.includes(worker));
       await expect.poll(isAnother, { timeout: PATIENCE }).toBe(true);
-      await enter(page, 'when', '1900-01-01 06:00');
+      await enterDate(page, '1900-01-01 06:00');
       const back = await settled(page, ({ date }) => date.day < 0, PATIENCE_AT_FIRST);
       expectSame(back, dated(world, stood, back.date));
       const again = sent.slice(before).filter((file) => sent.indexOf(file) < before);

@@ -10,10 +10,10 @@ import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
 import { type Ends, stopOrGoOnFrom } from './ends.ts';
 import { makeFinder } from './find.ts';
 import { makeFoot } from './foot.ts';
-import { setUpGuide } from './guide.ts';
 import { followHands } from './hand.ts';
 import type { historyView } from './history/view.ts';
 import { setUpHome } from './home.ts';
+import { mountInstruments } from './instruments.ts';
 import { makeNames } from './names.ts';
 import { openNewer } from './newer.ts';
 import type { Reader } from './pages/window.ts';
@@ -62,6 +62,7 @@ const engine = openEngine(place, {
 });
 let moves = 0;
 const act = (action: Action) => {
+  if ('choose' in action) panel.forget();
   if (!('find' in action)) {
     moves++;
     chronicles?.interrupt();
@@ -87,6 +88,7 @@ const stopOrGoOn = () => {
   for (const action of actions) act(action);
 };
 
+mountInstruments();
 const panel = makePanel({
   act,
   stopOrGoOn,
@@ -133,20 +135,21 @@ async function openPages(id?: string) {
     if (!reader) {
       const { makeReader } = await import('./pages/window.ts');
       if (!reader) {
-        reader = makeReader(world, (stop) =>
-          stop.startsWith('border/') ? void openBorders(stop.slice(7)) : void openHistory(stop),
+        reader = makeReader(
+          world,
+          (stop) => (stop.startsWith('border/') ? void openBorders(stop.slice(7)) : void openHistory(stop)),
+          home.tabs,
         );
         if (last) reader.shown(last);
       }
     }
     if (id) reader.read(id);
-    else reader.toggle();
+    else reader.current();
   } catch {
     byId('said').textContent = 'Pages could not open. Try again.';
     pages.title = 'Pages could not open. Try again.';
   }
 }
-pages.onclick = () => void openPages();
 historyButton.onclick = () => void openHistory();
 borderButton.onclick = () => void openBorders();
 
@@ -160,14 +163,32 @@ async function borderCatalogue() {
   registerBorders(index);
   return index;
 }
+function loading(id: 'history' | 'borders', words: string, retry?: () => void) {
+  const page = byId(`${id}-page`);
+  const note = document.createElement('div');
+  note.className = 'waiting';
+  note.role = 'status';
+  note.textContent = words;
+  if (retry) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Try again';
+    button.onclick = retry;
+    note.append(button);
+  }
+  page.replaceChildren(note);
+}
 async function openBorders(id?: string, restore?: string) {
   if (!calendar || world !== 'cosmos' || !last) return;
+  home.go('borders');
   const before = moves;
   try {
     if (!borders) {
+      loading('borders', 'Loading borders…');
       borderButton.disabled = true;
       const [{ borderView }, index] = await Promise.all([import('./borders/view.ts'), borderCatalogue()]);
       if (!borders) {
+        byId('borders-page').replaceChildren();
         borders = borderView(
           calendar,
           index,
@@ -180,12 +201,15 @@ async function openBorders(id?: string, restore?: string) {
         borders.shown(last);
       }
     }
+    if (!home.tabs.has('borders')) return;
+    borders.page();
     if (restore) borders.restore(restore);
     else if (id) {
       if (moves === before) void borders.visit(id);
-    } else borders.toggle();
+    }
     borderButton.title = 'Explore historical borders';
   } catch {
+    if (!borders) loading('borders', 'Borders could not load.', () => void openBorders(id, restore));
     byId('said').textContent = 'Borders could not open. Try again.';
     borderButton.title = 'Borders could not open. Try again.';
   } finally {
@@ -195,11 +219,14 @@ async function openBorders(id?: string, restore?: string) {
 async function openHistory(stop?: string, restore = false) {
   if (!calendar || world !== 'cosmos' || !last) return;
   // A hand on the world takes priority while the optional module is on its way.
+  home.go('history');
   const before = moves;
   try {
     if (!chronicles) {
+      loading('history', 'Loading history…');
       const { historyView } = await import('./history/view.ts');
       if (!chronicles) {
+        byId('history-page').replaceChildren();
         chronicles = historyView(
           calendar,
           (command, answer) => {
@@ -213,11 +240,14 @@ async function openHistory(stop?: string, restore = false) {
         chronicles.shown(last);
       }
     }
+    if (!home.tabs.has('history')) return;
+    chronicles.page();
     if (restore) chronicles.restore(stop);
     else if (stop) {
       if (moves === before) chronicles.visit(stop);
-    } else chronicles.menu();
+    }
   } catch {
+    if (!chronicles) loading('history', 'History could not load.', () => void openHistory(stop, restore));
     byId('said').textContent = 'History could not open. Try again.';
     historyButton.title = 'History could not open. Try again.';
   }
@@ -231,9 +261,22 @@ const [ruler, foot, steps] = [
   }),
   makeSteps(act),
 ];
-const finder = makeFinder(place, act);
-const home = setUpHome();
-setUpGuide();
+const read = (id?: string) => void openPages(id);
+const home = setUpHome({
+  read,
+  find() {
+    finder.open();
+  },
+  changed() {
+    reader?.activeChanged();
+  },
+  leave(id) {
+    if (id === 'history') chronicles?.leave();
+    if (id === 'borders') borders?.leave();
+    if (id === 'find') byId<HTMLInputElement>('find-words').value = '';
+  },
+});
+const finder = makeFinder(place, act, home.overview, read);
 for (const [id, zoom] of [
   ['closer', 0.5],
   ['further', 2],
@@ -265,8 +308,7 @@ followHands(place, {
     return true;
   },
   find() {
-    home.open();
-    finder.open();
+    home.go('find');
   },
   spotAt: names.spotAt,
   flyOrLetGo(what) {
@@ -320,7 +362,7 @@ function hear(notice: Notice): void {
     document.body.dataset.shown = notice.settled;
     for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps, finder.shown])
       shown(notice);
-    home.shown();
+    home.shown(notice);
     if (notice.settled !== 'not here yet') nameOnPicture();
     reader?.shown(notice);
     atRest(notice);

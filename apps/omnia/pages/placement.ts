@@ -1,6 +1,9 @@
 /** Where the website sits over the world. On a narrow screen the two sides become top and bottom. */
-export type Mode = 'left' | 'right' | 'full' | 'free';
+export type Mode = 'tile' | 'left' | 'right' | 'full' | 'free';
 export const STACK_AT = 700;
+
+/** On a phone in landscape keep the whole height for the page. */
+export const stacked = () => innerWidth < STACK_AT && (innerWidth < 520 || innerHeight >= 420);
 
 interface Box {
   left: number;
@@ -29,12 +32,19 @@ function fitted(box?: Box): Box {
 }
 
 function boxOf(mode: Mode, free?: Box): Box {
+  if (mode === 'tile') {
+    if (stacked()) return boxOf('right');
+    if (innerWidth < STACK_AT) return boxOf('left');
+    const gap = Math.min(24, Math.round(innerWidth * 0.018), Math.round(innerHeight * 0.035));
+    const width = Math.min(354, Math.max(296, Math.round(innerWidth * 0.264)));
+    return { left: gap, top: gap, width, height: Math.min(484, innerHeight - 2 * gap) };
+  }
   if (mode === 'free') return fitted(free);
   if (mode === 'full') return { left: 0, top: 0, width: innerWidth, height: innerHeight };
   const gap = Math.min(8, innerWidth / 4, innerHeight / 4);
-  const stacked = innerWidth < STACK_AT;
-  const width = stacked ? innerWidth - 2 * gap : (innerWidth - 3 * gap) / 2;
-  const height = stacked ? (innerHeight - 3 * gap) / 2 : innerHeight - 2 * gap;
+  const vertical = stacked();
+  const width = vertical ? innerWidth - 2 * gap : (innerWidth - 3 * gap) / 2;
+  const height = vertical ? (innerHeight - 3 * gap) / 2 : innerHeight - 2 * gap;
   return {
     left: mode === 'left' ? gap : innerWidth - gap - width,
     top: mode === 'left' ? gap : innerHeight - gap - height,
@@ -65,7 +75,10 @@ interface Choice {
 function kept(): Choice {
   try {
     const { mode, restore, free } = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as Choice;
-    if (['left', 'right', 'full', 'free'].includes(mode) && ['left', 'right', 'free'].includes(restore)) {
+    if (
+      ['tile', 'left', 'right', 'full', 'free'].includes(mode) &&
+      ['tile', 'left', 'right', 'free'].includes(restore)
+    ) {
       const choice: Choice = { mode, restore };
       if (free && [free.left, free.top, free.width, free.height].every(Number.isFinite)) choice.free = free;
       return choice;
@@ -73,7 +86,7 @@ function kept(): Choice {
   } catch {
     // The browser may forbid storage or have an unreadable choice.
   }
-  return { mode: 'right', restore: 'right' };
+  return { mode: 'tile', restore: 'tile' };
 }
 
 const CONTROL =
@@ -126,7 +139,7 @@ export function placement(host: HTMLElement, handle: HTMLElement, onChange: (mod
       if (drag || event.button !== 0 || !event.isPrimary || onControl(event)) return;
       const { clientX: x, clientY: y, pointerId: id } = event;
       let start = box;
-      if (!edge && choice.mode !== 'free') {
+      if (!edge && choice.mode !== 'free' && choice.mode !== 'tile') {
         // Keep the same share of the title under the pointer when pulling a window out of a half.
         start = fitted(choice.free);
         start.left = x - ((x - box.left) / box.width) * start.width;

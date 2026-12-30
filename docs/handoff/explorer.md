@@ -1,38 +1,32 @@
-# Home and the world
+# A place to work beside the world
 
-A visitor looking at the world gets one way into the site, **Home**. Keep the picture available for turning, zooming and picking objects. Leave the required source credits and the names of places on the picture. Search, playback and the zoom ruler stay out of the way until requested.
+## The goal
 
-## Try it
+Follow something that catches your eye. See what it is, open two related questions and try a change of date or scale. When you go back, each article should be where you left it. There is one world and one clock. Opening a page or changing tabs must never set either of them in motion.
 
-1. Open **Home** in the corner. Check the subject and date under **In view**. The Time and Scale tiles show the current pace and width. The world continues at its existing pace while Home is open. Dismiss Home with the cross, a click outside or Escape.
-2. Choose **Find a place or moment**, or press **/** from the world. Type *Moon* and choose a result with the arrow keys and Enter. Open Home again and check the new subject. Escape from a search returns to Home.
-3. Select **Time**. Point along the timeline or tab to a named event to preview its date. The gold diamond stays at the actual date. Drag to seek or choose an event to travel. Dragging stops playback. A broad date can resolve to a nearby daylight view. For a precise instant use **Home → Details → Go to a date**.
-4. Choose **Home → Scale**. The row of destinations and the ruler replace the timeline. Focus the ruler. Up and right show a wider span, down and left a narrower one. Home and End reach the extremes. Choose **Done** or press Escape to clear the controls.
-5. Open **Pages** from Home. Dock the reader on either side. Try both Time and Scale in the space left over. In the full world, try **History** for lives and events and **Borders** for historical maps.
-6. Press **?** from the picture or choose **How to explore** in Home. Close the guide with Escape to return to where you started.
+## Design rules
 
-## Rules for controls
+- **The world stays usable.** A tile shares the screen with the world. Drag, scroll, pinch and pick outside it. Typing, scrolling or reading inside it leaves the world alone. A single small title rests over the picture when the tile is collapsed.
+- **Home is a live page.** Identify what the visitor has picked or what fills the picture. Tell them something worth following. Put the date and scale next to their controls. Keep technical identifiers out of the reading experience.
+- **A tab is a task.** Keep each reading, search, draft or instrument in place while another tab is active. Opening a tool twice returns to the same tool. Home always stays in reach. Closing the tile preserves every tab in this session.
+- **Use one visual language.** Let the sky show through a dark neutral surface. Reserve warm light for focus, selection and the current measurement. Use small, legible type, fine rules and space to separate groups. A heading should explain a subject. A control should show the value it changes.
+- **Complexity follows intent.** A new tool gets a page within the tile. Its full controls appear when the visitor chooses the task. The world has no permanent toolbar or search box.
 
-| Situation | Behaviour |
-|---|---|
-| Adding a feature | Put it in the relevant tile or in its own window. A new feature does not earn a permanent button over the world. Keep the world usable without opening Home. |
-| A tool opens | Show the requested controls together and give them a clear way back. Time and Scale take turns. An active map, a selection and a loading problem can offer actions in context. |
-| The visitor is deciding | Hovering, looking through suggestions and reading help send no travel command. Time already running can continue. A flight starts only on an explicit choice. |
-| Two actions look alike | A drag or pinch is never a tap, even if it ends where it began. Two stationary clicks can start a flight. A sideways scroll alone never interrupts one. |
-| Text is being entered | Keep ordinary typing and input method composition in the field. Remove the active suggestion immediately on a query change. A delayed response for a different query cannot be selected. |
-| Keys have more than one meaning | The active window or field gets the key first. Home, search and the guide keep keyboard and wheel input inside them. Show focus on the item itself, including an item in the scrolling row of scales. |
-| A view changes size | Home uses the whole viewport. Use the size of the universe container for controls over the picture. The browser width includes any docked reader. Keep actions separate, shorten their labels before hiding them, and retain an accessible name for each icon. |
-| A surface changes colour | Use a dark surface behind controls that sit over the world, including form fields. Keep the warm accent for the current choice, focus and active time. Test against both stars and bright terrain. |
-| A control reports a quantity | Give the slider a numeric value and a spoken value in ordinary units. Use the release's limits and the same conversion as the action. The time axis is not linear. |
+## Try a task
 
-## Where changes belong
+1. From Earth, choose **Why do the seasons change?** Move the year on the illustration. This changes only the figure.
+2. Use the orbit at the start of the tab row to return to Home. Open **The Moon**, then choose **Time** on Home. Type a date and leave it unfinished.
+3. Return to Earth. The figure and reading position should be intact. Return to Time. The date should still be waiting for you. Choose **Go** to move the shared clock.
+4. Minimise the tile and turn the globe. Reopen the tile. Home should describe the new view, and each pinned article should still show its own subject.
 
-- [Input](../../apps/omnia/hand.ts) handles the picture. [The guide](../../apps/omnia/guide.ts) and [search](../../apps/omnia/find.ts) handle their own interactions. [Pages](pages.md) has a separate reading history and keys.
-- [Home](../../apps/omnia/home.ts) reads the same title, date, pace and width as the controls. [Its layout](../../apps/omnia/home.css) uses a native modal dialog and the existing search popover. Keep one set of actions for tiles and shortcuts.
-- [The page and timeline](../../apps/omnia/index.html) use [the explorer stylesheet](../../apps/omnia/omnia.css). Keep permanent controls marked with `data-over-picture` so [labels](../../apps/omnia/names.ts) can avoid them. Avoid relying on the width of an adjacent label.
-- [The scale](../../apps/omnia/ruler.ts) and [the row of names](../../apps/omnia/steps.ts) use the last picture. [The timeline](../../apps/omnia/foot.ts) passes the current scale and event list to [the preview](../../apps/omnia/preview.ts) when it redraws. The preview has no access to the engine.
-- [The engine's travel rules](moving-and-time.md) govern flights, movement and the clock. Keep them out of the visual components. The separate local survey viewer has its own controls.
+**Explore** is the + in the tab row. It contains search, the library and the world tools available for the current release. **/** or **⌘/Ctrl K** opens Explore. A destination moves the world. A result marked **Read** opens an article. An article link continues in the same tab, with its own Back and Forward. Hold ⌘ or Ctrl while following it to start a separate reading. **Follow the view** keeps a live article open as the world changes.
 
-## Check a change
+The active tab has a close button. In the tab row, Left, Right, Home and End select tabs. Delete closes the active task. Scroll a long row or use the **…** menu to choose by full title. **…** also has the layout, world style, link and credits. Drag the gap in the bar to move the tile. Double-click the gap to fill the screen and return. Focus the bar in Float mode to move with the arrow keys or resize with Shift and the arrows.
 
-Run `npm test -- tests/omnia/hand.test.ts tests/omnia/scale-controls.chip.test.ts tests/omnia/omnia.chip.test.ts --no-file-parallelism` and the repository checks. Check keyboard, pointer, reduced motion, long dates, search with no matches, and the reader both open and closed. The layout test covers 1200 × 650, 640 × 400, 390 × 844, 390 × 400, 667 × 188 and 320 × 568. Also try a real touch device before making claims about touch handling.
+## Adding a page
+
+- Start with what a person is trying to do. Put answers, figures, links and sources in a reading. Use an instrument when the task changes the world. Keep supporting choices with that task.
+- The shell in `apps/omnia/tabs.ts` owns selection, focus, the tab row, placement and minimising. The controls in `home.ts` open single instances of tools. Their panels live in `#tile-body`. Use the available width of the panel, not the width of the screen. A short panel must scroll.
+- `pages/window.ts` owns article history, scroll and the active reading link. Authored articles have a stable key. A live article follows a settled subject. A pinned article changes only on explicit navigation. Keep IDs unique across inactive pages. Pause moving figures off screen.
+- Closing a History or Borders tab removes its layer. Merely switching tabs leaves its layer and work in place. A shared link may restore a published article and map settings. Only the layout is saved as a local workspace preference. Other tabs and unfinished edits belong to the current session.
+- Check the actual picture with the tile open, collapsed, over a busy map, docked on either side and stacked on a phone. Try the keyboard, a long title and more tabs than fit. Verify that labels move clear of the tile and that pulling it over the world does not zoom the picture.

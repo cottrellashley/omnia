@@ -22,6 +22,7 @@ import {
 import { fileTools } from './files.ts';
 import { historyMap } from './map.ts';
 import './view.css';
+import './map-page.css';
 import './collections.css';
 
 function button(label: string, run: () => void) {
@@ -47,6 +48,7 @@ export function historyView(
 ) {
   const world = byId('universe');
   const trigger = byId('history');
+  const host = document.getElementById('history-page');
   const layer = document.createElement('div');
   layer.id = 'historical-places';
   const bar = document.createElement('nav');
@@ -55,7 +57,7 @@ export function historyView(
   const menu = document.createElement('section');
   menu.id = 'history-list';
   menu.setAttribute('aria-label', 'Visit a place in history');
-  menu.hidden = true;
+  menu.hidden = !host;
   bar.hidden = true;
   layer.hidden = true;
   let last: Shown | undefined;
@@ -69,6 +71,8 @@ export function historyView(
   const rows = new Map<Stop, HTMLButtonElement>();
   let revealPage: () => void = () => {};
   function toggleList(show: boolean) {
+    // In the workspace the list remains readable even while the visitor moves the globe.
+    if (host) return;
     menu.hidden = !show;
     trigger.setAttribute('aria-expanded', String(show));
     choose.setAttribute('aria-expanded', String(show));
@@ -85,19 +89,44 @@ export function historyView(
   const next = button('Next date in history', () => go(nextStop));
   prev.textContent = '‹';
   next.textContent = '›';
-  const choose = button('Choose a date in history', () => toggleList(Boolean(menu.hidden)));
+  const choose = button('Choose a date in history', () => {
+    if (!host) return toggleList(Boolean(menu.hidden));
+    const editor = menu.querySelector<HTMLInputElement>('#life-editor input');
+    if (editor) return editor.focus();
+    revealPage();
+    const near = current ?? previous ?? nextStop;
+    if (near) rows.get(near)?.focus();
+  });
   choose.id = 'history-choose';
   choose.setAttribute('aria-controls', menu.id);
   const returnTo = button('Return to the view before this journey', () => {
     if (origin) act({ open: origin });
     leave();
+    if (host) places.focus({ preventScroll: true });
   });
   returnTo.id = 'history-return';
   returnTo.textContent = '↶';
-  const close = button('Hide History', leave);
-  close.textContent = '×';
-  bar.append(prev, choose, next, returnTo, close);
-  world.append(layer, bar, menu);
+  bar.append(prev, choose, next, returnTo);
+  world.append(layer);
+  const places = button('Places on the map', () => {
+    if (active) interrupt();
+    show(!active);
+  });
+  if (host) {
+    const heading = document.createElement('h2');
+    heading.className = 'map-heading';
+    heading.textContent = 'History';
+    places.textContent = 'Places';
+    places.setAttribute('aria-pressed', 'false');
+    places.setAttribute('aria-controls', layer.id);
+    heading.append(places);
+    host.append(heading, bar, menu);
+  } else {
+    const close = button('Hide History', leave);
+    close.textContent = '×';
+    bar.append(close);
+    world.append(bar, menu);
+  }
 
   function here() {
     const at = last?.view.angles.ground;
@@ -105,6 +134,7 @@ export function historyView(
     return { at, date: calendar.inWords(last.view.date).split(' ')[0] ?? '' };
   }
   function use(next: Atlas, visitFirst = false) {
+    const wasEditing = menu.contains(document.activeElement);
     interrupt();
     atlas = next;
     day = undefined;
@@ -179,7 +209,7 @@ export function historyView(
         row.append(icon, heading, words('small', dated(stop)));
         rows.set(stop, row);
         if (stop === current) row.setAttribute('aria-current', 'date');
-        if (original) list.append(row);
+        if (original && !host) list.append(row);
         else {
           const line = document.createElement('div');
           line.className = 'history-row';
@@ -200,48 +230,57 @@ export function historyView(
     fill(0);
     const hint = words(
       'span',
-      original
+      original && !host
         ? 'Select a place, then open its mark to read. Dots mark stops and crosses mark battles. The hour gives daylight for viewing.'
-        : 'Choose a date to visit. Open ↗ to read without moving the globe.',
+        : 'Choose a date to visit. Use ↗ to read without moving the globe.',
     );
     hint.className = 'history-key';
-    menu.append(hint);
-    menu.scrollTop = 0;
+    if (host) menu.insertBefore(hint, list);
+    else menu.append(hint);
+    (host ?? menu).scrollTop = 0;
     drawMap = historyMap(layer, atlas, read);
-    if (!menu.hidden) pick.focus({ preventScroll: true });
+    if (wasEditing) pick.focus({ preventScroll: true });
     if (visitFirst) go(stops[0]);
     else if (active) show(true);
   }
-  document.addEventListener('pointerdown', (e) => {
-    const element = e.target;
-    if (
-      !menu.hidden &&
-      element instanceof Node &&
-      ![menu, trigger, choose].some((el) => el.contains(element))
-    )
-      toggleList(false);
-  });
-  document.addEventListener(
-    'keydown',
-    (e) => {
-      if (!menu.hidden && e.key === 'Escape') {
-        e.stopPropagation();
+  // A standalone dropdown owns Escape. A retained page leaves it to the workspace.
+  if (!host) {
+    document.addEventListener('pointerdown', (e) => {
+      const element = e.target;
+      if (
+        !menu.hidden &&
+        element instanceof Node &&
+        ![menu, trigger, choose].some((el) => el.contains(element))
+      )
         toggleList(false);
-        (active ? choose : (document.getElementById('home-open') ?? trigger)).focus();
-      }
-    },
-    true,
-  );
-  menu.addEventListener('keydown', (e) => e.stopPropagation());
-  menu.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+    });
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (!menu.hidden && e.key === 'Escape') {
+          e.stopPropagation();
+          toggleList(false);
+          (active ? choose : (document.getElementById('home-open') ?? trigger)).focus();
+        }
+      },
+      true,
+    );
+    menu.addEventListener('keydown', (e) => e.stopPropagation());
+    menu.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+  }
   function show(enabled: boolean) {
     active = enabled;
     bar.hidden = !enabled;
     layer.hidden = !enabled;
-    trigger.setAttribute('aria-pressed', String(enabled));
+    (host ? places : trigger).setAttribute('aria-pressed', String(enabled));
     setReadingKey('history', enabled && atlas.module !== personal ? keyOf(atlas.module) : undefined);
     returnTo.hidden = !origin;
     if (enabled) draw();
+    else {
+      if (current) rows.get(current)?.removeAttribute('aria-current');
+      current = undefined;
+      day = undefined;
+    }
   }
   let after: ((shown: Shown) => Action | undefined) | undefined;
   function interrupt() {
@@ -252,7 +291,7 @@ export function historyView(
     origin = undefined;
     toggleList(false);
     show(false);
-    (document.getElementById('home-open') ?? trigger).focus({ preventScroll: true });
+    if (!host) (document.getElementById('home-open') ?? trigger).focus({ preventScroll: true });
   }
   function go(stop: Stop | undefined) {
     if (!stop || !last) return;
@@ -265,7 +304,7 @@ export function historyView(
     const plan = visitFrom(last, stop, present);
     for (const command of plan.first) act(command);
     after = plan.after;
-    choose.focus({ preventScroll: true });
+    if (!host) choose.focus({ preventScroll: true });
   }
   function draw() {
     if (!active || !last) return;
@@ -281,7 +320,7 @@ export function historyView(
       prev.disabled = !previous;
       next.disabled = !nextStop;
       const label = current ? `${current.feature.title}  ·  ${dated(current)}` : `Explore ${span}`;
-      write(choose, module === revolution ? label : `${module.title}  /  ${label}`);
+      write(choose, host || module === revolution ? label : `${module.title}  /  ${label}`);
       if (current) rows.get(current)?.setAttribute('aria-current', 'date');
     }
     drawMap(last, world.clientWidth, world.clientHeight, current);
@@ -290,6 +329,11 @@ export function historyView(
   new ResizeObserver(draw).observe(world);
   return {
     interrupt,
+    leave,
+    page() {
+      if (host) menu.hidden = false;
+      else if (menu.hidden) toggleList(true);
+    },
     menu() {
       toggleList(Boolean(menu.hidden));
     },

@@ -79,3 +79,81 @@
 #history-list .history-row button:last-child:hover {
   color: var(--paper);
 }
+
+/* A collection, its dates and any unfinished local life remain together on one page. */
+#history-page #history-collection {
+  font-size: 13px;
+  padding: 8px;
+  background: #ffffff0a;
+}
+#history-page #history-bar {
+  margin-block: 0 12px;
+  border-block: var(--rule);
+}
+#history-page #history-choose {
+  min-width: 0;
+  flex: 1;
+}
+#history-page #history-bar button:where(:not(#history-choose)) {
+  flex: none;
+}
+#history-page #history-list > b {
+  margin: 5px 0 7px;
+  font-size: 20px;
+}
+#history-page #history-list > span:not(.history-key) {
+  margin: 6px 0;
+  font: 13px / 1.5 system-ui;
+}
+#history-page .history-files {
+  align-items: center;
+  margin: 3px 0 14px;
+  gap: 0 14px;
+}
+#history-page #history-list .history-files button {
+  min-height: 32px;
+  font-size: 12px;
+}
+#history-page .history-key {
+  margin: 0 0 12px;
+  font: 12px / 1.5 system-ui;
+}
+#history-page #history-list .history-row button:is(:hover, [aria-current]) {
+  background: #ffffff0a;
+}
+#history-page #history-list .history-row button:first-child {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 7px;
+  font: 550 13px / 1.35 system-ui;
+  padding-block: 10px;
+}
+#history-page .history-row button > small {
+  color: var(--gold);
+  font-size: 11px;
+  text-align: right;
+}
+#history-page #history-list .history-row button:last-child {
+  font: 16px / 1 system-ui;
+}
+#history-page .history-row button span small {
+  margin-top: 2px;
+}
+#history-page #history-list .history-row button i {
+  font-size: 17px;
+  justify-self: center;
+}
+#history-page:has(#life-editor) > :is(.map-heading, #history-bar) {
+  display: none;
+}
+@container tile (max-width: 310px) {
+  #history-page #history-list .history-row button:first-child {
+    grid-template-columns: 14px minmax(0, 1fr);
+    row-gap: 3px;
+  }
+  #history-page .history-row button > small {
+    grid-column: 2;
+    margin-left: 0;
+    text-align: left;
+  }
+}

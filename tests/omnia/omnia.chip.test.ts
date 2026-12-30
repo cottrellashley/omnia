@@ -86,10 +86,13 @@ describe.for(WORLDS)('in tiny world %s', { timeout: PATIENCE }, (name) => {
       await controls.evaluateAll((all) => all.filter((el) => !el.closest('#owed')).map((el) => el.id)),
     ).toEqual(['home-open']);
     expect(await page.isVisible('#width')).toBe(false);
-    await unfold(page);
-    expect(await page.isVisible('#width')).toBe(true);
+    await page.click('#home-open');
+    expect(await page.isVisible('#home')).toBe(true);
+    expect(await page.isVisible('#find-words')).toBe(false);
+    expect(await page.isVisible('#home-width')).toBe(true);
+    expect(await page.locator('#panel, dialog').count()).toBe(0);
     await fold(page);
-    expect(await page.isVisible('#panel > summary')).toBe(false);
+    expect(await page.isVisible('#home-open')).toBe(true);
   });
 
   test('the wheel zooms, and a drag takes the picture with the hand', async () => {
@@ -344,38 +347,37 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     });
   });
 
-  test('the wheel still zooms over the clock and scale controls', async () => {
+  test('wheel gestures on instruments never zoom the world underneath them', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
-    let { width } = FIRST;
-    const zoomOver = async (written: string) => {
-      await page.hover(written, { force: true });
+    const scroll = async (selector: string) => {
+      await page.hover(selector);
       await page.mouse.wheel(0, 240);
-      width *= Math.exp(0.000477 * 240);
-      await untilLinked(page, isAsWide(width));
     };
     await fromHome(page, 'home-time');
-    await zoomOver('#pause');
-    await zoomOver('#ages');
+    await scroll('#pause');
+    await scroll('#ages');
     await fromHome(page, 'home-scale');
-    await zoomOver('#ruler');
-    await zoomOver('#home-open');
+    await scroll('#ruler');
+    await fold(page);
+    await scroll('#home-open');
+    await untilLinked(page, isAsWide(FIRST.width * Math.exp(0.000477 * 240)));
   });
 
   test('the wheel scrolls search results without zooming through Home', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
     await page.keyboard.press('/');
-    const list = page.locator('#found');
+    const list = page.locator('#find');
     await until(() => list.evaluate((all) => all.scrollHeight > all.clientHeight)).toBe(true);
-    await list.hover();
+    await page.hover('#index');
     await page.mouse.wheel(0, 240);
     await until(() => list.evaluate(({ scrollTop }) => scrollTop)).toBeGreaterThan(0);
-    // The field above the list and the Home dialog also keep the wheel.
+    // The field above the list and the Home tab also keep the wheel.
     await page.hover('#find-words');
     await page.mouse.wheel(0, 240);
     await page.keyboard.press('Escape');
-    await page.hover('#search');
+    await page.hover('#home-time');
     await page.mouse.wheel(0, 240);
     await page.keyboard.press('Escape');
     await page.locator('#home').waitFor({ state: 'hidden' });
@@ -406,7 +408,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
     const names = page.locator('#found strong');
     expect(await page.isVisible('#find')).toBe(false);
-    await fromHome(page, 'search');
+    await fromHome(page, 'new-tab');
     // Nothing is typed yet, so it names what there is to see.
     await until(() => names.count()).toBeGreaterThan(8);
     await page.keyboard.type('moon');
@@ -414,7 +416,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await page.keyboard.press('Enter');
     await untilSaid(page, { chosen: 'block:one/moon', settled: 'It is settled.' });
     expect(await page.isVisible('#find')).toBe(false);
-    expect(await page.isVisible('#home')).toBe(false);
+    expect(await page.isVisible('#home')).toBe(true);
     const { date } = saidOf('one', FIRST);
     expect(await said(page, 'date')).toBe(date);
     // The keys belong to the picture again.
@@ -427,7 +429,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, { chosen: 'block:one/home', settled: 'It is settled.' });
     expect(await said(page, 'date')).not.toBe(date);
     expect(await page.isVisible('#find')).toBe(false);
-    expect(await page.isVisible('#home')).toBe(false);
+    expect(await page.isVisible('#home')).toBe(true);
   });
 
   test('the arrows go along the names, and Escape puts the search away and changes nothing', async () => {
@@ -531,7 +533,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await page.click('#home-open');
     const matchesPicture = async () => {
       for (const [tile, label] of [
-        ['home-title', 'title'],
+        ['home-title', 'scale-subject'],
         ['home-date', 'moment'],
         ['home-width', 'width-now'],
         ['home-speed', 'speed'],
@@ -552,38 +554,55 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
     await page.keyboard.press('Enter');
     await untilSaid(page, { chosen: 'block:one/moon', settled: 'It is settled.' });
-    await page.click('#home-open');
     await matchesPicture();
-    await page.click('#home-close');
+    await page.click('#page-close');
     expect(await page.isVisible('#home')).toBe(false);
     expect(await page.isVisible('#home-open')).toBe(true);
   });
 
-  test('the guide keeps shortcuts inside it and returns the keys to the picture', async () => {
+  test('the guide and search share the tile and leave punctuation in a field', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
-    const guide = page.getByRole('dialog', { name: 'How to explore' });
+    const guide = page.locator('#guide');
     await page.focus('#place');
     await page.keyboard.press('?');
     await guide.waitFor();
     await page.keyboard.press('/');
     await page.keyboard.press('ArrowUp');
-    expect(await page.isVisible('#find')).toBe(false);
+    expect(await page.isVisible('#find')).toBe(true);
     await page.keyboard.press('Escape');
-    await guide.waitFor({ state: 'hidden' });
+    await guide.waitFor();
+    await page.keyboard.press('Escape');
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('place');
     await fromHome(page, 'guide-open');
-    await guide.getByRole('button', { name: 'Close guide' }).click();
+    await page.click('[data-close="guide"]');
     expect(await guide.isVisible()).toBe(false);
     expect(await page.isVisible('#home')).toBe(true);
-    await page.keyboard.press('Escape');
-    await page.locator('#home').waitFor({ state: 'hidden' });
     await page.keyboard.press('/');
     await page.locator('#find-words').press('?');
     expect(await guide.isVisible()).toBe(false);
     expect(await page.inputValue('#find-words')).toBe('?');
-    await page.click('[aria-label="Close search"]');
+    await page.click('[data-close="find"]');
     expect(await page.isVisible('#home')).toBe(true);
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
+  test('an unfinished date survives other tabs, keyboard selection and minimising', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await fromHome(page, 'home-time');
+    await page.fill('#when', '1995-02');
+    await fromHome(page, 'home-scale');
+    await page.press('#tab-scale', 'ArrowLeft');
+    expect(await page.getAttribute('#tab-time', 'aria-selected')).toBe('true');
+    expect(await page.inputValue('#when')).toBe('1995-02');
+    await page.press('#tab-time', 'End');
+    await page.keyboard.press('Delete');
+    expect(await page.locator('#tab-scale').count()).toBe(0);
+    await fold(page);
+    await page.click('#home-open');
+    expect(await page.isVisible('#when')).toBe(true);
+    expect(await page.inputValue('#when')).toBe('1995-02');
     await untilSaid(page, saidOf('one', FIRST));
   });
 
@@ -630,14 +649,10 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     const check = async (mode: 'Home' | 'Time' | 'Scale', ids: string[]) => {
       for (const [width, height] of screens) {
         await page.setViewportSize({ width, height });
+        await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
         const faults = await page.evaluate(
           ({ mode, ids }) => {
             const item = (id: string) => document.getElementById(id) as HTMLElement;
-            // The tiny world has no Earth. Exercise its optional controls and a long date together.
-            if (mode === 'Home') {
-              item('history').hidden = false;
-              item('borders').hidden = false;
-            }
             if (mode === 'Time') {
               item('flow').hidden = false;
               item('period').hidden = false;
@@ -645,9 +660,25 @@ describe('round the picture', { timeout: PATIENCE }, () => {
               item('moment').textContent = '22 September 2026, 19:00 UTC';
             }
             const results: string[] = [];
+            const panel = item('tile-body').getBoundingClientRect();
+            // Each destination should be reachable even when its whole list is longer than the tile.
+            if (mode === 'Scale') {
+              const steps = item('steps-around').querySelectorAll('button');
+              if (!steps.length) results.push('missing destinations');
+              for (const step of steps) {
+                step.scrollIntoView({ block: 'nearest' });
+                const rect = step.getBoundingClientRect();
+                if (
+                  rect.top < panel.top - 1 ||
+                  rect.bottom > panel.bottom + 1 ||
+                  rect.left < panel.left ||
+                  rect.right > panel.right
+                )
+                  results.push(step.textContent ?? 'destination');
+              }
+            }
             for (const id of ids) {
-              // Home can scroll in a short window. A control over the scene must fit without scrolling.
-              if (mode === 'Home') item(id).scrollIntoView({ block: 'center', behavior: 'instant' });
+              item(id).scrollIntoView({ block: 'nearest', behavior: 'instant' });
               const box = item(id).getBoundingClientRect();
               if (
                 !box.width ||
@@ -673,21 +704,10 @@ describe('round the picture', { timeout: PATIENCE }, () => {
       }
     };
     await page.click('#home-open');
-    await check('Home', [
-      'search',
-      'history',
-      'open-pages',
-      'borders',
-      'guide-open',
-      'home-time',
-      'home-scale',
-      'home-details',
-    ]);
+    await check('Home', ['open-pages', 'home-time', 'home-scale']);
     await page.click('#home-time');
     expect(await page.isVisible('#side')).toBe(false);
     await check('Time', [
-      'home-open',
-      'tool-done',
       'back',
       'pause',
       'now',
@@ -697,15 +717,15 @@ describe('round the picture', { timeout: PATIENCE }, () => {
       'period',
       'moment',
       'ages',
+      'when',
     ]);
-    await page.click('#tool-done');
+    await page.click('#tab-home');
     expect(await page.isVisible('#ages')).toBe(false);
     await fromHome(page, 'home-scale');
-    expect(await page.isVisible('#ages')).toBe(false);
-    await check('Scale', ['home-open', 'tool-done', 'closer', 'further']);
-    await page.keyboard.press('Escape');
+    await check('Scale', ['closer', 'further', 'ruler', 'destinations-heading']);
+    await page.press('#tab-scale', 'Escape');
     expect(await page.isVisible('#side')).toBe(false);
-    expect(await page.isVisible('#tool-done')).toBe(false);
+    expect(await page.isVisible('#pages')).toBe(false);
     await untilSaid(page, saidOf('one', FIRST));
   });
 
@@ -745,13 +765,9 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, { happens: 'The collision' });
     expect(await page.getAttribute('#back', 'aria-pressed')).toBe('false');
     expect((await untilLinked(page, () => true)).date).toEqual(date);
-    // In a wide window its name has all the room there is before the first button that shows.
+    // The event name has a full line above playback.
     await page.setViewportSize({ width: 1200, height: 600 });
-    const [named, button] = [
-      await page.locator('#happens').boundingBox(),
-      await page.locator('#back').boundingBox(),
-    ];
-    expect((button?.x ?? 0) - (named?.x ?? 0) - (named?.width ?? 0)).toBeCloseTo(0.018 * 1200, 0);
+    expect(await overlapping(page, ['#happens', '#back', '#pause', '#ages'])).toEqual([]);
     // On a phone, upright or on its side, it keeps clear of the buttons, and they of each other.
     for (const [width, height] of [
       [390, 844],
@@ -768,85 +784,108 @@ describe('round the picture', { timeout: PATIENCE }, () => {
 });
 
 describe('Pages beside the world', { timeout: PATIENCE }, () => {
-  async function opened() {
+  async function opened(item = 'open-pages') {
     const page = await openPage('one', linkOf(FIRST));
     await untilSaid(page, { ...saidOf('one', FIRST), settled: 'It is settled.' });
-    await fromHome(page, 'open-pages');
-    await until(() => page.isVisible('#pages')).toBe(true);
+    await fromHome(page, item);
+    await page.locator(item === 'page-library-button' ? '#library-words' : '#page-title').waitFor();
     return page;
   }
 
-  test('docking gives the other half to the world, including its clock on a phone', async () => {
+  async function layout(page: Page, mode: string) {
+    await page.click('#view-menu');
+    await page.click(`[data-layout="${mode}"]`);
+    await until(() => page.getAttribute('#pages', 'data-mode')).toBe(mode);
+  }
+
+  test('a compact tile leaves the picture whole and docking shares it across or down', async () => {
     const page = await opened();
     const scene = () => page.locator('#place').boundingBox();
-    const mode = () => page.getAttribute('#pages', 'data-mode');
-    expect(await mode()).toBe('right');
+    expect(await page.getAttribute('#pages', 'data-mode')).toBe('tile');
+    expect(await scene()).toEqual({ x: 0, y: 0, ...WINDOW });
+    await layout(page, 'right');
     expect(await scene()).toEqual({ x: 0, y: 0, width: 400, height: 600 });
     expect(await overlapping(page, ['#place', '#pages'])).toEqual([]);
-    await page.click('[data-layout=left]');
-    expect(await mode()).toBe('left');
+    await layout(page, 'left');
     expect(await scene()).toEqual({ x: 400, y: 0, width: 400, height: 600 });
     await page.setViewportSize({ width: 390, height: 800 });
     await until(scene).toEqual({ x: 0, y: 400, width: 390, height: 400 });
     await fromHome(page, 'home-time');
-    expect(await overlapping(page, ['#pages', '#pause'])).toEqual([]);
-    await page.click('[data-layout=right]');
+    expect(await page.isVisible('#pause')).toBe(true);
+    expect(await overlapping(page, ['#place', '#pause'])).toEqual([]);
+    await layout(page, 'right');
     expect(await scene()).toEqual({ x: 0, y: 0, width: 390, height: 400 });
+    expect(await overlapping(page, ['#place', '#pages'])).toEqual([]);
+    await page.click('#tab-read-1');
+    expect(await page.isVisible('#page-title')).toBe(true);
+    await page.click('#tab-time');
+    expect(await page.isVisible('#pause')).toBe(true);
     await untilSaid(page, saidOf('one', FIRST));
   });
 
-  test('covering a dock leaves the world at the same size until the dock goes away', async () => {
+  test('covering a dock leaves the world at the same size until the tile is minimised', async () => {
     const page = await opened();
+    await layout(page, 'right');
     const canvas = page.locator('#place canvas').first();
     const docked = await canvas.boundingBox();
     expect(docked?.width).toBe(WINDOW.width / 2);
     expect(await canvas.evaluate((frame) => getComputedStyle(frame).objectFit)).toBe('cover');
-    await page.click('[data-layout=full]');
+    await layout(page, 'full');
     expect(await page.locator('#universe').evaluate((world) => world.hasAttribute('inert'))).toBe(true);
     expect(await canvas.boundingBox()).toEqual(docked);
-    await page.dblclick('#page-handle');
-    expect(await page.getAttribute('#pages', 'data-mode')).toBe('right');
-    expect(await canvas.boundingBox()).toEqual(docked);
-    await page.click('[data-layout=full]');
+    expect(await page.locator('#pages').boundingBox()).toEqual({ x: 0, y: 0, ...WINDOW });
     await page.click('#page-close');
     expect(await canvas.boundingBox()).toEqual({ x: 0, y: 0, ...WINDOW });
     expect(await page.locator('#universe').evaluate((world) => world.hasAttribute('inert'))).toBe(false);
   });
 
-  test('a floating page keeps its position and size through full screen and reopening', async () => {
+  test('a floating tile keeps its position and size through full screen and reopening', async () => {
     const page = await opened();
     const box = async (selector = '#pages') => (await page.locator(selector).boundingBox()) as Box;
-    const drag = async (selector: string, dx: number, dy: number) => {
-      const { x, y, width, height } = await box(selector);
-      const [from, top] = [x + width / 2, y + height / 2];
-      await page.mouse.move(from, top);
-      await page.mouse.down();
-      await page.mouse.move(from + dx, top + dy, { steps: 3 });
-      await page.mouse.up();
-    };
-    await page.click('[data-layout=free]');
+    await layout(page, 'free');
     expect(await box('#place')).toEqual({ x: 0, y: 0, ...WINDOW });
     const start = await box();
-    await drag('#page-handle', -42, 28);
-    await drag('.page-resize[data-edge=se]', 40, -32);
-    const moved = { x: start.x - 42, y: start.y + 28, width: start.width + 40, height: start.height - 32 };
+    const handle = page.locator('#page-handle');
+    await handle.press('ArrowLeft');
+    await handle.press('ArrowDown');
+    await handle.press('Shift+ArrowUp');
+    const moved = { ...start, x: start.x - 16, y: start.y + 16, height: start.height - 16 };
     expect(await box()).toEqual(moved);
-    await page.dblclick('#page-handle');
-    expect(await page.getAttribute('#pages', 'data-mode')).toBe('full');
+    const gap = await box('#page-handle .handle-space');
+    const from = gap.x + gap.width / 2;
+    const top = gap.y + gap.height / 2;
+    await page.mouse.move(from, top);
+    await page.mouse.down();
+    await page.mouse.move(from - 32, top + 12, { steps: 3 });
+    await page.mouse.up();
+    expect(await box()).toEqual({ ...moved, x: moved.x - 32, y: moved.y + 12 });
+    const corner = await box('.page-resize[data-edge=se]');
+    const x = corner.x + corner.width / 2;
+    const y = corner.y + corner.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 40, y - 32, { steps: 3 });
+    await page.mouse.up();
+    const resized = { x: moved.x - 32, y: moved.y + 12, width: moved.width + 40, height: moved.height - 32 };
+    expect(await box()).toEqual(resized);
+    await layout(page, 'full');
     expect(await box()).toEqual({ x: 0, y: 0, ...WINDOW });
-    await page.dblclick('#page-handle');
-    expect(await box()).toEqual(moved);
+    await layout(page, 'free');
+    expect(await box()).toEqual(resized);
     await page.click('#page-close');
     expect(await page.isVisible('#pages')).toBe(false);
-    await fromHome(page, 'open-pages');
+    await page.click('#home-open');
     expect(await page.getAttribute('#pages', 'data-mode')).toBe('free');
-    expect(await box()).toEqual(moved);
+    expect(await box()).toEqual(resized);
+    await layout(page, 'tile');
+    expect((await box()).width).toBeLessThan(WINDOW.width / 2);
     await untilSaid(page, saidOf('one', FIRST));
   });
 
   test('links, the wheel and arrows in a reading page leave the world to its own wheel', async () => {
     const page = await opened();
-    const scroll = page.locator('#page-scroll');
+    await layout(page, 'right');
+    const scroll = page.locator('.reading:visible');
     const next = scroll.locator('.page-link').first();
     const name = await next.innerText();
     await next.click();
@@ -873,17 +912,15 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
   });
 
   test('the library reaches a battle and an idea without any Earth in the release', async () => {
-    const page = await opened();
+    const page = await opened('page-library-button');
     const article = () => new URL(page.url()).searchParams.get('page');
-    const find = page.getByRole('searchbox', { name: 'Search Pages' });
-    await page.click('#page-library-button');
+    const find = page.locator('#library-words');
+    const entries = page.locator('#catalog button[data-entry]');
+    await until(() => entries.count()).toBeGreaterThan(1);
     await find.fill('nonsense words');
-    expect(await page.locator('#page-library').innerText()).toContain('No matching pages.');
-    await find.press('Escape');
-    expect(await page.isVisible('#pages')).toBe(true);
-    await page.click('#page-library-button');
+    await until(() => entries.count()).toBe(0);
     await find.fill('saratoga');
-    await page.click('[data-entry="saratoga-surrender"]');
+    await page.click('#catalog button[data-entry="saratoga-surrender"]');
     await untilSaid(page, { 'page-title': 'The Battles of Saratoga' });
     expect(await page.innerText('.account-scene h2')).toBe('Burgoyne surrenders');
     expect(await page.locator('.account-visit').count()).toBe(0);
@@ -914,14 +951,75 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     expect(readLink(new URL(page.url()).hash.slice(1)).value).toEqual(FIRST);
   });
 
+  test('opening a related page separately keeps both readings, the scroll and a changed figure', async () => {
+    const page = await opened('page-library-button');
+    const article = () => new URL(page.url()).searchParams.get('page');
+    await page.fill('#library-words', 'alliances');
+    await page.click('#catalog button[data-entry="alliances"]');
+    const first = page.locator('.reading[data-subject="alliances"]');
+    await first.locator('.alliance-independence').click();
+    const next = first.locator('.page-link').filter({ hasText: 'Benjamin Franklin' });
+    await next.scrollIntoViewIfNeeded();
+    const position = () => first.evaluate((panel) => panel.scrollTop);
+    const before = await position();
+    expect(before).toBeGreaterThan(0);
+    await next.click({ modifiers: ['ControlOrMeta'] });
+    await untilSaid(page, { 'page-title': 'Benjamin Franklin' });
+    expect(await page.isDisabled('#page-back')).toBe(true);
+    expect(await page.locator('#page-title').count()).toBe(1);
+    expect(article()).toBe('benjamin-franklin');
+    await page.click('#tab-read-1');
+    expect(article()).toBe('alliances');
+    expect(await position()).toBe(before);
+    expect(await first.locator('figcaption').innerText()).toContain('The allies have met');
+    // Opening the same link again selects the existing second reading.
+    await next.click({ modifiers: ['ControlOrMeta'] });
+    expect(await page.locator('.reading').count()).toBe(2);
+    expect(article()).toBe('benjamin-franklin');
+    await page.click('#new-tab');
+    expect(await page.isVisible('#find-words')).toBe(true);
+    expect(article()).toBeNull();
+    await page.click('#tab-read-1');
+    await page.click('#page-close');
+    expect(article()).toBeNull();
+    await page.click('#home-open');
+    await untilSaid(page, { 'page-title': 'Alliances' });
+    expect(article()).toBe('alliances');
+    expect(await first.locator('figcaption').innerText()).toContain('The allies have met');
+    await page.click('#tab-read-2');
+    await page.click('[data-close="read-2"]');
+    expect(await page.locator('.reading').count()).toBe(1);
+    await page.click('#tab-read-1');
+    await untilSaid(page, { 'page-title': 'Alliances' });
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
+  test('Home can start a second reading of a nearby subject without moving the world', async () => {
+    const page = await opened('follow-view');
+    await page.click('#tab-home');
+    await page.click('#open-pages');
+    await untilSaid(page, { 'page-title': 'Home' });
+    expect(await page.getAttribute('#page-follow', 'aria-pressed')).toBe('false');
+    expect(await page.locator('.reading').count()).toBe(2);
+    await page.click('#tab-home');
+    const nearby = page.locator('#connections button[data-entry]').first();
+    const id = await nearby.getAttribute('data-entry');
+    expect(id).not.toBe(FIRST.chosen);
+    await nearby.click();
+    await until(() => page.getAttribute('.reading:visible', 'data-subject')).toBe(id);
+    await page.click('#tab-read-1');
+    expect(await page.getAttribute('#page-follow', 'aria-pressed')).toBe('true');
+    await untilSaid(page, { ...saidOf('one', FIRST), 'page-title': 'Home' });
+  });
+
   test('a pinned page waits while a mark is picked on the other side, then catches up', async () => {
-    const page = await opened();
+    const page = await opened('follow-view');
     const follows = () => page.getAttribute('#page-follow', 'aria-pressed');
-    const subject = () => page.getAttribute('#pages', 'data-subject');
+    const subject = () => page.getAttribute('.reading:visible', 'data-subject');
     expect(await follows()).toBe('true');
     await until(subject).toBe(FIRST.chosen);
     await untilSaid(page, { 'page-title': 'Home' });
-    await page.click('[data-layout=left]');
+    await layout(page, 'left');
     await page.click('#page-follow');
     expect(await follows()).toBe('false');
     // The same mark as MARK, now in the right half of the window.
@@ -938,7 +1036,7 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
   });
 });
 
-describe('the panel', { timeout: PATIENCE }, () => {
+describe('date, pace and view controls', { timeout: PATIENCE }, () => {
   test('says what is wrong with a date or an id, and leaves it to be put right', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
@@ -948,7 +1046,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
     await enter(page, 'thing', 'block:one/nowhere');
     const words = 'This release holds no "block:one/nowhere". Correct the id, or choose another thing.';
     await untilWarned(page, 'That thing could not be chosen.', words);
-    expect(await page.inputValue('#thing')).toBe('block:one/nowhere');
+    expect(await page.inputValue('#find-words')).toBe('block:one/nowhere');
     await untilSaid(page, saidOf('one', FIRST));
     await enter(page, 'when', '2000-12-01 06:00');
     await untilSaid(page, { date: '2000-12-01 06:00:00' });
@@ -1222,29 +1320,34 @@ function isAsWide(width: number): (view: View) => boolean {
 }
 
 async function enter(page: Page, id: string, words: string): Promise<void> {
-  await unfold(page);
-  await page.fill(`#${id}`, words);
-  await page.press(`#${id}`, 'Enter');
+  if (id === 'thing') {
+    await page.keyboard.press('Control+k');
+    await page.fill('#find-words', words);
+    await page.press('#find-words', 'Enter');
+  } else {
+    if (!(await page.isVisible('#when'))) await fromHome(page, 'home-time');
+    await page.fill('#when', words);
+    await page.press('#when', 'Enter');
+  }
 }
 
-/** Sets a pace in the list of the details. */
 async function runAt(page: Page, pace: string): Promise<void> {
-  await unfold(page);
+  if (!(await page.isVisible('#paces'))) await fromHome(page, 'home-time');
   await page.selectOption('#paces', pace);
 }
 
-/** A visitor can reach every tool from the single button over the world. */
 async function fromHome(page: Page, id: string): Promise<void> {
-  await page.click('#home-open');
-  await page.click(`#home #${id}`);
+  if (await page.isVisible('#home-open')) await page.click('#home-open');
+  await page.click('#tab-home');
+  if (['guide-open', 'follow-view', 'page-library-button'].includes(id)) await page.click('#new-tab');
+  await page.click(`#${id}`);
 }
 
-/** Opens the details, where they are folded. */
 async function unfold(page: Page): Promise<void> {
-  if (await page.locator('#panel:not([open])').count()) await fromHome(page, 'home-details');
+  if (await page.isVisible('#home-open')) await page.click('#home-open');
+  await page.click('#view-menu');
 }
 
-/** Folds the details, so that nothing of them lies over the rest of the page. */
 async function fold(page: Page): Promise<void> {
-  if (await page.locator('#panel[open]').count()) await page.click('#panel > summary');
+  if (await page.isVisible('#pages')) await page.click('#page-close');
 }

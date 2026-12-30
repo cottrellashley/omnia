@@ -17,7 +17,12 @@ const START = `
   import { gregorian } from '/contract/time/gregorian.ts';
   const universe = document.getElementById('universe');
   const trigger = document.getElementById('borders');
-  document.body.replaceChildren(universe);
+  if (location.search === '?inline') {
+    const tile = document.getElementById('pages');
+    tile.hidden = false;
+    Object.assign(tile.style, { position: 'fixed', top: '0px', right: '0px', width: '265px', height: '470px' });
+    document.getElementById('borders-page').hidden = false;
+  } else document.body.replaceChildren(universe);
   universe.replaceChildren(trigger,document.getElementById('names'));
   trigger.hidden = false;
   const actions = [], reads = [], replies = [];
@@ -228,4 +233,44 @@ test('a flight that leaves Earth briefly keeps the destination on landing', asyn
   await show('1500-09-22', at, width);
   expect(await opened.page.locator('#border-selection').innerText()).toContain('Inca Empire');
   expect(new URL(opened.page.url()).searchParams.get('borders')).toBe('inca-empire');
+});
+
+test('a retained Borders page keeps the query and layer choice until the tab closes', async () => {
+  const { page } = opened;
+  await page.goto(`${address}?inline`);
+  await page.waitForSelector('#borders-page #border-panel', { state: 'attached' });
+  await show('-003399-09-22', sumer, 800_000);
+  await page.evaluate(() => visit.view.page());
+  const borders = page.locator('#borders-page');
+  const ink = page.locator('#border-ink');
+  await ink.waitFor();
+  expect(await page.locator('#universe #border-panel').count()).toBe(0);
+  expect(await borders.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.evaluate(() => visit.view.restore('sumerian-city-states'));
+  await borders.locator('#border-selection').waitFor();
+  const query = borders.locator('#border-query');
+  await query.fill('Rome');
+  await borders.evaluate((el) => {
+    el.setAttribute('hidden', '');
+  });
+  expect(await ink.isVisible()).toBe(true);
+  await borders.evaluate((el) => {
+    el.removeAttribute('hidden');
+    visit.view.page();
+  });
+  expect(await query.inputValue()).toBe('Rome');
+  expect(new URL(page.url()).searchParams.get('borders')).toBe('sumerian-city-states');
+  const toggle = borders.getByRole('button', { name: 'Outlines on the map' });
+  await toggle.click();
+  await page.evaluate(() => visit.view.page());
+  expect(await ink.isVisible()).toBe(false);
+  expect(await query.isVisible()).toBe(true);
+  expect(await actions()).toEqual([]);
+  await toggle.click();
+  await ink.waitFor();
+  await page.evaluate(() => visit.view.leave());
+  expect(await ink.isVisible()).toBe(false);
+  expect(new URL(page.url()).searchParams.has('borders')).toBe(false);
+  await page.evaluate(() => visit.view.page());
+  await ink.waitFor();
 });

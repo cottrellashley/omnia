@@ -22,9 +22,7 @@ export function previewDates(line: HTMLElement, names: HTMLElement) {
     const position = moment ? width * moment.share : Math.min(width, Math.max(0, x - left));
     const date = moment?.date ?? ages.dateAt(position / width);
     write(label, whenInWords(date, dated.release, dated.calendar));
-    label.style.left = `${position}px`;
-    label.style.setProperty('--before', `${position}px`);
-    label.style.setProperty('--after', `${width - position}px`);
+    line.style.setProperty('--seek', `${position}px`);
     label.hidden = false;
   };
   const show = (event: PointerEvent) => {

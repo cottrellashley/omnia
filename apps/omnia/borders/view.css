@@ -8,12 +8,7 @@
 #border-ink:not([hidden]) + #names {
   visibility: hidden;
 }
-/* Leave the landscape and the country names visible beside the ruler. */
-#border-ink:not([hidden]) ~ #side::before {
-  left: -38px;
-  opacity: 0.75;
-}
-#border-panel {
+#universe #border-panel {
   position: absolute;
   top: calc(var(--top) + 56px);
   left: var(--edge);
@@ -125,7 +120,7 @@
 #border-results small {
   white-space: nowrap;
 }
-#border-controls button:nth-last-child(2) {
+:where(#universe) #border-controls button:nth-last-child(2) {
   margin-left: auto;
   padding: 0 12px;
   color: var(--gold);
@@ -149,7 +144,7 @@
   color: var(--gold);
 }
 @container universe (max-width: 1080px) {
-  #border-panel {
+  #universe #border-panel {
     top: calc(var(--top) + 70px);
     max-height: calc(100% - var(--top) - 86px);
   }
@@ -173,5 +168,69 @@
   }
   #border-selection button:first-child {
     font-size: 16px;
+  }
+}
+
+/* The retained tab doubles as the search page, even with the outlines hidden. */
+#borders-page #border-panel[data-outlines="false"] > :not(.map-heading, #border-drawer) {
+  display: none;
+}
+#borders-page #border-controls {
+  border-top: var(--rule);
+  padding-top: 9px;
+}
+#borders-page #border-date {
+  font-size: 22px;
+}
+#borders-page #border-controls button {
+  width: 36px;
+  height: 34px;
+  background: #ffffff09;
+}
+#borders-page #border-year {
+  height: 26px;
+  margin: 0;
+}
+#borders-page #border-ends button {
+  min-height: 30px;
+}
+#borders-page #border-status {
+  font-size: 12px;
+  margin-top: 5px;
+}
+#borders-page #border-query {
+  padding: 9px 12px;
+  background: #ffffff0a;
+}
+#borders-page #border-results {
+  max-height: none;
+  overflow: visible;
+}
+#borders-page #border-results button {
+  min-height: 39px;
+  gap: 8px;
+  padding-inline: 4px;
+}
+#borders-page #border-results button:hover {
+  background: #ffffff09;
+}
+#borders-page #border-results > small {
+  white-space: normal;
+  padding-block: 8px;
+}
+#borders-page #border-results button small {
+  color: var(--gold);
+  font-size: 11px;
+}
+#borders-page #border-selection button:first-child {
+  font-size: 19px;
+}
+@container tile (max-width: 310px) {
+  #border-results button {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  #borders-page #border-results button {
+    gap: 3px;
   }
 }

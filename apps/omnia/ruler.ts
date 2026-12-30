@@ -37,7 +37,7 @@ function underMiddle(around: readonly Around[]): Around[] {
 }
 
 /** A length that is named so close to the width that the picture has makes room for that, in pixels. */
-const UNDER = 15;
+const UNDER = 19;
 /** How far a hand may tremble on a click, in pixels. */
 const TREMBLE = 3;
 /** How much one press of a key goes along the ruler, as a factor of the width. */
@@ -56,6 +56,26 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
     byId('ruler-steps'),
   ];
   const marks = byId('ruler-marks');
+  const divisions = byId('ruler-divisions');
+  const valueOnLine = byId('ruler-value');
+  const target = byId('width-target');
+  const destinations = byId('steps-around');
+  let around: readonly Around[] = [];
+  // Show where a destination lies before taking the flight. A user can also tab through the list.
+  const preview = ({ target: button }: Event) => {
+    if (!ruler || !(button instanceof HTMLButtonElement)) return;
+    const step = around[[...destinations.children].indexOf(button)];
+    if (!step) return;
+    place(target, step.width);
+    target.hidden = false;
+  };
+  for (const event of ['pointerover', 'focusin']) destinations.addEventListener(event, preview);
+  for (const event of ['pointerleave', 'focusout', 'click']) {
+    destinations.addEventListener(event, () => {
+      target.hidden = true;
+    });
+  }
+
   /** Where each length that is named stands. */
   let shares: readonly number[] = [];
   let ruler: Ruler | undefined;
@@ -67,8 +87,12 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
   let height = 0;
   const fitLabels = () => {
     if (!height) return;
+    let previous = -Infinity;
     for (const [at, mark] of [...marks.children].entries()) {
-      mark.classList.toggle('under', Math.abs((shares[at] ?? 0) - share) * height < UNDER);
+      const row = (shares[at] ?? 0) * height;
+      const crowded = row - previous < UNDER || Math.abs(row - share * height) < UNDER;
+      mark.classList.toggle('under', crowded);
+      if (!crowded) previous = row;
     }
   };
   new ResizeObserver(() => {
@@ -125,23 +149,32 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
       // The slider counts powers of ten. Its spoken value gives the actual length.
       line.setAttribute('aria-valuemin', String(Math.log10(smallest)));
       line.setAttribute('aria-valuemax', String(Math.log10(largest)));
+      const first = Math.floor(Math.log10(largest));
+      const count = first - Math.ceil(Math.log10(smallest)) + 1;
+      for (const [at, mark] of fitted(divisions, count, () => document.createElement('i')).entries()) {
+        place(mark, 10 ** (first - at));
+      }
       const lengths = NAMED.filter((length) => length >= smallest && length <= largest);
       shares = lengths.map((length) => shareOfWidth(given, length));
       const all = fitted(marks, lengths.length, () => document.createElement('span'));
       for (const [at, mark] of all.entries()) {
         const length = lengths[at] ?? largest;
-        write(mark, lengthInWords(length));
+        write(mark, shortLength(length));
         place(mark, length);
       }
     },
-    shown({ view: { width }, around }) {
+    shown({ view: { width }, around: next }) {
+      around = next;
       if (!ruler) return;
       place(here, width);
       const value = String(Math.log10(Math.min(ruler.largest, Math.max(ruler.smallest, width))));
       if (line.getAttribute('aria-valuenow') !== value) line.setAttribute('aria-valuenow', value);
       const words = lengthInWords(width);
-      if (readout.textContent !== words) line.setAttribute('aria-valuetext', words);
-      write(readout, words);
+      if (readout.textContent !== words) {
+        line.setAttribute('aria-valuetext', words);
+        write(readout, words);
+        write(valueOnLine, shortLength(width));
+      }
       share = shareOfWidth(ruler, width);
       fitLabels();
       const under = underMiddle(around);
@@ -155,4 +188,12 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
     const top = `${(100 * shareOfWidth(ruler as Ruler, width)).toFixed(3)}%`;
     if (mark.style.top !== top) mark.style.top = top;
   }
+}
+
+/** Only the narrow axis uses abbreviations. The headline and slider always give the full length. */
+function shortLength(width: number) {
+  return lengthInWords(width)
+    .replace(/light years?$/, 'ly')
+    .replace(' billion ', 'B ')
+    .replace(' million ', 'M ');
 }

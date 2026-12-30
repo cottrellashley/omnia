@@ -105,7 +105,7 @@ export function lifeEditor(
   form.innerHTML = `
     <h2 id="life-heading">Map a life</h2>
     <p>Stays in this tab. View links include the place and date.</p>
-    <p>Enter coordinates or centre the globe and reopen History. Download a copy to keep your memories.</p>
+    <p>Enter coordinates or use the centre of the globe. Download a copy to keep your memories.</p>
     <label>Life title<input id="life-title" maxlength="${geographyLimits.title}" required placeholder="My life"></label>
     <small class="latest"></small>
     <div class="memories"></div>

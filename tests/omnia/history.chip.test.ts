@@ -16,7 +16,12 @@ const START = `
   import { gregorian } from '/contract/time/gregorian.ts';
   const universe = document.getElementById('universe');
   const trigger = document.getElementById('history');
-  document.body.replaceChildren(universe);
+  if (location.search === '?inline') {
+    const tile = document.getElementById('pages');
+    tile.hidden = false;
+    Object.assign(tile.style, { position: 'fixed', top: '0px', right: '0px', width: '265px', height: '470px' });
+    document.getElementById('history-page').hidden = false;
+  } else document.body.replaceChildren(universe);
   universe.replaceChildren(trigger);
   trigger.hidden = false;
   const actions = [], reads = [], replies = [];
@@ -394,4 +399,45 @@ test('a long imported track has bounded date controls and each visit hits the ac
   await page.click('#history');
   expect(await rows.count()).toBe(5);
   expect(await rows.first().getAttribute('aria-current')).toBe('date');
+});
+
+test('a retained History page keeps the list, view and local draft across tab switches', async () => {
+  const { page } = opened;
+  await page.goto(`${address}?inline`);
+  await page.waitForSelector('#history-page #history-list');
+  await show('2026-09-22');
+  await page.evaluate(() => visit.view.page());
+  const history = page.locator('#history-page');
+  expect(await page.locator('#universe #history-list, #universe #history-bar').count()).toBe(0);
+  expect(await history.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const stop = history.locator('[data-event="franklin-philadelphia"]');
+  await stop.click();
+  await show('1776-09-26');
+  expect(await stop.getAttribute('aria-current')).toBe('date');
+  expect(await history.locator('#history-bar').isVisible()).toBe(true);
+  expect(await page.isVisible('#historical-places')).toBe(true);
+  await actions();
+  await history.evaluate((el) => {
+    el.setAttribute('hidden', '');
+  });
+  await page.mouse.click(100, 100);
+  await history.evaluate((el) => {
+    el.removeAttribute('hidden');
+    visit.view.page();
+  });
+  expect(await stop.isVisible()).toBe(true);
+  expect(await stop.getAttribute('aria-current')).toBe('date');
+  expect(await actions()).toEqual([]);
+  await history.getByRole('button', { name: 'Places on the map' }).click();
+  expect(await page.isVisible('#historical-places')).toBe(false);
+  await history.getByRole('button', { name: 'Map a life' }).click();
+  await history.locator('#life-title').fill('My journey');
+  await page.evaluate(() => visit.view.page());
+  expect(await history.locator('#life-title').inputValue()).toBe('My journey');
+  await history.getByRole('button', { name: 'Cancel' }).click();
+  await stop.click();
+  expect(new URL(page.url()).searchParams.get('history')).toBe('on');
+  await page.evaluate(() => visit.view.leave());
+  expect(await page.isVisible('#historical-places')).toBe(false);
+  expect(new URL(page.url()).searchParams.has('history')).toBe(false);
 });

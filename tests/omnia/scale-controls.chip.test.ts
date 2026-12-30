@@ -14,10 +14,13 @@ const around = Array.from({ length: 18 }, (_, index) => ({
 
 // Supply widths independently of the actions so a flight can arrive while a visitor is still tabbing.
 const START = `
-  import { setUpHome } from '/apps/omnia/home.ts';
+  import { mountInstruments } from '/apps/omnia/instruments.ts';
   import { makeRuler } from '/apps/omnia/ruler.ts';
   import { makeSteps } from '/apps/omnia/steps.ts';
-  setUpHome();
+  mountInstruments();
+  const pages = document.getElementById('pages');
+  pages.hidden = false;
+  Object.assign(pages.style, { top: '0', left: '0', width: '330px', height: '560px' });
   const actions = [];
   const act = (action) => actions.push(action);
   const ruler = makeRuler(act);
@@ -57,40 +60,50 @@ afterEach(async () => {
 });
 afterAll(() => browser?.close());
 
-async function openScale() {
-  await opened.page.click('#home-open');
-  await opened.page.click('#home #home-scale');
-  await opened.page.locator('#steps-around button').first().waitFor();
+// The full page tests cover opening and minimising the workspace. Here we change only
+// which of its mounted pages is visible, leaving each instrument's own state intact.
+async function display(name: 'time' | 'scale', width = 330) {
+  await opened.page.evaluate(
+    ({ name, width }) => {
+      const tile = document.getElementById('pages') as HTMLElement;
+      tile.style.width = `${width}px`;
+      for (const id of ['time', 'scale']) {
+        const section = document.getElementById(`${id}-page`) as HTMLElement;
+        section.hidden = id !== name;
+      }
+    },
+    { name, width },
+  );
+  await opened.page.locator(`#${name}-page`).waitFor();
 }
 
-test('Home opens one tool at a time and Done or Escape returns to the picture', async () => {
+test('the two pages retain a date draft and scroll position while a new width arrives', async () => {
   const { page } = opened;
-  const tools = async (mode: 'scale' | 'time' | 'none') => {
-    expect(await page.isVisible('#home-open')).toBe(true);
-    expect(await page.isVisible('#home')).toBe(false);
-    for (const part of ['#side', '#ruler', '#closer', '#further', '#steps-around']) {
-      expect(await page.isVisible(part), part).toBe(mode === 'scale');
-    }
-    expect(await page.isVisible('#ages')).toBe(mode === 'time');
-    expect(await page.isVisible('#tool-done')).toBe(mode !== 'none');
-  };
-  await tools('none');
-  await openScale();
-  await tools('scale');
-  await page.click('#home-open');
-  await page.click('#home #home-time');
-  await tools('time');
-  await page.keyboard.press('Escape');
-  await tools('none');
-  await openScale();
-  await page.click('#tool-done');
-  await tools('none');
+  await display('time');
+  await page.fill('#when', '1800-07');
+  expect(await page.isVisible('#ages')).toBe(true);
+  expect(await page.isVisible('#side')).toBe(false);
+  await display('scale');
+  const scale = page.locator('#scale-page');
+  const scroll = await scale.evaluate((panel) => {
+    panel.scrollTop = 130;
+    return panel.scrollTop;
+  });
+  expect(scroll).toBeGreaterThan(0);
+  await display('time');
+  await page.evaluate(() => controls.show(1000));
+  expect(await page.inputValue('#when')).toBe('1800-07');
+  await display('scale');
+  expect(await page.isVisible('#ages')).toBe(false);
+  expect(await page.textContent('#width-now')).toBe('1 km');
+  expect(await page.textContent('#steps-around [aria-pressed="true"]')).toBe('Place number 6');
+  expect(await scale.evaluate((panel) => panel.scrollTop)).toBe(scroll);
   expect(await page.evaluate(() => controls.actions)).toEqual([]);
 });
 
 test('the ruler reports the release limits and the width, and the keyboard reaches both ends', async () => {
   const { page } = opened;
-  await openScale();
+  await display('scale');
   const ruler = page.locator('#ruler');
   expect(Number(await ruler.getAttribute('aria-valuemin'))).toBe(Math.log10(limits.smallest));
   expect(Number(await ruler.getAttribute('aria-valuemax'))).toBe(Math.log10(limits.largest));
@@ -111,40 +124,42 @@ test('the ruler reports the release limits and the width, and the keyboard reach
   ]);
 });
 
-test.for([390, 1200])('Tab reveals each step without shifting a pointer target at %i px', async (width) => {
+test.for([265, 330])('Tab reveals each destination and its position on a %i px page', async (width) => {
   const { page } = opened;
-  await page.setViewportSize({ ...size, width });
-  await openScale();
-  const row = page.locator('#steps-around');
-  const steps = row.locator('button');
-  await expect.poll(() => steps.last().getAttribute('data-cut')).toBe('true');
+  await display('scale', width);
+  const panel = page.locator('#scale-page');
+  const steps = page.locator('#steps-around button');
+  expect(await panel.evaluate((section) => section.scrollWidth <= section.clientWidth)).toBe(true);
   await steps.first().focus();
   for (let at = 1; at < around.length; at++) {
     await page.keyboard.press('Tab');
     const focused = steps.nth(at);
     const view = await focused.evaluate((step) => {
-      const row = step.parentElement as HTMLElement;
-      const bounds = row.getBoundingClientRect();
-      const inset = Number.parseFloat(getComputedStyle(row).paddingLeft);
-      const { left, right } = step.getBoundingClientRect();
+      const panel = step.closest('#scale-page') as HTMLElement;
+      const bounds = panel.getBoundingClientRect();
+      const { left, right, top, bottom } = step.getBoundingClientRect();
       return {
         focus: step === document.activeElement,
-        cut: step.dataset.cut,
-        space: Math.min(left - bounds.left, bounds.right - right) - inset,
+        inside:
+          left >= bounds.left &&
+          right <= bounds.right &&
+          top >= bounds.top - 1 &&
+          bottom <= bounds.bottom + 1,
       };
     });
-    expect(view.focus).toBe(true);
-    expect(view.cut).toBe('false');
-    expect(view.space, `Step ${at} lies in the fade`).toBeGreaterThanOrEqual(-1);
+    expect(view, `Destination ${at}`).toEqual({ focus: true, inside: true });
+    const target = page.locator('#width-target');
+    const expected =
+      Math.log10(limits.largest / 10 ** (9 - at)) / Math.log10(limits.largest / limits.smallest);
+    expect(await target.isVisible()).toBe(true);
+    expect(await target.evaluate((mark) => Number.parseFloat(mark.style.top))).toBeCloseTo(expected * 100, 2);
   }
-  await page.evaluate(() => controls.show(0.01));
-  await expect.poll(() => steps.last().evaluate((step) => getComputedStyle(step).opacity)).toBe('1');
-  expect(await steps.last().getAttribute('data-cut')).toBe('false');
-  expect(await page.evaluate(() => controls.actions)).toEqual([]);
-
-  const before = await row.evaluate((line) => line.scrollLeft);
+  const before = await panel.evaluate((section) => section.scrollTop);
   expect(before).toBeGreaterThan(0);
+  await page.evaluate(() => controls.show(0.01));
+  expect(await steps.last().evaluate((step) => step === document.activeElement)).toBe(true);
+  expect(await page.evaluate(() => controls.actions)).toEqual([]);
   await steps.nth(around.length - 2).click();
-  expect(await row.evaluate((line) => line.scrollLeft)).toBe(before);
+  expect(await panel.evaluate((section) => section.scrollTop)).toBe(before);
   expect(await page.evaluate(() => controls.actions)).toEqual([{ fly: { width: around.at(-2)?.width } }]);
 });

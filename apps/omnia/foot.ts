@@ -14,7 +14,7 @@ import { previewDates } from './preview.ts';
 import { stepAt } from './ruler.ts';
 import { lengthInWords, roundLength, speedInWords, whenInWords } from './words.ts';
 
-/* The foot of the page: what fills the picture, how large it is, when it is, and the line of time. */
+/* The Time page and the shared readout of the view. */
 
 export interface Foot {
   period(): Period | undefined;
@@ -28,9 +28,7 @@ export interface Foot {
 /** The scale is a line of a round length, and at the most so long, in pixels. */
 const LONGEST = 190;
 /** How far apart two dates on the line of time stand at the least, and how wide a letter of their words is, in pixels. */
-const [BESIDE, A_LETTER] = [128, 5.5];
-/** How far apart two marks for what has no room for its name stand at the least, in pixels. */
-const A_MARK = 16;
+const [BESIDE, A_LETTER] = [105, 6];
 /** How far one press of a key goes along the line of time, as a share of it. */
 const [A_KEY, A_PAGE] = [1 / 200, 1 / 20];
 
@@ -44,6 +42,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
   ];
   const [line, here, ticks] = [byId('ages'), byId('date-here'), byId('ticks')];
   const [names, passing] = [byId('moments'), byId('happens')];
+  const [events, count, pins] = [byId('time-events'), byId('moment-count'), byId('time-pins')];
   const preview = previewDates(line, names);
   const range = byId<HTMLSelectElement>('period');
   const waiting = byId('plate-wait');
@@ -155,7 +154,9 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
   });
 
   names.addEventListener('click', ({ target }) => {
-    const moment = drawn?.offered[[...names.children].indexOf(target as Element)];
+    if (!(target instanceof Element)) return;
+    const button = target.closest('button');
+    const moment = button && drawn?.moments[[...names.children].indexOf(button)];
     if (!moment) return;
     // Time stands still there, so that somebody can look.
     act({ pace: STILL });
@@ -195,7 +196,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       const { release, calendar } = dated;
       date = view.date;
       write(title, stepAt(around, view.width)?.name ?? '');
-      const aWidth = Math.min(size.across, size.down);
+      const aWidth = Math.max(1, Math.min(size.across, size.down));
       const length = roundLength((LONGEST / aWidth) * view.width);
       write(scale, lengthInWords(length));
       bar.style.width = `${((length / view.width) * aWidth).toFixed(2)}px`;
@@ -260,8 +261,18 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       line.setAttribute('aria-valuenow', String(Math.round(100 * gone)));
       here.style.left = share;
       line.style.setProperty('--gone', share);
-      const { name = '' } = momentAt(drawn?.moments ?? [], gone) ?? {};
-      write(passing, name === words ? '' : name);
+      const current = momentAt(drawn?.moments ?? [], gone);
+      write(passing, current && current.name !== words ? current.name : '');
+      if (drawn && drawn.current !== current) {
+        const index = current ? drawn.moments.indexOf(current) : -1;
+        names.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        pins.querySelector('.active')?.classList.remove('active');
+        if (index >= 0) {
+          names.children[index]?.setAttribute('aria-current', 'time');
+          pins.children[index]?.classList.add('active');
+        }
+        drawn.current = current;
+      }
     },
   };
   return foot;
@@ -272,33 +283,32 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
     line.classList.toggle('other', isOther);
     if (isOther) setTimeout(() => line.classList.remove('other'), 400);
     const [ages, long] = [agesOf(given), Math.max(1, size.line)];
-    const moments = momentsOn(given, ages, past);
-    const room = { apart: BESIDE / long, letter: A_LETTER / long, mark: A_MARK / long };
-    const { ticks: named, marks } = ticksOn(given, ages, dated, room, moments);
-    const dates = named.filter(({ moment }) => !moment);
+    // Put every event in the list even when several dates occupy the same pixel.
+    const moments = momentsOn(given, ages, past).toSorted((a, b) => compareDates(a.date, b.date));
+    const room = { apart: BESIDE / long, letter: A_LETTER / long, mark: 0 };
+    const { ticks: dates } = ticksOn(given, ages, dated, room);
     for (const [at, tick] of fitted(ticks, dates.length, () => document.createElement('span')).entries()) {
       const { share = 0, words = '' } = dates[at] ?? {};
       write(tick, words);
       standAt(tick, share);
     }
-    const offered = [...named.flatMap(({ moment }) => moment ?? []), ...marks];
-    for (const [at, button] of fitted(names, offered.length, makeButton).entries()) {
-      const moment = offered[at] as Moment;
-      const isMark = marks.includes(moment);
-      const { release, calendar } = dated;
-      write(button, isMark ? '' : moment.name);
-      standAt(button, moment.share);
-      button.classList.toggle('mark', isMark);
-      button.dataset.name = moment.name;
-      // The name of a mark lies under it while a hand is on it. Close to an end of the line it moves in.
-      const half = (moment.name.length * A_LETTER) / 2;
-      const [before, after] = [moment.share * long, (1 - moment.share) * long];
-      const aside = Math.max(0, half - before) - Math.max(0, half - after);
-      button.style.setProperty('--aside', `${aside.toFixed(1)}px`);
-      button.setAttribute('aria-label', `${moment.name}, ${whenInWords(moment.date, release, calendar)}`);
+    events.hidden = moments.length === 0;
+    write(count, String(moments.length));
+    const marks = fitted(pins, moments.length, () => document.createElement('i'));
+    const buttons = fitted(names, moments.length, makeButton);
+    for (const [at, moment] of moments.entries()) {
+      const mark = marks[at];
+      const button = buttons[at];
+      if (!mark || !button) continue;
+      standAt(mark, moment.share);
+      const words = whenInWords(moment.date, dated.release, dated.calendar);
+      write(button, moment.name);
+      button.dataset.date = words;
+      button.setAttribute('aria-label', `${moment.name}, ${words}`);
+      button.removeAttribute('aria-current');
     }
-    preview(ages, dated, offered);
-    drawn = { ages, given, across: size.line, moments, offered };
+    preview(ages, dated, moments);
+    drawn = { ages, given, across: size.line, moments, current: undefined };
   }
 
   /** Puts words under a place of the line. Those at an end of it lie wholly under the line. */
@@ -319,8 +329,7 @@ interface Drawn {
   /** How long it was, in pixels. */
   readonly across: number;
   readonly moments: readonly Moment[];
-  /** Those that have a button of their own, in the order of the buttons. */
-  readonly offered: readonly Moment[];
+  current: Moment | undefined;
 }
 
 function makeButton(): HTMLButtonElement {

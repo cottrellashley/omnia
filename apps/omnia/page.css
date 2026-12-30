@@ -40,37 +40,6 @@ body {
   outline-offset: -2px;
 }
 
-#panel {
-  position: fixed;
-  top: 1rem;
-  left: 1rem;
-  box-sizing: border-box;
-  width: min(20rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
-  padding: 0.8rem 1rem;
-  border-radius: 4px;
-  background: var(--ground);
-}
-
-/* The explorer always floats its details on dark glass. Form controls
-   and status text must use the same palette under a light system theme. */
-:where(.omnia) #panel {
-  color-scheme: dark;
-  --field: #121f30;
-  --button: #233448;
-  --line: #4c6178;
-  --quiet: #b0becc;
-}
-
-.omnia #terrain-status {
-  color: var(--sign);
-}
-
-#panel:not([open]) {
-  width: auto;
-}
-
 summary {
   cursor: pointer;
 }
@@ -114,17 +83,6 @@ form {
   gap: 0.2rem 0.5rem;
 }
 
-label,
-select,
-#steps {
-  grid-column: 1 / -1;
-}
-
-#steps {
-  display: flex;
-  gap: 0.3rem;
-}
-
 input,
 select {
   box-sizing: border-box;
@@ -151,44 +109,6 @@ button {
 button:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-#steps > button {
-  flex: 1;
-  padding-inline: 0;
-}
-
-#copy {
-  margin-top: 0.65rem;
-}
-
-#hands {
-  font-size: 0.86rem;
-}
-
-#sources {
-  margin-top: 0.65rem;
-  font-size: 0.86rem;
-}
-
-#sources ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-#sources li {
-  margin-top: 0.65rem;
-}
-
-#sources small {
-  display: block;
-  color: var(--quiet);
-  font-size: inherit;
-}
-
-#sources a {
-  color: inherit;
 }
 
 .wrong {
