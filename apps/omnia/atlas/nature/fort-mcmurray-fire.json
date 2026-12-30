@@ -1,0 +1,30 @@
+{
+  "id": "fort-mcmurray-fire",
+  "name": "Fort McMurray wildfire",
+  "location": "Alberta, Canada",
+  "kind": "burn-scar",
+  "period": "May 2016",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2016-05-01",
+  "end": "2016-05-28",
+  "ground": [-111.23, 56.72],
+  "width": 110000,
+  "focus": "2016-05-12",
+  "doubt": 0.01,
+  "note": "Landsat shows a burn scar near Fort McMurray. The simplified envelope includes unburned pockets and illustrates the expansion eastward.",
+  "frames": [
+    ["2016-05-01", -111.5, 56.63, 4000, 2000, 37, 0.09],
+    ["2016-05-04", -111.41, 56.69, 25000, 13000, 49, 0.55],
+    ["2016-05-12", -111.23, 56.72, 58000, 38000, 61, 0.98],
+    ["2016-05-28", -111.05, 56.81, 85000, 45000, 55, 0.83]
+  ],
+  "sources": [
+    {
+      "title": "Fort McMurray Burn Scar",
+      "link": "https://science.nasa.gov/earth/earth-observatory/fort-mcmurray-burn-scar-88039/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

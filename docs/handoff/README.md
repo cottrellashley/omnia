@@ -6,6 +6,8 @@ It was written on 29 December 2026, when some 20 agents built side by side and a
 
 ## Read this first
 
+See [Living Atlas](living-atlas.md) for the installed Earth collections, contribution format, sources and tests.
+
 1. [What Omnia is for](../why-omnia.md) and [what works today](knowledge.md#what-works-today).
 2. **Try the two parts together.** Open [Omnia](https://omnia-zeta-six.vercel.app/omnia/). Pin the Earth lesson in Pages. Travel into New York and resume following. Go down into a brick, back out to the universe and move the date at several scales. Notice when the reader knows the subject and when it has only a name.
 3. [AGENTS.md](../../AGENTS.md): the rules that every change keeps. They are short.
@@ -177,6 +179,8 @@ They were gathered into `main` on 29 December 2026, and all the work that they t
 | [knowledge.md](knowledge.md) | How physical things, dated Views, the Mind, Pages and guided Stories fit together. What works and the missing parts |
 | [contributions.md](contributions.md) | Which changes need a file, a publication review, a recipe or engine work |
 | [history.md](history.md) | From an event in the world to an idea in Pages |
+| [city-behaviours.md](city-behaviours.md) | How city folders share rules, time and loading |
+| [scale-out.md](scale-out.md) | Adding a fourth district and testing geographic selection before a bulk import |
 | [geography.md](geography.md) | Map a life and add a route, line or changing area as data |
 | [borders.md](borders.md) | Follow territories back to Sumer, read the evidence and update the atlas |
 | [pages.md](pages.md) | Read alongside the universe, pin an article, or add an interactive lesson |

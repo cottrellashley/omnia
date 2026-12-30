@@ -1,0 +1,31 @@
+{
+  "id": "filchner-calving",
+  "name": "Filchner Ice Shelf calving",
+  "location": "Weddell Sea, Antarctica",
+  "kind": "ice-calving",
+  "period": "1986",
+  "rank": 30,
+  "basis": "illustration",
+  "start": 1957,
+  "end": 1987,
+  "ground": [-42.03, -77.7],
+  "width": 435000,
+  "focus": 1986,
+  "doubt": 1,
+  "note": "The Grand Chasms widened from 5 to 19 km before the 1986 break. A single piece represents the separated ice. Its movement is schematic.",
+  "frames": [
+    [1957, -42.03, -77.85, 106000, 5000, 95, 0.2],
+    [1973, -42.03, -77.85, 131000, 11000, 95, 0.44],
+    [1985, -42.03, -77.85, 148000, 19000, 95, 0.69],
+    [1986, -42.03, -77.7, 151000, 35000, 95, 1],
+    [1987, -42.5, -77.35, 151000, 35000, 98, 0.63]
+  ],
+  "sources": [
+    {
+      "title": "The 1986 Filchner Calving",
+      "link": "https://eros.usgs.gov/earthshots/the-1986-filchner-calving",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+[
+  {
+    "year": 150,
+    "title": "Lutetia on the Left Bank",
+    "ground": [2.344, 48.846],
+    "width": 3850,
+    "source": "https://archeologie.culture.gouv.fr/paris/fr/la-ville-du-haut-empire",
+    "note": "In the second century, public buildings rose on the slopes of Sainte-Geneviève. A grid of streets organised the main Roman settlement."
+  },
+  {
+    "year": 350,
+    "title": "The fortified island",
+    "ground": [2.348, 48.854],
+    "width": 3400,
+    "source": "https://archeologie.culture.gouv.fr/paris/en/late-roman-city",
+    "note": "During the fourth century a wall went up on the Île de la Cité. The centre of the shrinking Roman town had shifted to the island."
+  },
+  {
+    "year": 885,
+    "title": "A siege from the Seine",
+    "ground": [2.339, 48.858],
+    "width": 4150,
+    "source": "https://www.paris.fr/pages/sur-la-piste-de-l-enceinte-medievale-philippe-auguste-rive-droite-episode-1-2-20729",
+    "note": "In 885 Viking forces approached Paris along the Seine from the west. The river gave attackers a route to the settlement."
+  },
+  {
+    "year": 1163,
+    "title": "Notre-Dame begins",
+    "ground": [2.35, 48.853],
+    "width": 2600,
+    "source": "https://www.notredamedeparis.fr/en/understand/history/the-builders/",
+    "note": "Bishop Maurice de Sully laid the cathedral’s first stone in 1163 on the island, where an earlier church had stood."
+  },
+  {
+    "year": 1190,
+    "title": "The western defences",
+    "ground": [2.337, 48.86],
+    "width": 5200,
+    "source": "https://www.paris.fr/pages/sur-la-piste-de-l-enceinte-medievale-philippe-auguste-rive-droite-episode-1-2-20729",
+    "note": "Between 1190 and 1202 the Louvre began as a fortress guarding the western approach to Paris."
+  },
+  {
+    "year": 1248,
+    "title": "Sainte-Chapelle",
+    "ground": [2.345, 48.855],
+    "width": 2650,
+    "source": "https://www.sainte-chapelle.fr/content/download/9873211/file/Dossier%20th%C3%A9matique_Pr%C3%A9sentation%20des%20monuments%20de%20l%27%C3%AEle%20de%20la%20Cit%C3%A9.pdf?inLanguage=fre-FR&version=2#page=5",
+    "note": "Between 1241 and 1248 Louis IX built a chapel in the royal palace to house the Crown of Thorns."
+  },
+  {
+    "year": 1607,
+    "title": "Pont Neuf",
+    "ground": [2.341, 48.857],
+    "width": 3800,
+    "source": "https://www.parismuseescollections.paris.fr/fr/musee-carnavalet/oeuvres/vue-aerienne-de-paris-ile-de-la-cite-le-pont-neuf-et-la-place-dauphine-1er",
+    "note": "Work began in 1578 and ended in 1607. Unlike older Paris bridges, this crossing carried people over both arms of the Seine without houses lining its sides."
+  },
+  {
+    "year": 1612,
+    "title": "Place Royale",
+    "ground": [2.365, 48.856],
+    "width": 4400,
+    "source": "https://www.parismuseescollections.paris.fr/fr/musee-carnavalet/oeuvres/vue-aerienne-de-paris-la-place-des-vosges-3eme-et-4eme-arrondissements",
+    "note": "The square now called Place des Vosges opened for the betrothal of Louis XIII and Anne of Austria."
+  },
+  {
+    "year": 1789,
+    "title": "The Bastille",
+    "ground": [2.369, 48.853],
+    "width": 6000,
+    "source": "https://parcoursrevolution.paris.fr/fr/quartiers/1-la-bastille",
+    "note": "On 14 July insurgents searching for gunpowder stormed the prison in eastern Paris."
+  },
+  {
+    "year": 1793,
+    "title": "The Louvre opens",
+    "ground": [2.334, 48.86],
+    "width": 5100,
+    "source": "https://www.louvre.fr/en/explore/the-palace/italian-painting-in-perspective",
+    "note": "On 10 August a public museum opened at the Louvre. The royal collection of paintings moved into the Grande Galerie."
+  },
+  {
+    "year": 1860,
+    "title": "A larger Paris",
+    "ground": [2.349, 48.857],
+    "width": 15500,
+    "source": "https://archives.paris.fr/archives-numerisees/documents-iconographiques/plans-parcellaires",
+    "note": "On 1 January Paris absorbed all or part of neighbouring communes. The enlarged city was divided into twenty arrondissements."
+  },
+  {
+    "year": 1889,
+    "title": "The Eiffel Tower",
+    "ground": [2.2945, 48.8583],
+    "width": 6700,
+    "source": "https://www.toureiffel.paris/en/news/130-years/1889-2019-130-years-amazement",
+    "note": "Built between 1887 and 1889 for the World’s Fair, the iron tower rose more than 300 metres above the Champ de Mars."
+  },
+  {
+    "year": 1900,
+    "title": "The first Métro line",
+    "ground": [2.283, 48.878],
+    "width": 22800,
+    "source": "https://www.ratp.fr/decouvrir/patrimoine/histoire-metro-parisien",
+    "note": "In July Line 1 opened between Porte Maillot in the west and Porte de Vincennes in the east."
+  },
+  {
+    "year": 1944,
+    "title": "The Hôtel de Ville",
+    "ground": [2.352, 48.857],
+    "width": 5200,
+    "source": "https://www.paris.fr/pages/l-histoire-de-l-hotel-de-ville-en-sept-dates-marquantes-7667",
+    "note": "On 25 August, the day Paris was liberated, Charles de Gaulle addressed Parisians at City Hall."
+  },
+  {
+    "year": 1973,
+    "title": "The ring road",
+    "ground": [2.35, 48.826],
+    "width": 21500,
+    "source": "https://www.paris.fr/pages/de-porte-en-porte-paris-se-raconte-16658",
+    "note": "The boulevard périphérique opened in 1973. Its junctions mark gateways between Paris and its suburbs."
+  },
+  {
+    "year": 2024,
+    "title": "A river procession",
+    "ground": [2.365, 48.846],
+    "width": 13900,
+    "source": "https://www.paris.fr/pages/la-seine-superstar-de-la-ceremonie-d-ouverture-des-jeux-de-paris-2024-19965",
+    "note": "The Olympic opening ceremony took the athletes’ parade onto the Seine, along a route from Pont d’Austerlitz towards the Trocadéro."
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "id": "barringer-impact",
+  "name": "Meteor Crater impact",
+  "location": "Arizona, USA",
+  "kind": "impact-crater",
+  "period": "About 50,000 years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -50000,
+  "end": -46000,
+  "ground": [-111.023, 35.027],
+  "width": 4000,
+  "focus": -48000,
+  "doubt": 2000,
+  "note": "An iron projectile excavated the crater and raised the surrounding rim. The window reflects approximate age, not the duration of the impact.",
+  "frames": [
+    [-50000, -111.023, 35.027, 150, 150, 0, 0.1],
+    [-48000, -111.023, 35.027, 1220, 1180, 0, 1],
+    [-46000, -111.023, 35.027, 1220, 1180, 0, 0.86]
+  ],
+  "sources": [
+    {
+      "title": "Meteor Crater, Arizona, USA",
+      "link": "https://science.nasa.gov/resource/meteor-crater-arizona-usa/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

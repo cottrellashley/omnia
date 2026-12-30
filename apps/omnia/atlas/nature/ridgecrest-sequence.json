@@ -1,0 +1,83 @@
+{
+  "id": "ridgecrest-sequence",
+  "name": "Ridgecrest earthquake sequence",
+  "location": "Mojave Desert, California, USA",
+  "kind": "ground-displacement",
+  "period": "July 2019",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2019-07-04 17:33",
+  "end": "2019-07-09",
+  "ground": [-117.5739, 35.7483],
+  "width": 82000,
+  "focus": "2019-07-08",
+  "doubt": 0.000002,
+  "note": "The July 4 foreshock preceded a larger quake on a crossing fault. The line follows the second break. The line joins selected upper edges of the USGS model. Its reveal is slowed for clarity.",
+  "path": [
+    [-117.37078, 35.5742],
+    [-117.3981, 35.59278],
+    [-117.41398, 35.60866],
+    [-117.43324, 35.62671],
+    [-117.44775, 35.63517],
+    [-117.45693, 35.63893],
+    [-117.45879, 35.63807],
+    [-117.47686, 35.64714],
+    [-117.51403, 35.67371],
+    [-117.53678, 35.68807],
+    [-117.55257, 35.69935],
+    [-117.55821, 35.70445],
+    [-117.56727, 35.71612],
+    [-117.58086, 35.73308],
+    [-117.58268, 35.73545],
+    [-117.58272, 35.74186],
+    [-117.59357, 35.75095],
+    [-117.60041, 35.76465],
+    [-117.60314, 35.76976],
+    [-117.60408, 35.77525],
+    [-117.60908, 35.78346],
+    [-117.61478, 35.79331],
+    [-117.61869, 35.80556],
+    [-117.62438, 35.81541],
+    [-117.62893, 35.82161],
+    [-117.6416, 35.83216],
+    [-117.64612, 35.83598],
+    [-117.67326, 35.8556],
+    [-117.68438, 35.86689],
+    [-117.69909, 35.87797],
+    [-117.70883, 35.88487],
+    [-117.71965, 35.89873],
+    [-117.73608, 35.90773]
+  ],
+  "frames": [
+    ["2019-07-04 17:33", -117.50383, 35.70533, 8640, 320, 322, 0.22],
+    ["2019-07-06 03:19", -117.59933, 35.7695, 25920, 320, 322, 0.61],
+    ["2019-07-08", -117.5739, 35.7483, 54000, 800, 322, 1],
+    ["2019-07-09", -117.5739, 35.7483, 54000, 800, 322, 0.35]
+  ],
+  "sources": [
+    {
+      "title": "Documentation of Surface Fault Rupture and Ground‐Deformation Features Produced by the 4 and 5 July 2019 Mw 6.4 and Mw 7.1 Ridgecrest Earthquake Sequence",
+      "link": "https://pubs.usgs.gov/publication/70218749",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "M 6.4 · ci38443183",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/ci38443183",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    },
+    {
+      "title": "M 7.1 · ci38457511",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/ci38457511",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    },
+    {
+      "title": "ShakeMap rupture model · ci38457511",
+      "link": "https://earthquake.usgs.gov/product/shakemap/ci38457511/atlas/1594160054783/download/rupture.json",
+      "credit": "U.S. Geological Survey",
+      "licence": "Simplified geometry derived from the USGS model."
+    }
+  ]
+}

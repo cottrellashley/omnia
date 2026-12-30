@@ -1,0 +1,30 @@
+{
+  "id": "fagradalsfjall-eruption",
+  "name": "Fagradalsfjall eruption",
+  "location": "Reykjanes Peninsula, Iceland",
+  "kind": "lava-field",
+  "period": "2021",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2021-03-19",
+  "end": "2021-09-18",
+  "ground": [-22.266, 63.889],
+  "width": 10000,
+  "focus": "2021-06-01",
+  "doubt": 0.03,
+  "note": "Lava accumulated in valleys on the Reykjanes Peninsula. The outline combines the separate lobes of the 2021 eruption.",
+  "frames": [
+    ["2021-03-19", -22.27, 63.89, 230, 140, 21, 0.36],
+    ["2021-04-20", -22.266, 63.893, 1650, 820, 22, 0.71],
+    ["2021-06-01", -22.266, 63.889, 2790, 1380, 4, 0.97],
+    ["2021-09-18", -22.259, 63.883, 4310, 1830, 164, 0.77]
+  ],
+  "sources": [
+    {
+      "title": "Volcanic Eruption Lights Up Iceland",
+      "link": "https://science.nasa.gov/earth/earth-observatory/volcanic-eruption-lights-up-iceland-148079/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "krakatau-collapse",
+  "name": "Krakatau island collapse",
+  "location": "Sunda Strait, Indonesia",
+  "kind": "volcanic-collapse",
+  "period": "August 1883",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1883-08-26",
+  "end": "1883-09-02",
+  "ground": [105.42, -6.11],
+  "width": 18000,
+  "focus": "1883-08-28",
+  "doubt": 0.003,
+  "note": "Most of the volcanic island vanished during the eruption. The ring marks the partly submerged caldera schematically.",
+  "frames": [
+    ["1883-08-26", 105.42, -6.11, 900, 680, 36, 0.2],
+    ["1883-08-27", 105.42, -6.11, 5000, 4500, 36, 0.85],
+    ["1883-08-28", 105.42, -6.11, 7000, 6100, 36, 1],
+    ["1883-09-02", 105.42, -6.11, 7000, 6100, 36, 0.68]
+  ],
+  "sources": [
+    {
+      "title": "Closeup of Anak Krakatau",
+      "link": "https://science.nasa.gov/earth/earth-observatory/closeup-of-anak-krakatau-5022/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

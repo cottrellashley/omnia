@@ -1,0 +1,29 @@
+{
+  "id": "vesuvius-pompeii",
+  "name": "Vesuvius eruption at Pompeii",
+  "location": "Campania, Italy",
+  "kind": "ash-deposit",
+  "period": "79 CE",
+  "rank": 30,
+  "basis": "illustration",
+  "start": 78,
+  "end": 80,
+  "ground": [14.469, 40.782],
+  "width": 34000,
+  "focus": 79,
+  "doubt": 1,
+  "note": "Vesuvius buried Pompeii in 79 CE. Adjacent years bracket a rapid episode. The southeast deposit is schematic and its thickness is unknown here.",
+  "frames": [
+    [78, 14.426, 40.821, 1000, 600, 141, 0],
+    [79, 14.469, 40.782, 15000, 7000, 139, 1],
+    [80, 14.481, 40.766, 20000, 9000, 139, 0.85]
+  ],
+  "sources": [
+    {
+      "title": "Volcanoes: Introduction",
+      "link": "https://pubs.usgs.gov/gip/volc/intro.html",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

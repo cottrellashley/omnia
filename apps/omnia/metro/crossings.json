@@ -1,0 +1,44 @@
+{
+  "london": [
+    {
+      "name": "Old London Bridge",
+      "from": 1209,
+      "until": 1831,
+      "north": [-0.0865, 51.50899],
+      "south": [-0.08766, 51.50652],
+      "width": 17,
+      "piers": 18,
+      "shopsUntil": 1757,
+      "source": "https://www.londonmuseum.org.uk/collections/london-stories/london-bridge/"
+    },
+    {
+      "name": "London Bridge",
+      "from": 1831,
+      "until": 1973,
+      "north": [-0.08702, 51.50913],
+      "south": [-0.08843, 51.50653],
+      "width": 17,
+      "piers": 4,
+      "source": "https://www.citybridgefoundation.org.uk/assets/documents/Bridge-House-Estates-Annual-Report-2016-2017.pdf#page=7"
+    },
+    {
+      "name": "London Bridge",
+      "from": 1973,
+      "north": [-0.08708, 51.50913],
+      "south": [-0.08849, 51.5065],
+      "width": 31,
+      "piers": 2,
+      "source": "https://www.citybridgefoundation.org.uk/assets/documents/Bridge-House-Estates-Annual-Report-2016-2017.pdf#page=7"
+    },
+    {
+      "name": "Tower Bridge",
+      "from": 1894,
+      "north": [-0.07456, 51.50705],
+      "south": [-0.07625, 51.50397],
+      "width": 18,
+      "piers": 2,
+      "towerSpacing": 80,
+      "source": "https://www.towerbridge.org.uk/about-us"
+    }
+  ]
+}

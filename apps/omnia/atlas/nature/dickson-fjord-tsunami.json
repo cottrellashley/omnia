@@ -1,0 +1,37 @@
+{
+  "id": "dickson-fjord-tsunami",
+  "name": "Dickson Fjord rockslide tsunami",
+  "location": "East Greenland",
+  "kind": "tsunami",
+  "period": "September 2023",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2023-09-16",
+  "end": "2023-09-25",
+  "ground": [-26.98, 72.84],
+  "width": 8000,
+  "focus": "2023-09-17",
+  "doubt": 0.003,
+  "note": "A rockslide set up a standing oscillation. SWOT saw unequal water levels across the fjord the next day. The slowed motion illustrates the effect.",
+  "frames": [
+    ["2023-09-16", -26.98, 72.824, 440, 310, 4, 0.31],
+    ["2023-09-17", -26.98, 72.84, 3930, 2560, 90, 1],
+    ["2023-09-18", -26.98, 72.829, 3930, 2560, 90, 0.78],
+    ["2023-09-20", -26.98, 72.839, 3930, 2560, 90, 0.61],
+    ["2023-09-25", -26.98, 72.832, 3930, 2560, 90, 0.21]
+  ],
+  "sources": [
+    {
+      "title": "Sizing Up a Greenland Tsunami",
+      "link": "https://science.nasa.gov/earth/earth-observatory/sizing-up-a-greenland-tsunami-153543/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "The 16 September 2023 Greenland megatsunami",
+      "link": "https://pubs.geoscienceworld.org/ssa/tsr/article/4/3/172/646242/The-16-September-2023-Greenland-Megatsunami",
+      "credit": "The Seismic Record, Seismological Society of America",
+      "licence": "Reference location only."
+    }
+  ]
+}

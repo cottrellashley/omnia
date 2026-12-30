@@ -1,0 +1,35 @@
+{
+  "id": "amery-d28",
+  "name": "Calving of iceberg D-28",
+  "location": "Amery Ice Shelf, Antarctica",
+  "kind": "ice-calving",
+  "period": "September 2019",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2019-09-20",
+  "end": "2019-10-03",
+  "ground": [72.21667, -68.55],
+  "width": 130000,
+  "focus": "2019-09-25",
+  "doubt": 0.004,
+  "note": "D-28 separated from the western Amery Ice Shelf. Its centre on September 25 follows the US National Ice Center report. Other positions illustrate separation.",
+  "frames": [
+    ["2019-09-20", 72.3, -68.71, 54000, 31000, 104, 0.31],
+    ["2019-09-25", 72.21667, -68.55, 54000, 31000, 104, 1],
+    ["2019-10-03", 72.04, -68.46, 54000, 31000, 111, 0.87]
+  ],
+  "sources": [
+    {
+      "title": "Antarctica's Amery Ice Shelf Calves Giant Iceberg",
+      "link": "https://science.nasa.gov/earth/antarcticas-amery-ice-shelf-calves-giant-iceberg/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Amery Ice Shelf calves a new iceberg (D-28)",
+      "link": "https://usicecenter.gov/PressRelease/IcebergD28",
+      "credit": "U.S. National Ice Center",
+      "licence": "Reported coordinates only."
+    }
+  ]
+}

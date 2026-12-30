@@ -1,0 +1,31 @@
+{
+  "id": "ucayali-meanders",
+  "name": "Ucayali River meander migration",
+  "location": "Peruvian Amazon",
+  "kind": "river-channel",
+  "period": "1985–2023",
+  "rank": 30,
+  "basis": "illustration",
+  "start": 1985,
+  "end": 2023,
+  "ground": [-73.731, -5.104],
+  "width": 27000,
+  "focus": 2014,
+  "doubt": 2,
+  "note": "Landsat records shifting bends and abandoned loops on the Ucayali. This reach illustrates channel migration near Requena.",
+  "frames": [
+    [1985, -73.74, -5.102, 14200, 1700, 344, 0.64],
+    [1996, -73.73, -5.098, 15600, 1900, 6, 0.76],
+    [2005, -73.74, -5.105, 13900, 2100, 16, 0.8],
+    [2014, -73.731, -5.104, 15800, 2100, 356, 0.96],
+    [2023, -73.72, -5.101, 14200, 1800, 344, 0.9]
+  ],
+  "sources": [
+    {
+      "title": "The Meandering Ucayali River",
+      "link": "https://science.nasa.gov/svs/the-meandering-ucayali-river/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

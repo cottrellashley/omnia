@@ -1,0 +1,30 @@
+{
+  "id": "poopo-desiccation",
+  "name": "Lake Poopó desiccation",
+  "location": "Altiplano, Bolivia",
+  "kind": "lake-level",
+  "period": "2015",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2013-04-01",
+  "end": "2016-01-01",
+  "ground": [-67.11, -18.8],
+  "width": 152000,
+  "focus": "2015-06-01",
+  "doubt": 0.15,
+  "note": "Landsat comparisons bracket the loss of surface water at Lake Poopó. The intermediate shoreline illustrates drying between the images.",
+  "frames": [
+    ["2013-04-01", -67.11, -18.76, 87000, 39000, 173, 1],
+    ["2015-06-01", -67.11, -18.8, 62000, 21000, 170, 0.8],
+    ["2015-12-01", -67.13, -18.84, 23000, 6000, 169, 0.4],
+    ["2016-01-01", -67.14, -18.88, 1000, 400, 165, 0]
+  ],
+  "sources": [
+    {
+      "title": "Bolivia’s Lake Poopó Disappears",
+      "link": "https://science.nasa.gov/earth/earth-observatory/bolivias-lake-poopo-disappears-87363/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

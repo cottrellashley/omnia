@@ -1,0 +1,154 @@
+[
+  {
+    "year": -752,
+    "title": "A story of the Palatine",
+    "ground": [12.486, 41.889],
+    "width": 2200,
+    "source": "https://www.turismoroma.it/en/node/18585",
+    "note": "Roman tradition dates the founding of Rome by Romulus on the Palatine to 753 BCE. The year belongs to the legend."
+  },
+  {
+    "year": -311,
+    "title": "The Appian Way",
+    "ground": [12.495, 41.878],
+    "width": 5200,
+    "source": "https://turismoroma.it/en/places/appian-way",
+    "note": "In 312 BCE Appius Claudius Caecus planned a road from Rome towards Capua to move troops south during the Second Samnite War."
+  },
+  {
+    "year": 52,
+    "title": "A water crossing",
+    "ground": [12.515, 41.892],
+    "width": 6500,
+    "source": "https://www.turismoroma.it/en/places/porta-maggiore-and-tomb-marcus-vergilius-eurysaces",
+    "note": "Under Claudius, a monumental aqueduct crossing spanned two roads heading out of Rome. It later became Porta Maggiore."
+  },
+  {
+    "year": 80,
+    "title": "The amphitheatre",
+    "ground": [12.4922, 41.8902],
+    "width": 4900,
+    "source": "https://colosseo.it/en/event/blood-and-the-arena/",
+    "note": "In 80 CE the emperor Titus celebrated the opening of the Flavian Amphitheatre, now called the Colosseum, with months of public events."
+  },
+  {
+    "year": 139,
+    "title": "Hadrian’s tomb",
+    "ground": [12.4663, 41.9031],
+    "width": 5300,
+    "source": "https://www.turismoroma.it/en/node/1071",
+    "note": "Antoninus Pius completed Hadrian’s mausoleum a year after the emperor died. A bridge linked it to the opposite bank of the Tiber."
+  },
+  {
+    "year": 272,
+    "title": "The Aurelian Walls",
+    "ground": [12.515, 41.892],
+    "width": 10800,
+    "source": "https://www.turismoroma.it/en/places/porta-maggiore-and-tomb-marcus-vergilius-eurysaces",
+    "note": "In 272 the builders of the new city walls incorporated the aqueduct crossing into the defences as a gate."
+  },
+  {
+    "year": 315,
+    "title": "The Arch of Constantine",
+    "ground": [12.4905, 41.8898],
+    "width": 3700,
+    "source": "https://www.turismoroma.it/en/places/arch-costantine",
+    "note": "The arch commemorated Constantine’s victory over Maxentius in 312. Its builders reused pieces of earlier imperial monuments."
+  },
+  {
+    "year": 435,
+    "title": "Santa Maria Maggiore",
+    "ground": [12.4984, 41.8976],
+    "width": 5600,
+    "source": "https://www.turismoroma.it/en/places/archaeological-area-and-underground-papal-basilica-saint-mary-major",
+    "note": "In the 430s Pope Sixtus III founded a basilica here. Older buildings beneath the site left traces including a painted calendar."
+  },
+  {
+    "year": 852,
+    "title": "The Vatican defences",
+    "ground": [12.46, 41.904],
+    "width": 7700,
+    "source": "https://www.turismoroma.it/en/node/1617",
+    "note": "Around 852 Pope Leo IV enclosed the area near the old basilica of Saint Peter with a defensive wall."
+  },
+  {
+    "year": 1300,
+    "title": "A pilgrimage to Rome",
+    "ground": [12.466, 41.902],
+    "width": 6300,
+    "source": "https://www.turismoroma.it/en/places/pilgrimage-rome-middle-ages",
+    "note": "Pope Boniface VIII proclaimed the first Holy Year in 1300. Crowds of pilgrims came to Rome to visit its churches."
+  },
+  {
+    "year": 1471,
+    "title": "Capitoline bronzes",
+    "ground": [12.4827, 41.893],
+    "width": 3750,
+    "source": "https://www.turismoroma.it/en/places/capitoline-museums",
+    "note": "Pope Sixtus IV gave a group of bronze statues to the people of Rome. The gift became the nucleus of the Capitoline collections."
+  },
+  {
+    "year": 1506,
+    "title": "Rebuilding Saint Peter’s",
+    "ground": [12.4534, 41.9022],
+    "width": 8300,
+    "source": "https://www.basilicasanpietro.va/en/faq/when-was-st-peters-basilica-built",
+    "note": "Work began on a new basilica to replace the fourth-century church. The project took until 1626."
+  },
+  {
+    "year": 1555,
+    "title": "The riverside ghetto",
+    "ground": [12.478, 41.892],
+    "width": 4100,
+    "source": "https://www.turismoroma.it/en/places/old-jewish-quarter",
+    "note": "Pope Paul IV forced Rome’s Jewish residents to live within a confined quarter and restricted how they could earn a living."
+  },
+  {
+    "year": 1726,
+    "title": "The Spanish Steps",
+    "ground": [12.4825, 41.906],
+    "width": 5300,
+    "source": "https://turismoroma.it/en/places/spanish-steps",
+    "note": "Between 1723 and 1726 builders laid out a staircase linking Piazza di Spagna with the steep hillside above it."
+  },
+  {
+    "year": 1870,
+    "title": "The breach at Porta Pia",
+    "ground": [12.501, 41.909],
+    "width": 9500,
+    "source": "https://turismoroma.it/en/places/porta-pia-and-museo-storico-dei-bersaglieri",
+    "note": "On 20 September the Italian army broke through the walls beside Porta Pia. The capture of Rome ended papal rule over the city."
+  },
+  {
+    "year": 1932,
+    "title": "A road through the forums",
+    "ground": [12.487, 41.894],
+    "width": 4700,
+    "source": "https://www.turismoroma.it/it/eventi/1932-l%E2%80%99elefante-e-il-colle-perduto",
+    "note": "In October the Fascist regime opened Via dell’Impero for its anniversary celebrations. The road became a route for parades."
+  },
+  {
+    "year": 1950,
+    "title": "Roma Termini",
+    "ground": [12.502, 41.901],
+    "width": 8600,
+    "source": "https://www.turismoroma.it/en/node/53031",
+    "note": "The rebuilt central railway station opened in December, facing Piazza dei Cinquecento."
+  },
+  {
+    "year": 1960,
+    "title": "The Olympic Village",
+    "ground": [12.476, 41.934],
+    "width": 12200,
+    "source": "https://turismoroma.it/en/places/villaggio-olimpico",
+    "note": "The village built in 1958 and 1959 received athletes, organisers and reporters for the Rome Olympics."
+  },
+  {
+    "year": 2010,
+    "title": "MAXXI in Flaminio",
+    "ground": [12.467, 41.929],
+    "width": 6900,
+    "source": "https://www.turismoroma.it/en/places/maxxi-museo-nazionale-delle-arti-del-xxi-secolo",
+    "note": "The national museum of twenty-first-century arts opened here in 2010, with exhibitions devoted to contemporary art and architecture."
+  }
+]

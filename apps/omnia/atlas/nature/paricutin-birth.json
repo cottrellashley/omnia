@@ -1,0 +1,30 @@
+{
+  "id": "paricutin-birth",
+  "name": "Birth of Parícutin",
+  "location": "Michoacán, Mexico",
+  "kind": "lava-field",
+  "period": "1943",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1943-02-20",
+  "end": "1943-12-31",
+  "ground": [-102.251, 19.493],
+  "width": 6000,
+  "focus": "1943-06-01",
+  "doubt": 0.06,
+  "note": "A cinder cone grew from a vent that opened in a field. The patch illustrates growth around the vent during its first year.",
+  "frames": [
+    ["1943-02-20", -102.251, 19.493, 80, 60, 7, 0.29],
+    ["1943-03-01", -102.251, 19.493, 360, 330, 8, 0.69],
+    ["1943-06-01", -102.251, 19.493, 750, 660, 6, 0.91],
+    ["1943-12-31", -102.251, 19.493, 1050, 910, 8, 1]
+  ],
+  "sources": [
+    {
+      "title": "USGS: Volcano Hazards Program Glossary - Cinder cone",
+      "link": "https://volcanoes.usgs.gov/volcanic_ash/glossary/cinder_cone.html",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

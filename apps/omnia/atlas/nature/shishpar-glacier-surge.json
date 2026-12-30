@@ -1,0 +1,30 @@
+{
+  "id": "shishpar-glacier-surge",
+  "name": "Shishpar Glacier surge",
+  "location": "Hunza Valley, Pakistan",
+  "kind": "glacier-front",
+  "period": "2018–2019",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2018-01-01",
+  "end": "2019-06-01",
+  "ground": [74.615, 36.37],
+  "width": 9000,
+  "focus": "2019-04-01",
+  "doubt": 0.16,
+  "note": "The Shishpar surge advanced into the valley and dammed drainage. The advancing margin is illustrative.",
+  "frames": [
+    ["2018-01-01", 74.607, 36.374, 2100, 760, 315, 0.48],
+    ["2018-10-01", 74.611, 36.372, 2750, 830, 315, 0.78],
+    ["2019-04-01", 74.615, 36.37, 3300, 940, 315, 1],
+    ["2019-06-01", 74.615, 36.37, 3300, 940, 315, 1]
+  ],
+  "sources": [
+    {
+      "title": "Surging Glacier Creates a New Lake",
+      "link": "https://science.nasa.gov/earth/earth-observatory/surging-glacier-creates-a-new-lake-145038/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

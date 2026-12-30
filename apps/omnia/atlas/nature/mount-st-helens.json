@@ -1,0 +1,30 @@
+{
+  "id": "mount-st-helens",
+  "name": "Mount St. Helens lateral blast",
+  "location": "Washington, USA",
+  "kind": "volcanic-collapse",
+  "period": "May 1980",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1980-05-18 15:32",
+  "end": "1980-05-26",
+  "ground": [-122.185, 46.204],
+  "width": 8000,
+  "focus": "1980-05-19",
+  "doubt": 0.003,
+  "note": "The north flank failed and a lateral blast devastated the valley. The symbol locates the summit scar, omitting the much larger blast area.",
+  "frames": [
+    ["1980-05-18 15:32", -122.18, 46.2, 430, 380, 0, 0.2],
+    ["1980-05-18 15:40", -122.185, 46.204, 2760, 1910, 0, 0.94],
+    ["1980-05-19", -122.185, 46.204, 2760, 1910, 0, 1],
+    ["1980-05-26", -122.185, 46.204, 2760, 1910, 0, 0.6]
+  ],
+  "sources": [
+    {
+      "title": "World of Change: Devastation and Recovery at Mt. St. Helens",
+      "link": "https://science.nasa.gov/earth/earth-observatory/world-of-change/mt-st-helens/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

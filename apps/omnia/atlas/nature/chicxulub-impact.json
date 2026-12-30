@@ -1,0 +1,35 @@
+{
+  "id": "chicxulub-impact",
+  "name": "Chicxulub impact",
+  "location": "Yucatán, Mexico",
+  "kind": "impact-crater",
+  "period": "About 66 million years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -66100000,
+  "end": -65900000,
+  "ground": [-62.02191, 24.73525],
+  "width": 368000,
+  "focus": -66000000,
+  "doubt": 100000,
+  "note": "The impact left a basin partly offshore. The crater is now buried under younger sediments. The time window reflects approximate age, not impact duration.",
+  "frames": [
+    [-66100000, -61.97345, 24.72864, 12880, 12600, 0, 0.16],
+    [-66000000, -62.02191, 24.73525, 184000, 180000, 0, 1],
+    [-65900000, -62.07038, 24.74186, 184000, 180000, 0, 0.78]
+  ],
+  "sources": [
+    {
+      "title": "Sediment Swirls Off the Yucatán",
+      "link": "https://science.nasa.gov/earth/earth-observatory/sediment-swirls-off-the-yucatan-149114/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Plate reconstruction model 2.4",
+      "link": "https://zenodo.org/records/13628813",
+      "licence": "CC BY 4.0. Derived positions from Omnia’s simplified rotations.",
+      "credit": "X. Cao and colleagues (2024)"
+    }
+  ]
+}

@@ -8,10 +8,10 @@ import type { Repository } from './repository.ts';
 import { CODE, withoutComments } from './syntax.ts';
 
 /** Files that are not our code and can still name another file by its path. Python imports only what lies beside it. */
-const NAMES_PATHS = /\.(?:json|geojson|dates|atlas|gltf|ya?ml|pack|html|css|svg|wgsl|py)$/;
+const NAMES_PATHS = /\.(?:json|geojson|dates|atlas|gltf|ya?ml|pack|html|css|svg|wgsl|py|cpp)$/;
 /** Files that name no other. */
 const NAMES_NOTHING =
-  /\.(?:md|txt|csv|tsv|png|jpe?g|webp|avif|gif|ktx2|woff2?|mp3|ogg|wav|mp4|webm|glb|bin|folded|pdf)$/;
+  /\.(?:md|txt|csv|tsv|png|jpe?g|webp|avif|gif|ktx2|woff2?|mp3|ogg|wav|mp4|webm|glb|mvt|bin|folded|pdf)$/;
 
 /** Every file lies in a folder of the table in docs/plan.md, and uses only what the table allows. */
 export const folders: Check = {

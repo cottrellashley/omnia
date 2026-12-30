@@ -17,14 +17,27 @@ export function project(
   across: number,
   down: number,
 ): Pixel | undefined {
+  const projected = projectOnGlobe(shown, body, point, across, down);
+  if (!projected) return;
+  const { x, y } = projected;
+  return x >= 0 && x < across && y >= 0 && y < down ? projected : undefined;
+}
+
+/** A patch can cross the viewport even when its centre lies outside. Still reject the far hemisphere. */
+export function projectOnGlobe(
+  shown: Picture,
+  body: Id,
+  point: Pair,
+  across: number,
+  down: number,
+): Pixel | undefined {
   const globe = inPicture(shown, body, across, down);
   if (!globe || !valid(point)) return undefined;
   const normal = outOf(globe.axes, directionOf(point));
   if (dot(normal, globe.eye) <= globe.least) return undefined;
   const at = globe.draw(normal);
   if (at[2] <= 0) return undefined;
-  const { x, y } = pixel(at);
-  return x >= 0 && x < across && y >= 0 && y < down ? { x, y } : undefined;
+  return pixel(at);
 }
 
 /**

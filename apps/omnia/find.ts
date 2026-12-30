@@ -14,6 +14,7 @@ import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Found, Shown } from '../../engine/act/notices.ts';
 import type { Dated } from './ages.ts';
+import type { Stop } from './atlas/records.ts';
 import { byId, fitted, write } from './by-id.ts';
 import { meant } from './meant.ts';
 import { whenInWords } from './words.ts';
@@ -106,7 +107,15 @@ export function whenBeside(
   return when === entry.name ? '' : when;
 }
 
-export function makeFinder(place: HTMLElement, act: (action: Action) => void): Finder {
+interface Extra {
+  query(words: string): readonly Stop[];
+  select(row: Stop): void;
+}
+export function makeFinder(
+  place: HTMLElement,
+  act: (action: Action) => void,
+  extra?: () => Extra | undefined,
+): Finder {
   const [box, field, list, none] = [
     byId('find'),
     byId<HTMLInputElement>('find-words'),
@@ -116,7 +125,7 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
   let dated: Dated | undefined;
   let now: ExactDate | undefined;
   let doubts: Doubts = new Map();
-  let entries: readonly NameEntry[] = [];
+  let entries: readonly (NameEntry | Stop)[] = [];
   /** Which of them the Enter key takes, or none yet. */
   let marked = -1;
 
@@ -130,11 +139,12 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
     if (at < 0) field.removeAttribute('aria-activedescendant');
     else field.setAttribute('aria-activedescendant', `found-${at}`);
   };
-  const take = (entry: NameEntry | undefined) => {
+  const take = (entry: NameEntry | Stop | undefined) => {
     if (!entry || !dated || !now) return;
     box.hidePopover();
     // The keys belong to the picture again, so that the arrows turn it and the space bar lets time run.
     place.focus({ preventScroll: true });
+    if ('kind' in entry) return extra?.()?.select(entry);
     for (const action of wayTo(entry, now, dated.release, doubts)) act(action);
   };
 
@@ -168,24 +178,36 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
     found({ found, typed }) {
       // Somebody has typed on since, and the answer to that is on its way.
       if (typed !== field.value || !dated || !now) return;
-      entries = found;
-      const lines = fitted(list, found.length, () => {
+      const atlas = extra?.()?.query(typed) ?? [];
+      entries = [
+        ...atlas.filter((item) => item.kind !== 'district'),
+        ...found,
+        ...atlas.filter((item) => item.kind === 'district'),
+      ];
+      const lines = fitted(list, entries.length, () => {
         const line = document.createElement('div');
         line.role = 'option';
         line.append(...['strong', 'span', 'time'].map((name) => document.createElement(name)));
         return line;
       });
       for (const [at, line] of lines.entries()) {
-        const entry = found[at] as NameEntry;
+        const entry = entries[at] as NameEntry | Stop;
         line.id = `found-${at}`;
-        const words = [entry.name, entry.within ?? '', whenBeside(entry, now, dated)];
+        const words =
+          'kind' in entry
+            ? [
+                entry.name,
+                entry.kind === 'district' ? `District · ${entry.location}` : 'Earth atlas',
+                entry.period,
+              ]
+            : [entry.name, entry.within ?? '', whenBeside(entry, now, dated)];
         for (const [part, said] of words.entries()) write(line.children[part] as HTMLElement, said);
       }
       const isTyped = typed.trim() !== '';
-      none.hidden = found.length > 0;
+      none.hidden = entries.length > 0;
       list.scrollTop = 0;
       // Nobody is to be sent anywhere by an Enter that was pressed too soon.
-      mark(isTyped && found.length > 0 ? 0 : -1);
+      mark(isTyped && entries.length > 0 ? 0 : -1);
     },
     open() {
       if (dated && !box.matches(':popover-open')) box.showPopover();

@@ -1,0 +1,42 @@
+{
+  "id": "noto-coastal-uplift",
+  "name": "Noto Peninsula earthquake",
+  "location": "Ishikawa, Japan",
+  "kind": "ground-displacement",
+  "period": "January 2024",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2024-01-01 07:10",
+  "end": "2024-01-04",
+  "ground": [137.1455, 37.5612],
+  "width": 186000,
+  "focus": "2024-01-03",
+  "doubt": 0.000002,
+  "note": "Parts of the western Noto coast rose above sea level. The line joins selected upper edges of the USGS model. Its reveal is slowed for clarity.",
+  "path": [[136.59, 37.18], [137.701, 37.9424]],
+  "frames": [
+    ["2024-01-01 07:10", 137.271, 37.4874, 21120, 1000, 53, 0.22],
+    ["2024-01-03", 137.1455, 37.5612, 132000, 2500, 53, 1],
+    ["2024-01-04", 137.1455, 37.5612, 132000, 2500, 53, 0.35]
+  ],
+  "sources": [
+    {
+      "title": "Earthquake Lifts the Noto Peninsula",
+      "link": "https://science.nasa.gov/earth/earth-observatory/earthquake-lifts-the-noto-peninsula-152350/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "M 7.5 · us6000m0xl",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000m0xl",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    },
+    {
+      "title": "ShakeMap rupture model · us6000m0xl",
+      "link": "https://earthquake.usgs.gov/product/shakemap/us6000m0xl/us/1710009202676/download/rupture.json",
+      "credit": "U.S. Geological Survey",
+      "licence": "Simplified geometry derived from the USGS model."
+    }
+  ]
+}

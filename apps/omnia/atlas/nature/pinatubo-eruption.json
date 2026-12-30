@@ -1,0 +1,29 @@
+{
+  "id": "pinatubo-eruption",
+  "name": "Mount Pinatubo eruption",
+  "location": "Luzon, Philippines",
+  "kind": "ash-deposit",
+  "period": "June 1991",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1991-06-12",
+  "end": "1991-06-22",
+  "ground": [120.35, 15.14],
+  "width": 85000,
+  "focus": "1991-06-15",
+  "doubt": 0.01,
+  "note": "Hot volcanic deposits filled valleys around Mount Pinatubo. The footprint is a schematic near the summit. Airborne ash travelled much farther.",
+  "frames": [
+    ["1991-06-12", 120.35, 15.14, 4000, 3000, 65, 0.13],
+    ["1991-06-15", 120.35, 15.14, 38000, 33000, 64, 1],
+    ["1991-06-22", 120.35, 15.14, 43000, 38000, 64, 0.72]
+  ],
+  "sources": [
+    {
+      "title": "Mount Pinatubo eruption",
+      "link": "https://pubs.usgs.gov/fs/1997/fs115-97/fs115-97.pdf",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

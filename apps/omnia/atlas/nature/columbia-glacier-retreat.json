@@ -1,0 +1,31 @@
+{
+  "id": "columbia-glacier-retreat",
+  "name": "Columbia Glacier retreat",
+  "location": "Prince William Sound, Alaska, USA",
+  "kind": "glacier-front",
+  "period": "From 1980",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1980-07-15",
+  "end": "2020-07-15",
+  "ground": [-147.08, 61.03],
+  "width": 42000,
+  "focus": "2008-07-15",
+  "doubt": 1,
+  "note": "Landsat documents retreat from Heather Island. The changing length depicts the reach lost after 1980. The surviving glacier continues inland. The intermediate bounds are illustrative. July dates give a summer view.",
+  "frames": [
+    ["1980-07-15", -147.067, 61.023, 21400, 5600, 358, 1],
+    ["1995-07-15", -147.073, 61.044, 16500, 5400, 357, 0.99],
+    ["2008-07-15", -147.079, 61.073, 10300, 4900, 354, 0.97],
+    ["2014-07-15", -147.086, 61.091, 6400, 3700, 344, 0.94],
+    ["2020-07-15", -147.09, 61.104, 3500, 2700, 339, 0.87]
+  ],
+  "sources": [
+    {
+      "title": "World of Change: Columbia Glacier, Alaska",
+      "link": "https://science.nasa.gov/earth/earth-observatory/world-of-change/columbia-glacier/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

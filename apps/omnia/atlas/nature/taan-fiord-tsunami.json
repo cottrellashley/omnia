@@ -1,0 +1,35 @@
+{
+  "id": "taan-fiord-tsunami",
+  "name": "Taan Fiord landslide tsunami",
+  "location": "Icy Bay, Alaska, USA",
+  "kind": "tsunami",
+  "period": "October 2015",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2015-10-17",
+  "end": "2015-10-19",
+  "ground": [-141.199, 60.167],
+  "width": 5000,
+  "focus": "2015-10-18",
+  "doubt": 0.003,
+  "note": "A landslide near Tyndall Glacier displaced water across the fjord. The wave is enlarged in time to illustrate the crossing.",
+  "frames": [
+    ["2015-10-17", -141.21, 60.17, 280, 120, 70, 0.2],
+    ["2015-10-18", -141.199, 60.167, 1720, 1450, 76, 1],
+    ["2015-10-19", -141.197, 60.158, 2380, 1610, 148, 0.39]
+  ],
+  "sources": [
+    {
+      "title": "The 2015 landslide and tsunami in Taan Fiord, Alaska",
+      "link": "https://pubs.usgs.gov/publication/70217632",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Taan Fiord elevation comparison, figure 5",
+      "link": "https://repository.library.noaa.gov/view/noaa/51883/noaa_51883_DS1.pdf#page=8",
+      "credit": "NOAA Institutional Repository",
+      "licence": "Reference location only."
+    }
+  ]
+}

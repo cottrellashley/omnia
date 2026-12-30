@@ -1,0 +1,37 @@
+{
+  "id": "panama-land-bridge",
+  "name": "Emergence of the Isthmus of Panama",
+  "location": "Central America",
+  "kind": "shoreline-change",
+  "cover": "sediment",
+  "period": "Late Miocene to Pliocene",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -7000000,
+  "end": -2600000,
+  "ground": [-79.40877, 8.91984],
+  "width": 1040000,
+  "focus": -3000000,
+  "doubt": 1000000,
+  "note": "Rising islands and sediment narrowed the strait. The belt illustrates a late stage in a much longer process. The South American plate approximates this region.",
+  "frames": [
+    [-7000000, -77.51645, 8.0786, 93600, 25200, 115, 0.16],
+    [-5000000, -78.45802, 8.50818, 275600, 74200, 115, 0.7],
+    [-3000000, -79.40877, 8.91984, 442000, 119000, 115, 1],
+    [-2600000, -79.6, 9, 520000, 140000, 115, 0.78]
+  ],
+  "sources": [
+    {
+      "title": "Panama: Isthmus that Changed the World",
+      "link": "https://science.nasa.gov/earth/earth-observatory/panama-isthmus-that-changed-the-world-4073/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Plate reconstruction model 2.4",
+      "link": "https://zenodo.org/records/13628813",
+      "licence": "CC BY 4.0. Derived positions from Omnia’s simplified rotations.",
+      "credit": "X. Cao and colleagues (2024)"
+    }
+  ]
+}

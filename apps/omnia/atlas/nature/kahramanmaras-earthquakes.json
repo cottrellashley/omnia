@@ -1,0 +1,66 @@
+{
+  "id": "kahramanmaras-earthquakes",
+  "name": "Kahramanmaraş earthquake sequence",
+  "location": "Southern Türkiye and northern Syria",
+  "kind": "ground-displacement",
+  "period": "February 2023",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2023-02-06 01:17",
+  "end": "2023-02-09",
+  "ground": [37.1233, 37.2848],
+  "width": 512000,
+  "focus": "2023-02-08",
+  "doubt": 0.000002,
+  "note": "Two major earthquakes struck Türkiye and Syria. The line follows the first main shock. The line joins selected upper edges of the USGS model. Its reveal is slowed for clarity.",
+  "path": [
+    [36.273, 36.369],
+    [36.389, 36.547],
+    [36.394, 36.612],
+    [36.422, 36.671],
+    [36.453, 36.679],
+    [36.561, 36.874],
+    [36.646, 37.086],
+    [36.912, 37.4],
+    [37.108, 37.501],
+    [37.242, 37.537],
+    [37.438, 37.63],
+    [37.59, 37.738],
+    [37.761, 37.87],
+    [38.076, 37.95],
+    [38.273, 38.036],
+    [38.435, 38.056]
+  ],
+  "frames": [
+    ["2023-02-06 01:17", 37.0143, 37.2256, 49760, 2400, 45, 0.22],
+    ["2023-02-06 10:24", 37.1962, 38.0106, 149280, 2400, 45, 0.61],
+    ["2023-02-08", 37.1233, 37.2848, 311000, 6000, 45, 1],
+    ["2023-02-09", 37.1233, 37.2848, 311000, 6000, 45, 0.35]
+  ],
+  "sources": [
+    {
+      "title": "Earthquake Damage in Türkiye",
+      "link": "https://science.nasa.gov/earth/earth-observatory/earthquake-damage-in-turkiye-150949/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "M 7.8 · us6000jllz",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000jllz",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    },
+    {
+      "title": "M 7.5 · us6000jlqa",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000jlqa",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    },
+    {
+      "title": "ShakeMap rupture model · us6000jllz",
+      "link": "https://earthquake.usgs.gov/product/shakemap/us6000jllz/us/1756921940993/download/rupture.json",
+      "credit": "U.S. Geological Survey",
+      "licence": "Simplified geometry derived from the USGS model."
+    }
+  ]
+}

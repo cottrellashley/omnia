@@ -1,0 +1,57 @@
+{
+  "id": "kaikoura-uplift",
+  "name": "Kaikōura earthquake",
+  "location": "South Island, New Zealand",
+  "kind": "ground-displacement",
+  "period": "November 2016",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2016-11-13 11:02",
+  "end": "2016-11-16",
+  "ground": [173.6228, -42.2661],
+  "width": 240000,
+  "focus": "2016-11-15",
+  "doubt": 0.000002,
+  "note": "Several faults broke during the Kaikōura earthquake, exposing reefs along the coast. The line joins selected upper edges of the USGS model. Its reveal is slowed for clarity.",
+  "path": [
+    [172.88125, -42.631],
+    [173.01761, -42.6283],
+    [173.01943, -42.6256],
+    [173.30292, -42.5324],
+    [173.34936, -42.5474],
+    [173.76185, -42.4034],
+    [173.50254, -42.3267],
+    [173.70114, -42.1939],
+    [173.70869, -42.192],
+    [173.9072, -41.9994],
+    [173.91727, -42.005],
+    [174.14368, -41.9489],
+    [174.18389, -41.9134],
+    [174.32209, -41.7787]
+  ],
+  "frames": [
+    ["2016-11-13 11:02", 173.054, -42.7373, 27840, 1200, 46, 0.22],
+    ["2016-11-15", 173.6228, -42.2661, 174000, 3000, 46, 1],
+    ["2016-11-16", 173.6228, -42.2661, 174000, 3000, 46, 0.35]
+  ],
+  "sources": [
+    {
+      "title": "Powerful Earthquake Exposes New Land Near Kaikoura",
+      "link": "https://science.nasa.gov/earth/earth-observatory/powerful-earthquake-exposes-new-land-near-kaikoura-89206/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "M 7.8 · us1000778i",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us1000778i",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    },
+    {
+      "title": "ShakeMap rupture model · us1000778i",
+      "link": "https://earthquake.usgs.gov/product/shakemap/us1000778i/atlas/1594161996674/download/rupture.json",
+      "credit": "U.S. Geological Survey",
+      "licence": "Simplified geometry derived from the USGS model."
+    }
+  ]
+}

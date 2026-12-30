@@ -1,0 +1,38 @@
+{
+  "id": "india-eurasia-collision",
+  "name": "India–Eurasia collision",
+  "location": "Himalayan region",
+  "kind": "plate-motion",
+  "motion": "converging",
+  "period": "About 50–40 million years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -51000000,
+  "end": -39000000,
+  "ground": [79.95246, 5.36049],
+  "width": 3840000,
+  "focus": -45000000,
+  "doubt": 5000000,
+  "note": "India moves north in the underlying plate model. The seam locates the broad collision belt schematically.",
+  "frames": [
+    [-51000000, 78.91069, -2.17799, 921600, 307200, 100, 0.16],
+    [-48000000, 79.45622, 1.58778, 1401600, 467200, 100, 0.7],
+    [-45000000, 79.95246, 5.36049, 1804800, 601600, 100, 1],
+    [-42000000, 80.18541, 7.2051, 1881600, 627200, 100, 0.78],
+    [-39000000, 80.4011, 9.05188, 1920000, 640000, 100, 0.78]
+  ],
+  "sources": [
+    {
+      "title": "The Himalayas [This Dynamic Earth, USGS]",
+      "link": "https://pubs.usgs.gov/gip/dynamic/himalaya.html",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Plate reconstruction model 2.4",
+      "link": "https://zenodo.org/records/13628813",
+      "licence": "CC BY 4.0. Derived positions from Omnia’s simplified rotations.",
+      "credit": "X. Cao and colleagues (2024)"
+    }
+  ]
+}

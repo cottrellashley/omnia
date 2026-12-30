@@ -1,0 +1,30 @@
+{
+  "id": "doggerland-inundation",
+  "name": "Inundation of Doggerland",
+  "location": "Southern North Sea",
+  "kind": "shoreline-change",
+  "period": "Early Holocene",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -9000,
+  "end": -5000,
+  "ground": [3.7, 54.31],
+  "width": 720000,
+  "focus": -6200,
+  "doubt": 900,
+  "note": "Rising seas flooded the lowlands between Britain and continental Europe. The band suggests regional inundation across many generations.",
+  "frames": [
+    [-9000, 3.6, 55.2, 170000, 99000, 158, 0.23],
+    [-7400, 3.9, 54.9, 262000, 160000, 158, 0.61],
+    [-6200, 3.7, 54.31, 373000, 252000, 159, 0.89],
+    [-5000, 3.5, 54, 458000, 301000, 158, 0.98]
+  ],
+  "sources": [
+    {
+      "title": "North Sea ‘Lost World’ had habitable forests thousands of years earlier than thought - 2026 - University of Bradford",
+      "link": "https://www.bradford.ac.uk/news/archive/2026/north-sea-lost-worldhadhabitableforeststhousandsofyears-earlier-than-thought.php",
+      "credit": "University of Bradford",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

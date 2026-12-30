@@ -1,0 +1,37 @@
+{
+  "id": "pangaea-breakup",
+  "name": "Breakup of Pangaea",
+  "location": "Central Atlantic",
+  "kind": "plate-motion",
+  "period": "From about 200 million years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -210000000,
+  "end": -150000000,
+  "ground": [-9.58734, 13.61433],
+  "width": 6460000,
+  "focus": -180000000,
+  "doubt": 20000000,
+  "note": "Watch the continents move in the underlying plate model. The seam marks the Atlantic opening schematically along the North American margin.",
+  "frames": [
+    [-210000000, -9.55841, 6.84322, 1550400, 576000, 38, 0.16],
+    [-195000000, -9.87689, 10.02905, 2357900, 876000, 38, 0.7],
+    [-180000000, -9.58734, 13.61433, 3036200, 1128000, 38, 1],
+    [-165000000, -9.83366, 17.386, 3165400, 1176000, 38, 0.78],
+    [-150000000, -11.53956, 21.73878, 3230000, 1200000, 38, 0.78]
+  ],
+  "sources": [
+    {
+      "title": "Historical perspective [This Dynamic Earth, USGS]",
+      "link": "https://pubs.usgs.gov/gip/dynamic/historical.html",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "Plate reconstruction model 2.4",
+      "link": "https://zenodo.org/records/13628813",
+      "licence": "CC BY 4.0. Derived positions from Omnia’s simplified rotations.",
+      "credit": "X. Cao and colleagues (2024)"
+    }
+  ]
+}

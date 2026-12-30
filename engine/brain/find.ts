@@ -57,9 +57,15 @@ function bestIn(pieces: readonly Piece<NameEntry, string>[], words: readonly str
     .flatMap((entry) => {
       const own = wordsTyped(entry.typed);
       if (!words.every((word) => own.some((other) => other.startsWith(word)))) return [];
-      return [{ entry, isWhole: words.length > 0 && words.every((word) => own.includes(word)) }];
+      // A named town takes precedence over a district that merely includes its name.
+      const exact =
+        ('town' in entry.of || 'place' in entry.of) &&
+        words.length > 0 &&
+        asTyped(entry.name) === words.join(' ');
+      return [{ entry, exact, isWhole: words.length > 0 && words.every((word) => own.includes(word)) }];
     })
     .sort((one, other) => {
+      if (one.exact !== other.exact) return one.exact ? -1 : 1;
       if (one.isWhole !== other.isWhole) return one.isWhole ? -1 : 1;
       return other.entry.rank - one.entry.rank || (one.entry.typed < other.entry.typed ? -1 : 1);
     });

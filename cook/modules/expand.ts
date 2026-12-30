@@ -72,10 +72,18 @@ function expand(text: string, assets: Library) {
   const sources = new Set<string>();
   const sourceId = (key: string) => `${root}/source/${key}`;
   const records: object[] = items(file.sources).map((entry) => {
-    const { key, ...rest } = fields(entry, ['key', 'title', 'by', 'link', 'licence', 'credit', 'onPicture']);
+    const { key, onPicture, ...rest } = fields(entry, [
+      'key',
+      'title',
+      'by',
+      'link',
+      'licence',
+      'credit',
+      'onPicture',
+    ]);
     const name = keyOf(key);
     unique(sources, name);
-    return { source: sourceId(name), ...rest };
+    return { source: sourceId(name), ...rest, ...(onPicture !== undefined && { 'on picture': onPicture }) };
   });
   const parts = new Set<string>();
   for (const piece of items(file.parts)) {

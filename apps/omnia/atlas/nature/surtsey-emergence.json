@@ -1,0 +1,29 @@
+{
+  "id": "surtsey-emergence",
+  "name": "Birth of Surtsey",
+  "location": "South coast of Iceland",
+  "kind": "lava-field",
+  "period": "From November 1963",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1963-11-14",
+  "end": "1967-06-05",
+  "ground": [-20.604, 63.303],
+  "width": 7000,
+  "focus": "1964-02-01",
+  "doubt": 0.03,
+  "note": "A submarine eruption broke the surface south of Iceland. The changing patch sketches island growth during the eruption.",
+  "frames": [
+    ["1963-11-14", -20.603, 63.303, 130, 100, 24, 0.2],
+    ["1964-02-01", -20.604, 63.303, 1260, 1030, 23, 0.9],
+    ["1967-06-05", -20.605, 63.305, 2400, 1570, 26, 1]
+  ],
+  "sources": [
+    {
+      "title": "The Infant Island of Surtsey, Iceland",
+      "link": "https://science.nasa.gov/earth/earth-observatory/the-infant-island-of-surtsey-iceland-4499/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

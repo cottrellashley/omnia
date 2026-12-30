@@ -1,0 +1,42 @@
+{
+  "id": "great-alaska-quake",
+  "name": "Great Alaska earthquake",
+  "location": "Prince William Sound, Alaska, USA",
+  "kind": "ground-displacement",
+  "period": "March 1964",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1964-03-28 03:36",
+  "end": "1964-03-31",
+  "ground": [-148.4547, 57.3211],
+  "width": 1280000,
+  "focus": "1964-03-30",
+  "doubt": 0.000002,
+  "note": "A megathrust earthquake lifted and lowered different parts of the Alaska coast. The line joins selected upper edges of the USGS model. Its reveal is slowed for clarity.",
+  "path": [[-153.987, 55.25202], [-148.117, 57.17054], [-147.528, 57.34629], [-144.187, 59.51574]],
+  "frames": [
+    ["1964-03-28 03:36", -147.339, 60.908, 137600, 8800, 50, 0.22],
+    ["1964-03-30", -148.4547, 57.3211, 860000, 22000, 50, 1],
+    ["1964-03-31", -148.4547, 57.3211, 860000, 22000, 50, 0.35]
+  ],
+  "sources": [
+    {
+      "title": "Tectonics of the March 27, 1964, Alaska earthquake",
+      "link": "https://pubs.usgs.gov/publication/pp543I",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "M 9.2 · official19640328033616_30",
+      "link": "https://earthquake.usgs.gov/earthquakes/eventpage/official19640328033616_30",
+      "credit": "U.S. Geological Survey",
+      "licence": "Event origin and coordinates from the USGS earthquake catalogue."
+    },
+    {
+      "title": "ShakeMap rupture model · official19640328033616_30",
+      "link": "https://earthquake.usgs.gov/product/shakemap/official19640328033616_30/atlas/1594161599437/download/rupture.json",
+      "credit": "U.S. Geological Survey",
+      "licence": "Simplified geometry derived from the USGS model."
+    }
+  ]
+}

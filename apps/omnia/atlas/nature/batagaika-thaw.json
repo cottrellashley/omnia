@@ -1,0 +1,31 @@
+{
+  "id": "batagaika-thaw",
+  "name": "Expansion of the Batagaika thaw slump",
+  "location": "Sakha, Russia",
+  "kind": "slope-failure",
+  "period": "1960s–2020s",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "1965-07-15",
+  "end": "2023-07-15",
+  "ground": [134.763, 67.585],
+  "width": 3900,
+  "focus": "2018-07-15",
+  "doubt": 3,
+  "note": "A thaw slump expanded as ice-rich ground collapsed. The changing envelope illustrates growth of the hollow in satellite imagery. July dates give a summer view.",
+  "frames": [
+    ["1965-07-15", 134.768, 67.585, 100, 40, 95, 0.2],
+    ["1991-07-15", 134.767, 67.585, 490, 290, 98, 0.46],
+    ["2005-07-15", 134.765, 67.585, 770, 470, 99, 0.68],
+    ["2018-07-15", 134.763, 67.585, 980, 640, 100, 0.91],
+    ["2023-07-15", 134.762, 67.585, 1040, 690, 100, 1]
+  ],
+  "sources": [
+    {
+      "title": "Batagaika Crater, Russia",
+      "link": "https://eros.usgs.gov/earthshots/batagaika-crater-russia",
+      "credit": "U.S. Geological Survey",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "shelly-island",
+  "name": "Emergence and loss of Shelly Island",
+  "location": "Cape Hatteras, North Carolina, USA",
+  "kind": "shoreline-change",
+  "cover": "sediment",
+  "period": "2017–2018",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2017-04-01",
+  "end": "2018-02-16",
+  "ground": [-75.528, 35.218],
+  "width": 4000,
+  "focus": "2017-08-25",
+  "doubt": 0.04,
+  "note": "A temporary sandbar off Cape Point grew through summer, then dispersed. The band follows the bar’s approximate position.",
+  "frames": [
+    ["2017-04-01", -75.526, 35.218, 280, 60, 46, 0.21],
+    ["2017-07-07", -75.527, 35.218, 1130, 110, 42, 0.79],
+    ["2017-08-25", -75.528, 35.218, 1450, 130, 39, 1],
+    ["2018-02-16", -75.53, 35.219, 120, 20, 41, 0]
+  ],
+  "sources": [
+    {
+      "title": "Shelly Island: There and Back Again",
+      "link": "https://science.nasa.gov/earth/earth-observatory/shelly-island-there-and-back-again-91813/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

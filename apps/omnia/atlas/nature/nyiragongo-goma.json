@@ -1,0 +1,29 @@
+{
+  "id": "nyiragongo-goma",
+  "name": "Nyiragongo eruption above Goma",
+  "location": "North Kivu, DR Congo",
+  "kind": "lava-field",
+  "period": "January 2002",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2002-01-17",
+  "end": "2002-01-24",
+  "ground": [29.235, -1.61],
+  "width": 34000,
+  "focus": "2002-01-18",
+  "doubt": 0.003,
+  "note": "Lava reached Goma and Lake Kivu. The southward corridor simplifies several fissures and channels.",
+  "frames": [
+    ["2002-01-17", 29.247, -1.55, 1600, 450, 192, 0.34],
+    ["2002-01-18", 29.235, -1.61, 13500, 1600, 192, 1],
+    ["2002-01-24", 29.235, -1.61, 13500, 1600, 192, 0.66]
+  ],
+  "sources": [
+    {
+      "title": "Nyiragongo Volcano Erupts in the Congo",
+      "link": "https://science.nasa.gov/earth/earth-observatory/nyiragongo-volcano-erupts-in-the-congo-9160/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

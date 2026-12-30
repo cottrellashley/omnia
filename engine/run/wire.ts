@@ -308,9 +308,12 @@ export function wire({
       return plan && shown ? calledIn(known(), plan, shown.view) : [];
     },
     get surface() {
+      if (!plan || risenAt(plan.width) > 0) return undefined;
+      return this.referenceSurface;
+    },
+    get referenceSurface() {
       const centre = plan?.centre;
-      if (!plan?.eye || centre?.stage !== 'surface' || plan.samples || risenAt(plan.width) > 0)
-        return undefined;
+      if (!plan?.eye || centre?.stage !== 'surface' || plan.samples) return undefined;
       const globe = plan.things.find(({ thing }) => thing === centre.thing);
       if (globe?.drawn !== 'globe' || !globe.ball || globe.ball.flat || globe.strength < 1) return undefined;
       const { thing, at, radius, ball } = globe;

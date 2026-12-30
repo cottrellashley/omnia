@@ -1,0 +1,40 @@
+{
+  "id": "missoula-floods",
+  "name": "Glacial Lake Missoula outburst floods",
+  "location": "Columbia Basin, USA",
+  "kind": "flood-extent",
+  "period": "About 18,000–15,000 years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -16000,
+  "end": -13000,
+  "ground": [-118.5, 47.1],
+  "width": 1100000,
+  "focus": -14500,
+  "doubt": 1000,
+  "note": "Repeated ice dam failures sent water across the Scablands. The broad window combines multiple outbursts. The diagram follows one route toward the Columbia Gorge.",
+  "path": [
+    [-114.1, 46.9],
+    [-115.5, 47.7],
+    [-116.55, 48.12],
+    [-117.4, 47.67],
+    [-118.61, 47.19],
+    [-119.2, 46.28],
+    [-119.92, 45.86],
+    [-121.55, 45.7],
+    [-122.62, 45.6]
+  ],
+  "frames": [
+    [-16000, -115.5, 47.7, 160000, 76000, 88, 0.16],
+    [-14500, -118.5, 47.1, 540000, 105000, 241, 0.97],
+    [-13000, -120.3, 45.86, 310000, 53000, 268, 0.24]
+  ],
+  "sources": [
+    {
+      "title": "Ice Age Floods National Geologic Trail (U.S. National Park Service)",
+      "link": "https://www.nps.gov/iafl/index.htm",
+      "credit": "U.S. National Park Service",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

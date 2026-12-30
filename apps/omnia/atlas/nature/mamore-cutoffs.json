@@ -1,0 +1,30 @@
+{
+  "id": "mamore-cutoffs",
+  "name": "Mamoré River meander cutoffs",
+  "location": "Beni, Bolivia",
+  "kind": "river-channel",
+  "period": "1990s–2003",
+  "rank": 30,
+  "basis": "illustration",
+  "start": 1993,
+  "end": 2003,
+  "ground": [-64.88, -15.18],
+  "width": 36000,
+  "focus": 2001,
+  "doubt": 2,
+  "note": "Images south of Trinidad show cutoffs on the Mamoré. The band illustrates a shortening reach between the observations.",
+  "frames": [
+    [1993, -64.9, -15.18, 20000, 2600, 12, 0.76],
+    [1997, -64.89, -15.18, 18000, 2200, 356, 0.78],
+    [2001, -64.88, -15.18, 15000, 1800, 348, 0.98],
+    [2003, -64.87, -15.18, 14600, 1600, 354, 0.84]
+  ],
+  "sources": [
+    {
+      "title": "Changes in the Mamore River, Bolivia",
+      "link": "https://science.nasa.gov/earth/earth-observatory/changes-in-the-mamore-river-bolivia-3717/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

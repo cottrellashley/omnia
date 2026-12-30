@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { basename, join, resolve } from 'node:path';
 import { cook } from '../../cook/command/cook.ts';
 import { worldAsked } from '../../cook/command/recipes.ts';
+import { readRecord } from '../../cook/work/cache.ts';
 
 /** Prepare one private release, separate from the two small worlds shipped by npm run build. */
 const [recipes, imagery, assets] = process.argv.slice(2);
@@ -202,7 +203,7 @@ function roofCut(bounds: unknown, span: number): [number, number] | undefined {
   return [east, north];
 }
 
-function datedSurvey(imagery: string) {
+async function datedSurvey(imagery: string) {
   const load = (name: string) => JSON.parse(readFileSync(join(imagery, `${name}.json`), 'utf8'));
   const growth = load('growth'),
     roofs = load('roofs'),
@@ -221,9 +222,7 @@ function datedSurvey(imagery: string) {
     if (!Array.isArray(point) || point[0] !== center[0] || point[1] !== center[1])
       throw new Error('Centre the dated survey on the town.');
   }
-  const record = JSON.parse(readFileSync(join(out, 'record.json'), 'utf8')) as {
-    makings: { sort: string; pages: string[] }[];
-  };
+  const record = await readRecord(join(out, 'record.json'));
   const pages = [...new Set(record.makings.filter((m) => m.sort === 'stays').flatMap((m) => m.pages))].sort();
   if (!pages.length) throw new Error('Give the dated survey at least one page of stays.');
   const cut = roofCut(roofs.cut, roofs.span);
@@ -260,7 +259,7 @@ function datedSurvey(imagery: string) {
   };
 }
 const route = {
-  aerial: existsSync(join(imagery, 'growth.json')) ? datedSurvey(imagery) : undefined,
+  aerial: existsSync(join(imagery, 'growth.json')) ? await datedSurvey(imagery) : undefined,
   avenues,
   land,
   clouds,

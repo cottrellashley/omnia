@@ -4,6 +4,7 @@ import type { Action } from '../../engine/act/actions.ts';
 import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
 import { addressOf, askedFor, keepAddress, linkAction } from './address.ts';
+import type { createAtlas } from './atlas/view.ts';
 import type { borderView } from './borders/view.ts';
 import { byId } from './by-id.ts';
 import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
@@ -64,6 +65,7 @@ const act = (action: Action) => {
     moves++;
     chronicles?.interrupt();
     borders?.interrupt();
+    atlas?.interrupt();
   }
   return engine.act(action);
 };
@@ -119,6 +121,7 @@ const standsOpen = openNewer(() => {
 
 // Each surface loads on demand. Only a deliberate visit commands the engine.
 let reader: Reader | undefined;
+let atlas: ReturnType<typeof createAtlas> | undefined;
 let chronicles: ReturnType<typeof historyView> | undefined;
 let borders: ReturnType<typeof borderView> | undefined;
 const borderButton = byId<HTMLButtonElement>('borders');
@@ -171,6 +174,7 @@ async function openBorders(id?: string, restore?: string) {
           index,
           (command, answer) => {
             chronicles?.interrupt();
+            atlas?.interrupt();
             return engine.act(command, answer);
           },
           (id) => void openPages(id),
@@ -202,6 +206,7 @@ async function openHistory(stop?: string, restore = false) {
           calendar,
           (command, answer) => {
             borders?.interrupt();
+            atlas?.interrupt();
             return engine.act(command, answer);
           },
           (id) => void openPages(id),
@@ -229,7 +234,35 @@ const [ruler, foot, steps] = [
   }),
   makeSteps(act),
 ];
-const finder = makeFinder(place, act);
+const finder = makeFinder(place, act, () => atlas);
+async function prepareAtlas() {
+  if (!calendar || !ends || world !== 'cosmos' || !last) return;
+  const before = moves;
+  const trigger = byId<HTMLButtonElement>('living');
+  try {
+    const { createAtlas } = await import('./atlas/view.ts');
+    if (atlas || !last) return;
+    atlas = createAtlas(
+      calendar,
+      ends.present,
+      (action, answer) => {
+        chronicles?.interrupt();
+        borders?.interrupt();
+        moves++;
+        engine.act(action, answer);
+      },
+      () => theme,
+    );
+    atlas.shown(last);
+    const key = requested.get('atlas');
+    if (key && before === moves) atlas.visit(key, !!linked);
+  } catch {
+    trigger.hidden = false;
+    trigger.title = 'Earth atlas unavailable. Select to try again.';
+    trigger.onclick = () => void prepareAtlas();
+  }
+}
+
 for (const [id, zoom] of [
   ['closer', 0.5],
   ['further', 2],
@@ -298,6 +331,7 @@ function hear(notice: Notice): void {
     if (notice.redirected === 'selection')
       panel.warn('The selected star in this link is now visible only as part of the surrounding sky.');
     if (first) {
+      if (world === 'cosmos') void prepareAtlas();
       borderButton.hidden = world !== 'cosmos';
       const borderKey = requested.get('borders');
       if (borderKey) void openBorders(undefined, borderKey);
@@ -307,6 +341,7 @@ function hear(notice: Notice): void {
       const page = requested.get('page');
       if (page) void openPages(page);
     }
+    atlas?.shown(notice);
     borders?.shown(notice);
     chronicles?.shown(notice);
     if (!isStill(notice.view.pace)) going = notice.view.pace;

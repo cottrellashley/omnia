@@ -2,6 +2,8 @@
 
 **Pick a place, a period and one visible change.** A contributor can own a district, a glacier or a set of events without taking responsibility for every other place on the planet. The engine still owns the clock, camera, tile selection, styling, occlusion and motion. [D-0294](../decisions/0294-world-modules.md) records the boundary.
 
+For a street with no cars, a demolished building, or a district that ends, use [the second district format](city-behaviours.md). Both district formats use the same ground, styles and street rules. The three small city folders there belong to the tests.
+
 ## Try the examples
 
 Search Omnia for **Chicago Loop**, **Wicker Park**, **Muir Glacier** or **Lake Bonneville**. For the districts compare the same street in 1880, 1950 and 2026. For the glacier watch the bend near 58.99° N, 136.136° W between 1903 and 1965. In the Great Basin compare model years −22450, −16050 and −14700. Go to a date first, then zoom in. Try it again in the opposite order.

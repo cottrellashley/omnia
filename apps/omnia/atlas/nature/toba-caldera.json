@@ -1,0 +1,29 @@
+{
+  "id": "toba-caldera",
+  "name": "Toba caldera eruption",
+  "location": "Sumatra, Indonesia",
+  "kind": "volcanic-collapse",
+  "period": "About 70,000 years ago",
+  "rank": 30,
+  "basis": "illustration",
+  "start": -76000,
+  "end": -68000,
+  "ground": [98.87, 2.61],
+  "width": 210000,
+  "focus": -72000,
+  "doubt": 4000,
+  "note": "A vast eruption left a depression now occupied by Lake Toba. The dates bracket its estimated age.",
+  "frames": [
+    [-76000, 98.87, 2.61, 10000, 5000, 145, 0.12],
+    [-72000, 98.87, 2.61, 100000, 32000, 145, 1],
+    [-68000, 98.87, 2.61, 100000, 32000, 145, 0.77]
+  ],
+  "sources": [
+    {
+      "title": "Toba Caldera",
+      "link": "https://science.nasa.gov/earth/earth-observatory/toba-caldera-7380/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

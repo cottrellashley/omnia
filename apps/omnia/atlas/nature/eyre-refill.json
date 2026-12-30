@@ -1,0 +1,30 @@
+{
+  "id": "eyre-refill",
+  "name": "Kati Thanda–Lake Eyre refill",
+  "location": "South Australia",
+  "kind": "lake-level",
+  "period": "2009",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2009-02-01",
+  "end": "2009-06-01",
+  "ground": [137.32, -28.24],
+  "width": 196000,
+  "focus": "2009-05-09",
+  "doubt": 0.08,
+  "note": "Landsat saw water spreading into Kati Thanda–Lake Eyre through northern channels in May. The moving front illustrates a partial refill.",
+  "frames": [
+    ["2009-02-01", 137.18, -27.88, 37000, 7000, 157, 0.18],
+    ["2009-04-10", 137.28, -28.06, 66000, 21000, 161, 0.74],
+    ["2009-05-09", 137.32, -28.24, 94000, 46000, 166, 0.99],
+    ["2009-06-01", 137.34, -28.27, 98000, 46000, 166, 0.82]
+  ],
+  "sources": [
+    {
+      "title": "Rare Refill of Lake Eyre, Australia’s Simpson Desert",
+      "link": "https://science.nasa.gov/earth/earth-observatory/rare-refill-of-lake-eyre-australias-simpson-desert-38717/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

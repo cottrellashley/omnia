@@ -1,0 +1,71 @@
+{
+  "id": "valencia-flash-floods",
+  "name": "Valencia flash floods",
+  "location": "Eastern Spain",
+  "kind": "flood-extent",
+  "period": "October 2024",
+  "rank": 30,
+  "basis": "observations",
+  "start": "2024-10-29",
+  "end": "2024-11-08",
+  "ground": [-0.414711, 39.151816],
+  "width": 50600,
+  "focus": "2024-10-31",
+  "doubt": 0.003,
+  "note": "Copernicus mapped lowlands south of Valencia, combined scenes from 30–31 October. This simplified outer boundary omits holes and smaller patches. Only the outline at the highlighted observation is mapped. The timing of the fade is illustrative.",
+  "outline": [
+    [-0.556328, 39.283821],
+    [-0.264599, 39.219032],
+    [-0.252554, 39.186898],
+    [-0.269265, 39.187489],
+    [-0.269984, 39.177935],
+    [-0.280774, 39.180668],
+    [-0.283874, 39.172335],
+    [-0.287384, 39.17627],
+    [-0.289442, 39.177025],
+    [-0.29101, 39.176519],
+    [-0.294592, 39.174073],
+    [-0.294851, 39.17261],
+    [-0.292972, 39.171395],
+    [-0.286429, 39.170056],
+    [-0.285569, 39.168342],
+    [-0.294871, 39.163992],
+    [-0.313035, 39.184311],
+    [-0.297489, 39.163842],
+    [-0.289251, 39.164142],
+    [-0.28556, 39.167544],
+    [-0.285172, 39.169207],
+    [-0.285923, 39.170197],
+    [-0.294528, 39.1727],
+    [-0.290183, 39.176485],
+    [-0.28364, 39.171953],
+    [-0.26913, 39.177572],
+    [-0.265395, 39.150765],
+    [-0.438304, 39.158861],
+    [-0.283486, 39.194648],
+    [-0.35895, 39.227735],
+    [-0.452364, 39.160441],
+    [-0.452492, 39.039271],
+    [-0.586689, 39.066239],
+    [-0.509928, 39.163946]
+  ],
+  "frames": [
+    ["2024-10-29", -0.414711, 39.151816, 28097, 26362, 97.57, 0.03],
+    ["2024-10-31", -0.414711, 39.151816, 28097, 26362, 97.57, 0.99],
+    ["2024-11-08", -0.414711, 39.151816, 28097, 26362, 97.57, 0.19]
+  ],
+  "sources": [
+    {
+      "title": "EMSR773 Valencia flash floods",
+      "link": "https://rapidmapping.emergency.copernicus.eu/backend/dashboard-api/public-activations/?code=EMSR773",
+      "credit": "Copernicus Emergency Management Service",
+      "licence": "Facts only. No imagery reproduced."
+    },
+    {
+      "title": "EMSR773_AOI01_DEL_PRODUCT_observedEventA_v1",
+      "link": "https://rapidmapping-viewer.s3.eu-west-1.amazonaws.com/EMSR773/AOI01/DEL_PRODUCT/EMSR773_AOI01_DEL_PRODUCT_observedEventA_v1.json",
+      "credit": "Contains modified Copernicus Emergency Management Service information (2024). Activation EMSR773.",
+      "licence": "Copernicus information, attribution required. Simplified event geometry."
+    }
+  ]
+}

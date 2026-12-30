@@ -1,0 +1,31 @@
+{
+  "id": "black-summer-smoke",
+  "name": "Black Summer smoke plume",
+  "location": "Southeastern Australia and South Pacific",
+  "kind": "aerosol-plume",
+  "period": "December 2019–January 2020",
+  "rank": 30,
+  "basis": "illustration",
+  "start": "2019-12-29",
+  "end": "2020-01-10",
+  "ground": [167, -42],
+  "width": 5300000,
+  "focus": "2020-01-02",
+  "doubt": 0.01,
+  "note": "Smoke rose from southeastern Australia and travelled east. The plume is a regional illustration, with no estimate of local air quality.",
+  "frames": [
+    ["2019-12-29", 148, -36, 430000, 190000, 14, 0.57],
+    ["2019-12-31", 154, -38, 1190000, 580000, 99, 0.87],
+    ["2020-01-02", 167, -42, 2210000, 790000, 107, 0.96],
+    ["2020-01-05", -176, -43, 2740000, 1030000, 89, 0.79],
+    ["2020-01-10", -143, -45, 3160000, 1390000, 80, 0.43]
+  ],
+  "sources": [
+    {
+      "title": "Australian Smoke Plume Sets Records",
+      "link": "https://science.nasa.gov/earth/earth-observatory/australian-smoke-plume-sets-records-146235/",
+      "credit": "NASA",
+      "licence": "Facts only. No imagery reproduced."
+    }
+  ]
+}

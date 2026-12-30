@@ -1,0 +1,40 @@
+{
+  "assets": "houses",
+  "version": 1,
+  "entries": {
+    "row": {
+      "name": "row",
+      "walls": "punched",
+      "material": "brick",
+      "colour": "#a5654e",
+      "floor": 3.25,
+      "bay": 2.45,
+      "roof": {
+        "shape": "flat",
+        "look": "gravel",
+        "material": "gravel",
+        "colour": "#887b70",
+        "rim": 0.6,
+        "lifts": 0,
+        "plant": 0
+      }
+    },
+    "loft": {
+      "name": "loft",
+      "walls": "piers",
+      "material": "brick",
+      "colour": "#88533d",
+      "floor": 3.75,
+      "bay": 3,
+      "roof": {
+        "shape": "flat",
+        "look": "gravel",
+        "material": "gravel",
+        "colour": "#5c5953",
+        "rim": 0.6,
+        "lifts": 0.68,
+        "plant": 0.48
+      }
+    }
+  }
+}
