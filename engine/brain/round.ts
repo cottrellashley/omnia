@@ -218,13 +218,13 @@ function meantBy(along: Along | undefined): number {
  * watching, and goes over the last. So many things that begin or end one after another do not flicker, and one that is
  * over in a moment leaves next to no trace. At rest it is there in full, from its first tick to its last. While another pace
  * comes in, it is there by both, and by each of them for its share. A map from above and a piece of ground with dates of
- * their own go by this as well.
+ * their own go by this as well. Leave out a boundary when a recipe already specifies its transition.
  */
-export function aliveAt({ start, end }: Life, rounds: Rounds): number {
+export function aliveAt({ start, end }: Partial<Life>, rounds: Rounds): number {
   return byAll(rounds, (pace) => {
     const aSecond = Math.abs(inSeconds(pace));
     if (aSecond === 0) return 1;
-    const since = inSeconds(spanBetween(start.date, rounds.date));
+    const since = start ? inSeconds(spanBetween(start.date, rounds.date)) : Number.POSITIVE_INFINITY;
     const left = end ? inSeconds(spanBetween(rounds.date, end.date)) : Number.POSITIVE_INFINITY;
     return softly(Math.min(1, Math.min(since, left) / aSecond / COMES_AND_GOES));
   });

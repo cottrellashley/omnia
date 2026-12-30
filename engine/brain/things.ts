@@ -76,7 +76,11 @@ export function ballsCloseBy(
 function cameOver({ outside }: Here, { rounds }: Stand, date: ExactDate): number {
   const map = pictureOn(outside, date);
   if (!map) return 0;
-  return map.life ? aliveAt(map.life, rounds) : 1;
+  if (!map.life) return 1;
+  // A dated entrance already applies to both the parent and the tiles in comeIn.
+  // Fading the tiles again at speed would expose the coarse map on pressing Play.
+  if (map.picture?.takes) return map.life.end ? aliveAt({ end: map.life.end }, rounds) : 1;
+  return aliveAt(map.life, rounds);
 }
 
 /**

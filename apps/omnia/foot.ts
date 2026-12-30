@@ -75,7 +75,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
     else foot.shown(last);
   });
   back.addEventListener('click', () => act(active ? periodBack(active) : { glide: { pace: 'flow back' } }));
-  flow.addEventListener('click', () => act(active ? { pace: active.pace } : { glide: { pace: 'flow' } }));
+  flow.addEventListener('click', () => act({ glide: { pace: active?.pace ?? 'flow' } }));
   const goTo = (x: number) => {
     const { left, width } = line.getBoundingClientRect();
     if (drawn && width > 0) act(meantOn(drawn.ages, (x - left) / width, 1 / width));

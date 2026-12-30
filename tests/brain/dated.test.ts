@@ -312,6 +312,23 @@ describe('a picture that comes in from 1300 to 1400', { timeout: 60_000 }, () =>
     }
   });
 
+  test('starting or reversing time keeps the detail as strong as the parent at the same date', () => {
+    const { world } = whole;
+    for (const year of [1310, 1350, 1399, 1401]) {
+      const date = dateIn(year, world);
+      const still = globeIn(year);
+      expect(still?.pictured).toBe(1);
+      for (const days of [-365000, 365000]) {
+        const pace = { days, nanoseconds: 0 };
+        const plan = planOf(known, { ...world.release.firstView, date, pace }, WINDOW);
+        const globe = plan.globes[0];
+        const coarse = plan.things.find(({ thing }) => thing === MAP.of)?.ball?.coarse;
+        expect(globe?.pictured).toBe(still?.pictured);
+        expect(globe?.picture?.come ?? 1).toBe(coarse?.come);
+      }
+    }
+  });
+
   test('comes in as fast with its coarse picture, and with the colour that it has from afar', () => {
     const ballIn = (year: number) => planIn(year).things.find(({ thing }) => thing === MAP.of)?.ball;
     for (const what of ['coarse', 'tone'] as const) {
