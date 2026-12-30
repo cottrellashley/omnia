@@ -2,10 +2,10 @@ import { isStill } from '../../contract/time/pace.ts';
 import type { Shown } from '../../engine/act/notices.ts';
 import { coordinates } from './attention.ts';
 import { byId, write } from './by-id.ts';
+import { destinations } from './destinations.ts';
 import { echoLesson } from './echo.ts';
 import { daylightLesson } from './lesson.ts';
 import type { Look } from './look.ts';
-import { portrait } from './portrait.ts';
 import { nearbyReadings, tileFocus } from './tile-state.ts';
 import './light.css';
 import './tile.css';
@@ -14,8 +14,8 @@ import { makeTabs } from './tabs.ts';
 const tools = {
   daylight: 'Daylight',
   echo: 'Light echo',
-  time: 'Time',
-  scale: 'Scale',
+  time: 'Time controls',
+  scale: 'Zoom controls',
   history: 'History',
   borders: 'Borders',
   find: 'Explore',
@@ -33,9 +33,8 @@ interface Actions {
 
 /** The overview, instruments, and articles share one window. Only the overview always tracks the picture. */
 export function setUpHome(actions: Actions) {
-  const draw = portrait();
+  const travel = destinations();
   const echo = echoLesson();
-  scaleShortcuts();
   const lesson = daylightLesson(actions.read);
   const tabs = makeTabs(() => {
     const active = !byId('daylight').hidden && !byId('pages').hidden;
@@ -136,14 +135,7 @@ export function setUpHome(actions: Actions) {
     const span = step?.width ?? notice.view.width;
     echo.width(span);
     home.toggleAttribute('data-ticking', !isStill(notice.view.pace));
-    const scenic = !!focus.sky;
-    home.toggleAttribute('data-sky', scenic);
-    const invite = byId('daylight-invite');
-    if (invite.hidden === scenic || byId('echo-invite').hidden !== scenic) {
-      invite.hidden = !scenic;
-      byId('echo-invite').hidden = scenic;
-    }
-    draw(span, focus.picture, !!step, focus.sky);
+    travel(notice, focus.over || look.picked ? id : undefined);
     if (subject !== id || title.textContent !== name) {
       subject = id;
       write(title, name);
@@ -167,24 +159,4 @@ function entry(id: string, title: string, read: (id: string) => void) {
   button.textContent = title;
   button.onclick = () => read(id);
   return button;
-}
-
-/** The existing menu owns persistence, placement and commands. Mirror its state
- * here so the two instruments can be shown or put away without leaving Home. */
-function scaleShortcuts() {
-  for (const kind of ['time', 'zoom']) {
-    const button = byId(`show-${kind}`);
-    const toggle = byId('on-world').querySelector<HTMLButtonElement>(`[data-world-scale="${kind}"]`);
-    if (!toggle) continue;
-    button.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
-      <path d="M2 12Q12 -1 22 12Q12 25 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="shut" d="M4 4L20 20"/>
-    </svg>`;
-    const reflect = () => {
-      button.setAttribute('aria-pressed', toggle.getAttribute('aria-pressed') ?? 'false');
-      button.title = toggle.title;
-    };
-    button.onclick = () => toggle.click();
-    new MutationObserver(reflect).observe(toggle, { attributes: true, attributeFilter: ['aria-pressed'] });
-    reflect();
-  }
 }

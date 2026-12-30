@@ -70,10 +70,18 @@
     <section id="pages" aria-label="Omnia" data-over-picture hidden>
       <div id="page-handle" role="toolbar" aria-label="Tile controls">
         <div id="page-tabs" role="tablist" aria-label="Open pages"></div>
-        <button id="new-tab" type="button" aria-label="New tab" title="Explore in a new tab (/)" aria-keyshortcuts="/ Control+k Meta+k">
-          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12"/></svg><span class="explore-title">Explore</span>
-        </button>
         <span class="handle-space"></span>
+        <fieldset id="dimensions" aria-label="Browse destinations">
+          <button type="button" id="browse-space" aria-controls="space-stops" aria-pressed="true">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.3"/><ellipse cx="10" cy="10" rx="9.8" ry="2.6" transform="rotate(-32 10 10)"/></svg>Space
+          </button>
+          <button type="button" id="browse-time" aria-controls="time-stops" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.1 6A8 8 0 1 1 2 11M2.5 2v4.5H7M10 5.8V10l3.5 2"/></svg>Time
+          </button>
+        </fieldset>
+        <button id="new-tab" type="button" aria-label="New tab" title="Explore in a new tab (/)" aria-keyshortcuts="/ Control+k Meta+k">
+          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12"/></svg><span class="explore-title">New tab</span>
+        </button>
         <button id="view-menu" type="button" aria-expanded="false" aria-controls="view-options" aria-label="Tile and view options" title="Tile and view options">
           <svg viewBox="0 0 18 18" aria-hidden="true"><path stroke-width="2.5" d="M3.5 9h.1M9 9h.1M14.5 9h.1"/></svg>
         </button>
@@ -83,48 +91,32 @@
       </div>
       <div id="tile-body">
         <section id="home" hidden>
-          <div class="portrait">
-            <canvas id="here-sky" aria-hidden="true" hidden></canvas>
-            <canvas id="here-space" aria-hidden="true"></canvas>
-            <div class="home-story">
-              <div class="in-view"><i></i><span id="attention-label">In view</span><span id="field"></span></div>
-              <h1><button type="button" id="open-pages"><span id="home-title">Omnia</span>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 10 10 2M3 2h7v7"/></svg>
-              </button></h1>
-            </div>
-            <div id="across" hidden><i></i></div>
-            <div class="horizon-note"><span id="here-hours"></span><span id="here-time"></span></div>
-            <input id="try-scene" aria-label="Try a different time in the illustration" type="range" min="0" max="1440" step="1"/>
-          </div>
-          <div id="invites">
-            <button id="daylight-invite" class="invitation" type="button" data-go="daylight" hidden>
-              <span><small id="daylight-label">Interactive lesson</small>Catch the midnight Sun</span>
-            </button>
-            <button id="echo-invite" class="invitation" type="button" data-go="echo" hidden>
-              <span><small id="echo-label">Interactive lesson</small>How far can light travel?</span>
-            </button>
-            <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" aria-hidden="true">
-              <circle cx="17" cy="17" r="15" opacity=".3"/><circle id="lesson-done" cx="17" cy="17" r="15" pathLength="100" transform="rotate(-90 17 17)"/>
-              <path d="M11 17h11m-5-5 5 5-5 5"/>
-            </svg>
-          </div>
-          <div id="measurements">
-            <div>
-              <button id="home-time" type="button" aria-controls="time-page">
-                <span class="reading-label">Time</span>
-                <span><span id="home-date"></span><span id="home-speed"></span></span>
+          <div id="readout">
+            <div id="attention">
+              <svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.3" fill="none" aria-hidden="true">
+                <circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="1.5" fill="currentColor"/><path d="M10 0v5m0 10v5M0 10h5m10 0h5"/>
+              </svg>
+              <span id="attention-label">In view</span>
+              <button type="button" id="open-pages"><span id="home-title">Omnia</span>
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 10 10 2M3 2h7v7"/></svg>
               </button>
-              <button id="show-time" type="button" aria-controls="world-time" aria-label="Time scale on the world"></button>
+              <span id="field"></span>
             </div>
-            <div>
-              <button id="home-scale" type="button" aria-controls="scale-page">
-                <span class="reading-label">Zoom</span>
+            <div id="destination" hidden><span id="verb"></span><strong id="stop-name"></strong><span id="stop-value"></span></div>
+            <div id="instruments">
+              <button id="home-scale" type="button" aria-controls="scale-page" title="Adjust zoom">
+                <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5v8m14-8v8M2 9h14M5 7 3 9l2 2m8-4 2 2-2 2"/></svg>
                 <span id="home-width"></span>
               </button>
-              <button id="show-zoom" type="button" aria-controls="world-zoom" aria-label="Zoom scale on the world"></button>
+              <button id="home-time" type="button" aria-controls="time-page" title="Adjust time">
+                <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M9 4.5V9l3 1.7"/></svg>
+                <span id="home-date"></span><span id="home-speed"></span>
+              </button>
             </div>
           </div>
-          <div id="context"><h2>Related</h2><div id="connections"></div></div>
+          <nav id="space-stops" class="stops" aria-label="Travel by scale"></nav>
+          <nav id="time-stops" class="stops" aria-label="Travel by date" hidden></nav>
+          <input type="range" id="time-window" aria-label="Browse moments" aria-controls="time-stops" min="0" value="0" hidden/>
         </section>
         <section id="find" hidden>
           <div class="query">
@@ -132,22 +124,33 @@
             <input id="find-words" type="search" role="combobox" aria-label="Search the world and pages" aria-autocomplete="list" aria-controls="found" aria-expanded="false" placeholder="Find a place, time or subject" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false"/>
           </div>
           <div id="index">
-            <h2>World</h2>
+            <h2>Controls</h2>
             <div class="index-pair">
-              <button type="button" data-go="time">Time</button>
-              <button type="button" data-go="scale">Scale</button>
-              <button id="history" type="button" aria-controls="history-page" hidden>History</button>
-              <button id="borders" type="button" aria-controls="borders-page" hidden>Borders</button>
+              <button type="button" data-go="time">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14M5 21h14M7 3c0 11 10 7 10 18M17 3c0 11-10 7-10 18M9 7h6m-6 11h6"/></svg>Time
+              </button>
+              <button type="button" data-go="scale">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3.5"/><path d="m15 15 6 6"/></svg>Zoom
+              </button>
+              <button id="history" type="button" aria-controls="history-page" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-6 9 6zM6 12v6m4-6v6m4-6v6m4-6v6M3 21h18"/></svg>History
+              </button>
+              <button id="borders" type="button" aria-controls="borders-page" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zm7-3v15m6-12v15"/></svg>Borders
+              </button>
             </div>
-            <h2>Learn</h2>
-            <button type="button" data-go="daylight">Catch the midnight Sun</button>
-            <button type="button" data-go="echo">How far can light travel?</button>
+            <div id="context"><h2>Nearby pages</h2><div id="connections"></div></div>
+            <h2>Pages</h2>
             <button type="button" id="follow-view">Follow the view</button>
             <button type="button" id="page-library-button">Browse all pages</button>
             <button type="button" id="guide-open" data-go="guide" aria-keyshortcuts="?">How to explore</button>
-            <h2>Visit</h2>
+            <details id="experiments"><summary>Experiments</summary>
+              <button type="button" data-go="daylight">Catch the midnight Sun</button>
+              <button type="button" data-go="echo">How far can light travel?</button>
+            </details>
           </div>
           <div id="read-results" hidden></div>
+          <h2 id="visit">Visit</h2>
           <div id="found" role="listbox" aria-label="Destinations and readings"></div>
           <p id="finding" role="status" hidden>Searching…</p>
           <p id="none-found" role="status" hidden>No matches. Try a shorter name.</p>
@@ -169,14 +172,12 @@
             <dd>Drag to turn. Pinch or scroll to zoom. Use the arrows or the + and − keys on the world.</dd>
             <dt>Open another page</dt>
             <dd>Choose + to search or browse. Select a name to read, or a destination to travel. In an article, hold ⌘ or Ctrl when following a link to open a separate tab.</dd>
-            <dt>Explore time and scale</dt>
-            <dd>Select a measurement on Home. Space plays or pauses the world. The eyes beside Time and Zoom show or hide each scale. You can also use the ••• menu.</dd>
-            <dt>Try the illustration</dt>
-            <dd>Drag across the picture in Home, or focus it and use the arrows. Preview daylight at a place or trace a beam of light across the current width. Release to return to the live reading. The title opens a reading tab.</dd>
+            <dt>Explore space and time</dt>
+            <dd>Choose Space or Time on Home. Point or use the arrow keys to preview a stop. Click or press Enter to travel. The current name opens its page. The width and date open their controls. The ••• menu shows or hides each scale.</dd>
             <dt>Pick a place</dt>
             <dd>Point at a name or the globe to preview it. Click to keep the selection on Home. Double-click to fly there. Escape releases a selection.</dd>
             <dt>Keep your place</dt>
-            <dd>Minimise the tile to see the whole world. Select its title to resume. Drag the top edge to move the tile or double-click to expand it.</dd>
+            <dd>Minimise the tile to see the whole world. Select its title to resume. Drag the tab bar to move the tile or double-click to expand it.</dd>
           </dl>
         </section>
         <section id="credits" hidden>
@@ -187,21 +188,27 @@
       <div id="view-options" hidden>
         <fieldset id="tab-list" aria-label="Open tabs"></fieldset>
         <fieldset id="on-world" aria-label="On the world">
-          <button type="button" data-world-scale="time">Time scale</button>
-          <button type="button" data-world-scale="zoom">Zoom scale</button>
+          <legend>On the world</legend>
+          <button id="show-time" type="button" data-world-scale="time">Time scale</button>
+          <button id="show-zoom" type="button" data-world-scale="zoom">Zoom scale</button>
         </fieldset>
         <fieldset id="layouts" aria-label="Tile position">
+          <legend>Tile position</legend>
           <button type="button" data-layout="tile">Compact</button>
           <button type="button" data-layout="free">Float</button>
           <button type="button" data-layout="left">Left</button>
           <button type="button" data-layout="right">Right</button>
           <button type="button" data-layout="full">Full screen</button>
         </fieldset>
-        <label for="themes">World style</label>
-        <select id="themes"></select>
-        <button id="copy" type="button">Copy view link</button>
-        <button type="button" data-go="guide">How to explore</button>
-        <button type="button" data-go="credits">Sources and credits</button>
+        <div class="appearance">
+          <label for="themes">World style</label>
+          <select id="themes"></select>
+          <button id="copy" type="button">Copy view link</button>
+        </div>
+        <div class="reference">
+          <button type="button" data-go="guide">How to explore</button>
+          <button type="button" data-go="credits">Sources and credits</button>
+        </div>
       </div>
     </section>
   </body>

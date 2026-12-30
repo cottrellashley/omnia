@@ -228,17 +228,93 @@ describe('a link', { timeout: PATIENCE }, () => {
 });
 
 describe('round the picture', { timeout: PATIENCE }, () => {
-  test('the tile shortcuts and the menu agree when either scale is added or removed', async () => {
+  test('Home previews a row of destinations and travels only on Enter or a click', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
     await untilLinked(page, isAsWide(FIRST.width));
     const view = new URL(page.url()).hash;
     await page.click('#home-open');
+    const steps = await page.locator('#steps-around button').allTextContents();
+    const stops = page.locator('#home #space-stops button');
+    expect(steps).toHaveLength(4);
+    await until(() => stops.count()).toBe(steps.length);
+    const horizontal = await stops.evaluateAll((all) => {
+      const boxes = all.map((button) => button.getBoundingClientRect());
+      return boxes.every(({ left, top, bottom, width }, at) => {
+        const previous = boxes[at - 1];
+        return (
+          width > 0 && (!previous || (left > previous.left && top < previous.bottom && bottom > previous.top))
+        );
+      });
+    });
+    expect(horizontal).toBe(true);
+    const current = () =>
+      stops.evaluateAll((all) => all.map((button) => button.matches('[aria-pressed=true]')));
+    expect(await current()).toEqual([false, false, false, true]);
+    await stops.first().hover();
+    await untilSaid(page, { 'stop-name': steps[0] ?? '', ...saidOf('one', FIRST) });
+    await stops.nth(1).focus();
+    await page.keyboard.press('ArrowLeft');
+    expect(await stops.first().evaluate((button) => button === document.activeElement)).toBe(true);
+    expect(await current()).toEqual([false, false, false, true]);
+    await untilSaid(page, { ...saidOf('one', FIRST), settled: 'It is settled.' });
+    expect(new URL(page.url()).hash).toBe(view);
+
+    await page.keyboard.press('Enter');
+    await untilSaid(page, { title: steps[0] ?? '', settled: 'It is settled.', chosen: FIRST.chosen });
+    await until(current).toEqual([true, false, false, false]);
+    await stops.last().click();
+    await untilSaid(page, { title: steps.at(-1) ?? '', settled: 'It is settled.' });
+    await until(current).toEqual([false, false, false, true]);
+  });
+
+  test('Home switches between places and moments and visits the chosen date', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await untilLinked(page, isAsWide(FIRST.width));
+    const view = new URL(page.url()).hash;
+    await page.click('#home-open');
+    expect(await page.isVisible('#space-stops')).toBe(true);
+    expect(await page.isVisible('#time-stops')).toBe(false);
+    await page.click('#browse-time');
+    expect(await page.isVisible('#space-stops')).toBe(false);
+    const names = () => page.locator('#moments button').allTextContents();
+    await until(names).toContain('The collision');
+    const moments = await names();
+    const stops = page.locator('#home #time-stops button');
+    await until(() => stops.count()).toBe(moments.length);
+    const collision = stops.nth(moments.indexOf('The collision'));
+    await collision.hover();
+    await untilSaid(page, { 'stop-name': 'The collision', ...saidOf('one', FIRST) });
+    await collision.focus();
+    await page.click('#browse-space');
+    expect(await page.isVisible('#space-stops')).toBe(true);
+    expect(await page.isVisible('#time-stops')).toBe(false);
+    await untilSaid(page, saidOf('one', FIRST));
+    expect(new URL(page.url()).hash).toBe(view);
+
+    await page.click('#browse-time');
+    await collision.click();
+    await untilSaid(page, { happens: 'The collision', pace: 'It stands still.' });
+    const changed = await untilLinked(page, ({ date }) => compareDates(date, FIRST.date) < 0);
+    expect(changed.width).toBe(FIRST.width);
+    expect(changed.chosen).toBe(FIRST.chosen);
+  });
+
+  test('the tile menu follows both scales when they are removed from the world', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await untilLinked(page, isAsWide(FIRST.width));
+    const view = new URL(page.url()).hash;
+    await unfold(page);
+    expect(await page.locator('#home [aria-controls^="world-"]').count()).toBe(0);
     const check = async (kind: 'time' | 'zoom', on: boolean) => {
       await until(() => page.isVisible(`#world-${kind}`)).toBe(on);
-      expect(await page.getAttribute(`#show-${kind}`, 'aria-pressed')).toBe(String(on));
       const menu = page.locator(`#on-world [data-world-scale="${kind}"]`);
+      expect(await menu.getAttribute('id')).toBe(`show-${kind}`);
       expect(await menu.getAttribute('aria-pressed')).toBe(String(on));
+      const tool = page.locator(`#tile-body [data-world-scale="${kind}"]`);
+      expect(await tool.getAttribute('aria-pressed')).toBe(String(on));
       expect(new URL(page.url()).hash).toBe(view);
     };
     await check('time', false);
@@ -246,6 +322,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await page.click('#show-time');
     await check('time', true);
     await check('zoom', false);
+    if (!(await page.isVisible('#show-zoom'))) await unfold(page);
     await page.click('#show-zoom');
     await check('zoom', true);
     await page.click('#world-time-remove');
@@ -253,7 +330,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await check('zoom', true);
     await page.click('#world-zoom-remove');
     await check('zoom', false);
-    await unfold(page);
+    if (!(await page.isVisible('#show-time'))) await unfold(page);
     await page.click('#on-world [data-world-scale="time"]');
     await check('time', true);
   });
@@ -263,7 +340,9 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
     await untilLinked(page, isAsWide(FIRST.width));
     const view = new URL(page.url()).hash;
-    await fromHome(page, 'echo-invite');
+    await fromHome(page, 'new-tab');
+    await page.click('#experiments summary');
+    await page.click('#index [data-go=echo]');
     expect(await page.getAttribute('#tab-echo', 'aria-selected')).toBe('true');
     expect(await page.isVisible('#echo')).toBe(true);
     expect(new URL(page.url()).hash).toBe(view);
@@ -301,6 +380,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilLinked(page, isAsWide(FIRST.width));
     const view = new URL(page.url()).hash;
     await fromHome(page, 'new-tab');
+    await page.click('#experiments summary');
     await page.click('#index [data-go=daylight]');
     expect(new URL(page.url()).searchParams.get('page')).toBe('daylight');
     await page.click('#light-choices button:first-child');
@@ -1193,7 +1273,7 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     await untilSaid(page, { 'page-title': 'Home' });
     expect(await page.getAttribute('#page-follow', 'aria-pressed')).toBe('false');
     expect(await page.locator('.reading').count()).toBe(2);
-    await page.click('#tab-home');
+    await fromHome(page, 'new-tab');
     const nearby = page.locator('#connections button[data-entry]').first();
     const id = await nearby.getAttribute('data-entry');
     expect(id).not.toBe(FIRST.chosen);

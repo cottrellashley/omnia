@@ -1,6 +1,7 @@
 /** Where the website sits over the world. On a narrow screen the two sides become top and bottom. */
 export type Mode = 'tile' | 'left' | 'right' | 'full' | 'free';
 export const STACK_AT = 700;
+export const WIDE_AT = 920;
 
 /** On a phone in landscape keep the whole height for the page. */
 export const stacked = () => innerWidth < STACK_AT && (innerWidth < 520 || innerHeight >= 420);
@@ -31,8 +32,22 @@ function fitted(box?: Box): Box {
   };
 }
 
-function boxOf(mode: Mode, free?: Box): Box {
+function boxOf(mode: Mode, free?: Box, home = false): Box {
   if (mode === 'tile') {
+    // Keep the bottom bar in place when the visitor opens a reading on a wide screen.
+    if (home || innerWidth >= WIDE_AT) {
+      const width = Math.min(944, innerWidth - (innerWidth < 600 ? 16 : 56));
+      const gap = Math.min(innerHeight / 12, innerWidth < 600 ? 56 : 34);
+      const height = Math.min(
+        innerHeight - gap - 8,
+        home
+          ? width < 680
+            ? 222
+            : between(Math.round(innerHeight * 0.26) - gap - 10, 148, 204)
+          : Math.max(374, Math.round(innerHeight * 0.48)),
+      );
+      return { left: (innerWidth - width) / 2, top: innerHeight - gap - height, width, height };
+    }
     if (stacked()) return boxOf('right');
     if (innerWidth < STACK_AT) return boxOf('left');
     const gap = Math.min(24, Math.round(innerWidth * 0.018), Math.round(innerHeight * 0.035));
@@ -111,7 +126,7 @@ export function placement(host: HTMLElement, handle: HTMLElement, onChange: (mod
   }
 
   function resize() {
-    box = boxOf(choice.mode, choice.free);
+    box = boxOf(choice.mode, choice.free, host.dataset.home !== undefined);
     if (choice.mode === 'free') choice.free ??= box;
     const { left, top, width, height } = box;
     Object.assign(host.style, {
@@ -143,7 +158,7 @@ export function placement(host: HTMLElement, handle: HTMLElement, onChange: (mod
         // Keep the same share of the title under the pointer when pulling a window out of a half.
         start = fitted(choice.free);
         start.left = x - ((x - box.left) / box.width) * start.width;
-        start.top = box.top;
+        start.top = box.top + box.height - start.height;
       }
       drag = { id, x, y, edge, start };
       place.setPointerCapture(id);

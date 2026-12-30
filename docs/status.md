@@ -28,7 +28,7 @@ Choose [Borders](handoff/borders.md) and **3400 BC** to start in Sumer. In **Fin
 
 [Map a life](handoff/geography.md) in History or open a local file. Try **The changing District** and **Battle at the ford · Fiction**. [Contribution routes](handoff/contributions.md) distinguish a file in one tab, a reviewed publication and a change to physical behaviour. There is no public upload service.
 
-**[Exploring the world](handoff/explorer.md).** Home follows the view, pointer and selection. Drag across the illustration inside the tile to preview daylight or measure a light path. **Catch the midnight Sun** and **How far can light travel?** keep their own clocks and progress. Readings, lessons and controls stay open as tabs. The eyes next to **Time** and **Zoom** add or remove the two scales independently. **+** opens Explore for search, lessons, the library, History and Borders. Press **/** to search or **?** for help.
+**[Exploring the world](handoff/explorer.md).** The [local tile redesign](log/2026-12-30-tile-navigation.md) opens a row of destinations in **Space** and **Time**. Point to preview, then choose a destination to travel. The name, width and date open separate tabs. **…** toggles each world scale. **New tab** opens search, nearby pages, the library, controls and existing experiments. Press **/** to search or **?** for help.
 
 [Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Taking the book full screen preserves the size of the view behind it. Four science lessons, Franklin, Saratoga and Alliances share a searchable library. Try the seasons figure or the two seals of the 1778 treaty. From a brick, a History visit pulls back to the map before changing the date.
 

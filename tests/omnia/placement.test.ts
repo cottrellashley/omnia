@@ -68,7 +68,7 @@ function opened() {
 
 test('the halves share the screen across or down, and full leaves no gutter', () => {
   const site = opened();
-  expect(site.box()).toEqual([22, 22, 317, 484]);
+  expect(site.box()).toEqual([128, 382, 944, 384]);
   expect(site.host.dataset.mode).toBe('tile');
   site.set('right');
   expect(site.box()).toEqual([604, 8, 588, 784]);
@@ -87,6 +87,25 @@ test('the halves share the screen across or down, and full leaves no gutter', ()
   expect(site.box()).toEqual([0, 0, 390, 800]);
   site.title.send('dblclick');
   expect(site.modes).toEqual(['tile', 'right', 'left', 'right', 'full', 'right']);
+});
+
+test('Home and the workspace share a bottom edge on desktop and keep explicit docking on a phone', () => {
+  const site = opened();
+  site.host.dataset.home = '';
+  site.resize();
+  expect(site.box()).toEqual([128, 602, 944, 164]);
+  delete site.host.dataset.home;
+  site.resize();
+  expect(site.box()).toEqual([128, 382, 944, 384]);
+  screen(390, 844);
+  site.host.dataset.home = '';
+  site.resize();
+  expect(site.box()).toEqual([8, 566, 374, 222]);
+  site.set('left');
+  expect(site.box()).toEqual([8, 8, 374, 410]);
+  delete site.host.dataset.home;
+  site.resize();
+  expect(site.box()).toEqual([8, 8, 374, 410]);
 });
 
 test('the compact page shares the height on a portrait phone and uses a side in landscape', () => {

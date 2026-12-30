@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { signalAt, travelTime } from '../../apps/omnia/flash.ts';
 import type { Look } from '../../apps/omnia/look.ts';
-import { nearbyReadings, tileFocus } from '../../apps/omnia/tile-state.ts';
+import { nearbyReadings, scaleOffset, tileFocus } from '../../apps/omnia/tile-state.ts';
 import { LIGHT_YEAR } from '../../apps/omnia/words.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
@@ -93,4 +93,18 @@ test('the mirror sends the pulse back at the same speed and it stops at its sour
     }
     expect(signalAt(share, 3)).toEqual({ position: 0, done: true, returning: true, distance: share * 2 });
   }
+});
+
+test('the moving mark meets halfway on a log scale and stops at a change of place', () => {
+  const path: Around[] = [
+    { thing: 'far', name: 'Far', width: 10000 },
+    { thing: 'near', name: 'Near', width: 1 },
+    { thing: 'away', name: 'Away', width: 0.1, isElsewhere: true },
+  ];
+  expect(scaleOffset(path, 0, 1e5)).toBe(0);
+  expect(scaleOffset(path, 0, 1e3)).toBeCloseTo(0.25);
+  expect(scaleOffset(path, 0, 100)).toBeCloseTo(1 + scaleOffset(path, 1, 100));
+  expect(scaleOffset(path, 1, 1)).toBe(0);
+  expect(scaleOffset(path, 1, 0.2)).toBe(0);
+  expect(scaleOffset([], -1, 1)).toBe(0);
 });

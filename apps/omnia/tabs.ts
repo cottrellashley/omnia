@@ -1,5 +1,5 @@
 import { byId, write } from './by-id.ts';
-import { type Mode, placement, STACK_AT, stacked } from './pages/placement.ts';
+import { type Mode, placement, STACK_AT, stacked, WIDE_AT } from './pages/placement.ts';
 
 interface Page {
   tab: HTMLButtonElement;
@@ -40,13 +40,18 @@ export function makeTabs(changed: () => void) {
       button.setAttribute('aria-pressed', String(name === mode));
     }
     universe.inert = !host.hidden && mode === 'full';
-    if (host.hidden || mode === 'free' || (mode === 'tile' && innerWidth >= STACK_AT))
+    if (
+      host.hidden ||
+      mode === 'free' ||
+      (mode === 'tile' && (selected === 'home' || innerWidth >= STACK_AT))
+    )
       delete universe.dataset.dock;
     else if (mode !== 'full') universe.dataset.dock = mode === 'tile' ? (vertical ? 'right' : 'left') : mode;
   }
   const position = placement(host, byId('page-handle'), layout);
   function showOptions(on: boolean) {
     options.hidden = !on;
+    body.inert = on;
     menu.setAttribute('aria-expanded', String(on));
     if (!on) return;
     // A long row can be scrolled, or reached directly by its full titles.
@@ -94,7 +99,25 @@ export function makeTabs(changed: () => void) {
     if (selected !== id) previous = [selected, ...previous.filter((key) => key !== id && key !== selected)];
     selected = id;
     showOptions(false);
+    const rise =
+      !host.hidden &&
+      host.hasAttribute('data-home') &&
+      id !== 'home' &&
+      position.mode() === 'tile' &&
+      innerWidth >= WIDE_AT &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const from = rise ? host.offsetHeight : 0;
+    host.toggleAttribute('data-home', id === 'home');
+    position.resize();
     host.hidden = false;
+    if (rise)
+      host.animate(
+        [
+          { clipPath: `inset(${host.offsetHeight - from}px 0 0 round 24px)` },
+          { clipPath: 'inset(0 round 24px)' },
+        ],
+        { duration: 245, easing: 'cubic-bezier(.19,.72,.19,1)' },
+      );
     resume.hidden = true;
     layout(position.mode());
     for (const [key, page] of pages) {
@@ -146,8 +169,18 @@ export function makeTabs(changed: () => void) {
     const page: Page = { tab, panel, label, close };
     item.append(tab);
     if (id === 'home') {
-      const symbol = document.createElement('i');
-      symbol.className = 'orbit';
+      const symbol = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      symbol.setAttribute('viewBox', '0 0 32 32');
+      for (let turn = 0; turn < 180; turn += 24) {
+        const orbit = document.createElementNS(symbol.namespaceURI, 'ellipse');
+        orbit.setAttribute('cx', '16');
+        orbit.setAttribute('cy', '16');
+        orbit.setAttribute('rx', '7');
+        orbit.setAttribute('ry', '14');
+        orbit.setAttribute('transform', `rotate(${turn} 16 16)`);
+        symbol.append(orbit);
+      }
+      symbol.id = 'omnia-mark';
       symbol.setAttribute('aria-hidden', 'true');
       tab.append(symbol);
     } else {
@@ -167,7 +200,7 @@ export function makeTabs(changed: () => void) {
   }
   function open(id: string, name: string, panel: HTMLElement, close: () => void, focus = true) {
     const page = pages.get(id) ?? add(id, panel, close);
-    write(page.label, name.replace(/^The /, ''));
+    write(page.label, id === 'home' ? 'Omnia' : name.replace(/^The /, ''));
     page.tab.title = name;
     page.tab.setAttribute('aria-label', name);
     if (page.dismiss) page.dismiss.setAttribute('aria-label', `Close ${name}`);
@@ -228,6 +261,6 @@ export function makeTabs(changed: () => void) {
   byId('page-close').onclick = minimise;
   resume.onclick = () => select(selected);
   open('home', 'Home', byId('home'), () => {}, false);
-  if (innerWidth < 1080 || innerHeight < 550) minimise();
+  if (innerHeight < 550 || (innerWidth >= STACK_AT && innerWidth < WIDE_AT && innerHeight < 650)) minimise();
   return { open, remove, active, rest, has: (id: string) => pages.has(id) };
 }

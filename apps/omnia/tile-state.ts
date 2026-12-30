@@ -1,4 +1,4 @@
-import type { Shown } from '../../engine/act/notices.ts';
+import type { Around, Shown } from '../../engine/act/notices.ts';
 import { coordinates } from './attention.ts';
 import { solarMoment } from './daylight.ts';
 import type { Look } from './look.ts';
@@ -74,4 +74,15 @@ export function nearbyReadings(notice: Pick<Shown, 'around' | 'view'>, id: strin
     if (chapter) add(key, chapter.name);
   }
   return [...choices];
+}
+
+/** Offset in stops from the current miniature. A flight crosses each order of
+ * magnitude at the same rate. Never interpolate through a different place. */
+export function scaleOffset(around: readonly Around[], index: number, width: number): number {
+  const here = around[index];
+  if (!here || width === here.width) return 0;
+  const direction = width < here.width ? 1 : -1;
+  const next = around[index + direction];
+  if (!next || next.isElsewhere || direction * (here.width - next.width) <= 0) return 0;
+  return direction * Math.min(1, Math.log(width / here.width) / Math.log(next.width / here.width));
 }

@@ -2,7 +2,7 @@
   position: absolute;
   pointer-events: none;
   z-index: 2;
-  top: 41px;
+  top: 0;
   left: 50%;
   transform: translateX(-50%);
   width: max-content;

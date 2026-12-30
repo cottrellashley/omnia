@@ -100,9 +100,7 @@ export function echoLesson() {
     show();
   }
   function progress() {
-    byId('invites').style.setProperty('--echo', String((step - 1) * 50));
     write(byId('echo-step'), step === 3 ? 'Free play' : `Lesson  ·  ${step} / 2`);
-    write(byId('echo-label'), step === 3 ? 'Lesson complete · Free play' : `Resume lesson · ${step} / 2`);
     answers.hidden = step !== 1;
     mirror.disabled = step === 1;
     next.hidden = true;
