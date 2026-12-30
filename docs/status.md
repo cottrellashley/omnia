@@ -10,6 +10,8 @@ Last updated: 30 December 2026.
 
 ## Now
 
+**[Regional discovery experiment](handoff/scale-out.md)** checks a fourth fictional district and a separate spatial and temporal lookup. The lookup runs only in tests. Public Earth still uses the existing directory.
+
 **[City behaviour experiment](handoff/city-behaviours.md)** on the local branch uses three invented districts to test shared rules for buildings, streets and activity. The public world is unchanged. Street detail stays local in the sampled plans. Adding distant places still increases the shared directory cost.
 
 **[World modules](handoff/world-modules.md)** add the Chicago Loop, Wicker Park, Muir Inlet and ancient Lake Bonneville. Search for a district or a dated event. [Page counts](measurements/README.md#module-scale) distinguish the synthetic scaling tests from these limited surveys.

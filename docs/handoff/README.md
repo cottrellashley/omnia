@@ -178,6 +178,7 @@ They were gathered into `main` on 29 December 2026, and all the work that they t
 | [contributions.md](contributions.md) | Which changes need a file, a publication review, a recipe or engine work |
 | [history.md](history.md) | From an event in the world to an idea in Pages |
 | [city-behaviours.md](city-behaviours.md) | How city folders share rules, time and loading |
+| [scale-out.md](scale-out.md) | Adding a fourth district and testing geographic selection before a bulk import |
 | [geography.md](geography.md) | Map a life and add a route, line or changing area as data |
 | [borders.md](borders.md) | Follow territories back to Sumer, read the evidence and update the atlas |
 | [pages.md](pages.md) | Read alongside the universe, pin an article, or add an interactive lesson |

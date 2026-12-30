@@ -1,5 +1,6 @@
 import { integer, offsets, survey } from '../district.ts';
 import { fields, items, type Kind, keyOf, year } from '../kind.ts';
+import { occupancy } from '../occupancy.ts';
 import { type Period, type Surface, streetActivity, streetLayers } from '../streets.ts';
 
 /** No inferred predecessor or motor era. Each activity and building has its own dates. */
@@ -44,6 +45,7 @@ const district: Kind = (part) => {
   if (!changes.length) throw new Error('Give the initial street surface.');
   if ((row.walkers !== undefined || row.lamps !== undefined) && !roads.some((r) => r.width >= 6))
     throw new Error('Walkers and lamps need a street at least six metres wide.');
+  const occupied = occupancy();
   const keys = new Set<string>();
   const buildings = plots.flatMap((plot) => {
     const record = fields(plot, ['key', 'versions']);
@@ -62,8 +64,10 @@ const district: Kind = (part) => {
       if (!style) throw new Error('Choose a style by its number, starting at zero.');
       const count = integer(v.storeys);
       if (count <= 0) throw new Error('Give each building a positive storey count.');
+      const outline = offsets(v.outline, 3, across);
+      occupied.add(key, outline, life);
       return {
-        outline: offsets(v.outline, 3, across),
+        outline,
         yards: items(v.yards ?? []).map((y) => offsets(y, 3, across)),
         style: style.name,
         height: count * (style.floor ?? 3),
@@ -72,6 +76,7 @@ const district: Kind = (part) => {
       };
     });
   });
+  occupied.check();
   return records(
     buildings,
     streetLayers(roads, changes, until),

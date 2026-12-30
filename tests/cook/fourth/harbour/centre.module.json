@@ -1,0 +1,61 @@
+{
+  "module": "test-harbour",
+  "version": 1,
+  "of": "block:one/home",
+  "sources": [
+    {
+      "key": "test",
+      "title": "A fictional quay on the teaching globe",
+      "credit": "Made up for testing",
+      "licence": "Made up for testing"
+    }
+  ],
+  "parts": [
+    {
+      "key": "centre",
+      "use": "district/2",
+      "evidence": { "test": "made up" },
+      "data": {
+        "name": "Test Harbour",
+        "centre": [-10, 29],
+        "elevation": 0,
+        "across": 400,
+        "start": 1800,
+        "styles": ["houses/row", "houses/loft"],
+        "plots": [
+          {
+            "key": "quay",
+            "versions": [
+              {
+                "from": 1830,
+                "until": 1950,
+                "style": 0,
+                "storeys": 3,
+                "outline": [120, 120, 250, 120, 250, 240, 120, 240]
+              },
+              { "from": 1960, "style": 1, "storeys": 7, "outline": [100, 100, 300, 100, 300, 250, 100, 250] }
+            ]
+          }
+        ],
+        "streets": [[80, 1, [-1000, 0, 1000, 0]]],
+        "surfaces": [{ "from": 1800, "kind": "track" }, { "from": 1910, "kind": "asphalt" }],
+        "traffic": { "side": "right", "from": 1925, "until": 1995 }
+      }
+    },
+    {
+      "key": "history",
+      "use": "events/1",
+      "evidence": { "test": "made up" },
+      "data": [
+        {
+          "key": "fair",
+          "name": "Test Harbour quay fair (made up)",
+          "start": 1955,
+          "ground": [-10, 29],
+          "width": 250,
+          "rank": 49
+        }
+      ]
+    }
+  ]
+}

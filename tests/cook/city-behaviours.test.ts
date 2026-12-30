@@ -145,3 +145,48 @@ test('a time-limited survey ends its last building, paving and walkers together,
     expect(present(end)(record)).toBe(false);
   }
 });
+
+test('an identical ground plot cannot be occupied twice, even when redrawn from another corner', () => {
+  const module = source.find((f) => f.path.endsWith('nyc/centre.module.json'));
+  if (!module) throw new Error('No survey.');
+  const data = JSON.parse(module.text);
+  const plots = data.parts[0].data.plots;
+  const copy = {
+    key: 'second',
+    versions: [{ ...plots[0].versions[0], outline: [225, 225, 225, 125, 125, 125, 125, 225] }],
+  };
+  plots.push(copy);
+  const expand = () =>
+    expandedRecipes([
+      ...source.filter((f) => f.path.endsWith('.assets.json')),
+      { ...module, text: JSON.stringify(data) },
+    ]);
+  expect(expand).toThrow(/same footprint/);
+  // A new owner can occupy the same space at the exact instant the previous one leaves.
+  copy.versions[0].from = 1950;
+  copy.versions[0].until = 1960;
+  plots[0].versions.pop();
+  expect(() => expand()).not.toThrow();
+});
+
+test('road geometry can remain while only sufficiently wide routes carry cars', () => {
+  const module = source.find((f) => f.path.endsWith('nyc/centre.module.json'));
+  if (!module) throw new Error('No survey.');
+  const data = JSON.parse(module.text);
+  const streets = data.parts[0].data.streets;
+  streets.push(
+    [1, 1, [-1000, 500, 1000, 500]],
+    [20, 0, [-1000, 800, 1000, 800]],
+    [20, 1, [-1000, 1200, 1000, 1200]],
+  );
+  const copy = expandedRecipes([
+    ...source.filter((f) => f.path.endsWith('.assets.json')),
+    { ...module, text: JSON.stringify(data) },
+  ]);
+  const ground = worldIn([...filesOf('one'), materials, ...copy]).parts.find(
+    (p) => p.kind === 'ground' && p.of === 'block:test-nyc/centre/district',
+  );
+  if (ground?.kind !== 'ground') throw new Error('No district.');
+  expect(ground.layers.find((l) => l.name === 'carriageways')?.shapes).toHaveLength(4);
+  expect(ground.crowds.find((c) => c.name === 'traffic')?.groups).toHaveLength(3);
+});

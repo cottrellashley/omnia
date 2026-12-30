@@ -114,3 +114,32 @@ Each pair gives requested object pages and their compressed bytes in the three-d
 The control covers 250 m at 110° E, 30° S in 2026. Its dependencies grow by 474 bytes even though it asks for no object pages. Of the increase, 335 bytes come from the planet’s shared list of children (923 to 1,258 bytes, two entries to five), 77 from its system and 65 from the root directory. The outermost page shrinks by three bytes. The tile directory, tile, climate and galaxy page have the same sizes. The JSON includes the breakdown for each view.
 
 The [separate 500-district experiment](#districts) uses different content and a different control width. It also shows why counting pages alone misses the cost of shared data. Neither exercise predicts the cost of a full city.
+
+## Testing regional discovery
+
+30 December 2026. Local experiment on the teaching world, with Node 22.20.0. [Scope and release limits](../handoff/scale-out.md). These are structural sizes and counts.
+
+Re-running [the existing planner experiment](../../tests/cook/scale-modules.ts) with no extra districts and then 500 increased the fixed distant plan from 25,984 to 39,984 compressed bytes. Both contained eight pages. Each plan included all of its existing dependencies. The separate prototype below measures **only finding the relevant stationary district entries**, with no imagery, material tiles, object pages, global labels or network overhead.
+
+| Synthetic districts | One flat child list, packed bytes | Heading array, raw JSON bytes | Distant discovery, packed bytes | Local discovery, packed bytes | Local entries examined |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 592 | 78 | 177 | 769 | 1 |
+| 100 | 2,510 | 8,787 | 209 | 1,706 | 25 |
+| 500 | 9,571 | 44,081 | 211 | 2,683 | 31 |
+| 5,000 | 84,043 | 410,481 | 414 | 6,272 | 22 |
+
+The two flat columns are different representations. Do not add them or compare either to a full download. At 5,000 the raw heading array alone exceeds the existing 256 KiB directory-page allowance. No full 5,000-district world was published. The prototype read actual generated module inputs and built the discovery pages from their outsides. The first 500 fixtures retain their original coordinates. Subsequent groups extend eastward without crossing the pole.
+
+At a 1 km search radius, 250 m camera width and 6,371 km globe radius the distant control at 110° E, 30° S examined zero child entries for all four counts. The local query centred on 5° W, 24° N. Both include the compressed parent descriptors. With 5,000 districts the local query needed two additional pages in two rounds, and the far query needed none. A repeat with the same cache asked for no more pages. This layout spends more storage. Its 230 files take 252,002 packed bytes before the 414-byte header. The largest file takes 9,528 bytes. A full sweep to prove membership reads them all. The shared runtime cache has only 32 slots for these and other types. This is a blocker for treating the prototype as a production replacement.
+
+The [replay](../../tests/cook/regions/replay.ts) compared 90 teaching views at ground, regional and globe widths and then repeated them in reverse. All 180 completed plans matched the eager reference. Only the experimental regional cache starts empty in the forward pass. Ordinary dependencies remain available. The adapter applies a three-width test radius and the existing heading influence distance to four stationary districts. It retains direct access to the original directory. This is a view equivalence test, not a measurement of a new release or proof for arbitrary cameras.
+
+Run from the repository root.
+
+```sh
+node tests/cook/city-plans.ts
+node tests/cook/scale-modules.ts --districts
+node tests/cook/regions/measure.ts
+node tests/cook/regions/replay.ts
+npm test -- tests/cook/regions/selection.test.ts tests/cook/city-behaviours.test.ts tests/cook/fourth-city.test.ts
+```

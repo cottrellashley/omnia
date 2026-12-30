@@ -1,3 +1,4 @@
+import { CROWDS } from '../../kit/looks/crowds.ts';
 import type { Road } from './district.ts';
 
 export interface Period {
@@ -48,14 +49,20 @@ export function streetActivity(
 ) {
   const walking = roads.filter(({ width }) => width >= 6);
   const groups: object[] = [];
-  if (traffic)
+  // Do not put two overlapping streams on a path just because the district has a motor era.
+  const vehicle = CROWDS.find((c) => c.name === 'car or cab');
+  if (!vehicle) throw new Error('The traffic asset is missing.');
+  const motor = traffic
+    ? roads.filter(({ width, both }) => width >= vehicle.measures[1] * (both ? 2 : 1))
+    : [];
+  if (traffic && motor.length)
     groups.push({
       name: 'traffic',
-      look: 'car or cab',
+      look: vehicle.name,
       material: 'steel',
       life: traffic,
       ...(fullTraffic !== undefined && { there: [{ share: 0 }, { date: fullTraffic, share: 1 }] }),
-      groups: roads.flatMap(({ along, width, both }) => {
+      groups: motor.flatMap(({ along, width, both }) => {
         const file = {
           along,
           aside: [both ? (side === 'left' ? -width : width) / 4 : 0],
