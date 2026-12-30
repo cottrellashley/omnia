@@ -11,6 +11,7 @@ import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { shareGone } from '../../contract/time/notches.ts';
 import type { Known } from '../plan/known.ts';
 import { ballAt } from './balls.ts';
+import { isBeside } from './circles.ts';
 import { carriedBy, carry } from './over.ts';
 import { mapsOn } from './plate.ts';
 import { lengthOf, plus, times, type Vector } from './vectors.ts';
@@ -35,8 +36,17 @@ export function madeOfAt(
   place: Pair,
   date: ExactDate,
 ): MadeOf {
+  const wayAt = waysTo(body, place, date);
   const maps = mapsOn(body, date).flatMap(({ layers, ...map }) => {
-    const saying = layers.filter(({ material, shown }) => material !== undefined && shown !== 'when asked');
+    // A distant survey must not hold up entering matter here. Cull only where the bounds
+    // rule out every carrier at its own rotation. Include a margin for rounding on the rim.
+    const saying = layers.filter(
+      ({ material, shown, carriers }) =>
+        material !== undefined &&
+        shown !== 'when asked' &&
+        (!carriers.length ||
+          carriers.some(({ plate, circle }) => !circle || !isBeside(circle, wayAt(plate), 1e-5))),
+    );
     const page = saying.length > 0 ? pageOfOutlinesAt(map, date) : undefined;
     return page === undefined ? [] : [{ page, saying, outlines: known.outlines(page) }];
   });
@@ -44,7 +54,11 @@ export function madeOfAt(
   const missing = maps.flatMap(({ page, outlines }) => (outlines ? [] : [page]));
   // A page that is missing may tell of a layer that lies over all the others.
   if (missing.length > 0) return { read, missing };
-  const isUnder = lyingOver(body, place, date);
+  const isUnder = ({ corners, plate, cap }: OutlineAt) => {
+    const way = wayAt(plate);
+    if (cap && dot(cap.middle, way) < cap.least - A_HAIR) return false;
+    return timesRound(corners, way) !== 0;
+  };
   for (const { saying, outlines = [] } of maps.toReversed()) {
     const top = saying.findLast(({ name, change }) => {
       const keys = outlines.find(({ layer }) => layer === name)?.keys ?? [];
@@ -118,15 +132,13 @@ function capRound(corners: readonly Direction[]): Cap | undefined {
 /** What is lost by rounding is less than this. */
 const A_HAIR = 1e-9;
 
-/** Tells of an outline whether it has a place in it. */
-function lyingOver(body: Outside, place: Pair, date: ExactDate): (outline: OutlineAt) => boolean {
-  /** The way to that place as it lies when a plate has turned by 0, by the plate. */
+/** Use the same rotation to exclude distant pages and to test the outlines that remain. */
+function waysTo(body: Outside, place: Pair, date: ExactDate) {
   const ways = new Map<Carrier | undefined, Direction>();
-  return ({ corners, plate, cap }) => {
+  return (plate: Carrier | undefined) => {
     const way = ways.get(plate) ?? directionOf(carry(place, carriedBy(plate, body, date), 'back'));
     ways.set(plate, way);
-    if (cap && dot(cap.middle, way) < cap.least - A_HAIR) return false;
-    return timesRound(corners, way) !== 0;
+    return way;
   };
 }
 

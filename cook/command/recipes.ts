@@ -11,6 +11,7 @@ import {
   type WorldReading,
 } from '../../contract/world.ts';
 import { inOrder } from '../block.ts';
+import { distinctModules, expandedRecipes, ModuleFault } from '../modules/expand.ts';
 import { withOthers } from '../pack/recipes.ts';
 import { withChronologies } from './chronology.ts';
 
@@ -19,7 +20,7 @@ export const TOP = resolve(import.meta.dirname, '../..');
 
 /** Every file of recipes in a folder and in the folders under it, in the order of their paths. */
 export function recipesIn(folder: string): RecipeFile[] {
-  return filesIn(folder, /\.(?:ya?ml|json)$/);
+  return expandedRecipes(filesIn(folder, /\.(?:ya?ml|json)$/));
 }
 
 /** The files in a folder and in the folders under it whose names end in some way, in the order of their paths. */
@@ -51,12 +52,14 @@ export function recipesSharedBy(own: readonly RecipeFile[], top = TOP): Shared {
     }
     const found = recipesIn(whole);
     if (found.length === 0) faults.push(wrong(`The folder "${folder}" ${HOLDS_NONE}`));
-    for (const { path, text } of found) {
+    for (const file of found) {
+      const { path } = file;
       if (held.has(resolve(path))) continue;
       held.add(resolve(path));
-      files.push({ path: relative(top, path).split(sep).join('/'), text });
+      files.push({ ...file, path: relative(top, path).split(sep).join('/') });
     }
   }
+  distinctModules([...own, ...files]);
   return { files, faults };
 }
 
@@ -84,11 +87,16 @@ export interface Brought {
 }
 
 /** Reads the world that a command names, or says what is wrong: with the command, or with the recipes. */
-export function worldAsked(
-  command: string,
-  given: readonly string[],
-  { check, others = [] }: Brought = {},
-): Asked {
+export function worldAsked(command: string, given: readonly string[], brought: Brought = {}): Asked {
+  try {
+    return askedFor(command, given, brought);
+  } catch (error) {
+    if (error instanceof ModuleFault) return { fault: error.message };
+    throw error;
+  }
+}
+
+function askedFor(command: string, given: readonly string[], { check, others = [] }: Brought = {}): Asked {
   const [folder, ...more] = given;
   if (folder === undefined || more.length > 0) {
     const example = `npm run ${command} -- tests/worlds/one`;

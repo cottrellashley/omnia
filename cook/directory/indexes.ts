@@ -1,6 +1,7 @@
 import { withCommas } from '../../contract/checked.ts';
 import { asTyped, type NameEntry, type Piece, type TimeEntry, wordsTyped } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
+import { NO_PLATE } from '../../contract/places.ts';
 import { nameOn, type Thing } from '../../contract/things.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { type Block, inOrder } from '../block.ts';
@@ -34,7 +35,13 @@ export function namesIn(block: Block, onGlobes: TownsOnGlobes = new Map()): Piec
   const entries = [
     ...block.things.flatMap((id) => {
       const { parent, ...thing } = block.thing(id);
-      const entries = called(block, { ...thing, of: { thing: id }, at: id, around: parent });
+      const width = block.ground(id)?.arrival;
+      const { place } = thing;
+      const of =
+        width !== undefined && parent && place && 'ground' in place && (place.plate ?? NO_PLATE) === NO_PLATE
+          ? { thing: id, place: { on: parent, at: place.ground, width } }
+          : { thing: id };
+      const entries = called(block, { ...thing, of, at: id, around: parent });
       return entries.map((entry) => {
         const town = towns.of(id, entry.from, entry.until);
         return town ? { ...entry, of: { thing: id, town } } : entry;
@@ -42,9 +49,20 @@ export function namesIn(block: Block, onGlobes: TownsOnGlobes = new Map()): Piec
     }),
     ...block.happenings.flatMap(({ id, where, ...happening }) => {
       const at = where === 'everywhere' ? block.root : where.thing;
+      const place = where !== 'everywhere' &&
+        where.width !== undefined &&
+        where.ground && {
+          on: at,
+          at: where.ground,
+          width: where.width,
+        };
       return called(block, {
         ...happening,
-        of: { happening: id, from: happening.life.start.date },
+        of: {
+          happening: id,
+          from: happening.life.start.date,
+          ...(place && { place, doubt: happening.life.start.doubt }),
+        },
         at,
         around: at,
       });

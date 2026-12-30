@@ -20,6 +20,23 @@ import { Rows } from './rows.ts';
 export const MOST_LANDS = 64;
 
 /**
+ * The globe and its separate ground are rasterised differently. At equal depth their rounding
+ * errors can put alternating stripes of the globe in front of a flat street. Recess the globe
+ * by one hundred-thousandth of the view width only where the ground has no recess of its own.
+ * Lighting must undo the same offset. No physical height, shadow caster or pick is moved.
+ */
+export function depthBelow({ lands }: Pick<Plan, 'lands'>, ball: Id): number {
+  let under = 0;
+  let hasLand = false;
+  for (const land of lands) {
+    if (land.on !== ball) continue;
+    hasLand = true;
+    under = Math.max(under, land.under);
+  }
+  return hasLand && under === 0 ? 1e-5 : under;
+}
+
+/**
  * How far the ground has risen out of the picture from above, and how much what covers it counts by then: of all balls in a
  * picture, or of one. Both are 1 as well where no ground is close by, because then nothing is on its way.
  */

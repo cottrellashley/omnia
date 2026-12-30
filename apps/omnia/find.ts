@@ -73,6 +73,13 @@ export function wayTo(
     const flight: Action = { fly: 'thing' in of ? { to: of.thing, width: place.width } : { place } };
     return [{ ...meant(date, A_DAY), over: place }, flight];
   }
+  if ('happening' in of && of.place) {
+    const { place } = of;
+    return [{ ...meant(date, of.doubt ?? doubts.get(of.happening)), over: place }, { fly: { place } }];
+  }
+  if ('thing' in of && of.place) {
+    return [{ ...meant(date, A_DAY), over: of.place }, { fly: { to: of.thing, width: of.place.width } }];
+  }
   const flight: Action = { fly: { to: entry.at } };
   if (compareDates(date, now) === 0) return [flight];
   if ('happening' in of) return [meant(date, doubts.get(of.happening)), flight];

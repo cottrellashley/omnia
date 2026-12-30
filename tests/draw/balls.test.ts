@@ -82,3 +82,38 @@ describe('the layers on a ball', () => {
     expect(numbers.sheets.count).toBe(1);
   });
 });
+
+test('a flat survey wins the depth test against its own globe throughout the transition', () => {
+  const body = ballAt('ground', [0, 0, 0], 0.4);
+  const patch = {
+    of: 'block:hand/town',
+    on: body.thing,
+    axes: [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+    risen: 1,
+    covered: 1,
+    under: 0,
+    between: [0, 0],
+    shown: [-0.2, -0.2, 0.2, 0.2],
+    rim: { middle: [0, 0, 0.4], begins: 0.1, ends: 0.2 },
+    tiles: [],
+  } as const;
+  const sent = (lands: Plan['lands']) => {
+    const { balls } = numbersOf(planByHand({ things: [body], lands }));
+    // The depth of this ball below the ground, word 32 in the surface shader.
+    return new Float32Array(balls.written.buffer, balls.written.byteOffset, balls.written.length)[32];
+  };
+  expect(sent([])).toBe(0);
+  expect(sent([{ ...patch, on: 'block:hand/other' }])).toBe(0);
+  const flat = sent([patch]);
+  expect(flat).toBeGreaterThan(0);
+  expect(flat).toBeLessThan(1 / 10000);
+  expect(sent([{ ...patch, risen: 0.5, covered: 0.2 }])).toBe(flat);
+  const valley = { ...patch, under: 0.125 };
+  expect(sent([valley, patch])).toBe(0.125);
+  expect(sent([patch, valley])).toBe(0.125);
+  expect(patch.under).toBe(0);
+});

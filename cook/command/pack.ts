@@ -2,6 +2,7 @@ import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { foldersSharedBy } from '../../contract/world.ts';
 import { CannotCook } from '../cannot.ts';
+import { ModuleFault } from '../modules/expand.ts';
 import { keyOf } from '../pack/key.ts';
 import { lightRecipes, type Packed, packOf, readmeOf } from '../pack/make.ts';
 import { openPack, writePack } from '../pack/pack.ts';
@@ -25,15 +26,27 @@ export interface PackAsked extends Pick<Pointer, 'of' | 'address' | 'made' | 'li
  * wrong with a file that points to packs is told as a fault.
  */
 export async function packsAsked(folder: string): Promise<(PackAsked | { readonly fault: string })[]> {
-  const shared = foldersSharedBy(recipesIn(folder)).map(({ folder }) => join(TOP, folder));
+  try {
+    return await availablePacks(folder);
+  } catch (error) {
+    if (error instanceof ModuleFault) return [{ fault: error.message }];
+    throw error;
+  }
+}
+
+async function availablePacks(folder: string) {
+  const own = recipesIn(folder);
+  const shared = foldersSharedBy(own).map(({ folder }) => join(TOP, folder));
   const folders = [folder, ...shared].filter((folder) => existsSync(folder));
   const pointers = folders.flatMap((folder) => filesIn(folder, /\.pack$/));
+  if (!pointers.length) return [];
+  const all = [...own, ...folders.slice(1).flatMap(recipesIn)];
   return Promise.all(
     pointers.map(async (file) => {
       const pointer = pointerIn(file);
       if ('fault' in pointer) return pointer;
       const { of, address, made, licence, sample } = pointer;
-      const laid = laidUnder(of, sample, folders.flatMap(recipesIn));
+      const laid = laidUnder(of, sample, all);
       const others = [fileOf(`the sample in ${file.path}.json`, [laid])];
       const asked = worldAsked('pack', [folder], { others });
       if ('fault' in asked) return asked;
@@ -60,7 +73,14 @@ export async function pack(given: readonly string[], cooked: string, say: Say): 
     say(`There is no folder "${missing}". Give the way to it from ${process.cwd()}.`);
     return false;
   }
-  const brought = recipesIn(ground);
+  let brought: ReturnType<typeof recipesIn>;
+  try {
+    brought = recipesIn(ground);
+  } catch (error) {
+    if (!(error instanceof ModuleFault)) throw error;
+    say(error.message);
+    return false;
+  }
   const about = new Set(brought.flatMap((file) => recipesOf(file).map(subjectOf)));
   const all = await packsAsked(folder);
   const asked = all.find((one): one is PackAsked => 'of' in one && about.has(groundOf(one.of)));

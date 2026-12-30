@@ -1,7 +1,7 @@
 import { type Effect, effect } from './effects.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
 import { type Id, id } from './names.ts';
-import { type Carrier, type Pair, pair } from './places.ts';
+import { type Carrier, metres, NO_PLATE, type Pair, pair } from './places.ts';
 import { andThen, inside, list, name, optional, type Reader, record, say } from './reading.ts';
 import type { Terms } from './release.ts';
 import { everywhereOr } from './shapes.ts';
@@ -31,14 +31,19 @@ export interface Happening {
 
 /** A thing, or one place on its ground. */
 export interface Spot {
+  /** Optional width of the search arrival over fixed ground in metres. */
+  readonly width?: number;
   readonly thing: Id;
   readonly ground?: Pair;
   readonly plate?: Carrier;
 }
 
 const spot: Reader<Spot> = andThen(
-  record<Spot>({ thing: id, ground: optional(pair), plate: optional(name) }),
+  record<Spot>({ width: optional(metres), thing: id, ground: optional(pair), plate: optional(name) }),
   (spot, given) => {
+    if (spot.width !== undefined && (!spot.ground || (spot.plate !== undefined && spot.plate !== NO_PLATE))) {
+      return say(inside(given, 'width'), 'A search width needs a fixed place on the ground.');
+    }
     if (spot.ground || spot.plate === undefined) return spot;
     return say(
       inside(given, 'plate'),

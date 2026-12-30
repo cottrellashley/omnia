@@ -40,6 +40,7 @@ import skinCode from './skin.wgsl?raw';
 import smokeCode from './smoke.wgsl?raw';
 import starCode from './star.wgsl?raw';
 import sulphurCode from './sulphur.wgsl?raw';
+import { SURFACE_LOOKS } from './surface-looks.ts';
 import thickCloudCode from './thick-cloud.wgsl?raw';
 import type { Colour } from './warmth.ts';
 import whiteCloudCode from './white-cloud.wgsl?raw';
@@ -48,9 +49,11 @@ import youngStarCode from './young-star.wgsl?raw';
 interface Look {
   /**
    * One function in a file of its own: `sea` stands in `sea.wgsl`, and `bare rock` in `bare-rock.wgsl` as `bare_rock`. It
-   * is given a spot of a thing, and says what the ground is like there.
+   * returns a skin at a spot, or the parameters of a shared family of skins.
    */
   readonly code: string;
+  /** Variants with the same sampling function choose only its parameters in the switch. */
+  readonly family?: 'land' | 'water';
   /** The look whose file that function needs beside its own, because the two are the same but for a number. */
   readonly on?: string;
   /** The air round a body that looks like this. */
@@ -95,9 +98,17 @@ const [OLD_SHORE, SHORE, SHELF] = [0.02, 0.009, 0.022] as const;
 const LOOKS: Readonly<Record<string, Look>> = {
   // The first one stands in for every look that the kit does not have.
   plain: { code: plainCode, afar: PALE },
-  sea: { code: seaCode, air: CLEAR_AIR, living: true, comesFirst: true, afar: [0.3, 0.55, 1] },
+  sea: {
+    code: seaCode,
+    family: 'water',
+    air: CLEAR_AIR,
+    living: true,
+    comesFirst: true,
+    afar: [0.3, 0.55, 1],
+  },
   land: {
     code: landCode,
+    family: 'land',
     air: CLEAR_AIR,
     living: true,
     climate: true,
@@ -129,6 +140,7 @@ const LOOKS: Readonly<Record<string, Look>> = {
   sulphur: { code: sulphurCode, hills: BARE, grain: 'rough', afar: [1, 0.83, 0.5] },
   'bare land': {
     code: bareLandCode,
+    family: 'land',
     on: 'land',
     air: CLEAR_AIR,
     climate: true,
@@ -136,10 +148,18 @@ const LOOKS: Readonly<Record<string, Look>> = {
     afar: [1, 0.8, 0.6],
   },
   'young star': { code: youngStarCode, groundless: true, on: 'star', afar: [1, 0.76, 0.5] },
-  'shallow sea': { code: shallowSeaCode, on: 'sea', air: CLEAR_AIR, frayed: SHELF, afar: [0.3, 0.86, 1] },
+  'shallow sea': {
+    code: shallowSeaCode,
+    family: 'water',
+    on: 'sea',
+    air: CLEAR_AIR,
+    frayed: SHELF,
+    afar: [0.3, 0.86, 1],
+  },
   'grey ice': { code: greyIceCode, on: 'bare rock', hills: BARE, grain: 'struck', afar: [1, 0.97, 0.94] },
   'mild land': {
     code: mildLandCode,
+    family: 'land',
     on: 'land',
     air: CLEAR_AIR,
     living: true,
@@ -168,11 +188,13 @@ const LOOKS: Readonly<Record<string, Look>> = {
   smoke: { code: smokeCode, groundless: true, afar: [1, 0.78, 0.6] },
   'sea under smoke': {
     code: seaUnderSmokeCode,
+    family: 'water',
     on: 'sea',
     air: AIR_FULL_OF_SMOKE,
     living: true,
     afar: [1, 0.8, 0.62],
   },
+  ...SURFACE_LOOKS,
 };
 
 const NAMES = Object.keys(LOOKS);
@@ -228,9 +250,31 @@ export function piecesOfLooks(
 ): readonly { readonly file: string; readonly code: string }[] {
   const needed = new Set([...only, ...only.map((name) => LOOKS[name]?.on)]);
   const looks = Object.entries(LOOKS).filter(([name], number) => number === 0 || needed.has(name));
-  const cases = looks.map(([name]) => {
-    return `    case ${numberOfLook(name)}: { return ${name.replaceAll(' ', '_')}(spot); }`;
+  // SwiftShader inlines the full sampling routine at each call site. The pictured
+  // close view needs skin_of several times. Choose the palette first so the land
+  // and water routines occur once each, even with every variant enabled.
+  const land = looks.some(([, look]) => look.family === 'land');
+  const water = looks.some(([, look]) => look.family === 'water');
+  const parameters = [
+    ...(land ? ['  var ground_style: GroundStyle;'] : []),
+    ...(water ? ['  var water_style: Water;'] : []),
+    ...(land && water ? ['  var wet = false;'] : []),
+  ];
+  const cases = looks.map(([name, { family }]) => {
+    const fn = name.replaceAll(' ', '_');
+    const use =
+      family === 'land'
+        ? `ground_style = ${fn}();`
+        : family === 'water'
+          ? `water_style = ${fn}();${land ? ' wet = true;' : ''}`
+          : `return ${fn}(spot);`;
+    return `    case ${numberOfLook(name)}: { ${use} }`;
   });
+  const sample = [
+    ...(water && land ? ['  if wet { return sea_with(spot, water_style); }'] : []),
+    ...(water && !land ? ['  return sea_with(spot, water_style);'] : []),
+    ...(land ? ['  return land_under(spot, ground_style.covering, ground_style.polar_cold);'] : []),
+  ];
   // Those that share a pattern share a case, so that a chip builds each pattern once.
   const grains = [...new Set(looks.flatMap(([, { grain }]) => grain ?? []))].map((grain) => {
     const numbers = looks.filter(([, look]) => look.grain === grain).map(([name]) => numberOfLook(name));
@@ -264,10 +308,12 @@ ${grains.join('\n')}
 `;
   const code = `
 fn skin_of(look: u32, spot: Spot) -> Skin {
+${parameters.join('\n')}
   switch look {
 ${cases.slice(1).join('\n')}
     default: { return plain(spot); }
   }
+${sample.join('\n')}
 }
 `;
   return [

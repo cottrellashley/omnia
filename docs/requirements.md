@@ -43,6 +43,7 @@ Given on 29 December 2026. These refine R1, R3, R21 to R26 and R67 to R70. The e
 | R90 | Zoom may follow only designated objects. A galaxy becomes a destination when it begins to form. Its individual stars are lights in the picture and must never become zoom destinations. This supersedes earlier examples of flying to individual stars. Given on 29 December 2026 |
 | R100 | Rewinding and playing at the scale of the observable universe must not make the view oscillate between the galaxy and the whole. Trace the cause in the engine. Given on 30 December 2026 |
 | R99 | Integrate the strongest parts of the space work with the current world. As the first stars light, watch dispersed matter move into the cosmic web. Keep the freedom to interrupt, rewind and change scale throughout, through the birth of galaxies, systems and moons. Recheck the strengths of main. Given on 30 December 2026 |
+| R103 | Let contributors add cities by the hundred, whole regions, glaciers, assets and events as data. Let authors add a new kind of behaviour in its own module without editing existing engine code. Keep the world alive through changes of date and scale. Given on 30 December 2026 |
 | R91 | Preserve inflation and the size of the observable region while moving through galaxy clusters. A simulation boundary must stay out of sight. The Milky Way should feel full and three-dimensional on the way inside. Precompute detail and adapt the work to the view. Given on 29 December 2026 |
 
 ## The core
@@ -211,6 +212,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R90 | [D-0284](decisions/0284-when-the-way-in-opens.md) updates [the choice of destinations](decisions/0127-stars-one-can-fly-to.md) and [the way in](decisions/0245-a-zoom-in-from-the-whole-leads-home.md) |
 | R100 | [The same sky through a birth](decisions/0292-the-sky-through-a-birth.md) and [replaying the fault](log/2026-12-30-sky-through-time.md) |
 | R99 | [How matter gathers](decisions/0288-gathering-web.md), [saved destinations](decisions/0289-sharing-a-waiting-destination.md), [assembling discs](decisions/0290-a-disc-gathers.md), [impacts](decisions/0291-impact-and-transfer.md) and [One sky](log/2026-12-30-one-sky.md) |
+| R103 | [Adding places and processes independently](decisions/0294-world-modules.md) |
 | R91 | [The galaxy](../content/cosmos/milky-way.yaml), [the universe](../content/cosmos/universe.yaml), [the growing ruler](decisions/0192-the-ruler-ends-where-the-whole-does.md) and [the first way in](decisions/0284-when-the-way-in-opens.md) |
 | R79, R80 | [Contributing to Omnia](handoff/contributions.md), [dated geography](handoff/geography.md) and [D-0276](decisions/0276-dated-geography.md) |
 | R76 | [Agent instructions](../AGENTS.md), [the build plan](plan.md) and [the handoff](handoff/README.md) |

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { shareOfWidth, stepAt, widthAtShare } from '../../apps/omnia/ruler.ts';
-import { goalOf } from '../../apps/omnia/steps.ts';
+import { goalOf, stepsHere } from '../../apps/omnia/steps.ts';
 import type { Around } from '../../engine/act/notices.ts';
 
 /* The ruler of sizes: where a width stands on it, and which step on the way to a thing a width belongs to. */
@@ -53,4 +53,14 @@ test('a town on the other side of the globe is no step of the picture, and a cli
   const elsewhere: Around = { ...town, isElsewhere: true };
   expect(stepAt([globe, elsewhere], 2e4)?.name).toBe('The Earth');
   expect(goalOf(elsewhere)).toEqual({ to: 'block:made/town' });
+});
+
+test('close journeys omit remote ground suggestions and keep steps in space', () => {
+  const steps: Around[] = [
+    { thing: 'block:made/moon', name: 'Moon', width: 4e6, isElsewhere: true },
+    { thing: 'block:made/town', name: 'Town', width: 1e4, isOnGround: true, isElsewhere: true },
+    { thing: 'block:made/bay', name: 'Bay', width: 1e4, isOnGround: true },
+  ];
+  expect(stepsHere(steps, true).map((step) => step.name)).toEqual(['Moon', 'Bay']);
+  expect(stepsHere(steps, false)).toBe(steps);
 });

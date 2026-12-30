@@ -1,6 +1,6 @@
 // Open water. It is dark from straight above, and it shines where it sees the lamp. It takes 6 readings.
-fn sea(spot: Spot) -> Skin {
-  return sea_with(spot, DEEP_WATER);
+fn sea() -> Water {
+  return DEEP_WATER;
 }
 
 // The colours of water: where it is clearest, and where streams carry the most green along.
