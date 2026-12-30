@@ -58,6 +58,7 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
     byId('width-now'),
     byId('ruler-steps'),
   ];
+  const side = byId('side');
   const marks = byId('ruler-marks');
   const closer = byId<HTMLButtonElement>('closer');
   const further = byId<HTMLButtonElement>('further');
@@ -123,6 +124,7 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
       if (!ruler || times !== range) {
         hand = undefined;
         range = times;
+        side.setAttribute('data-whole', String(!!wholeRuler));
         markLengths(current);
       }
       ruler = current;

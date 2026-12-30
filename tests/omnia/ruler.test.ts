@@ -127,6 +127,7 @@ test('the ruler offers only reachable zooms while the whole expands and restores
         ...(largest && { wholeRuler: { largest, smallest: largest / 8 } }),
       });
     show(800, 800);
+    expect(get('side').getAttribute('data-whole')).toBe('true');
     expect(marks()).toEqual(['1×', '2×', '4×', '8×']);
     expect(ends()).toEqual([false, true]);
     expect(get('ruler-steps').children).toHaveLength(0);
@@ -143,6 +144,7 @@ test('the ruler offers only reachable zooms while the whole expands and restores
     expect(line.getAttribute('aria-valuenow')).toBe('0.00');
     show(200);
     expect(ends()).toEqual([false, false]);
+    expect(get('side').getAttribute('data-whole')).toBe('false');
     expect(marks()).toContain('1 m');
     expect(marks()).not.toContain('2×');
     expect(get('ruler-steps').children).toHaveLength(1);

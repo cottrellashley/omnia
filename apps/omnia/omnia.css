@@ -395,6 +395,11 @@
   background: linear-gradient(270deg, #040a14d9, #040a14bf 52%, transparent);
   mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
 }
+/* Short magnification labels fit even on a phone. Shade the labels alone so
+   a bright sky can fill the picture right up to the controls. */
+.omnia #side[data-whole="true"]::before {
+  display: none;
+}
 .omnia #ruler {
   position: relative;
   grid-column: 1 / -1;
@@ -1014,6 +1019,18 @@
   .omnia #ruler-marks {
     display: none;
   }
+}
+.omnia #side[data-whole="true"] #ruler::before {
+  background: #cad9ed99;
+  box-shadow: 0 0 3px #040a14;
+}
+.omnia #side[data-whole="true"] #ruler-marks {
+  display: block;
+}
+.omnia #side[data-whole="true"] #ruler-marks span {
+  padding: 1px 4px;
+  background: #08121fac;
+  border-radius: 3px;
 }
 /* A phone on its side: the ruler keeps clear of the steps above it and of the pace below, and the name ends beside it. */
 @container universe (max-width: 760px) and (max-height: 520px) {
