@@ -123,7 +123,8 @@ export function madeGroundsOn(
     const { outside, metre, wide } = ball;
     const { typical, climate, known: itsKnown } = outside;
     if (!typical || wide / metre > RULES_FROM) return [];
-    if (described.some((on) => on.ball === ball && isInSight(on, halves, view.date))) return [];
+    const authored = described.some((on) => on.ball === ball && isInSight(on, halves, view.date));
+    if (authored && (!itsKnown || !pictureOn(outside, view.date))) return [];
     const rules = asked.of(known.typical(typical), typical, { typical });
     const itsClimate =
       climate === undefined ? undefined : asked.of(known.climate(climate), climate, { climate });
@@ -139,6 +140,9 @@ export function madeGroundsOn(
       const rural = countrysideOn(ball, knownGround, rules.radius, view.date, farmed);
       if (rural) countryside.set(outside.id, rural);
     }
+    // Nearby surveyed streets take precedence over generated settlements
+    // and pieces. They cannot turn off the countryside for a whole valley.
+    if (authored) return [];
     if (knownGround?.towns && pictureOn(outside, view.date) && rules.levels.houses.length) {
       const wash = settlementsOn(ball, knownGround.towns, rules, view.date, (town, reach) =>
         known.streetNet?.(typical, town, itsClimate, view.date.day, reach),

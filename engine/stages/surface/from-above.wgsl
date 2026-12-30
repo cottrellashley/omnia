@@ -409,7 +409,7 @@ fn add_spot(
       textureGather(2, grounds, by_itself, round, layer, vec2i(-1, 1)),
       textureGather(2, grounds, by_itself, round, layer, vec2i(1, 1)),
     );
-    off_line.x = from_line(rows, wider.share);
+    off_line.x = from_line(rows, wider.share, false);
     if off_line.x > 0.04 && long > 1.5 {
       let joined = min(off_line.x, at_fork(rows, wider.share));
       off_line.x = mix(off_line.x, joined, smoothstep(1.5, 3, long));
@@ -421,7 +421,7 @@ fn add_spot(
       textureGather(3, grounds, by_itself, round, layer, vec2i(1, -1)),
       textureGather(3, grounds, by_itself, round, layer, vec2i(-1, 1)),
       textureGather(3, grounds, by_itself, round, layer, vec2i(1, 1)),
-    ), wider.share);
+    ), wider.share, true);
   }
   // The open floor of a mapped valley runs along the line even where the slope samples look across it.
   (*sum).valley += counts * (1 - smoothstep(0.05, 0.85, off_line.x));
@@ -565,13 +565,25 @@ fn rows_of(upper_left: vec4f, upper_right: vec4f, lower_left: vec4f, lower_right
   );
 }
 
+// On an averaged map a road can run between two high rows of distances.
+// Require the same broad minimum across all four columns with higher
+// samples on both flanks. A hump along the road may instead be two ends.
+fn continuous_trough(rows: mat4x4f) -> bool {
+  let low = min(rows[1], rows[2]);
+  let hi = max(low.xy, low.zw);
+  let lo = min(low.xy, low.zw);
+  return max(hi.x,hi.y) - min(lo.x,lo.y) < 0.16 &&
+    all(low > vec4f(0.7)) && all(low < vec4f(1)) &&
+    all(min(rows[0],rows[3]) > low+0.18);
+}
+
 // How far a place is from the middle of a line, in steps from one pixel to the next. It lies between the four pixels in the
 // middle of sixteen, of which each knows how far the line is, and not on which side.
 //
 // Across a line those distances fall and rise again. So they lie like a valley, and the line runs along its bottom. This
 // lays a smooth cloth over them, and tells from how that leans and bends how far away the bottom is. What folds a tile
 // rounds the valley off, but it leaves the bottom where it was. So a line comes out in one piece, however close the eye is.
-fn from_line(rows: mat4x4f, share: vec2f) -> f32 {
+fn from_line(rows: mat4x4f, share: vec2f, road: bool) -> f32 {
   let across = smooth_at(share.x);
   let down = smooth_at(share.y);
   let level = rows * down.height;
@@ -592,6 +604,10 @@ fn from_line(rows: mat4x4f, share: vec2f) -> f32 {
   // Past the end of a line, and outside a corner, the cloth rises along the valley too. Between the ends of two lines it is
   // level there, but lies far too high.
   let along = abs(dot(lean, vec2f(-way.y, way.x)));
+  if road && height-off > 0.9 && along < 0.3 {
+    if (abs(way.y) > 0.84 && continuous_trough(rows)) ||
+       (abs(way.x) > 0.84 && continuous_trough(transpose(rows))) { return off; }
+  }
   let is_past = max(smoothstep(0.3, 0.8, along), smoothstep(0.9, 1.3, height - off));
   return max(off, height * is_past);
 }
