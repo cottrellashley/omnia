@@ -38,7 +38,9 @@ fn height_entry(i: u32, tile: vec2i) -> f32 {
 fn surveyed_height(at: vec2f, layer: i32) -> f32 {
   // Decode before interpolating. Filtering the two bytes separately on
   // some chips introduces a false cliff every time the low byte wraps.
-  let coord = (floor(at + 0.5) + 1) / 258;
+  // Both taps of the slope filter must see through the join, even at a corner.
+  let size = f32(textureDimensions(surveyed, 0).x);
+  let coord = (floor(at + 0.5) + (size - 256) * 0.5) / size;
   let a = textureGather(0, surveyed, between_heights, coord, layer);
   let b = textureGather(1, surveyed, between_heights, coord, layer);
   let h = a * 32640 + (b * 127.5 - 16384);

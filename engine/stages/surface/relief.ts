@@ -4,7 +4,9 @@ import { Retry } from './retry.ts';
 export type ReadRelief = (z: number, x: number, y: number, signal: AbortSignal) => Promise<Float32Array>;
 
 const SIDE = 256;
-export const RELIEF_SIZE = SIDE + 2;
+// A slope tap reaches 0.85 samples beyond a join and blends the nearest two centres.
+export const RELIEF_GUTTER = 2;
+export const RELIEF_SIZE = SIDE + 2 * RELIEF_GUTTER;
 export const RELIEF_LAYERS = 64;
 // Three vec4 heads, then three grids of six rows, each row padded to two vec4s.
 export const RELIEF_FLOATS = 12 + 3 * 6 * 8;
@@ -119,31 +121,25 @@ function support(n: number, u: number, v: number, join: number) {
   return cells;
 }
 
-/** The one extra texel on each side lets the hardware filter across layer boundaries. */
+/** Copy the full filter footprint, including the diagonals. Extend a missing edge until its neighbour arrives. */
 function bordered(tile: Held, neighbour: (dx: number, dy: number) => Held | undefined) {
-  const { metres } = tile;
-  const end = SIDE - 1;
-  const stride = RELIEF_SIZE;
-  const out = new Float32Array(stride * stride);
-  const left = neighbour(-1, 0)?.metres;
-  const right = neighbour(1, 0)?.metres;
-  const above = neighbour(0, -1)?.metres;
-  const below = neighbour(0, 1)?.metres;
-  for (let i = 0; i < SIDE; i++) {
-    const start = i * SIDE;
-    const row = (i + 1) * stride;
-    out.set(metres.subarray(start, start + SIDE), row + 1);
-    out[row] = (left?.[start + end] ?? metres[start]) as number;
-    out[row + stride - 1] = (right?.[start] ?? metres[start + end]) as number;
-  }
-  out.set((above ?? metres).subarray(above ? end * SIDE : 0, above ? SIDE * SIDE : SIDE), 1);
-  const last = (SIDE + 1) * stride;
-  out.set((below ?? metres).subarray(below ? 0 : end * SIDE, below ? SIDE : SIDE * SIDE), last + 1);
-  for (const dx of [-1, 1]) {
-    for (const dy of [-1, 1]) {
-      const corner = (dx < 0 ? 0 : SIDE + 1) + (dy < 0 ? 0 : last);
-      const source = (dx < 0 ? end : 0) + (dy < 0 ? end * SIDE : 0);
-      out[corner] = (neighbour(dx, dy)?.metres[source] ?? out[corner - dy * stride - dx]) as number;
+  const pad = RELIEF_GUTTER;
+  const out = new Float32Array(RELIEF_SIZE * RELIEF_SIZE);
+  for (let dy = -1; dy <= 1; dy++) {
+    const middle = dy === 0 ? tile.metres : neighbour(0, dy)?.metres;
+    const left = neighbour(-1, dy)?.metres;
+    const right = neighbour(1, dy)?.metres;
+    const first = dy < 0 ? -pad : dy === 0 ? 0 : SIDE;
+    const end = dy < 0 ? 0 : dy === 0 ? SIDE : SIDE + pad;
+    for (let y = first; y < end; y++) {
+      const start = (y - dy * SIDE) * SIDE;
+      const row = (y + pad) * RELIEF_SIZE + pad;
+      const at = middle ? start : dy < 0 ? 0 : (SIDE - 1) * SIDE;
+      out.set((middle ?? tile.metres).subarray(at, at + SIDE), row);
+      for (let x = 0; x < pad; x++) {
+        out[row - pad + x] = (left?.[start + SIDE - pad + x] ?? out[row]) as number;
+        out[row + SIDE + x] = (right?.[start + x] ?? out[row + SIDE - 1]) as number;
+      }
     }
   }
   return out;
