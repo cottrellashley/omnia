@@ -53,7 +53,10 @@ describe('land that lies 2 km high', { timeout: PATIENCE }, () => {
       const differ = told.filter((light, nth) => Math.abs(light - (untold[nth] ?? 0)) > 0.03).length;
       expect(differ / told.length).toBeLessThan(0.01);
       // It is no empty picture: water and land lie in it.
-      expect(Math.max(...told) - Math.min(...told)).toBeGreaterThan(0.1);
+      // Passing all 120,000 pixels as arguments exceeds the call stack on some machines.
+      const brightest = told.reduce((high, light) => Math.max(high, light), -Infinity);
+      const darkest = told.reduce((low, light) => Math.min(low, light), Infinity);
+      expect(brightest - darkest).toBeGreaterThan(0.1);
     },
   );
 });
