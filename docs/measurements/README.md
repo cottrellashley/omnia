@@ -90,3 +90,27 @@ The 500 districts added 21,301 pages and 10,728,567 compressed bytes, averaging 
 ### Limits to watch
 
 The [name and time indexes](../../cook/directory/indexes.ts) currently allow 128 entries per piece and 1,024 further pieces, at most 131,200 entries per index. Each searchable word can add a separate name entry. The [first page](../../cook/outside/page.ts) includes coarse looks for the children of a body. When local additions have many independent dates, watch its size and the cost of opening a distant view, even when local geometry never comes into view.
+
+## What a street view asks for
+
+30 December 2026 · Node 22.20.0 on macOS arm64 · Synthetic cook and planner exercise
+
+Run `node tests/cook/city-plans.ts` from the repository root. The [script](../../tests/cook/city-plans.ts) uses an in-memory shelf and a 1280 × 720 view. It counts distinct dependencies on the shelf, then hides only the object pages (stays) to test what the planner requests. The rest of the data remains available. A request here is a planner need. This exercise does not time loading or draw a picture.
+
+| 2026 view width | New York | London | Rome |
+|---|---:|---:|---:|
+| 250 m | 1 / 532 | 2 / 739 | 1 / 334 |
+| 50 km | 0 / 0 | 0 / 0 | 0 / 0 |
+| 22,000 km | 0 / 0 | 0 / 0 | 0 / 0 |
+
+Each pair gives requested object pages and their compressed bytes in the three-district world. Other pages are still required. Years in the test use the same calendar as the recipes. In New York, 1949 and 1950 use the same object page with a different state selected. Restoring the object pages and planning in reverse order reproduced the complete plans.
+
+| Districts added | Whole release, pages | Control view, pages | Control view, compressed bytes |
+|---|---:|---:|---:|
+| None | 3,170 | 8 | 25,984 |
+| New York | 3,180 | 8 | 26,328 |
+| All three | 3,208 | 8 | 26,458 |
+
+The control covers 250 m at 110° E, 30° S in 2026. Its dependencies grow by 474 bytes even though it asks for no object pages. Of the increase, 335 bytes come from the planet’s shared list of children (923 to 1,258 bytes, two entries to five), 77 from its system and 65 from the root directory. The outermost page shrinks by three bytes. The tile directory, tile, climate and galaxy page have the same sizes. The JSON includes the breakdown for each view.
+
+The [separate 500-district experiment](#districts) uses different content and a different control width. It also shows why counting pages alone misses the cost of shared data. Neither exercise predicts the cost of a full city.

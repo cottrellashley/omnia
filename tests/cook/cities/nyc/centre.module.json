@@ -1,0 +1,67 @@
+{
+  "module": "test-nyc",
+  "version": 1,
+  "of": "block:one/home",
+  "sources": [
+    {
+      "key": "test",
+      "title": "Made up for Test NYC",
+      "credit": "Made up for testing",
+      "licence": "Made up for testing"
+    }
+  ],
+  "parts": [
+    {
+      "key": "centre",
+      "use": "district/2",
+      "evidence": { "test": "made up" },
+      "data": {
+        "name": "Test NYC",
+        "centre": [-74, 40],
+        "elevation": 0,
+        "across": 400,
+        "start": 1800,
+        "styles": ["houses/row", "houses/loft"],
+        "plots": [
+          {
+            "key": "square",
+            "versions": [
+              {
+                "from": 1820,
+                "until": 1950,
+                "style": 0,
+                "storeys": 2,
+                "outline": [125, 125, 225, 125, 225, 225, 125, 225]
+              },
+              { "from": 1950, "style": 1, "storeys": 5, "outline": [100, 100, 250, 100, 250, 250, 100, 250] }
+            ]
+          }
+        ],
+        "streets": [[80, 1, [-1000, 0, 1000, 0]]],
+        "surfaces": [
+          { "from": 1800, "kind": "track" },
+          { "from": 1850, "kind": "paving" },
+          { "from": 1920, "kind": "asphalt" }
+        ],
+        "walkers": { "from": 1800 },
+        "traffic": { "side": "right", "from": 1920 },
+        "lamps": { "from": 1880 }
+      }
+    },
+    {
+      "key": "history",
+      "use": "events/1",
+      "evidence": { "test": "made up" },
+      "data": [
+        {
+          "key": "visit",
+          "name": "Test NYC rebuilding (made up)",
+          "start": 1950,
+          "ground": [-74, 40],
+          "width": 300,
+          "rank": 35
+        }
+      ]
+    }
+  ]
+}
