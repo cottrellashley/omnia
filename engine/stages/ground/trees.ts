@@ -20,6 +20,7 @@ import type { CrowdLists, DrawCrowds, Drawn } from './crowds.ts';
 import { buildCrowns } from './crowns.ts';
 import type { CoverPictures } from './land.ts';
 import { buildLeaves, type LeavesStage } from './leaves.ts';
+import { sitePieces } from './sites.ts';
 import treeShadeCode from './tree-shade.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
 
@@ -44,10 +45,12 @@ export async function buildTrees(
   sight: GPUBufferBinding,
   shade: GPUBufferBinding,
   lists: CrowdLists,
+  elevation: readonly GPUBindGroupEntry[],
 ): Promise<TreesStage> {
   const { device } = chip;
   const { constants, onShelves } = lists;
   const ground = 'engine/stages/ground';
+  const site = sitePieces('trees', elevation);
   const [paint, trees, casting] = await Promise.all([
     buildCrowns(chip),
     buildShader(
@@ -59,16 +62,27 @@ export async function buildTrees(
       EDGES,
       LIVES,
       CROWDS,
+      ...site,
       TREES,
       LAID,
       COVER,
     ),
-    buildShader(chip, `${ground}/tree-shade.wgsl`, treeShadeCode, SHADE, LIVES, CROWDS, TREES, LEAVES),
+    buildShader(
+      chip,
+      `${ground}/tree-shade.wgsl`,
+      treeShadeCode,
+      SHADE,
+      LIVES,
+      CROWDS,
+      ...site,
+      TREES,
+      LEAVES,
+    ),
   ]);
   // Even the first crowns can hold up several pictures if queued together on a cold descent.
   const betweenCrowns = () => device.queue.onSubmittedWorkDone();
   let crowns = await paint(CROWNS.first, betweenCrowns);
-  const leaves = await buildLeaves(chip, sight, crowns, lists);
+  const leaves = await buildLeaves(chip, sight, crowns, lists, elevation);
   const topology = 'triangle-strip';
   const drawing = { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true } as const;
   const targets = FILLED_FORMATS.map((format) => ({ format }));
@@ -120,7 +134,10 @@ export async function buildTrees(
     return onShelves((lists) => {
       const all = [first, ...lists, ...(pictures.length > 0 ? [smoothly, ...pictures] : []), ...more];
       const entries = all.map((resource, binding) => ({ binding, resource }));
-      return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
+      return device.createBindGroup({
+        layout: from.getBindGroupLayout(0),
+        entries: [...entries, ...elevation],
+      });
     });
   };
   const readsCasts = () => reading(casts, shade, [crowns.leaves, crowns.skins]);

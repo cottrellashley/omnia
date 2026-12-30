@@ -2,7 +2,7 @@ import type { PageName } from '../../../contract/pages.ts';
 import { reachedBy } from '../../../contract/pictures.ts';
 import { NO_PLATE } from '../../../contract/places.ts';
 import { FACES } from '../../../contract/tiles.ts';
-import { airRound, hillsOf, isLiving, numberOfLook } from '../../../kit/looks/looks.ts';
+import { airRound, hillsOf, isLiving, numberOfLook, showsClimate } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
 import { warmthOf } from '../../../kit/looks/warmth.ts';
@@ -294,7 +294,13 @@ export class BallNumbers {
       this.isCut = true;
       return;
     }
-    this.sheets.whole(row + 4, carrier.at, numberOfLook(seen.look), tiled?.level ?? 0);
+    this.sheets.whole(
+      row + 4,
+      carrier.at,
+      numberOfLook(seen.look),
+      tiled?.level ?? 0,
+      Number(showsClimate(seen.look)),
+    );
     const corners: Spot[] = [];
     // Without any tile in the picture, a coarse look may still be on its way out.
     const isCoarse = ground.tiled < 1 && !tiled?.tiles.length;

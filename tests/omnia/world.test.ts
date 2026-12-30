@@ -49,5 +49,14 @@ test('height requests belong to the opened release, never the one named in a lin
   expect(terrainFor(worldFor(null, undefined).world)).toEqual({
     thing: 'block:cosmos/earth',
     base: 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/',
+    survey: { url: expect.stringContaining('world-relief.bin'), columns: 2160, rows: 1080 },
+    ages: {
+      url: expect.stringContaining('relief-ages.bin'),
+      columns: 360,
+      rows: 180,
+      count: 109,
+      firstDay: 0,
+      stepDays: -5_000_000 * 365.2425,
+    },
   });
 });

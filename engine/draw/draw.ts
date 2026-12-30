@@ -149,6 +149,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     usage: GPUBufferUsage.UNIFORM,
   });
   const elevation = makeElevation(chip, built.terrain);
+  const needsUnder = (plan: Plan) =>
+    asksForThrough(plan) ||
+    (!!built.terrain && plan.lands.some((l) => l.on === built.terrain?.thing && l.of === l.on));
   const sky = new SkyMap(chip);
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
@@ -173,6 +176,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       { bricks, sky: sky.map, rims: rims.at(0), rimsUnderAll: rims.at(1) },
       elevation.entries,
       looks,
+      { survey: !!built.terrain?.survey, ages: !!built.terrain?.ages },
     ),
     buildLight(chip, sights.at(0), shade, { theme: themes, paint, winter, brick: hills }, () => drawn),
     buildSystem(chip, {
@@ -248,7 +252,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       buildCover(chip, sights.at(0), covering, standing, bricks, slots.stays, surface.lay, elevation.entries),
       buildTone(chip, sights.at(0), rims.at(0), surface.layWhole),
       buildLand(chip, sights.at(0), pools.heights),
-      buildGround(chip, sights.at(0), pools, standing, shade.numbers, bricks, style.pens),
+      buildGround(chip, sights.at(0), pools, standing, shade.numbers, bricks, style.pens, elevation.entries),
       buildFit(chip, sights.at(0), shade),
       buildInk(chip, sights.at(0)),
       surface.more.under(),
@@ -281,7 +285,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       },
       { isIn: asksForGround, build: bringGround },
       {
-        isIn: (plan) => asksForThrough(plan) || tonedIn(plan) > 0,
+        isIn: (plan) => needsUnder(plan) || tonedIn(plan) > 0,
         async build() {
           await surface.more.laid();
           canShowThrough = true;
@@ -290,7 +294,14 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       {
         isIn: asksForCrowds,
         async build() {
-          const stage = await buildCrowds(chip, sights.at(0), pools, standing, shade.numbers);
+          const stage = await buildCrowds(
+            chip,
+            sights.at(0),
+            pools,
+            standing,
+            shade.numbers,
+            elevation.entries,
+          );
           if (isCoverHere && close) stage.over(close.cover);
           casts.push(stage);
           crowds = stage;
@@ -428,7 +439,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     },
     draw(asked, held, screen, painted = 'ink', follows = false) {
       // Until a ground close by can be drawn, the ball shows in its place.
-      const isCovered = close !== undefined && (canShowThrough || !asksForThrough(asked));
+      const isCovered = close !== undefined && (canShowThrough || !needsUnder(asked));
       const plan = isCovered ? asked : { ...asked, lands: [], stays: [] };
       // A cover that is late has the look of its ball laid under it. Until there is a shader for that, the ball itself shows
       // wherever the cover is missing.

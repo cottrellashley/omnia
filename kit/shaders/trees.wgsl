@@ -1,5 +1,5 @@
-// How a tree stands, and any other plant, for whoever draws it or its shadow. It needs `LIVES` and `CROWDS`. What each of
-// them looks like stands in `PLANTS`.
+// How a tree stands, and any other plant, for whoever draws it or its shadow. It needs LIVES, CROWDS and
+// tree_growth for the site. What each of them looks like stands in PLANTS.
 
 struct Grown {
   // Where its stem comes out of the ground, where the middle of its crown is, and where its stem ends, in widths from the
@@ -29,11 +29,12 @@ fn grown_of(tree: Tree, plant: Plant, stay: Stay, page: StaysPage) -> Grown {
     let last = mix(3.8, 1.9, 0.4 * top + 0.6 * share_of(tree.chance, 0));
     much *= saturate(size / last);
   }
+  let foot = from_stay(standing, tree.at, page);
+  much = tree_growth(much, stay, page, foot, tree.chance);
   let half = much * tree.wide / 2;
   let high = much * tree.high;
   let half_high = clamp(plant.crown.x * high, plant.crown.y * half, plant.crown.z * half);
   let up = max(high - plant.middle.x * half_high, plant.middle.y * half);
-  let foot = from_stay(standing, tree.at, page);
   let middle = foot + standing.axes[2] * (up * page.metre);
   return Grown(foot, middle, middle + standing.axes[2] * (plant.stem * half_high * page.metre), half, half_high);
 }

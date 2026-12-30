@@ -14,6 +14,8 @@ struct HeightIndex {
   z: vec3f,
   present: f32,
   east: vec4f,
+  atlas: vec4f,
+  phase: vec4f,
 }
 @group(0) @binding(20) var<uniform> survey_grid: HeightIndex;
 @group(0) @binding(21) var surveyed: texture_2d_array<f32>;
@@ -34,27 +36,46 @@ fn height_entry(i: u32, tile: vec2i) -> f32 {
 }
 
 fn surveyed_height(at: vec2f, layer: i32) -> f32 {
-  let pair = textureSampleLevel(surveyed,between_heights,(at+1)/258,layer,0).xy;
-  return dot(pair,vec2f(16320,63.75))-4096;
+  // Decode before interpolating. Filtering the two bytes separately on
+  // some chips introduces a false cliff every time the low byte wraps.
+  let coord = (floor(at + 0.5) + 1) / 258;
+  let a = textureGather(0, surveyed, between_heights, coord, layer);
+  let b = textureGather(1, surveyed, between_heights, coord, layer);
+  let h = a * 32640 + (b * 127.5 - 16384);
+  let t = fract(at + 0.5);
+  return mix(mix(h.w, h.z, t.x), mix(h.x, h.y, t.x), t.y);
 }
 
-fn survey_uv(own:vec3f) -> vec2f {
+fn survey_near(own:vec3f, moved:vec3f) -> vec2f {
   // Subtract before projecting. In particular, atanh(a)-atanh(b) =
   // atanh((a-b)/(1-ab)). Taking the two large values first loses the
   // low bits on the way into a valley.
-  let delta = own - survey_grid.centre;
+  let radius = survey_grid.metres;
+  let toward = survey_grid.centre;
+  let tangent = moved - dot(moved,toward)*toward;
+  let separation=length(own-toward);
+  let delta = mix(tangent,own-toward,smoothstep(0.00018,0.00046,max(separation,survey_grid.width/radius)));
   let east = survey_grid.east.xyz;
   let x = dot(own,vec3f(east.y,-east.x,0));
-  let lon = atan2(dot(delta,east),x);
+  // atanh on some chips loses the low bits near zero (a logarithm of
+  // almost one). At metre scale this made horizontal terraces. Use the
+  // first three nonzero terms of each projection around the local origin.
+  let side=dot(delta,east);
+  let ratio=side/max(0.00001,x);
+  let small=ratio*ratio;
+  let lon = select(atan2(side,x),ratio*(1+small*(-1.0/3+small*0.2)),x>0 && abs(ratio)<0.025);
   let sin_delta = delta.z/max(1-own.z*survey_grid.centre.z,0.00001);
-  let lat = atanh(clamp(sin_delta,-0.99999,0.99999));
+  let sq=sin_delta*sin_delta;
+  let lat = select(atanh(clamp(sin_delta,-0.99999,0.99999)),sin_delta*(1+sq*(1.0/3+sq*0.2)),abs(sin_delta)<0.025);
   return vec2f(lon,-lat)*0.159154943;
 }
 
-fn relief_at(own:vec3f) -> Relief {
+fn survey_uv(own:vec3f) -> vec2f { return survey_near(own,own-survey_grid.centre); }
+
+fn local_relief(own:vec3f, moved:vec3f) -> Relief {
   var result = Relief();
   if survey_grid.rows[0].w <= 0 { return result; }
-  let uv = survey_uv(own);
+  let uv = survey_near(own,moved);
   let circumference = 6.2831853 * survey_grid.metres * length(own.xy);
   for(var i=0u; i<3; i++) {
     let row = survey_grid.rows[i];
@@ -98,41 +119,6 @@ fn relief_at(own:vec3f) -> Relief {
   return result;
 }
 
-// Authored surveys keep their own cover. In rough country let the actual
-// hillsides, their vegetation, water and snow show between individual assets.
-fn visible_cover(at:vec2f) -> f32 {
-  if survey_grid.show_under==0 || survey_grid.rows[0].w<=0 { return 1; }
-  var survey = 0.0;
-  var tone = 0.0;
-  for(var i=0u;i<rims.many;i++){
-    survey = max(survey,rims.each[i].survey);
-    tone = max(tone,rims.each[i].toned);
-  }
-  if survey>=1 || tone<=0 { return 1; }
-  let middle = survey_grid.middle;
-  let axes = mat3x3f(survey_grid.x,survey_grid.y,survey_grid.z);
-  let own = normalize(on_level_ground(at,middle) - middle)*axes;
-  let ground = relief_at(own);
-  let grade = max(length(ground.broad),length(ground.shape.xy));
-  let up = ground.shape.z/survey_grid.metres;
-  // Do not mistake a bench on a cliff or a bowl between ridges for a
-  // lowland farm. Check a fixed distance along both axes across tile edges.
-  let across = survey_uv(own);
-  let reach = 0.000058;
-  let step = reach/(6.2831853*length(own.xy));
-  let row = survey_grid.rows[0];
-  let middle_at = across*row.x + row.yz;
-  var rough = grade;
-  for (var i=0; i<4; i++) {
-    let delta = select(vec2f(step,0),vec2f(0,step),i>=2)*select(1.0,-1.0,i%2==0);
-    let p = middle_at + delta*row.x;
-    let entry = height_entry(0,vec2i(floor(p)));
-    if entry<0 { continue; }
-    let neighbour = surveyed_height(fract(p)*256,i32(entry)%64);
-    rough = max(rough,2*fract(entry)*abs(neighbour/survey_grid.metres-up)/reach);
-  }
-  let upland = smoothstep(0.00023,0.00036,up);
-  let wild = max(upland,smoothstep(0.014,0.068,rough));
-  // Keep the dated parent visible while the finer reading is in flight.
-  return 1 - mix(0.58,wild,ground.weight)*(1-survey)*smoothstep(0,0.20,tone);
+fn relief_at(own:vec3f) -> Relief {
+  return relief_near(own,own-survey_grid.centre);
 }

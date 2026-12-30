@@ -36,6 +36,16 @@ export interface Asked<Of extends Action = Action> {
 export interface Terrain {
   readonly thing: string;
   readonly base: string;
+  /** Low resolution whole-body elevation, and optional maps in the plates' own coordinates. */
+  readonly survey?: { readonly url: string; readonly columns: number; readonly rows: number };
+  readonly ages?: {
+    readonly url: string;
+    readonly columns: number;
+    readonly rows: number;
+    readonly count: number;
+    readonly firstDay: number;
+    readonly stepDays: number;
+  };
 }
 
 /** What the page says first. */

@@ -204,11 +204,28 @@ describe('streamed relief', () => {
     expect(layers.get(edge?.layer as number)?.[2 * RELIEF_SIZE - 1]).toBe(x);
   });
 
-  test('polar, sub-surface and globe-wide views never request invalid pages, and long pans reuse layers', async () => {
+  test('a ten-metre view loads the finest survey and keeps it through closer zooms', async () => {
+    const { settle, frame, calls, writes } = fixture();
+    const first = await settle(0, 0, 0, 10);
+    const middle = 2 ** 13;
+    expect(first[8]).toBe(2 ** 14);
+    expect(first[11]).toBe(1);
+    expect(inspect(first, 2, middle, middle)?.arrival).toBe(0);
+    const warm = frame(500, 0, 0, 10).slice();
+    expect(inspect(warm, 2, middle, middle)?.arrival).toBe(1);
+    const reads = calls.length;
+    const uploads = writes();
+    for (const width of [5, 1, 0.1]) {
+      expect(frame(525, 0, 0, width)).toEqual(warm);
+    }
+    expect(calls).toHaveLength(reads);
+    expect(writes()).toBe(uploads);
+  });
+
+  test('polar and globe-wide views never request invalid pages, and long pans reuse layers', async () => {
     const { frame, settle, calls, layers } = fixture();
     frame(0, 0, Math.PI / 2);
     frame(0, 0, 0, RADIUS);
-    frame(0, 0, 0, 10);
     frame(0, 0, 0, WIDTH, 0);
     expect(calls).toHaveLength(0);
     for (let i = 0; i < 8; i++) {

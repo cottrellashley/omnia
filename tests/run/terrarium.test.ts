@@ -19,6 +19,23 @@ test('three bytes give signed heights down to 1/256 metre in north-to-south row 
   expect(() => metresOf(rgba)).toThrow('Missing height');
 });
 
+test('a bad scanline does not cut through a ridge, while a real step remains', () => {
+  const rgba = pixels();
+  for (let row = 0; row < 256; row++) {
+    for (let col = 0; col < 256; col++) {
+      const height = row === 183 ? -878 : row < 100 ? 50 : 7612 + row;
+      rgba.set([128 + (height >> 8), height & 255, 0, 255], 4 * (row * 256 + col));
+    }
+  }
+  const line = 183 * 256;
+  expect(metresOf(rgba, 9)[line]).toBe(-878);
+  const corrected = metresOf(rgba, 14);
+  expect(corrected[line]).toBe(7795);
+  expect(corrected[line + 255]).toBe(7795);
+  expect(corrected[100 * 256 - 1]).toBe(50);
+  expect(corrected[100 * 256]).toBe(7712);
+});
+
 test('only the requested tile address reaches the service, without cookies or a referrer', async () => {
   const call = vi.fn(async () => new Response(null, { status: 404 }));
   vi.stubGlobal('fetch', call);

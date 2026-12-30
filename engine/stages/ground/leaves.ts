@@ -23,6 +23,7 @@ import type { Crowns } from './crowns.ts';
 import { SHELVES } from './faces.ts';
 import type { CoverPictures } from './land.ts';
 import leavesCode from './leaves.wgsl?raw';
+import { NO_SURVEY, sitePieces } from './sites.ts';
 
 /*
  * The trees that a visitor stands right before. Each of their leaves is drawn by itself, and so is each branch. The chip
@@ -70,6 +71,7 @@ export async function buildLeaves(
   sight: GPUBufferBinding,
   crowns: LeavesOfCrowns,
   { constants, onShelves }: CrowdLists,
+  elevation: readonly GPUBindGroupEntry[],
 ): Promise<LeavesStage> {
   const { device } = chip;
   const { STORAGE, INDIRECT } = GPUBufferUsage;
@@ -81,7 +83,19 @@ export async function buildLeaves(
   const draws = pool('how many trees are close', 2 * BYTES_A_DRAW, STORAGE | INDIRECT);
   const ground = 'engine/stages/ground';
   const [finding, drawing] = await Promise.all([
-    buildShader(chip, `${ground}/close.wgsl`, closeCode, EYE, FILLED, LIVES, CROWDS, TREES, LAID, COVER),
+    buildShader(
+      chip,
+      `${ground}/close.wgsl`,
+      closeCode,
+      EYE,
+      FILLED,
+      LIVES,
+      CROWDS,
+      ...sitePieces('trees', elevation),
+      TREES,
+      LAID,
+      COVER,
+    ),
     buildShader(
       chip,
       `${ground}/leaves.wgsl`,
@@ -91,6 +105,8 @@ export async function buildLeaves(
       EDGES,
       LIVES,
       CROWDS,
+      // The close pass has already applied the site to each tree.
+      NO_SURVEY,
       TREES,
       LEAVES,
       LAID,
@@ -122,7 +138,10 @@ export async function buildLeaves(
   ]);
   const reading = (from: GPUComputePipeline | GPURenderPipeline, ...all: readonly GPUBindingResource[]) => {
     const entries = all.map((resource, binding) => ({ binding, resource }));
-    return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
+    return device.createBindGroup({
+      layout: from.getBindGroupLayout(0),
+      entries: from === finds ? [...entries, ...elevation] : entries,
+    });
   };
   const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   let readsOnShelves: ReturnType<CrowdLists['onShelves']> | undefined;

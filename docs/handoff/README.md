@@ -90,6 +90,7 @@ The contract in `contract/` holds the words that all of these share. A test keep
 | The whole universe, the web of galaxies, our galaxy, the stars near the Sun | Works, at any date from the Big Bang on, with the first light, the dark ages and the first stars. The 5,061 stars that an eye sees from the Earth are the real ones, and all others lie by rule |
 | The Solar System | Works, from the cloud that it came from to today, with true places from 1800 to 2050, 21 moons, and flights during which time runs on |
 | The Earth from space | Works at any date: its birth, the great impact, drifting lands, ice ages, and the satellite picture of today with seasons and lights by night |
+| [Earth detail](earth-detail.md) | Check the available resolution and plan a new region, date or polar survey |
 | [From orbit to a window](landscape.md) | Share dates, towns and farm records across distances. Test the shore and the handover to houses |
 | [How a place changes](earth-change.md) | Let several processes share a subject. Query one field or a playback interval, then choose the detail to draw |
 | [Borders](borders.md) on Earth | Follow reconstructed territories from 3400 BC to 2024. Choose one to read its dates and sources in Pages |

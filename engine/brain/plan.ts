@@ -121,10 +121,12 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     ...(listed.catalogue && { catalogue: listed.catalogue }),
     globes: [...read.globes.values()].map(({ globe }) => {
       const dated = atItsDate(globe, light.lamps, named, stand);
+      const surveyAxes = made.carriers.get(globe.of);
+      const withAxes = surveyAxes ? { ...dated, surveyAxes } : dated;
       const settlements = made.settlements.get(globe.of);
       const countryside = made.countryside.get(globe.of);
-      if (!dated.picture || !(settlements || countryside)) return dated;
-      return { ...dated, ...(settlements && { settlements }), ...(countryside && { countryside }) };
+      if (!dated.picture || !(settlements || countryside)) return withAxes;
+      return { ...withAxes, ...(settlements && { settlements }), ...(countryside && { countryside }) };
     }),
     lands: land.lands,
     stays: standing.stays.map((stays) => {
