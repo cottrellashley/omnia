@@ -53,6 +53,20 @@ body {
   background: var(--ground);
 }
 
+/* The explorer always floats its details on dark glass. Form controls
+   and status text must use the same palette under a light system theme. */
+:where(.omnia) #panel {
+  color-scheme: dark;
+  --field: #121f30;
+  --button: #233448;
+  --line: #4c6178;
+  --quiet: #b0becc;
+}
+
+.omnia #terrain-status {
+  color: var(--sign);
+}
+
 #panel:not([open]) {
   width: auto;
 }
