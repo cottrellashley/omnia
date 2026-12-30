@@ -1,5 +1,6 @@
 import { notInRelease, offTheGround } from '../opened.ts';
 import type { Navigation } from '../release.ts';
+import { compareDates, type ExactDate } from '../time/dates.ts';
 import { isThere } from '../time/life.ts';
 import { groundsIn } from './ground.ts';
 import { type Faults, layersToAsk, type Records, startOf, thingsById, viewsIn } from './records.ts';
@@ -53,5 +54,38 @@ export function navigationIn({ release, things, parts }: Records): Navigation | 
   const distant = parts.flatMap(({ value }) =>
     value.kind === 'body' && value.phases.some(({ look }) => looks.has(look)) ? [value.of] : [],
   );
-  return { root: root.id, wholeUntil: opens.life.start.date, distantBodies: [...new Set(distant)].sort() };
+  const wholeUntil = opens.life.start.date;
+  // The roots of nested groups can be identified by the swarm look in the recipe. The dates
+  // come from each child's lifetime. No second copy of a galaxy's chronology is needed.
+  const groups = new Set([root.id]);
+  for (const { value } of parts) {
+    if (value.kind === 'swarm' && navigation.branchSwarms?.includes(value.look)) groups.add(value.of);
+  }
+  const children = Map.groupBy(things, ({ value }) => value.parent);
+  const queue = [{ id: root.id, from: wholeUntil }];
+  const later: { ids: string[]; from: ExactDate }[] = [];
+  const seen = new Set([root.id]);
+  for (const { id, from } of queue) {
+    for (const { value: child } of children.get(id) ?? []) {
+      if (seen.has(child.id)) continue;
+      seen.add(child.id);
+      const start = child.life.start.date;
+      const next = { id: child.id, from: groups.has(id) && compareDates(start, from) > 0 ? start : from };
+      queue.push(next);
+    }
+  }
+  // An entire subtree often opens together. Write that exact date once, even for a large family.
+  queue.sort((a, b) => compareDates(a.from, b.from) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const { id, from } of queue) {
+    if (compareDates(from, wholeUntil) <= 0) continue;
+    const last = later.at(-1);
+    if (last && compareDates(last.from, from) === 0) last.ids.push(id);
+    else later.push({ ids: [id], from });
+  }
+  return {
+    root: root.id,
+    wholeUntil,
+    distantBodies: [...new Set(distant)].sort(),
+    ...(later.length && { later }),
+  };
 }

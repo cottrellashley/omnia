@@ -3,6 +3,7 @@ import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
 import { type Catalogue, catalogue } from './catalogues.ts';
 import type { Change } from './change.ts';
 import { type Cloud, cloud } from './clouds.ts';
+import { type Ejecta, ejecta } from './ejecta.ts';
 import { type Ground, ground } from './ground.ts';
 import { type Id, id } from './names.ts';
 import { perhaps } from './nearest.ts';
@@ -75,6 +76,7 @@ export interface Phase {
   /** Which of its states that is in. Without this, it is in the first one of its record. */
   readonly state?: string;
   readonly light?: Light;
+  readonly ejecta?: Ejecta;
   /**
    * Whether its surface holds still enough for a ground. A body without one, such as a planet in the hours after a
    * collision, is seen against the stars, and nothing lies on it.
@@ -233,6 +235,7 @@ function body(terms: Terms): Reader<Body> {
           material: substance('Say what the ball is made of.'),
           state: optional(name),
           light: optional(record<Light>({ watts, kelvin })),
+          ejecta: optional(ejecta(terms)),
           surface: optional(oneOf('stable', 'not stable'), 'stable'),
         }),
       ),
@@ -252,6 +255,21 @@ function oneAfterAnother(phases: readonly Phase[], given: Given): readonly Phase
   for (const [at, phase] of phases.entries()) {
     const { date, takes, material, state } = phase;
     const [before, next] = [phases[at - 1], phases[at + 1]];
+    if (phase.ejecta) {
+      if (!before || !date || phase.ejecta.distance <= Math.max(phase.radius, before.radius)) {
+        return refuse(
+          inside(given, at, 'ejecta'),
+          'Give a preceding body and a dated launch with the orbit outside the body.',
+        );
+      }
+      const end = addSpan(addSpan(date.date, phase.ejecta.after), phase.ejecta.takes);
+      if (next?.date && compareDates(end, next.date.date) > 0) {
+        return refuse(
+          inside(given, at, 'ejecta'),
+          'Let the orbiting material gather before the next phase begins.',
+        );
+      }
+    }
     if (!before) {
       if (!takes) continue;
       say(

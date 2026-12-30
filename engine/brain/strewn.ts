@@ -24,6 +24,7 @@ import {
   timesAfter,
 } from './cells.ts';
 import type { Shining } from './exposure.ts';
+import { fieldAt } from './fields.ts';
 import { sizeAt } from './fixed.ts';
 import { gasSeen } from './gas.ts';
 import { degreesRound } from './gone-round.ts';
@@ -83,6 +84,10 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1
     part: at,
     radius: (radiusOf(part.spread) * grown) / width,
     arms: armsRound(part.spread, date),
+    ...('web' in part.spread &&
+      part.spread.web.gathering && {
+        gathering: shareThere(part.spread.web.gathering, date),
+      }),
     there: isThere(date, part.life ?? outside.life) ? shareThere(part.there, date) : 0,
   });
   const seen = {
@@ -95,7 +100,13 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1
     })),
     clouds: clouds.map((rule, at) => {
       const web = gasSeen(rule, grown, stand);
-      return { ...part(rule, at), rule, ...(web && { web }) };
+      return {
+        ...part(rule, at),
+        rule,
+        ...(web && { web }),
+        ...(rule.assembly && { assembly: shareThere(rule.assembly, date) }),
+        ...(rule.field && { field: fieldAt(rule.field, date) }),
+      };
     }),
   };
   const there = {

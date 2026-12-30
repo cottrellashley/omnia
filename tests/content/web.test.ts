@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { amountOfAll, crowdOf, type Fall, fallOf } from '../../contract/crowds.ts';
 import { howManyOver } from '../../contract/members.ts';
 import type { SwarmOutside } from '../../contract/outside.ts';
+import { shareThere } from '../../engine/brain/by-date.ts';
 import type { SwarmSeen } from '../../engine/plan/plan.ts';
 import { FAINTEST } from '../../engine/plan/space.ts';
 import { lookAt, PERSPECTIVE } from '../brain/strewn.ts';
@@ -32,6 +33,33 @@ const galaxies = ['great galaxies', 'small galaxies'].map((name): Fall => {
   const swarm = swarmsOf.find((one) => one.name === name);
   if (!swarm?.each.light) throw new Error(`There are no ${name} that shine.`);
   return fallOf(swarm.each.light.watts, crowdOf(swarm));
+});
+
+test('at every depth the two gases and the two populations follow the same web through time', () => {
+  const all = cosmos.parts.flatMap((part) => {
+    if ((part.kind !== 'swarm' && part.kind !== 'cloud') || part.of !== inCosmos('universe')) return [];
+    if (!('web' in part.spread)) return [];
+    return [{ seed: part.seed, spread: part.spread, kind: part.kind }];
+  });
+  const seeds = new Set(all.map(({ seed }) => seed));
+  expect(seeds.size).toBe(3);
+  const byScale = [...seeds]
+    .map((seed) => {
+      const group = all.filter((one) => one.seed === seed);
+      expect(group.map(({ kind }) => kind).sort()).toEqual(['cloud', 'cloud', 'swarm', 'swarm']);
+      const first = group[0]?.spread;
+      if (!first?.web.gathering) throw new Error('Missing history');
+      for (const part of group) expect(part.spread).toEqual(first);
+      const at = (date: string) => shareThere(first.web.gathering, dateOf(date));
+      expect(at('-13700000000')).toBeLessThan(0.1);
+      expect(at('-11500000000')).toBeGreaterThan(0.4);
+      expect(at('2026-09-22')).toBe(1);
+      return { size: first.web.voids, gathered: at('-13000000000') };
+    })
+    .sort((a, b) => a.size - b.size);
+  expect(byScale.map(({ gathered }) => gathered)).toEqual(
+    byScale.map(({ gathered }) => gathered).sort((a, b) => b - a),
+  );
 });
 
 test('there are as many galaxies of each brightness as have been counted, to within a factor of two', () => {

@@ -1,7 +1,8 @@
-import { linkOf, readLink } from '../../contract/link.ts';
+import { readVisitLink, visitLink } from '../../contract/link.ts';
 import { type Reading, read } from '../../contract/reading.ts';
 import { type Theme, theme } from '../../contract/theme.ts';
-import type { View } from '../../contract/view.ts';
+import type { Intent, View } from '../../contract/view.ts';
+import type { OpenView } from '../../engine/act/actions.ts';
 
 /*
  * The link of a view stands behind the # of the address. What stands there never goes to the host, and a change of it
@@ -14,6 +15,7 @@ const STYLE = 'style';
 export interface Asked {
   /** The view, or what is wrong with its link. */
   readonly view: Reading<View> | undefined;
+  readonly intent?: Intent;
   /** The theme that it names, where there is one of that name. */
   readonly theme: Theme | undefined;
 }
@@ -23,18 +25,27 @@ export function askedFor(address = location.href): Asked {
   const words = new URLSearchParams(link);
   const named = read(theme, words.get(STYLE)).value;
   words.delete(STYLE);
-  return { view: words.size === 0 ? undefined : readLink(link), theme: named };
+  if (words.size === 0) return { view: undefined, theme: named };
+  const reading = readVisitLink(link);
+  if (reading.faults) return { view: { faults: reading.faults }, theme: named };
+  const { view, intent } = reading.value;
+  return { view: { value: view }, ...(intent && { intent }), theme: named };
+}
+
+/** A pasted link can name a destination from an earlier release. The engine decides whether to redirect it. */
+export function linkAction({ view, intent }: Asked): (OpenView & { source: 'link' }) | undefined {
+  return view?.value && { open: view.value, source: 'link', ...(intent && { intent }) };
 }
 
 /** The address of this page with the link of a view in a theme. */
-export function addressOf(view: View, theme: Theme): string {
-  return new URL(`#${linkOf(view)}&${STYLE}=${theme}`, location.href).href;
+export function addressOf(view: View, theme: Theme, intent?: Intent): string {
+  return new URL(`#${visitLink(view, intent)}&${STYLE}=${theme}`, location.href).href;
 }
 
 /** Keeps the address and the view together. */
 export interface KeptAddress {
   /** Writes the link of the view that stands now, in its theme. */
-  write(view: View, theme: Theme): void;
+  write(view: View, theme: Theme, intent?: Intent): void;
 }
 
 /**
@@ -51,8 +62,8 @@ export function keepAddress(open: (asked: Asked) => void): KeptAddress {
     open(askedFor(newURL));
   });
   return {
-    write(view, theme) {
-      written = addressOf(view, theme);
+    write(view, theme, intent) {
+      written = addressOf(view, theme, intent);
       if (location.href !== written) history.replaceState(history.state, '', written);
     },
   };

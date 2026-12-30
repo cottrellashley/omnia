@@ -10,6 +10,7 @@ const PLACE = { on: 'block:one/home', at: [-72.5, 13], width: 4000 } as const;
 
 const SOUND: readonly Action[] = [
   { open: VIEW },
+  { open: VIEW, intent: { view: VIEW, full: 1e24 }, source: 'link' },
   { zoom: 0.5 },
   { zoom: 0.5, at: [0.1, -0.25] },
   { turn: [0.1, -0.25] },

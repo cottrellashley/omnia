@@ -59,6 +59,14 @@ export interface View {
   readonly marks: readonly Mark[];
 }
 
+/** A requested view that cannot be reached on the current date. Its own date is the reference
+ * for the pin. When the way opens again the visit uses the visible date and sky direction. */
+export interface Intent {
+  readonly view: View;
+  /** Requested width at the largest extent of an expanding whole, if the ruler clipped it. */
+  readonly full?: number;
+}
+
 /** A pace by which a picture shows whatever goes round, while it goes over from one to another. */
 export interface PaceShare {
   readonly pace: Pace;

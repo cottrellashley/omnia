@@ -14,6 +14,22 @@ function layer(name: string) {
 const veil = layer('diffuse dust');
 const lane = layer('dust');
 
+test('infall hands its light back to the first disc before the lanes grow', () => {
+  const gas = parts.find((one) => one.kind === 'cloud' && one.name === 'gas of the first disc');
+  if (gas?.kind !== 'cloud' || !gas.assembly) throw new Error('No assembly history');
+  const share = (year: string) => shareThere(gas.assembly, dateOf(year));
+  expect(share('-13300000000')).toBe(0);
+  expect(share('-12000000000')).toBeCloseTo(0.34);
+  expect(share('-10000000000')).toBeGreaterThan(0.8);
+  const settle = gas.assembly.at(-1)?.date?.date;
+  if (!settle) throw new Error('No end of assembly');
+  expect(settle).toEqual(lane.there?.[0]?.date?.date);
+  expect(shareThere(gas.assembly, settle)).toBe(1);
+  expect(shareThere(gas.there, settle)).toBeGreaterThan(0);
+  expect(shareThere(lane.there, settle)).toBe(0);
+  expect(shareThere(gas.there, cosmos.release.present)).toBe(0);
+});
+
 test('the lanes form with the young stellar arms, taking dust from the wider disc', () => {
   const stars = parts.find((one) => one.kind === 'swarm' && one.name === 'young stars');
   if (stars?.kind !== 'swarm' || !('disc' in stars.spread)) throw new Error('No young disc');

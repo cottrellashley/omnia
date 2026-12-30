@@ -295,6 +295,15 @@ light:
     - { wave: 6.563e-7, share: 0.6 }
     - { wave: 4.861e-7, share: 0.4 }
 spread: { disc: { radius: 5.1e20, half: 2.4e20, thick: 4.6e19 } }
+# Illustrative inclined infalls start while the first populations are still gathering.
+# The groups settle into the thick disc before the ordered density wave appears.
+assembly:
+  - { date: -13300000000, share: 0 }
+  - { date: -13000000000, share: 0.105 }
+  - { date: -12000000000, share: 0.34 }
+  - { date: -11000000000, share: 0.59 }
+  - { date: -9500000000, share: 0.94 }
+  - { date: -9000000000, share: 1 }
 there:
   - { date: -13300000000, share: 0 }
   - { date: -13000000000, share: 0.5 }

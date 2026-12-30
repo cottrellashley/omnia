@@ -25,9 +25,15 @@ Open `https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&style=ink&follows=
 
 ## The same journey through time
 
-The [sky release](../../content/cosmos/release.yaml) chooses when destinations open. Before the Milky Way begins, turn the whole universe and change the date. Its size follows the [dated expansion curve](../log/2026-12-29-one-universe.md). A later galaxy opens at its own start. A live visit keeps the previous destination during a rewind. A saved link to the whole records the visible view alone. Named systems such as Sirius are destinations. Individual stars light the scene, including the Sun in the Solar System. A link that chooses an individual star directly will be refused under [D-0284](../decisions/0284-when-the-way-in-opens.md).
+The [sky release](../../content/cosmos/release.yaml) chooses when destinations open. Before the Milky Way begins, turn the whole universe and change the date. Its size follows the [dated expansion curve](../log/2026-12-29-one-universe.md). A later galaxy opens at its own start, including within a cluster. Rewind from M87 and it waits first in Virgo and then in the whole. A new shared link can carry the waiting destination and its width. Advance time to return at the new date, or choose another destination to let it go. Named systems such as Sirius are destinations. Individual stars light the scene. An old link to the Sun opens the Solar System with an explanation. See [D-0289](../decisions/0289-sharing-a-waiting-destination.md) and [how to save a visit](../log/2026-12-30-waiting-destinations.md).
 
 Open [the arms](https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&chosen=block:cosmos/milky-way&follows=body&stars=20,44&width=5.7e20&date=0,0&style=ink) and [the young disc](https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&chosen=block:cosmos/milky-way&follows=body&stars=20,25&width=5.5e20&date=-3652425730485,0&style=ink). Look for the [thin lanes](../log/2026-12-29-galactic-dust.md) only once the arms form. Watch a bright patch while turning the disc. Stars should remain in the same patch when a cell crosses the edge of the picture. For a return to the ground, [the visit test](../../tests/content/navigation.test.ts) goes from a point on a plate to the time before the galaxy and back.
+
+## Follow a forming web
+
+In [the universe recipe](../../content/cosmos/universe.yaml) every scale has a faint gas, a luminous gas and two stellar populations. Give all four the same seed, dimensions and `gathering` dates. Change `there` separately for each population. A smaller structure can form earlier. The [rule](../decisions/0288-gathering-web.md) carries a point towards a sheet, then a thread and along it. It does the same calculation at a given date, however the visitor got there.
+
+For a prepared glowing volume, start with [the first light](../../content/cosmos/first-light.json). Its grid is in space. The [sampling convention](../../contract/fields.ts) and [physical assumptions](../log/2026-12-30-one-sky.md) matter when replacing it. Inspect a cloud by rotating it during a pause, just before a key and just after it. Check both the glow and what another date leaves in the same buffer slot.
 
 ## How it works
 
@@ -37,6 +43,7 @@ Open [the arms](https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&chosen=b
 4. **The chip lays the members out anew for each picture,** by the same rule in its own language. A test holds the two against each other.
 5. **Gas and dust are clouds.** A line of sight goes through them in steps, at half of the size of the picture. The threads of the web are worked out once, into two cubes.
 6. **The real stars of our night sky are a list.** A `catalogue` has a row for each light that somebody has found: its place, its way through space, its light and its colour. Ours has 5,061, on one page of 75 KiB, all that an eye sees from the Earth. The stars by rule that would look as bright from there make way for them.
+7. **The first disc gathers in groups.** Its [assembly history](../decisions/0290-a-disc-gathers.md) moves light through compact groups and elongated debris. Try the Milky Way 12 billion years ago at a width of 2.5 × 10²⁰ metres. Turn it edge on and follow a knot toward the centre. The geometry is illustrative. In the mature disc, compare a dusty line of sight with the same arm seen from the other side. The point pass uses the smooth columns of the broad dust and the spiral lanes. Fine variations stay in the glow.
 
 All of this knows kinds alone. The numbers of our own world stand in `content/cosmos`.
 
@@ -64,6 +71,7 @@ All of this knows kinds alone. The numbers of our own world stand in `content/co
 | [D-0127](../decisions/0127-stars-one-can-fly-to.md) | Stars with names, pairs of stars, and for how long names stay |
 | [D-0128](../decisions/0128-a-galaxy-far-off-is-one-small-disc.md) | Galaxies with names, and how one becomes a small disc from far off |
 | [D-0256](../decisions/0256-lights-found-one-by-one.md) | Lights that stand in a list, such as the stars that an eye sees, and who makes way for them |
+| [D-0290](../decisions/0290-a-disc-gathers.md) | How a disc assembles and how its dust affects the stars seen one by one |
 
 ## Next, in the order in which I would do it
 
@@ -74,7 +82,7 @@ All of this knows kinds alone. The numbers of our own world stand in `content/co
 5. **Planets of other stars.** Nothing goes round any star but the Sun and the pairs.
 6. **What lies beyond.** Outside of the ball of all that can be seen, the page is dark. The design asks for a labelled diagram there, with a ring for each age.
 
-Smaller faults that I know of: young stars are not dimmed by the dust in front of them. A thing that shows as a point is a small white square on the first dates after the Big Bang, and at 116 billion light-years across. The Sombrero lacks the inner rim of its dust. M87 lacks its jet. A recipe cannot say that a galaxy has a bar across its middle, though most have one ([contract-gaps.md](../contract-gaps.md)).
+A star seen as a point can miss the effects of a small dust knot. A thing that shows as a point is a small white square on the first dates after the Big Bang, and at 116 billion light-years across. The Sombrero lacks the inner rim of its dust. M87 lacks its jet. A two-armed gas pattern can give the unresolved disc a bar. A recipe cannot yet specify an independent bar ([contract-gaps.md](../contract-gaps.md)).
 
 ## How to check a change
 

@@ -441,9 +441,10 @@ phases:
 evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
 
 ---
-# It goes round as far from the Sun as the Earth is where they meet, on a circle that leans against the way of the Earth. The
-# two ways cross, and on the day of the impact both worlds come to one crossing. It falls into the Earth and is never seen to
-# stop.
+# A worked example. The last twenty days join a circle round the Sun to a
+# three-day two-body encounter in the plane of the young planets. Its two
+# centres are 9,760 km apart on contact. The last 38 minutes show the core
+# blending into the target, on a prescribed path. See theia.ts.txt.
 thing: block:cosmos/theia
 names:
   - { name: Theia, language: en }
@@ -453,15 +454,77 @@ life:
 parent: block:cosmos/solar-system
 place:
   orbit:
-    radius: 151783200000
-    period: 366.7173925 days
-    zero: "-4519000001-12-23 16:18:24"
-    lean: { by: 8, toward: -112.125201 }
+    zero: "-4519000001-12-19 21:43:19"
+    keys:
+      - { date: "-4519000000-05-12 11:22:00", radius: 153300000000.0000, period: 32736133.2338133 seconds }
+      - { date: "-4519000000-05-20 23:22:00", radius: 152797114331.1653, period: 30686136.6136733 seconds }
+      - { date: "-4519000000-05-29 11:22:00", radius: 152294228662.3307, period: 28877755.0475050 seconds }
+      - { date: "-4519000000-05-29 23:22:00", radius: 152208474295.1269, period: 28868299.2274436 seconds }
+      - { date: "-4519000000-05-30 11:22:00", radius: 152125040628.4684, period: 28807303.5336977 seconds }
+      - { date: "-4519000000-05-30 23:22:00", radius: 152043765212.5863, period: 28758857.9865711 seconds }
+      - { date: "-4519000000-05-31 11:22:00", radius: 151964265635.2983, period: 28668419.5422118 seconds }
+      - { date: "-4519000000-05-31 15:52:00", radius: 151934730061.6086, period: 28634457.2037173 seconds }
+      - { date: "-4519000000-05-31 20:22:00", radius: 151905174730.4929, period: 28563866.2263385 seconds }
+      - { date: "-4519000000-05-31 23:22:00", radius: 151885340022.4149, period: 28519094.9652411 seconds }
+      - { date: "-4519000000-06-01 02:22:00", radius: 151865232780.4900, period: 28419445.4838744 seconds }
+      - { date: "-4519000000-06-01 04:22:00", radius: 151851531154.5079, period: 28355611.2721129 seconds }
+      - { date: "-4519000000-06-01 06:22:00", radius: 151837375269.2029, period: 28200791.7515422 seconds }
+      - { date: "-4519000000-06-01 07:22:00", radius: 151830002887.4536, period: 28123665.1834167 seconds }
+      - { date: "-4519000000-06-01 08:22:00", radius: 151822294281.7657, period: 27958698.7379364 seconds }
+      - { date: "-4519000000-06-01 08:52:00", radius: 151818247710.5538, period: 27876799.7721219 seconds }
+      - { date: "-4519000000-06-01 09:22:00", radius: 151814007984.8911, period: 27730048.6574841 seconds }
+      - { date: "-4519000000-06-01 09:42:00", radius: 151811031347.2887, period: 27634056.7209034 seconds }
+      - { date: "-4519000000-06-01 10:02:00", radius: 151807884287.9751, period: 27473825.1573233 seconds }
+      - { date: "-4519000000-06-01 10:17:00", radius: 151805368440.9376, period: 27355350.8526264 seconds }
+      - { date: "-4519000000-06-01 10:32:00", radius: 151802661731.3877, period: 27161869.7389851 seconds }
+      - { date: "-4519000000-06-01 10:42:00", radius: 151800707782.1348, period: 27032980.0736989 seconds }
+      - { date: "-4519000000-06-01 10:52:00", radius: 151798582454.4009, period: 26840643.1372822 seconds }
+      - { date: "-4519000000-06-01 10:57:00", radius: 151797432795.8635, period: 26744715.1026869 seconds }
+      - { date: "-4519000000-06-01 11:02:00", radius: 151796206430.8129, period: 26623411.1173047 seconds }
+      - { date: "-4519000000-06-01 11:05:30", radius: 151795291292.4475, period: 26539172.3079707 seconds }
+      - { date: "-4519000000-06-01 11:09:00", radius: 151794318367.9716, period: 26445189.3916315 seconds }
+      - { date: "-4519000000-06-01 11:11:30", radius: 151793580817.3004, period: 26378276.4992326 seconds }
+      - { date: "-4519000000-06-01 11:14:00", radius: 151792800742.4285, period: 26312918.4698971 seconds }
+      - { date: "-4519000000-06-01 11:16:00", radius: 151792140740.4308, period: 26260898.5536020 seconds }
+      - { date: "-4519000000-06-01 11:18:00", radius: 151791443294.4967, period: 26219529.8884574 seconds }
+      - { date: "-4519000000-06-01 11:19:00", radius: 151791078610.1729, period: 26199211.3394412 seconds }
+      - { date: "-4519000000-06-01 11:20:00", radius: 151790702087.2353, period: 26186337.0897834 seconds }
+      - { date: "-4519000000-06-01 11:20:40", radius: 151790443993.3104, period: 26177819.2211207 seconds }
+      - { date: "-4519000000-06-01 11:21:20", radius: 151790179852.9406, period: 26174076.9412959 seconds }
+      - { date: "-4519000000-06-01 11:21:38", radius: 151790058923.2698, period: 26172442.6189302 seconds }
+      - { date: "-4519000000-06-01 11:21:56", radius: 151789936663.4400, period: 26172136.0321389 seconds }
+      - { date: "-4519000000-06-01 11:21:58", radius: 151789922995.3901, period: 26169866.0132635 seconds }
+      - { date: "-4519000000-06-01 11:22:00", radius: 151789909310.4367, period: 26176560.2965789 seconds }
+      - { date: "-4519000000-06-01 11:22:02", radius: 151789895619.3552, period: 26187776.1500352 seconds }
+      - { date: "-4519000000-06-01 11:22:04", radius: 151789881932.9664, period: 26207689.8695955 seconds }
+      - { date: "-4519000000-06-01 11:23:02", radius: 151789487129.9789, period: 26731869.9338157 seconds }
+      - { date: "-4519000000-06-01 11:24:00", radius: 151789096615.5982, period: 27237547.3878368 seconds }
+      - { date: "-4519000000-06-01 11:25:30", radius: 151788499910.6141, period: 28059924.6337258 seconds }
+      - { date: "-4519000000-06-01 11:27:00", radius: 151787915564.1902, period: 28818132.8104270 seconds }
+      - { date: "-4519000000-06-01 11:29:00", radius: 151787157797.5567, period: 29895045.3079711 seconds }
+      - { date: "-4519000000-06-01 11:31:00", radius: 151786427133.2064, period: 30819248.9507610 seconds }
+      - { date: "-4519000000-06-01 11:33:30", radius: 151785556386.3670, period: 32058091.8056453 seconds }
+      - { date: "-4519000000-06-01 11:36:00", radius: 151784738307.9130, period: 32975771.2323899 seconds }
+      - { date: "-4519000000-06-01 11:39:00", radius: 151783834217.0456, period: 34144305.1963736 seconds }
+      - { date: "-4519000000-06-01 11:42:00", radius: 151783024157.1047, period: 34734572.1597143 seconds }
+      - { date: "-4519000000-06-01 11:45:00", radius: 151782318058.6531, period: 35340786.2648986 seconds }
+      - { date: "-4519000000-06-01 11:48:00", radius: 151781725858.6223, period: 35263862.7208279 seconds }
+      - { date: "-4519000000-06-01 11:51:00", radius: 151781257500.1201, period: 35177721.3003436 seconds }
+      - { date: "-4519000000-06-01 11:54:00", radius: 151780922932.3904, period: 34457556.4161307 seconds }
+      - { date: "-4519000000-06-01 11:56:00", radius: 151780779131.4699, period: 33987664.9405548 seconds }
+      - { date: "-4519000000-06-01 11:58:00", radius: 151780702169.0062, period: 33255109.2585300 seconds }
+      - { date: "-4519000000-06-01 11:59:00", radius: 151780689674.8594, period: 32797862.9313411 seconds }
+      - { date: "-4519000000-06-01 12:00:00", radius: 151780694997.6951, period: 32690319.5347093 seconds }
+# A slow illustrative spin. The final compression is along the line of
+# centres at first contact. Its end shape has the initial sphere's volume.
+frame:
+  lean: { by: 90, toward: 157.8495345831, against: axes }
+  turn: { period: 350.64 hours, zero: "-4519000000-06-01 11:22" }
 becomes: block:cosmos/earth
 rank: 80
 evidence:
   - { source: block:cosmos/moons-age, sure: disputed }
-  - { source: block:cosmos/omnia, sure: example, facts: [place] }
+  - { source: block:cosmos/omnia, sure: example, facts: [place, frame] }
 
 ---
 part: body
@@ -469,9 +532,10 @@ of: block:cosmos/theia
 phases:
   - { radius: 2.8e6, look: molten, material: rock, state: molten }
   - { date: -4565000000, takes: 2000000 years, radius: 3.6e6, look: bare rock, material: rock }
-  - date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:00" }
-    takes: 50 minutes
-    radius: 3.6e6
+  - date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:22" }
+    takes: 18 minutes
+    radius: 3877982.44205739
+    flat: 0.2
     look: molten
     material: rock
     state: molten

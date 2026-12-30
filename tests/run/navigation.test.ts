@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, expect, test, vi } from 'vitest';
+import { readVisitLink, visitLink } from '../../contract/link.ts';
 import { rightBefore } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import { readWorld } from '../../contract/world.ts';
@@ -100,6 +101,8 @@ test('a rewind holds the destination until the opening instant, including in a s
   const visit = new Visitor(new Host(pages), name);
   expect(visit.untilSettled()).toBeLessThan(2_000);
   visit.act({ date: before });
+  // A search sent with the jump must answer for its destination, even with the old page still resident.
+  visit.act({ find: 'home' });
   const actions = [
     { zoom: 0.01 },
     { glide: { zoom: 0.1 } },
@@ -112,8 +115,6 @@ test('a rewind holds the destination until the opening instant, including in a s
   expect(visit.refused).toHaveLength(actions.length);
   expect(visit.shown?.around.map(({ thing }) => thing)).toEqual([ROOT]);
   expect(visit.view).toMatchObject({ chosen: ROOT, date: before });
-  visit.act({ find: 'home' });
-  expect(visit.untilSettled()).toBeLessThan(2_000);
   expect(visit.found[0]?.found).toEqual([]);
   visit.act({ date: opens });
   expect(visit.untilSettled()).toBeLessThan(2_000);
@@ -147,4 +148,76 @@ test('an early deep link turns and runs at the width of the growing whole, then 
   expect(visit.untilSettled()).toBeLessThan(2_000);
   expect(visit.view.chosen).toBe(ROOT);
   expect(visit.view.width / widestOn(known, ROOT, visit.view.date)).toBeCloseTo(1, 12);
+});
+
+test('old links redirect to the enclosing system and can never make a star the destination', () => {
+  const changes: string[] = [];
+  const visit = new Visitor(new Host(pages), name, {
+    sees: ({ redirected }) => {
+      if (redirected) changes.push(redirected);
+    },
+  });
+  const date = { ...firstView.date, nanoseconds: 1, finer: '00002' };
+  const stars = [21, -15] as const;
+  const old = { ...firstView, date, chosen: SUN, angles: { stars }, width: 10 };
+  visit.act({ open: old, source: 'link' });
+  expect(visit.untilSettled()).toBeLessThan(2_000);
+  expect(visit.refused).toHaveLength(0);
+  expect(visit.view).toMatchObject({ chosen: SYSTEM, date, angles: { stars }, pin: { follows: 'body' } });
+  expect(visit.view.width).toBeGreaterThan(old.width);
+  expect(changes).toEqual(['parent']);
+  visit.act({
+    open: { ...firstView, picked: SUN, kept: { thing: SUN, since: firstView.width } },
+    source: 'link',
+  });
+  expect(visit.untilSettled()).toBeLessThan(2_000);
+  expect(visit.view).toEqual(firstView);
+  expect(changes).toEqual(['parent', 'selection']);
+  visit.act({ open: old });
+  expect(visit.untilSettled()).toBeLessThan(2_000);
+  expect(visit.refused).toHaveLength(1);
+});
+
+test('an early link reopens cold and follows the waiting target at the current date after a turn', () => {
+  const live = new Visitor(new Host(pages), name, { first: system });
+  live.act({ date: before });
+  live.act({ turn: [0.15, 0.05] });
+  expect(live.untilSettled()).toBeLessThan(2_000);
+  expect(live.shown?.intent?.view.chosen).toBe(SYSTEM);
+  const link = visitLink(live.view, live.shown?.intent);
+  const saved = readVisitLink(link).value;
+  if (!saved?.intent) throw new Error('No target travelled with the visible view.');
+  const reloaded = new Visitor(new Host(pages), name);
+  reloaded.act({ open: saved.view, intent: saved.intent, source: 'link' });
+  expect(reloaded.untilSettled()).toBeLessThan(2_000);
+  expect(reloaded.view).toEqual(live.view);
+  expect(reloaded.shown?.intent).toEqual(live.shown?.intent);
+  for (const visit of [live, reloaded]) {
+    visit.act({ date: opens });
+    expect(visit.untilSettled()).toBeLessThan(2_000);
+    expect(visit.shown?.intent).toBeUndefined();
+    expect(visit.view).toMatchObject({ chosen: SYSTEM, date: opens, width: system.width });
+  }
+  expect(reloaded.view).toEqual(live.view);
+});
+
+test('a hidden target cannot smuggle in a star, an invalid plate, a stale date or a new release', () => {
+  const visit = new Visitor(new Host(pages), name);
+  for (const view of [
+    { ...system, chosen: SUN },
+    { ...system, picked: SUN },
+    { ...system, kept: { thing: SUN, since: 1 } },
+    { ...system, release: 'two' },
+    { ...system, date: rightBefore(start) },
+    { ...firstView, pin: { follows: 'place' as const, rides: 'missing' } },
+  ])
+    visit.act({ open: { ...whole, date: before }, source: 'link', intent: { view } });
+  visit.act({ open: whole, intent: { view: system } });
+  visit.act({
+    open: { ...whole, date: before },
+    intent: { view: system, full: world.release.ruler.largest * 2 },
+  });
+  expect(visit.untilSettled()).toBeLessThan(2_000);
+  expect(visit.refused).toHaveLength(8);
+  expect(visit.view).toEqual(firstView);
 });

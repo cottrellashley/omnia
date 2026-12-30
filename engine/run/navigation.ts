@@ -1,8 +1,9 @@
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Navigation } from '../../contract/release.ts';
-import { compareDates } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
+import { widthOfArrival } from '../brain/arrival.ts';
 import { altered, type Going, movedTo } from './going.ts';
 import type { Parts } from './parts.ts';
 
@@ -19,6 +20,22 @@ export function isDistant(navigation: Navigation | undefined, id: Id): boolean {
   return bodies.has(id);
 }
 
+const LATER = new WeakMap<Navigation, ReadonlyMap<Id, ExactDate>>();
+
+/** Searches and clicks must agree before a child page is resident and after it arrives. */
+export function isWaiting(navigation: Navigation | undefined, id: Id, { date }: View): boolean {
+  if (!navigation?.later) return false;
+  let starts = LATER.get(navigation);
+  if (!starts) {
+    const index = new Map<Id, ExactDate>();
+    for (const { ids, from } of navigation.later) for (const id of ids) index.set(id, from);
+    starts = index;
+    LATER.set(navigation, starts);
+  }
+  const from = starts.get(id);
+  return from !== undefined && compareDates(date, from) < 0;
+}
+
 /** A whole on its own can still turn, and its time can run either way. */
 export function onlyWhole(navigation: Navigation | undefined, { date }: View): boolean {
   return navigation !== undefined && compareDates(date, navigation.wholeUntil) < 0;
@@ -28,6 +45,20 @@ export function onlyWhole(navigation: Navigation | undefined, { date }: View): b
 export function beforeBranch(way: readonly Outside[], { date }: View): boolean {
   const branch = way[1];
   return branch !== undefined && compareDates(date, branch.life.start.date) < 0;
+}
+
+/** The first group on the way that is open, looking out from a waiting destination.
+ * A direct child of the root always waits in the whole. A nested one can wait in its own cluster. */
+export function waitingIn(navigation: Navigation, view: View, way: readonly Outside[]) {
+  if (onlyWhole(navigation, view) || beforeBranch(way, view)) return { chosen: navigation.root };
+  const target = way.at(-1);
+  if (!target || !isWaiting(navigation, target.id, view)) return undefined;
+  const first = way.findIndex(({ id }) => isWaiting(navigation, id, view));
+  const ancestors = way.slice(0, first);
+  const parent = ancestors.findLastIndex(({ id }) => !isDistant(navigation, id));
+  const chosen = ancestors[parent]?.id;
+  if (!chosen || chosen === navigation.root) return { chosen: navigation.root };
+  return { chosen, width: widthOfArrival(ancestors.slice(0, parent + 1), view.date) };
 }
 
 /**
@@ -47,42 +78,45 @@ export function atBoundary(
   const { navigation, ruler } = release;
   if (!navigation || before?.view.date === going.view.date) return going;
   const { view, run, dormant } = going;
-  let closed = onlyWhole(navigation, view);
   const id = (dormant?.view ?? view).chosen;
-  if (!closed && id !== navigation.root) {
-    const way = wayTo(id);
-    if (!way) return undefined;
-    closed = beforeBranch(way, view);
-  }
-  if (closed === Boolean(dormant)) return going;
+  const way = onlyWhole(navigation, view) || id === navigation.root ? [] : wayTo(id);
+  if (!way) return undefined;
+  const wait = waitingIn(navigation, view, way);
+  if (!wait && !dormant) return going;
+  if (wait && dormant && wait.chosen === view.chosen) return going;
   const {
     date,
     pace,
     angles: { stars },
   } = view;
   const now = { view, ...(run && { run }) };
-  if (!dormant) {
+  if (wait) {
     const { view: requested, inFull, place } = before ?? going;
-    const whole: View = {
+    const surroundings: View = {
       release: view.release,
-      chosen: navigation.root,
+      chosen: wait.chosen,
       pin: { follows: 'body' },
       angles: { stars },
       date,
       pace,
-      width: ruler.largest,
+      width: Math.max(ruler.smallest, Math.min(wait.width ?? ruler.largest, ruler.largest)),
       layers: view.layers,
       marks: [],
     };
-    const wide = moves.widened(whole, date);
+    const wide = moves.widened(surroundings, date);
     return (
       wide && {
         ...altered(now, wide.view, moves),
         ...wide,
-        dormant: { view: requested, ...(inFull !== undefined && { inFull }), ...(place && { place }) },
+        dormant: dormant ?? {
+          view: requested,
+          ...(inFull !== undefined && { inFull }),
+          ...(place && { place }),
+        },
       }
     );
   }
+  if (!dormant) return going;
   const from = { ...dormant.view, pace, angles: { ...dormant.view.angles, stars } };
   const dated = moves.dated(from, date);
   const awake = dated && movedTo({ ...dormant, view: from }, dated, moves);

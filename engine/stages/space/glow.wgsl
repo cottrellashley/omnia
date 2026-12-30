@@ -30,6 +30,8 @@ struct Thing {
   // of all its other gas are measured by, which is the radius of that. Each is 0 where there is no such gas.
   crossing: f32,
   even: f32,
+  // A two-armed pattern can organise the unresolved light of the old disc into a bar.
+  bar: f32,
 }
 
 struct Matter {
@@ -45,6 +47,7 @@ struct Matter {
   radius: f32,
   // Its law, as `contract/laws.ts` says, and what makes all of it one.
   core: f32,
+  // A ball uses these two instead for whether it has a field and how far between samples it is.
   hole: f32,
   high: f32,
   all: f32,
@@ -62,15 +65,35 @@ struct Matter {
   // Which share of its light is too faint for that: a power, and the logarithm of where it ends.
   fades: f32,
   ends: f32,
+  // First group times eight, plus the number of groups sharing this light.
+  assembly: u32,
+}
+
+struct Infall {
+  centre: vec3f,
+  core: f32,
+  along: vec3f,
+  long: f32,
+  wide: f32,
+  bound: f32,
+  stripped: f32,
+  pattern: f32,
+}
+
+struct VolumeTable {
+  // ROOM.matters. The optional groups follow the ordinary records in the same upload.
+  layers: array<Matter, 48>,
+  groups: array<Infall>,
 }
 
 @group(0) @binding(0) var<uniform> eye: Eye;
 @group(0) @binding(1) var<storage, read> things: array<Thing>;
-@group(0) @binding(2) var<storage, read> matters: array<Matter>;
+@group(0) @binding(2) var<storage, read> volumes: VolumeTable;
 @group(0) @binding(3) var billows: texture_3d<f32>;
 @group(0) @binding(4) var again: sampler;
 @group(0) @binding(5) var depths: texture_depth_2d;
 @group(0) @binding(6) var<uniform> parts: Parts;
+@group(0) @binding(7) var fields: texture_3d<f32>;
 
 struct Drawn {
   @builtin(position) place: vec4f,
@@ -130,7 +153,9 @@ fn followed(seen: Drawn) -> @location(0) vec4f {
 // Between which distances from the eye a line of sight can meet anything.
 fn met_by(thing: Thing, way: vec3f) -> vec2f {
   let middle = -dot(thing.eye, way);
-  let root = middle * middle - dot(thing.eye, thing.eye) + 1;
+  // Subtract locally. The two squared distances can otherwise round to the same number far away.
+  let nearest = thing.eye + middle * way;
+  let root = 1 - dot(nearest, nearest);
   if (root <= 0) { return vec2f(0); }
   var ends = vec2f(max(middle - sqrt(root), 0), middle + sqrt(root));
   if (thing.narrow == 0) {
@@ -177,7 +202,7 @@ fn meets(thing: Thing, way: vec3f, near: f32, far: f32) -> vec4f {
   if (thing.even > 0 && thing.thin > 0) { sheared = round_the_middle(thing, place, out, round, away, long); }
   var sum = vec4f();
   for (var one = thing.first; one < thing.last; one += 1) {
-    let matter = matters[one];
+    let matter = volumes.layers[one];
     var much: f32;
     if (matter.sort == 1) {
       let heights = (thing.eye.z + vec2f(near, far) * way.z) / matter.radius;
@@ -186,16 +211,33 @@ fn meets(thing: Thing, way: vec3f, near: f32, far: f32) -> vec4f {
       if (matter.arms > 0) {
         let steps = out - matter.crossing;
         much *= arm_light(matter.arms, matter.gap, round - matter.ahead + matter.winding * steps, steps);
+      } else if (matter.brightest > 0 && thing.bar > 0) {
+        // At half the crossing radius, the two arms meet the ends of the bar. The angular
+        // mean of cos^6 is 5/16. Redistribute the old light at each radius without adding any.
+        let r = length(place.xy) / thing.crossing;
+        let centre = smoothstep(0, 0.12, r) * (1 - smoothstep(0.41, 0.79, r));
+        let axis = cos(TURN * (round - thing.ahead - thing.winding * log(2.0)));
+        let lobe = axis * axis * axis;
+        much *= mix(1.0, 3.2 * lobe * lobe, 0.75 * thing.bar * centre);
       }
     } else {
       let within = thing.eye + middle * way;
       much = fullness(matter, dot(within, within) / (matter.radius * matter.radius)) * (far - near) / matter.radius;
+      if (matter.hole > 0 && much > 0) {
+        // The xyz axes turn with the cloud. Stay inside this entry even at the end of the last texel.
+        let size = vec3f(textureDimensions(fields, 0));
+        let cell = clamp((0.5 + 0.5 * within / matter.radius) * size.x, vec3f(0.5), vec3f(size.x - 0.5));
+        let uvw = (cell + vec3f(0, 0, f32(one) * size.x)) / size;
+        let pair = textureSampleLevel(fields, again, uvw, 0).rg;
+        much *= 2 * mix(pair.x, pair.y, matter.high);
+      }
     }
-    if (much <= 0) { continue; }
+    if (much <= 0 && matter.assembly == 0) { continue; }
+    var visible = 1.0;
     if (matter.brightest > 0) {
       much *= too_faint(matter, away / matter.radius);
     } else if (matter.sort == 1) {
-      much *= clear_of_eye(away / (matter.high * matter.radius));
+      visible = clear_of_eye(away / (matter.high * matter.radius));
     }
     // The more it is torn, the more its thick places outweigh the thin ones. The last term keeps the sum of all as it is.
     if (matter.torn > 0) {
@@ -204,9 +246,95 @@ fn meets(thing: Thing, way: vec3f, near: f32, far: f32) -> vec4f {
       if (matter.arms > 0) { by = wound; }
       much *= exp(matter.torn * dot(matter.pattern, by.each) - 0.5 * matter.torn * matter.torn * by.stray);
     }
-    sum += much * vec4f(matter.glow, matter.thick);
+    if (matter.assembly > 0) {
+      much = assembling(matter, thing.eye, way, near, far, much);
+    }
+    sum += (visible * much) * vec4f(matter.glow, matter.thick);
   }
   return sum;
+}
+
+// The column of a finite ellipsoid, integrated between the exact ends of the step. A compact
+// young group can fall entirely between two samples. A midpoint test would make it blink.
+// The density in the unit ball is (1-r²)² * 105/(32*pi), whose volume integral is one.
+fn knot_column(offset: vec3f, ray: vec3f, axis: vec3f, wide: f32, long: f32) -> f32 {
+  let flatten = wide / long - 1;
+  let a = (offset + axis * (flatten * dot(offset, axis))) / wide;
+  let b = (ray + axis * (flatten * dot(ray, axis))) / wide;
+  let speed = max(length(b), 1e-10);
+  let unit = b / speed;
+  let start = dot(a, unit);
+  let closest = a - start * unit;
+  let h2 = 1 - dot(closest, closest);
+  if (h2 <= 0) { return 0; }
+  let h = sqrt(h2);
+  let z = clamp(vec2f(start, start + speed), vec2f(-h), vec2f(h));
+  let primitive = z * (h2 * h2 + z * z * (-2.0 / 3.0 * h2 + 0.2 * z * z));
+  return max(primitive.y - primitive.x, 0) * (105 / (16 * TURN)) / (wide * wide * long * speed);
+}
+
+// A tidally stretched envelope and three fragments on different sides of its orbital plane.
+// The four columns are separately normalised. Their weights sum to one.
+fn bound_column(group: Infall, off: vec3f, ray: vec3f) -> f32 {
+  let radial = normalize(group.centre);
+  let tangent = group.along;
+  let normal = cross(radial, tangent);
+  let r = group.core;
+  let axis = normalize(tangent + 0.75 * radial);
+  let a = r * (0.92 * tangent + 0.34 * radial - 0.38 * normal);
+  let b = r * (-0.64 * tangent - 0.61 * radial + 0.32 * normal);
+  let c = r * (0.13 * tangent + 0.42 * radial + 0.83 * normal);
+  var amount = 0.46 * knot_column(off, ray, tangent, 1.12 * r, 2.25 * r);
+  amount += 0.24 * knot_column(off - a, ray, axis, 0.60 * r, 1.16 * r);
+  amount += 0.19 * knot_column(off - b, ray, radial, 0.70 * r, 1.28 * r);
+  amount += 0.11 * knot_column(off - c, ray, tangent, 0.41 * r, 0.93 * r);
+  return amount;
+}
+
+fn assembling(matter: Matter, eye_at: vec3f, way: vec3f, near: f32, far: f32, diffuse: f32) -> f32 {
+  let first = matter.assembly >> 3u;
+  let last = first + (matter.assembly & 7u);
+  // Keep the inclined paths inside the vertical domain even for a very thin authored disc.
+  let height = min(1.0, HIGHEST * matter.high);
+  let scale = vec3f(1, 1, 1 / height) / matter.radius;
+  let start_pos = (eye_at + near * way) * scale;
+  let ray = (far - near) * way * scale;
+  // A sphere about the middle of the segment covers both ends, with a little room for rounding.
+  // Only if it touches the bounding sphere of the group can the exact column be nonzero.
+  let reach = 0.5 * length(ray) + 1e-4;
+  var knots = 0.0;
+  var left = 1.0;
+  for (var i = first; i < last; i++) {
+    let group = volumes.groups[i];
+    left -= group.bound + group.stripped;
+    let off = start_pos - group.centre;
+    let midpoint = off + 0.5 * ray;
+    let d2 = dot(midpoint, midpoint);
+    let core_limit = 2.25 * group.core + reach;
+    let tail_limit = max(group.wide, group.long) + reach;
+    var gathered = 0.0;
+    if (group.bound > 0 && d2 <= core_limit * core_limit) {
+      gathered += group.bound * bound_column(group, off, ray);
+    }
+    if (group.stripped > 0 && d2 <= tail_limit * tail_limit) {
+      gathered += group.stripped * knot_column(off, ray, group.along, group.wide, group.long);
+    }
+    if (gathered > 0 && matter.torn > 0) {
+      // Carry the turbulence around with each group. Its shorter knots stretch into streaks
+      // along the orbit as the group strips. Use the same variance correction as diffuse gas.
+      let radial = normalize(group.centre);
+      let normal = cross(radial, group.along);
+      let size = max(group.wide, group.core);
+      let tile = 4.5 * size;
+      let stretch = min(1.0, 2 * size / group.long);
+      let local = vec3f(dot(midpoint, radial), dot(midpoint, normal), stretch * dot(midpoint, group.along));
+      let waves = billowing(local / tile + group.pattern, tile * matter.radius, near, min(far - near, size * matter.radius));
+      let contrast = 1.55 * matter.torn;
+      gathered *= exp(contrast * dot(matter.pattern, waves.each) - 0.5 * contrast * contrast * waves.stray);
+    }
+    knots += gathered;
+  }
+  return diffuse * left + knots * (far - near) / (matter.radius * height);
 }
 
 // How far away most of what a piece meets in a disc lies: the mean over all of it there.

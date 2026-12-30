@@ -29,10 +29,10 @@ export interface Numbered extends Member {
 }
 
 /** All members of a cell. Those of a web that lie outside of its ball are left out, and the others keep their numbers. */
-export function numbered(rule: Rule, cut: Cut, cell: Cell): readonly Numbered[] {
+export function numbered(rule: Rule, cut: Cut, cell: Cell, gathering = 1): readonly Numbered[] {
   const first = greaterThan(cut, cell.level);
   const strip = (greaterThan(cut, cell.level + 1) - first) / IN_CELL;
-  return membersOf(rule, cut, cell).map((member) => {
+  return membersOf(rule, cut, cell, gathering).map((member) => {
     return { ...member, cell, number: Math.floor((member.rank - first) / strip) };
   });
 }
@@ -126,7 +126,7 @@ function ofSwarm(thing: Strewn, swarm: SwarmSeen, plan: Named, perspective: numb
   const isPoint = rule.each.is === 'crowd' && !('web' in rule.spread);
   const wide = !isPoint && rule.each.radius && fallOf(rule.each.radius, cut);
   return swarm.cells.flatMap(({ cell, members }) => {
-    return numbered(rule, cut, cell).flatMap((member): PointShown[] => {
+    return numbered(rule, cut, cell, swarm.gathering).flatMap((member): PointShown[] => {
       if (member.number >= members) return [];
       const place = turnedEast(member.place, rounds[cell.band] as number);
       const at = [0, 1, 2].map((side) => {

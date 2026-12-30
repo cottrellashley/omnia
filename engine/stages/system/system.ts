@@ -4,9 +4,10 @@ import { type BufferPool, makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
 import { LINE_ENDS, type Plan, SIGN } from '../../plan/plan.ts';
+import ejectaCode from './ejecta.wgsl?raw';
 import glareCode from './glare.wgsl?raw';
 import marksCode from './marks.wgsl?raw';
-import { POINT, RING, SystemNumbers } from './numbers.ts';
+import { POINT, RING, SystemNumbers, TRACERS } from './numbers.ts';
 import orbitsCode from './orbits.wgsl?raw';
 import thinCode from './thin.wgsl?raw';
 
@@ -49,6 +50,7 @@ export async function buildSystem(chip: Chip, { below, screen, light, shown }: S
   const orbits = pool('orbits', numbers.orbits);
   const marks = pool('marks', numbers.marks);
   const glares = pool('glares', numbers.glares);
+  const ejecta = pool('ejecta', numbers.ejecta);
 
   // The fourth number of a pixel is left as it is. In the picture of light it belongs to the ink.
   const writeMask = GPUColorWrite.RED | GPUColorWrite.GREEN | GPUColorWrite.BLUE;
@@ -67,10 +69,11 @@ export async function buildSystem(chip: Chip, { below, screen, light, shown }: S
       primitive: { topology: 'triangle-strip' },
     });
   };
-  const [drawsOrbits, drawsMarks, drawsGlare] = await Promise.all([
+  const [drawsOrbits, drawsMarks, drawsGlare, drawsEjecta] = await Promise.all([
     build('orbits', [orbitsCode, EYE, THIN], shown, { SIGN, LINE_ENDS }),
     build('marks', [marksCode, EYE, THIN], shown, { SIGN, RING, POINT }),
     build('glare', [glareCode, EYE], light, {}),
+    build('ejecta', [ejectaCode, EYE], light, { TRACERS }),
   ]);
   const reads = (pipeline: GPURenderPipeline, ...all: readonly GPUBindingResource[]) => {
     return device.createBindGroup({
@@ -78,7 +81,7 @@ export async function buildSystem(chip: Chip, { below, screen, light, shown }: S
       entries: all.map((resource, binding) => ({ binding, resource })),
     });
   };
-  let read: Record<'orbits' | 'marks' | 'glare', GPUBindGroup>;
+  let read: Record<'orbits' | 'marks' | 'glare' | 'ejecta', GPUBindGroup>;
   const all = ({ at }: BufferPool) => at(0);
   const stage: SystemStage = {
     take(plan, sight) {
@@ -86,15 +89,22 @@ export async function buildSystem(chip: Chip, { below, screen, light, shown }: S
       orbits.write(0, numbers.orbits.written);
       marks.write(0, numbers.marks.written);
       glares.write(0, numbers.glares.written);
+      if (numbers.ejecta.count > 0) ejecta.write(0, numbers.ejecta.written);
     },
     over(depths) {
       read = {
         orbits: reads(drawsOrbits, screen, below, depths, all(orbits)),
         marks: reads(drawsMarks, screen, below, depths, all(marks)),
         glare: reads(drawsGlare, below, all(glares), depths),
+        ejecta: reads(drawsEjecta, below, all(ejecta), depths),
       };
     },
     glare(pass) {
+      if (numbers.ejecta.count > 0) {
+        pass.setPipeline(drawsEjecta);
+        pass.setBindGroup(0, read.ejecta);
+        pass.draw(4, numbers.ejecta.count * TRACERS);
+      }
       if (numbers.glares.count === 0) return;
       pass.setPipeline(drawsGlare);
       pass.setBindGroup(0, read.glare);

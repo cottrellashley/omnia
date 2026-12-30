@@ -1,11 +1,11 @@
 import type { Id } from '../../contract/names.ts';
-import { faultsOnWay, openedIn } from '../../contract/opened.ts';
+import { faultsOnWay } from '../../contract/opened.ts';
 import type { Fault, Reading } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
 import type { ByFlow, Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Glided, Goal, Move } from '../act/actions.ts';
-import type { Refused } from '../act/notices.ts';
+import type { Refused, Shown } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
 import { stoppedAt } from '../brain/changing.ts';
 import { type Glide, turnOn, zoomOn } from '../brain/glide.ts';
@@ -26,8 +26,9 @@ import {
   runningNow,
 } from './going.ts';
 import type { PictureTime } from './loop.ts';
-import { atBoundary, beforeBranch, isDistant, onlyWhole } from './navigation.ts';
+import { atBoundary, beforeBranch, isDistant, isWaiting, onlyWhole } from './navigation.ts';
 import type { Moves, Parts } from './parts.ts';
+import { DISTANT, linkChange, opened, UNBORN } from './reopen.ts';
 
 /** Where a visit stands between two pictures. It is a plain value, and the next follows from it and from what is asked. */
 export interface Visit extends Omit<Going, 'view'> {
@@ -58,15 +59,12 @@ export interface Next {
   readonly refused: readonly Refused[];
   /** Whether another view or another date was opened at once. */
   readonly hasJumped: boolean;
+  readonly redirected?: NonNullable<Shown['redirected']>;
 }
 
 /** What the next view follows from, beside what was asked. */
 type Known = Pick<Parts, 'wayTo' | 'moves'> & { readonly release: Omit<Release, 'clocks'> };
 
-const DISTANT = [
-  { path: [], said: 'This body can only be seen from a distance. Choose another destination.' },
-];
-const UNBORN = [{ path: [], said: 'This part of the release has not begun yet. Try a later date.' }];
 const WHOLE = [{ path: [], said: 'Only the whole is open on this date. Turn it or change the time.' }];
 
 const TOO_LATE = [
@@ -86,6 +84,7 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
   const during: During = { ...between, passed: 1, moves };
   const picture = visit.picture + between.passed;
   const done: number[] = [];
+  let redirected: Shown['redirected'];
   const refused: Refused[] = [];
   const line = [...visit.waits, ...between.asked];
   let { touched } = visit;
@@ -95,7 +94,7 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
 
   if (!now) {
     // Of all that was opened before anything is shown, the last that is ready counts.
-    const ready = line.findLastIndex(({ action }) => 'open' in action && opened(action.open, known)?.value);
+    const ready = line.findLastIndex(({ action }) => 'open' in action && opened(action, known)?.value);
     for (const one of line.splice(0, Math.max(0, ready))) refuse(one, []);
   }
   for (const [at, one] of line.entries()) {
@@ -106,7 +105,7 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
     }
     if (!now && !('open' in action))
       [now, hasJumped] = [atBoundary({ view: release.firstView }, known), true];
-    const reading = 'open' in action ? opened(action.open, known) : now && after(now, action, during, known);
+    const reading = 'open' in action ? opened(action, known) : now && after(now, action, during, known);
     if (reading === undefined && (!now || !mayWait(action))) {
       waits = [...waits, ...line.slice(at)];
       break;
@@ -121,6 +120,7 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
       waits = reading ? [] : [one];
     }
     if (!reading) continue;
+    if ('open' in action) redirected = linkChange(action, release);
     now = reading.value;
     done.push(number);
     if (answers === undefined && number > 0) touched = picture;
@@ -128,7 +128,13 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
   }
   if (!now && waits.length === 0) [now, hasJumped] = [atBoundary({ view: release.firstView }, known), true];
   const next = now && goneOn(now, during, known);
-  return { visit: { ...next, picture, touched, waits }, done, refused, hasJumped };
+  return {
+    visit: { ...next, picture, touched, waits },
+    done,
+    refused,
+    hasJumped,
+    ...(redirected && { redirected }),
+  };
 
   function refuse({ action, number }: Asked<Move>, why: readonly Fault[]): void {
     refused.push({ refused: action, number, why });
@@ -147,9 +153,17 @@ function goingIn({ view, picture: _, touched: __, waits: ___, ...rest }: Visit):
 /** First a glide goes on, then the time, and then a flight, which goes by the date of the picture. */
 function goneOn(going: Going, during: During, known: Known): Going {
   let here = glided(going, during);
-  if (here.view.chosen !== going.view.chosen && isDistant(known.release.navigation, here.view.chosen)) {
+  if (
+    here.view.chosen !== going.view.chosen &&
+    (isDistant(known.release.navigation, here.view.chosen) ||
+      isWaiting(known.release.navigation, here.view.chosen, here.view))
+  ) {
     const { glide: _, aim: __, ...stopped } = going;
     here = stopped;
+  }
+  if (here.dormant && here.view.chosen !== going.view.chosen) {
+    const { dormant: _, ...selected } = here;
+    here = selected;
   }
   const timed = atBoundary(afterTime(here, during), known, here);
   let next = timed ? flown(timed, during) : here;
@@ -159,7 +173,19 @@ function goneOn(going: Going, during: During, known: Known): Going {
   }
   // A saved link can name the parent at any width. The page that tells what lies in its middle can arrive
   // later, or that body can appear as the date advances. Apply the same limit as an inward step once known.
-  if (known.release.navigation) {
+  const { navigation } = known.release;
+  if (navigation) {
+    // A pick can close while a different branch remains in view. It must not break the next saved link.
+    const { picked, kept } = next.view;
+    const closedPick = picked && isWaiting(navigation, picked, next.view);
+    const closedKept = kept && isWaiting(navigation, kept.thing, next.view);
+    if (closedPick || closedKept) {
+      const { picked: _, kept: __, ...rest } = next.view;
+      next = {
+        ...next,
+        view: { ...rest, ...(picked && !closedPick && { picked }), ...(kept && !closedKept && { kept }) },
+      };
+    }
     const least = during.moves.nearestWidth?.(next.view);
     if (least !== undefined && next.view.width < least) {
       const wider = during.moves.zoomed(next.view, least);
@@ -177,33 +203,6 @@ function riding(going: Going | undefined, moves: Moves): Going | undefined {
   const { place, ...rest } = going;
   const view = moves.riding(going.view, place);
   return view ? { ...rest, view } : going;
-}
-
-/** A view as it opens in the release, or what is wrong with it. Nothing, while the way to its thing is not here yet. */
-function opened(view: View, { release, wayTo, moves }: Known): Reading<Going> | undefined {
-  const reading = openedIn(view, release);
-  if (reading.faults) return reading;
-  const { navigation } = release;
-  if (
-    isDistant(navigation, view.chosen) ||
-    (view.picked && isDistant(navigation, view.picked)) ||
-    (view.kept && isDistant(navigation, view.kept.thing))
-  ) {
-    return { faults: DISTANT };
-  }
-  const way = wayTo(view.chosen);
-  const wayToKept = view.kept ? wayTo(view.kept.thing) : [];
-  const wayToPicked = navigation && view.picked ? wayTo(view.picked) : [];
-  if (!way || !wayToKept || !wayToPicked) return undefined;
-  if (navigation && (beforeBranch(wayToPicked, view) || beforeBranch(wayToKept, view))) {
-    return { faults: UNBORN };
-  }
-  const faults = faultsOnWay(view, way, wayToKept);
-  if (faults.length > 0) return { faults };
-  // It is no wider than the ruler goes on its date.
-  const wide = moves.widened(reading.value, view.date);
-  const value = wide && atBoundary(wide, { release, moves, wayTo });
-  return value && { value };
 }
 
 /**
@@ -226,8 +225,12 @@ function after(
     'zoom' in action ||
     ('glide' in action && 'zoom' in action.glide);
   if (travels && onlyWhole(known.release.navigation, view)) return { faults: WHOLE };
-  // Once another branch has opened, travelling there lets go of the one that is still to come.
-  if (travels && visited.dormant) {
+  // A hand can adjust the visible surroundings without losing a waiting destination.
+  const selects =
+    'choose' in action ||
+    ('pick' in action && action.pick !== 'nothing') ||
+    ('fly' in action && ('to' in action.fly || 'place' in action.fly));
+  if (selects && visited.dormant) {
     const { dormant: _, ...rest } = visited;
     visited = rest;
   }
@@ -289,7 +292,12 @@ function after(
   return value && { value };
 
   function moved(from: Going, view: View | undefined): Reading<Going> | undefined {
-    return view && { value: altered(from, view, moves) };
+    if (!view) return undefined;
+    if (from.dormant && from.view.chosen !== view.chosen) {
+      const { dormant: _, ...selected } = from;
+      from = selected;
+    }
+    return { value: altered(from, view, moves) };
   }
 }
 
@@ -300,6 +308,7 @@ function faultsOfChoice(
   { release, wayTo }: Known,
 ): readonly Fault[] | undefined {
   if (isDistant(release.navigation, id)) return DISTANT;
+  if (isWaiting(release.navigation, id, view)) return UNBORN;
   // What a click has kept was found in the release when it was kept.
   const way = wayTo(id);
   if (release.navigation && way && beforeBranch(way, view)) return UNBORN;
@@ -346,5 +355,11 @@ function setOff(
   if (!faults || faults.length > 0) return faults && { faults };
   const flight = known.moves.flightTo(view, goal, run);
   if (flight && isDistant(known.release.navigation, flight.end.chosen)) return { faults: DISTANT };
-  return flight && { value: { ...going, view: withoutPick(view), flight: { flight, gone: 0 } } };
+  if (flight && isWaiting(known.release.navigation, flight.end.chosen, view)) return { faults: UNBORN };
+  if (!flight) return undefined;
+  const { dormant, ...rest } = going;
+  const keeps = dormant && flight.end.chosen === view.chosen;
+  return {
+    value: { ...rest, ...(keeps && { dormant }), view: withoutPick(view), flight: { flight, gone: 0 } },
+  };
 }

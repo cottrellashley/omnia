@@ -1,4 +1,4 @@
-import { linkOf } from '../../contract/link.ts';
+import { visitLink } from '../../contract/link.ts';
 import type { Shown } from '../../engine/act/notices.ts';
 
 /*
@@ -30,7 +30,9 @@ export function openNewer(openAnew: () => void, hasNewer = siteHasNewer): (shown
   /** What stands in the picture, or nothing while something moves there. Before the first picture nothing can move. */
   const standing = () => {
     if (!last) return '';
-    return last.settled === 'on its way' || last.settled === 'time runs' ? undefined : linkOf(last.view);
+    return last.settled === 'on its way' || last.settled === 'time runs'
+      ? undefined
+      : visitLink(last.view, last.intent);
   };
   const ask = async () => {
     const before = standing();

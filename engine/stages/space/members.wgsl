@@ -9,6 +9,7 @@ struct Swarm {
   // How many candidates there are, and how the light falls off from the brightest: by this power.
   count: f32,
   falls: f32,
+  // In a web this holds the dated progress into the web instead.
   core: f32,
   hole: f32,
   high: f32,
@@ -27,6 +28,7 @@ struct Swarm {
   // The radius of the greatest, or 0 where none has a size. It falls off like the light, by a power of its own.
   wide: f32,
   // From the coolest to the hottest, in even steps of 1 / kelvin.
+  // The four spare components hold optical depth and height for each of the two dust layers.
   colours: array<vec4f, 4>,
   narrows: f32,
   // The least light that a member needs to be seen.
@@ -39,7 +41,7 @@ struct Swarm {
   radius: f32,
   // How many are about as great as the greatest.
   greatest: f32,
-  // 1 where each is drawn as a soft glow, and 0 where those that have a size are galaxies.
+  // 1 for crowds that melt away, 2 for other soft glows and 0 for points and galaxies.
   soft: u32,
   // How many reaches of the core the radius of the greatest takes, seen from as far as the radius of the spread.
   reaches: f32,
@@ -48,8 +50,10 @@ struct Swarm {
   middle: vec3f,
   least: f32,
   makes_way: f32,
-  // How many seconds have gone by since the lights of a catalogue stood where they are listed.
+  // Seconds since the catalogue epoch. In a stellar swarm, the contrast of the dust lanes instead.
   since: f32,
+  dust_scale: f32,
+  dust_core: f32,
 }
 
 // The members of a band go round together. All places here are along its own axes, in shares of the radius of the spread.
@@ -59,9 +63,13 @@ struct Band {
   // How far the arms are ahead of the band, in rounds.
   arms_ahead: f32,
   eye_rest: vec3f,
+  lanes: f32,
   right: vec3f,
+  lanes_ahead: f32,
   up: vec3f,
+  winding: f32,
   toward: vec3f,
+  crossing: f32,
 }
 
 struct Cell {
@@ -189,8 +197,13 @@ fn seen(cell: Cell, at: u32) -> Point {
     light *= smoothstep(THINNEST, 2 * THINNEST, light / (1 + reaches * reaches / 4));
     if (light <= 0) { return HIDDEN; }
   }
-  point.light = light_packed(colour * light * swarm.strength);
-  if (swarm.soft == 1) { point.own = SOFT; } else if (swarm.wide > 0) {
+  var reaches_eye = colour * light * swarm.strength;
+  // Count membership from intrinsic light first. Absorbed light cannot return as unresolved glow.
+  if (swarm.dust_scale > 0) {
+    reaches_eye *= through_dust(swarm, band, place * swarm.dust_scale, way * swarm.dust_scale);
+  }
+  point.light = light_packed(reaches_eye);
+  if (swarm.soft != 0) { point.own = SOFT; } else if (swarm.wide > 0) {
     let up = axis(thrown(cell.seed, throws + 8), thrown(cell.seed, throws + 9));
     let seen_up = vec3f(dot(up, band.right), dot(up, band.up), dot(up, band.toward));
     point.lean = both_packed(vec2f(atan2(seen_up.y, seen_up.x + 1e-9) / TURN + 0.5, abs(seen_up.z)));
@@ -198,6 +211,63 @@ fn seen(cell: Cell, at: u32) -> Point {
     point.own = insertBits(seed_in(cell.seed, throws + 10), u32(seen_up.z > 0), 20, 1);
   }
   return point;
+}
+
+// The fraction of a column between the star and the eye, evaluated separately in each layer.
+// Use the median of the column for its radial density, arm and distance to the eye. Both heights
+// are clamped to the support of the same vertical law as across_plane in glow.wgsl.
+fn dust_column(swarm: Swarm, band: Band, star: vec3f, back: vec3f, distance_to_eye: f32,
+               segment: vec2f, layer: vec2f, armed: bool) -> f32 {
+  let height = layer.y;
+  let z = (star.z + segment * back.z) / height;
+  if (min(z.x, z.y) >= 10 || max(z.x, z.y) <= -10) { return 0; }
+  let within = clamp(z, vec2f(-10), vec2f(10));
+  let fractions = within / sqrt(1 + within * within);
+  let half = 0.5 * (fractions.x + fractions.y);
+  var along = 0.5 * (segment.x + segment.y);
+  var column = (segment.y - segment.x) / height * pow(max(1 - half * half, 0), 1.5);
+  if (abs(z.y - z.x) > 0.02) {
+    along = clamp((height * half / sqrt(1 - half * half) - star.z) / back.z, segment.x, segment.y);
+    column = (fractions.y - fractions.x) / back.z;
+  }
+  let place = star.xy + along * back.xy;
+  let r2 = dot(place, place);
+  let c2 = swarm.dust_core * swarm.dust_core;
+  var density = 1.0;
+  if (c2 > 0) {
+    let radial = (1 + c2) / (r2 + c2);
+    density = max(radial * radial - 1, 0);
+  }
+  if (armed) {
+    let steps = log(max(length(place), 1e-6) / band.crossing);
+    let round = atan2(place.y, place.x + 1e-9) / TURN - band.lanes_ahead + band.winding * steps;
+    density *= arm_light(band.lanes, swarm.since, round, steps);
+  }
+  let away = (distance_to_eye - along) / (2.5 * height);
+  return density * column * layer.x * (1 - exp(-away * away)) / (2 * 0.99503719);
+}
+
+// Clip the finite ray to the radial support. A star in front of a lane keeps all its light.
+fn through_dust(swarm: Swarm, band: Band, star: vec3f, way: vec3f) -> vec3f {
+  let distance = length(way);
+  if (distance <= 0) { return vec3f(1); }
+  let back = -way / distance;
+  let across = dot(back.xy, back.xy);
+  var segment = vec2f(0, distance);
+  if (across > 1e-12) {
+    let middle = -dot(star.xy, back.xy) / across;
+    let nearest = star.xy + middle * back.xy;
+    let span = sqrt(max(1 - dot(nearest, nearest), 0) / across);
+    segment = clamp(middle + vec2f(-span, span), vec2f(0), vec2f(distance));
+  } else if (dot(star.xy, star.xy) >= 1) { return vec3f(1); }
+  if (segment.y <= segment.x) { return vec3f(1); }
+  let broad = vec2f(swarm.colours[0].w, swarm.colours[1].w);
+  var depth = dust_column(swarm, band, star, back, distance, segment, broad, false);
+  if (band.lanes > 0) {
+    let lanes = vec2f(swarm.colours[2].w, swarm.colours[3].w);
+    depth += dust_column(swarm, band, star, back, distance, segment, lanes, true);
+  }
+  return exp(-depth * vec3f(0.76, 1, 1.26));
 }
 
 // The way from the eye to a place, along the axes of the band. Whole numbers are taken from each other without a loss, and
@@ -341,10 +411,10 @@ const IN_KNOTS = 0.2;
 // Where something comes to lie in a web, as `contract/webs.ts` says.
 fn gathered(swarm: Swarm, start: vec3f, where_to: f32, behind: f32) -> vec3f {
   let shift = f32(AGAIN) * vec3f(thrown(swarm.seed, 0), thrown(swarm.seed, 1), thrown(swarm.seed, 2));
-  return start + swarm.voids * (1 - 0.55 * behind * behind) * way_into(start / swarm.voids, shift, where_to);
+  return start + swarm.voids * (1 - 0.55 * behind * behind) * way_into(start / swarm.voids, shift, where_to, swarm.core);
 }
 
-fn way_into(place: vec3f, shift: vec3f, where_to: f32) -> vec3f {
+fn way_into(place: vec3f, shift: vec3f, where_to: f32, progress: f32) -> vec3f {
   let bend = bend_at(place);
   let at = place + bend + shift;
   // The five nearest empty places, from the nearest on.
@@ -395,7 +465,13 @@ fn way_into(place: vec3f, shift: vec3f, where_to: f32) -> vec3f {
     var sum = 0.0;
     for (var one = 0u; one < into + 2; one += 1) { sum += near[one].left; }
     full = full_of(sum / f32(into + 2));
-    return straight;
+    if (progress == 1) { return straight; }
+    // Project the accepted displacement as in falling(). Never seek a different destination on the way there.
+    let sheet = a * (dot(straight, a) / max(dot(a, a), 1e-12));
+    let thread = flat_to * (dot(straight, flat_to) / max(dot(flat_to, flat_to), 1e-12));
+    let left = 1 - progress;
+    let square = left * left;
+    return (1 - square) * straight + ((square - square * square * left) * sheet + (square - left) * thread);
   }
   return vec3f();
 }

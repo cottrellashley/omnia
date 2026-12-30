@@ -10,6 +10,7 @@ import { GLARE } from '../../plan/space.ts';
 import { BILLOWS, makeBillows } from './billows.ts';
 import { Bodies } from './bodies.ts';
 import { ARM } from './discs.ts';
+import { makeFields } from './fields.ts';
 import { Gases } from './gas.ts';
 import gasCode from './gas.wgsl?raw';
 import glowCode from './glow.wgsl?raw';
@@ -120,6 +121,7 @@ export async function buildSpace(
   ]);
 
   const [matters, gases, bodies, ofLens] = [new Matters(), new Gases(), new Bodies(), roomFor(16)];
+  const fields = makeFields(device);
   const things = pool('things that glow', matters.things.bytes.byteLength);
   const allMatters = pool('what glows and what dims', matters.matters.bytes.byteLength);
   const allGases = pool('gas of webs', gases.bytes);
@@ -185,7 +187,7 @@ export async function buildSpace(
       reads: {
         stars: reading(stars, listed),
         halos: reading(halos, listed),
-        glow: reading(glow, [sight, ...shining, depths, ofParts.at(0)]),
+        glow: reading(glow, [sight, ...shining, depths, ofParts.at(0), fields.view]),
         gas(cubes) {
           const tornBy = [billows.view, billows.sampler];
           readsGas ??= reading(gas, [sight, allGases.at(0), ...cubes, ...tornBy, depths, ofParts.at(0)]);
@@ -215,6 +217,7 @@ export async function buildSpace(
       const lensNow = lensOf(sight, exposure);
       members.take(shown, held, lensNow);
       matters.take(strewn, width, sight, lensNow);
+      if (matters.fields.size) fields.take(matters.fields);
       gases.take(strewn, sight);
       bodies.take(seen, width, sight, exposure);
       if (matters.count.things > 0) {

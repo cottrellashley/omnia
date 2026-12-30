@@ -6,7 +6,7 @@ import type { Release } from '../../contract/release.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Flow } from '../../contract/time/flow.ts';
 import type { Pace } from '../../contract/time/pace.ts';
-import type { Quality, View } from '../../contract/view.ts';
+import type { Intent, Quality, View } from '../../contract/view.ts';
 import type { Action } from './actions.ts';
 
 /** What the engine tells a page, as plain data. */
@@ -37,6 +37,10 @@ export interface Shown {
   readonly picture: number;
   /** It names the release too. */
   readonly view: View;
+  /** Include with the visible view when copying this visit or recovering it after a breakdown. */
+  readonly intent?: Intent;
+  /** A link used a former destination that this release now shows at a distance. */
+  readonly redirected?: 'parent' | 'selection';
   readonly quality: Quality;
   readonly chosen: StateOfChosen;
   /** How much of the block's time passes in a second of watching. Where the view runs by the flow, the flow says it. */

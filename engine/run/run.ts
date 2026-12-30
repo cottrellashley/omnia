@@ -6,7 +6,7 @@ import { isChanging } from '../brain/clock.ts';
 import { phaseFor, runOn } from './beat.ts';
 import { runningNow } from './going.ts';
 import { everyPicture, type PictureTime } from './loop.ts';
-import { isDistant, onlyWhole } from './navigation.ts';
+import { isDistant, isWaiting, onlyWhole } from './navigation.ts';
 import { type Painting, paintedIn, painting } from './painting.ts';
 import type { Held, Parts } from './parts.ts';
 import { nextVisit, type Visit } from './visit.ts';
@@ -86,11 +86,15 @@ function runVisit(
   }
 
   /** Answers whoever looks for a name, and says whether it could. It changes nothing, so no view follows from it. */
-  function hasAnswered({ action: { find: typed }, number }: Asked<Search>): boolean {
+  function hasAnswered({ action: { find: typed }, number }: Asked<Search>, view: View | undefined): boolean {
     const navigation = parts.release?.navigation;
-    const found = navigation && visit.view && onlyWhole(navigation, visit.view) ? [] : parts.found(typed);
+    if (navigation && !view) return false;
+    const found = view && onlyWhole(navigation, view) ? [] : parts.found(typed);
     if (found) {
-      const open = navigation ? found.filter(({ at }) => !isDistant(navigation, at)) : found;
+      const open =
+        navigation && view
+          ? found.filter(({ at }) => !isDistant(navigation, at) && !isWaiting(navigation, at, view))
+          : found;
       tell({ found: open, typed, number });
     }
     return found !== undefined;
@@ -115,11 +119,11 @@ function runVisit(
     isOpened = true;
     if (parts.happened && !isToldOfTimes) tell({ happened: parts.happened });
     isToldOfTimes = parts.happened !== undefined;
-    seeking = seeking.filter((one) => !hasAnswered(one));
 
     const known = { release, moves, wayTo: (id: string) => parts.wayTo(id) };
     const next = nextVisit(visit, { asked, size, ...time }, known);
-    const { view, run, glide, flight } = next.visit;
+    const { view, run, glide, flight, dormant } = next.visit;
+    seeking = seeking.filter((one) => !hasAnswered(one, view));
     // A jump is seen as a still, and so is what stands. Only what moves is drawn with fewer pixels on a slow chip.
     const goesOn = !next.hasJumped && view !== visit.view;
     const isMoving = goesOn || (!next.hasJumped && stood < AT_REST * time.aSecond);
@@ -161,11 +165,17 @@ function runVisit(
         const { navigation } = release;
         const whole = onlyWhole(navigation, view);
         const available = ({ thing }: { readonly thing: string }) =>
-          whole ? thing === navigation?.root : !isDistant(navigation, thing);
+          whole
+            ? thing === navigation?.root
+            : !isDistant(navigation, thing) && !isWaiting(navigation, thing, view);
         const names = parts.names ?? [];
         const around = moves.aroundAt(view);
         notice = {
           picture: next.visit.picture,
+          ...(dormant && {
+            intent: { view: dormant.view, ...(dormant.inFull !== undefined && { full: dormant.inFull }) },
+          }),
+          ...(next.redirected && { redirected: next.redirected }),
           view,
           quality,
           chosen: moves.aboutAt(view),

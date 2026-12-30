@@ -1,0 +1,160 @@
+[
+  {
+    "part": "cloud",
+    "name": "glow of the hot start",
+    "of": "block:cosmos/universe",
+    "look": "gas",
+    "material": "plasma",
+    "seed": 1,
+    "rags": 0.72,
+    "light": {
+      "watts": 1e+55,
+      "kelvin": 73447
+    },
+    "spread": {
+      "ball": {
+        "radius": 4.4e+26,
+        "half": 1.4e+26
+      }
+    },
+    "field": [
+      {
+        "date": "-13786999000-01-01 00:00",
+        "kelvin": 73447,
+        "grid": "mojprbmWcVwoUcarTkVut6WfdtRSghrdcUmlSUMbPbscftWtdWc_cgdIFfgcicvbkealhhxkgZe0ZlrinnTduUmYhvphVZmYiejRgnddmjogh0kgTpsjhgnToqfhmbcmobjgdpkecoUiQrmSnphfgb_efKclkUmUYwaS1Bkp1ZfWWZgYsYUthzoccZmhMmYhccZmlVscwoPnMoXyckgHmhjnZhifbfgybiZgicfilpPqcyZfhPfOenaUbjTWqVfdVsflfWtvsnfiUiYxiqRdbYb5oZee2ceLepkXamkafbgfPjqrPmlkpfWophrsjmhgfnOiQmahzXuZjPWVkUmatiedaahcNkXYRtQXaqZvhVmbeahoqKbZYbkdZaXeidkYhglYrmhcVyhprWfxbdngpiRevtkRdyJbbnueLP2ValockadfThossdPRnXoihvieuqkYdXjNWTcJd5LlVfqqfctYcndrvPeopOajOYCheQVP0jpkmjclTphiFgamnmFmSiqsKymqOYpkpodkRVqrhFSiaRlcacOsehvekkpYRqZen0gjuljhjJfetcPjnehUsqPopjYbmXadgkYreongSmeWfUbgWgdHXkZOPteXlcouNeohZLkzswWqcgjmvlcYimZrvYehUsmiemhiagjUfntdLTykiaiegA8ohjitpbcpUvZxaHYhoTgStcsmNdhgWecTiYgebV_bYithfLcfpsKjYfblanljxqjapMmfggjjTWwcMdSgOrqegjXUrvfctjRXrtOUX0iVkPwZoRcWcO_SjchrikhekqwdYxbjhaYckXiPYOXZYwcvXnkhZxZjZVlRvmiXhTilXabjoSkgThsF1ZkkWnbddqOmelbdeaakerY6eptlreaghgXtjgoVvZfZGbdlegUcikdjfodhMsAdnVZZjnWVepUniipnOxgezcddfgofufbtVQbdrJYmscfggdYe0lOlWgzjcbrdbUdfYYaQffhUktSeokXefyRgXkYhToviQcbtmZdjtfjhaifohnwcQmUmubWgfNjUuccljTYbnQiogxmpXXhbdigkWstihcdg9aeJkjjobSWrhpqcprUmhnbxnVpSktereeRksbXiYFrkjbqWkignvgxhrejcdlckbuvranoVYVdwUdNeuWfMYWmUViSgSazhvlk-igoinfKibNZqdeQuUftVbodtWilrXffCWSdjjbqfcKgbs2kgeTpjhllSbWeyvVWgjfzzjkYdUjfhmiepiwbhsilag0dryvfnbhfciikikbuZbXmRknseUUoKdVRgm0dhjkVKzVKnrZoUnYTwptasSkfvSloffbdmeDcVifjnlTvbnoikVtXheWWhgcDdljTNNqZlgfhafbbibrgiUsLkVZcqgiecohZgnhdeVlkYbYdQjkihiimhlaZhrvtpBaXSjPtfeYsnacpcsowqXkcexXqjgoasjSkeggjigjbYXrWvUdZsjqUyiL5cbtRSviSWggpUUrmUdgUlepoqlJZkafbhnZ5bhfgRXcfXoikhQjmRfrtuhUjmc00QqjusLXoZUjcfljWIJjijfjcUjecea3XlXWRVlociRJbpzrfkmZmndlHzhpuWedjXjedZci1shdtftniasgplcXlQVhdfnmigaLsZZjLxfmmNjdjUWiMoWceWdXSZr0oXafTjfPhdWXlXkojrgZcaaZqScegToOnerzThelZxgPelflRvWbvXhmS4jbhfbvpkYWpfgcdoZxefRbYlkkZemrcWkOZuTbmgnbRilRTaYg1WOTdfipeXTcXqhcNgVpsahnWqiaYhXhlhRiojYbjoyhddkPtvamHRdFtXWDpgRZQYZQ1VO1pfhVeumjcYgjewUUmUnlcMjZClpbTznmdzmubWjrkmLiwYW1mdwbghOsxgs1dfTlblmjjadbsrZOkIjVWhqXjmqsxdjLthdkiuiemghmYXTgcqohQfoQivOyhYcUeTSV8hqTqbqaficnUerVRsjkePWocZrYmccvccqfibleoZikLfikukZVzhegnYdlxYWkrhpcQXwUUXrgUYSkhdSt0XrucfgpSsPZhebVUQpolZ0icosoZlUaZOmvuotU5WinYhzntdlbbMpimUjIjuhhxmUidngoeoLsWYqPbnpnhshtfjfNbrXUZaiguoZbxVqikSqQjfokNlrNNrYmleRwXjdImel4mqdhuSZjoXQcdOfdbYpqWsimdjdVouepbrdZhkjcdgl4edggoeVchTVmhvjZctlSdSiJ1aVjhLjhqrdS8j0daibqpaXxekdXwediUfanieQmpVeUsgfgbupTwOoXdORijfrgPzxhezgmcmlZsWkYoVQenhfrejRkiYnTzmjrSevnbgZfgbagYWjVTibYVnmcbkomQcltmjqiIcaklvsdliddZdcnNTffjSsdWuasaXwfstTlvmmWhppbwdWWVZZdUVbmdpiokintajaVsboOfZappkZghbZheUlhRUoufOfqplgUbdhxrXnYmfeQmfeTpnVeegdVgTUZgcaaRauWbadXirkUcdRnhgvhxMfdOcfR4zLYVQbhkZ1YkUTfgqqbmjgpcQcvSbb1acqSQualugtV1wnXWZeldmbQcsgfNRZRpSbXlnRbVifjdenkVmXhNZhqdccZoXjliIoyZVmhaqgfvbbWiqNVmNhZjilnikPqbayUjdkijNjygSsyPXyvrRnWlnXkzkiflWmieWeXwoWXnYjbVkpYrHinkpecfScofWdliwYjLgetRhJqfeWVfclYj3NncomecbXgomtmYtjqocnZAd2nbpReQeShzi7kapWzYiufeqjUHfqhgfoc1ZvaWdcfjtTYUoWV3gwdnshrepGfnlXkUvOqaXofmhvzGc4jigdSdRhXlmjdypdZZjssYiYmeVwnNbcObZcNcqhYdfWuRxOyjYhtlnopUjnkJWvZmTrphQXuZjURXedoRXjWrorRcfajpMcpqoOQXmMvPqid8eXbRpVa4g6WstefbqZagZrjdhiwahdqjibKufZfpqdahXiGhnTeilBZsaWeVVY0TMnnerfiUxcqkokygYtXdeneffdsiMhcKeekojaYmvWikdyVpT5eabuxRPnekelbsoZZbAlYkaahcifciYdTkpnooZioc2WumiQlsgaY9XQgoeXTlNjWiTgeYwplUldUu0dqYljgjZZjkaxKfTmVogbpTeRoPigfHphpaf2HkLgnbioohpmlkviVnYgtYbYfjqTgSPmdUoQXigfblOkXkQjVqrelgOUkNfOsYbovcYNuIZmknQVk2lZcXT0fWYmdZuV7ZfpeYuwilPkFhSYSfXVYEpTtZihlNwoYcoleZlZiwdbehccaefjTkDaZYcmjplmgiPxiWpdu2VXuPdusjVoYjhrWVTpVRmd2hkcfpmTnsLcsihnDtrRnfKoeZtcigoTdbfbXhYfQpSbge0aPkyphj7YVdzjfaelYmcemhp_tXsnRrjfoXkleeyhpWYpkihhfcYUzaQmV1jfMxgkxkdelaaiTVhddielhttaak0UljtfkflkReumXlcWbhSjbyZaYnYViaklXTpWlshqMeeohUYglthggXspwlJid7YUYVoadoYkXommbqpbveNpfSMZTwnBfleVmYVvonljageyfqMaokkheiTbRqNZleqwbUmlilgaKxNqdpalbmdlZXdu4gfMpSkrKhciTaNktkhiZrNPSivYg2ZsqugolacgoiSmlZSVpmatYZVftoPJekatZceZTujRznXpvPiWmbYuVj1dHgdocdWvMdDggfmiZeiQnlVmvsoYvQJklWom2iTajiblZoRZbpXQdbjnWqXhmVfaWUdfdh4OeccOfTlrrrmixbgUgnneicYdyRqimaUpZcTqrdrflZkhhqksoOjotXfKaYgjUUnqnYcZermoccjahwakdbOWNlXclYklSqnqQcvthSgWlVfaoZnSechkXmnddWycefZZUmknWyLimbileMsatgoXdbZgxYtawolcdkicLphYrOqraffpTWSk2pWybljbulSocfncSinceIhZqbdnvmgscoptpffXZpjlRed"
+      },
+      {
+        "date": "-13786990000-01-01 00:00",
+        "kelvin": 22317
+      },
+      {
+        "date": "-13786971999-01-01 00:00",
+        "kelvin": 12872
+      },
+      {
+        "date": "-13786949999-01-01 00:00",
+        "kelvin": 9375
+      },
+      {
+        "date": "-13786924998-01-01 00:00",
+        "kelvin": 7483
+      },
+      {
+        "date": "-13786899998-01-01 00:00",
+        "kelvin": 6365
+      },
+      {
+        "date": "-13786854997-01-01 00:00",
+        "kelvin": 5151
+      },
+      {
+        "date": "-13786794996-01-01 00:00",
+        "kelvin": 4218
+      },
+      {
+        "date": "-13786719994-01-01 00:00",
+        "kelvin": 3515
+      },
+      {
+        "date": "-13786679993-01-01 00:00",
+        "kelvin": 3249
+      },
+      {
+        "date": "-13786639993-01-01 00:00",
+        "kelvin": 3030
+      },
+      {
+        "date": "-13786619992-01-01 00:00",
+        "kelvin": 2935
+      },
+      {
+        "date": "-13786579991-01-01 00:00",
+        "kelvin": 2765,
+        "grid": "nojprbmWcVwoUdaqTkVtt6WfdsRSghrdcUmlSUMcPcscftWtdVc_cgdIFffcidvblealhhxkhYd0YlrimnTduUnYhvqhVZmZjejRgnddmjphg0kgTotjignToqfhmbcmobjgdpkecoTiRrmSnpifha_eeJclkUmUXwaS1Bkq1ZfWWZfZrYUuizocbZmhMmYhccZmmVrcwoOnMoXyckfImhknZhifbfgybiYgibfhloPqcyZfhOfOeobUbjTWqVfdVsflgWtvsnfiUiYxiqRdbYb5nZee2ceLfpkXamkagbgfPjqrPmlkpfVopirsjmhgfnOjRnahzXuZiPXUkUmbtiedabhcNkXYRuQXaqZwhVnbeahopKbZYbkdZbXeidkYhglYrmgcWyhpqWfxadngpiSevtkRdyJbbnueLP1ValockbdfThosrdPQnXoihvieuqkYdXjNWTcJd5LkWfqqfctYcncqvPeooOajOYCieQWP0kpkmjdlTohiFfamnmGmSiqsKymqOYqjpodkQVqrhESiaRkcacOsfhvekkoYRqZen0gjulkhiJeetcQinehUsqPopjYbmXadgkYreoofSmfWfUcgWgdIXkZPPteXlcouNephZKkzswWqcgjmwlcXinZrvYehTsmiemhiZgjVfntdMTykiahehA8ohjjspacpUvZwaHYhoTgStcsmNdhgWecTiYgebV_bYithfLcfqsKjYfblbnmjxqjaoNmfggjkTWwcMdSgOrqefkXUrvfdtjRXqtOUX0iVkPwYoScWcP_SjchsikhdkqwdXxbjhaYckWiPZOXZYwcuXmkhZwZjZUlQvmjXgTilWabjoSkgThrF1YkkWmbdcqOlelbdeaajerY6epslseZghgXtjgoVvZfZGbdlegUcikdjfodhMsAdnVZZkmWVepUniipnPxgezcddfgogtfbsVQbdrJYmsbfggdZe0lPlWg0kbbqdbUdfYYaQffhUktSenkWefyRgXlYhToviQcbtnZdjuejhajfohovcPmUmubWheNjTuccljTYbnQipgxmoXXhbeifkWstihcdg8beJjijobSVshpqdprUlhobxnUpSktfseeRksbXiYFrkjaqXkignwgxhreicdldkbuvqbnoVYVdwUdMduWfMZVmUViSgSb0hvll-igoimfKibNZpdeQuUftVbodtWilrXffCWSdjjbqfcKgbs2jgeTojhlmSbXeyvVWgjf0yjkYdUjfhnheqiwbgsilag0dryugnaifciikhkbuZbXnSknseUUoJcWRgm0dhjjWKzVKnqZoUnXTwpsasTkgvRmpefbcmeDcVifjnlTvbnoikVtYheWXhgcDdljUNNqZlgfhafbbibrhhTsLkWZcqgifcohYgmiddVkkYcZdQjkihiinhlbZirvspBaXSjPtfeYsnadpcsowqXjddwXqjhpZsjSkeggjigjbYXrWvUdZskqUyiM5cbsSSviSWggpUUrmUdgUlepoqlJYjafbhnZ5bhfgRXcfYoilhQjmRfrtthUimcz0RqjtsMXoYUjbfljWIJjijficUjecea3XkXWRWlociQJcpzrfkmZmmelHzhpuWedjXjeeZci1shdtftmiasgqlcXlQVhdfnmihbLsZajLxfmmNjdjUViMoXceWdYSZr0oXbfSjfOhdVXlYkojrhZcaZZpScegToNnerzThelZxgPelflRvWbvYhmT4jahfbvplYWpfgcdoZxefRbYlkkZelrcXkOZuTamhnbQilRUaYg1WOTdeipeXTcXqhbNhUptahnWqiaYhWhlhRiokYbkoyhddkPuuamHQeFtXWDpgRZQZZR1VO1pfhVevmjcYgjewUUmUnlbMjZClpaTznmdzntbWjrkmLiwZW1mdwbghOsyhr1dfTlbmmijadbsraOkIiVWhqYjmqsxdjLthdkiujemghmYXTgcqphQfpQivOyhYbUeTRV8hqTpbqafjcnUerURsjkePWocZrYmccvccqficlenZijLfikukYVyhegnYdlxYVjqhpcQWwUUXrhUYTkidRt0XstcfgpSsPZgebVUQpplZ0icpsoZlTZZOmvvptU5WinYhzntdlabNpimUjIjuhhxlUhdngoeoKsVYqPaopnhshtfjeNbrXUZaigtoZbxVqikSqRigokNmqNNrYmleRwYjcImfl4mqdhuSYkoXQcdOeebYpqWsildjcVotepbrdahkkcdgl4edggodVchTVmgvjZctmSdSiJ1ZVjhLihqrdS8j0dbibqpZXxejeXwfdiUfamjePmpWeUrffgbupTwOoYdORijfrhOzyhezgmblkZsWkYoVQfnhfrejRjiYnTzlkrSevnbgZfhbagYWkVUibYVnlcbkomQcltmipiIcaklvsdliddZdcoNSffkSsdVuZsaXwfsuTlvmmWhqocwdWVVZZdUVbmdoiokimtajaVsboOeZapqkZggbZheUlhQVpufOfqolgTbdhxqXnZmgdQmfeUpnVeefcUgTUYfcaaRauWbadXjrjUcdRohgvhxMfdOcfR4zLYVQbhja1XkUTfgqpbmjgobQdvSac1acrRQtamuhtW1wnXWYeldmbPbsgfNRZRpSbXlnRbVifjdenkVmWhNZhpeccZoXiliIoyZVmhargevbbWipNVmNiYihmnjkPqbazUidlijNjygTsyPWyvqRnWlnXkzkiflWmieWeXwnWXnYjbVkpYqHinkpddfScofWdljwZjLgetRhJqeeWVfclXi3NncomebbXgpmtmYtjqocnZAd3obpRdQeShzj7kapWyZiuffqjUHfqhgfoc1ZvaWdbfjtTYUoWV3gwdnshsepGgnlXkUvOpaXofmhvzGc4jigdTdSiXkmjdypdZZjrsYhYmeVwnMbdObZcOcqhYdeXtRxOyjXhtlnopVjnkJWvZmTrphRXuZjUQXddoRXjVroqRcgajpNbpqoOQWmMvPqid7eXbRpVa4g6WstefbpZagZrjdgjwahdqjibKufZfpqdahXiGhnTeimBZsaWeVVY0TMnmerfiVxcqkokygYtXdemeffdsjMgcKeekojaZmvWikdxVpT5eZbuyRPnekembsoZZbAlYkaaidifchYdTkpnopZipc2WumiQltgaY-XQgoeXTlNjWjTgeYwplUldUu0dqYljhiZZklaxKfTmVogcpTeRoPigfHphpbf1HkLgnbioohpmllwiUnYgtYbYfjqTgSPmdUoQWiffalOlXkQjVprelgPUkNfOsYaovbYNuIZlknQUk2lZcXTzfVYmdZuV7ZgpeYvwilPlFhSYSfXVXEpTtZhhlNwoYcolfZlZiwdbehccaefjUkDaZYcmjplmgiOxiXpdu2VXuPdusjWoYjhrWWTqVRmd2hkcfpmTmsLcsihnDurRmfKpeYtcigoTdafcXhXgQpSbge0bPkxphk7YVdzjfaelZmcemhp_tXsnRrjfoWlkeexhpWYpkihhfcXUzaQmV1jfNxhkykcelaaiSVgdeielhttbak1UljtgkflkReumXlcWbhSjbyZaYoYViZkmXTpWltiqMeephTYglthggXspwlJid7YTYWoadnYkXomnbqpbufNpgTMZTvnCfleVmYVvonljahexfqNaokkheiTbRqNZleqwbUmmilgaKxNqdpambmdkZXdv5gfMoSjrKhciTaNktlhiYrOOSivYg1ZsqugolacgoiSmlZSVqmatZZVftoPJekbtZceZTvjRzoXpvPhWmbYuVj1dHgdocdWvMdDfgfmiZeiQnmWmvsoYuQJjlWpm2jTajiblYoRZbpXQcbjnWqXhnVebWUdfdh4OecbNfTlrrrmiybgUhnnejcYdyRqimaToZdTrrdrfmZkghqksoOiptXfJaYgjUUnpnYcZermocbjahwakdbOWNlXclXklRqnqQcvugSgWlVfapZnRechkXmnddWycefZZUmlnWyLimbhleMsatgoYdbZgyXtavolcdkhcLphYrPqraefpTWSk2pWybkjbtlRocfncThnceIiZqbdnwmgscopspffXZpjlRed"
+      },
+      {
+        "date": "-13786499990-01-01 00:00",
+        "kelvin": 2490
+      },
+      {
+        "date": "-13786349987-01-01 00:00",
+        "kelvin": 2124
+      },
+      {
+        "date": "-13785299965-01-01 00:00",
+        "kelvin": 1800
+      },
+      {
+        "date": "-13780199860-01-01 00:00",
+        "kelvin": 1800
+      },
+      {
+        "date": "-13772999713-01-01 00:00",
+        "kelvin": 1800,
+        "grid": "oojprbmWcVwoVdapTkVst6VfdsRSghrdcUlmSTNcOdscgsWtcVc_cgdJFefbjdvblealhgxkhYdzYlrimmTduVnYgvqhWZnZjejRhncdmjphg0khTotjignTpqfhmccmnbjfdplfcoTjRrlSnpigha_eeJcljUmUXvaS1Bkq1aeWVZfZrYUuizpcbZmhMmXgccZlmVrbxoOnMoXyckfImhknZhhfbfgychYgiaehloPqcyagiOeOeobTajSWqVfeVsfkgWtvsnfhTjYxiqRdbXb6nZee2beLfpkXamlagbhePkqrPmkkpfVooisskmhggnOjRnbh0XvZiPXUjUmbtiecabhcOkXYQuQWbpZwgVnbdainpKbaYckdZbXeidkYhglZrlgbWxgpqWexadogohSfutkReyJbbnufMP1ValockbdfTgosrcQPnXohhuieuqkYdYjNXTcJd6MkWfqpfcuZcmcqvPeooOajOZCieQWQzkpknjdlTogiFeZmnlGmSjqsJzmqOYqipodkQVrriESjZRkcbcOsfhvekloYRpYen0gkulkhiJeftcQineiUsqQppkYcmXadfkXrenofSlgWfUdhVgdIXkYPPseXkcouOepgZKkzswWqcfjmwlcXjnaqvYehTsniemhiYfjVfoudMTykibgfhA9ohjjspacqUuZwaIZinTgTtcslNdhgVfcSiXgebV_aXjthfLcfqsKjZfalbmmjxqjZnNlfggjkTVwdNcRgNrqefkYVrvfdtjSXquOUW0hVjQwYnScVcP_SjdisikhdkqxcXybjhaYblWjOZPXZYwduXlkhZwZjZUmQvmjXfTilWabjoTjgThrF1YkkWmbdcqOldlbeeaajerY6formsfZghgXtjgoVvZfYGbclehUdjkdifnehLtAdnVYZlmWVepUniipmPxgezcddfgogtebsVQbesJZmsbfggdaezlPlWg0kbbqdbUdfYZbRgfhTktSenkWeeyRfXlZhUouiRdbtnZdjuejgbjfpipvcPmUmubVheNiTucdljTXanQipgxmoYXhbeifjWstihbeg8bdJiikobSVshpqdqrUliocyoUpRlsftfeQksbXiYEskjaqXkjgowgwhrdibdldkbvvqcnpVYVdwUdMduWgMZVmUViSgTb0iukl9hgoimfKjaMZpedQuUfuWbodsWjlqYfgCWSdkjaqfcKgbr2igdTokhmmSbXeyvVWgkf0yjkYbUkfinheqiwbgsilaf0dryugnaifdiijhjbtabXnSknseUUnJcWSgm0dhjjWKyVKnqZoUnXSwpsatTlgwRmpefbcmeCcVifinlTubnpikVtYgeWXhhcDdmjUNNqYlgghafbaibrhhTsLkWZdqghfbniYgmjddVjkYcZdQjkigiinglbZiqusoAaXSkPtgfYroadqdsovrXjddwXqjhpZskSjfggjhgibXXqWuUdZrkqUyiN5ccsSSviSWggpUUrmUdgUleqoqlJYjafbhnZ6bgffRXbfYoilhQjmRertshVincz0RqjtsMXpYUjafljWIJijjgicUjecdb3XkXWRWlodiQJcozrfjmZmmelHzhpuWeejXjeeZdi1shdtfsmiasgqlcXlQVidfonihbLsZajMxfmlNjeiTViLoXceWcYSZr1oWbfSjeOgcVXlYkpjrhYbaZapTcefTnNnerzThemZwgPemflQvWbwYhlT4iahfbuolYWqfgcdpYxefRbYkljZelrcXkOZvTanhobQhlRUaYf1VOTeeipeXScXqhbNhUqtahnVqiaYhWilhQinkYakoyhdekQuuanHQeFsXVDogRZQZZR1VO0pfhVevmjcYhjewUTmTnlbMjZClpZTznmd0ntcXjrjnMiwZV1mewbhhOsyhr1eeTlbmmiiadcsraOjIhUVgqZimqsxciLtidkjukemghmYWSfcqpiRfpPjvOzhYbUeUQV9gqTpaqafjcnUfqURsjjeOWobYrYlcdwccqgjclfnZhjLfijukYVyhegnXdlwXVjqhpcQWwVUYrhUYTkidRt1XttcfgpSsPZgebVUQppkZzicpsnalTZZOmvvptV5VinZhzmtdmabNpimUjIiuhhwlUhcmfpeoKsVZqPaoqmhshtgkeNbrXTZaigtnZbxVqikSqRigokNmqNNrYmlfRvZjcInfk4mrdiuSYkoWQceOeebXorWsilejcVosepcrdahkkcehl4eeghodUbiTVmgvjZcumSdRiJ1YVjhMihrrcR7k0dcibrpZXxfjeXxfdiVfamjePmoWdUrffhbupUwOnYdORijfrhOyygezgnblkZrXjYoVQfnhgrdjRjiYnSzlkrSevnbfZfhbagYWkVVibZUnldckpmQcltmipiIbbklusdkiddZccoMSefkSsdVuZsaXvfruTlummWhqocwdXVWaZdUVamcojpjimtaiaVsboOeZaoqkaggcaheUkhQVpufPfqolfTbdixqXnZlgdRlfeUqmVeeecThUVYfbZaRauWcZdYjriUcdQohgvhyMfcNcgR40LYVRbgja1XkUTgfqpbmjgobQdvRac0ZdsRQtamuhtW1wnWWYeldlbPbsgeNRZRpSbXlnRbVhficdnkWmWhNYhpeccZoXilhHoxaVmhargevbaWipNVlOiYihmnjjPrbazUidlijNjygTsyPWywpRoWlnYkzljflWmifWfXxnWXoYjbVkpYqHinlpddfScofVdlkwZiKfetRgJrefWUfclWi4OncomfabWgpmtmZtjqocoZAd3obpRdQeShzj8kaoWyZiuffqjTHfqhfgpc1ZvbWdbfktTZUoWV3gwdnshsepGgolXkVvOoaYoflhvzGc4jifdTeSiXkmkdypdYYirsYhYmeWxnMbdPbZcOcrhYceXtRyPyiXismnopVimkJWuZmTsphRYtYkTPWcdpSYjUroqRcgajqNbpqnOQWmMvPqid7eXbRpVb3g6WstdecpZagZrjdgjwaidqiibKteagpqdaiXiFhoTehmBYsaWeVVY0TMmmerfiVwdrkojyfYuXddleefdsjMgbKeejpjaZmvWijewVoT5fZctzSOndkdmbtoaZbAlYjZaidifbhYdSkpmopaipc2XumiPlthZZ-WQgoeXUlMjWjTgeYvplVkdUu0dqYljhiZZklaxKfTmVogcoTeRpPhhfGphobf1IjLgmbionhplllwjUnYftYbZfjqTgSPldUoQWiffalOlXkQkVpselfQUkNgPrYaoubZNtJZllmQUk2lZcXTyfVXmeZuW7ZgoeYvwhlPlFhSYSfXVXFpTtYhhlNvoYcolfZkYjxdbehcdaefiUkDZZYcmjpmngiOxiXpdu2UXuPcusjWnYkhqWWTqVQnd3ikcfqmTmsMctihmEurRmgKpfYtdihoTdafcXhXgPpSbfd0bPkxpik7YVdzjeafkZmcelhq_tXsnRrifoWlkfdxgpWYpkihhfcXUzbRmV1jfNwhkykdelbaiSVgdeielhsubak1UkjtglflkSeumXlcWbhSkcxZaYoYViZkmXTpWltirMefphTYflthgfXtpwlKid7XSYWnadnYkYomnbrpbtfNpgTMYUunCgleVmYWvomlkahdxfpNapkkheiTbRqOZleqwbUnmhmhaJxMpdobmbmdjZXdw5gfMoTirKhdiTZNlslhjYrOOSiwYg1YsqugomacgoiTmlaSVqmatZZVftpPIfkbtZdeZTvkRzoXqvOhXmbYuVj0dHgdncdWvMdDfgfmiZeiQnmWmvtoYuQIjlWpm2jSZjiblYoSZbpXQcbjnWqXhnUecWUcedh4OddaNfSmrqrliybgVhmndjcYdyRphmbToZdTrrdrfmZkghqkspOiptYeJaYhiUUmpnYcZfrmodbjahwajdbOXMkXclXkmRqnpQcvugTgVlVeZpZoRfcilYmmddWzcdfZZUmmmWxMhnbhmdMrbthoYdbZhyXuavokcdlhcLphZqPqraegpTWSl1pWybkjbtlRncgncThmcdIiZqbdowmgscoprpfeXZpjmRed"
+      }
+    ],
+    "there": [
+      {
+        "share": 1
+      },
+      {
+        "date": "-13786719994-01-01 00:00",
+        "share": 1
+      },
+      {
+        "date": "-13786679993-01-01 00:00",
+        "share": 0.9597
+      },
+      {
+        "date": "-13786639993-01-01 00:00",
+        "share": 0.7878
+      },
+      {
+        "date": "-13786619992-01-01 00:00",
+        "share": 0.6748
+      },
+      {
+        "date": "-13786579991-01-01 00:00",
+        "share": 0.4871
+      },
+      {
+        "date": "-13786499990-01-01 00:00",
+        "share": 0.3235
+      },
+      {
+        "date": "-13786349987-01-01 00:00",
+        "share": 0.2694
+      },
+      {
+        "date": "-13785299965-01-01 00:00",
+        "share": 0.18
+      },
+      {
+        "date": "-13783499928-01-01 00:00",
+        "share": 0.11
+      },
+      {
+        "date": "-13780199860-01-01 00:00",
+        "share": 0.045
+      },
+      {
+        "date": "-13772999713-01-01 00:00",
+        "share": 0
+      }
+    ],
+    "evidence": [
+      {
+        "source": "block:cosmos/planck-2020",
+        "sure": "example"
+      },
+      {
+        "source": "block:cosmos/fixsen-2009",
+        "sure": "worked out",
+        "facts": [
+          "light"
+        ]
+      }
+    ]
+  }
+]

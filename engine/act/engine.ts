@@ -1,7 +1,7 @@
 import { type Reading, read } from '../../contract/reading.ts';
 import { THEMES, type Theme } from '../../contract/theme.ts';
 import type { View } from '../../contract/view.ts';
-import { type Action, action } from './actions.ts';
+import { type Action, action, type OpenView } from './actions.ts';
 import { keepWorker } from './keep.ts';
 import { type Hear, makeListeners } from './listeners.ts';
 import type { Notice, Shown } from './notices.ts';
@@ -28,7 +28,7 @@ export interface Engine {
   end(): void;
 }
 
-export interface Wanted {
+export interface Wanted extends Pick<OpenView, 'intent' | 'source'> {
   /** The address of the folder of the release, which bears its name. The cook leaves it so. */
   readonly release: string;
   /** An optional height survey for one body. This comes from the host, never from a visitor's link. */
@@ -61,7 +61,7 @@ const NOT_OURS = [
  */
 export function openEngine(
   place: HTMLElement,
-  { release, terrain, view, theme = THEMES[0], isStill, onStays, deferForms }: Wanted,
+  { release, terrain, view, intent, source, theme = THEMES[0], isStill, onStays, deferForms }: Wanted,
 ): Engine {
   const listeners = makeListeners();
   /** What was asked for and is neither done nor refused yet, by its number. */
@@ -74,7 +74,7 @@ export function openEngine(
   let isLost = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  if (view) ask({ open: view });
+  if (view) ask({ open: view, ...(intent && { intent }), ...(source && { source }) });
   const picture = fillPlace(place, (size) => worker.say({ size }));
   const worker = keepWorker({ freshCanvas: picture.freshCanvas, opening, hear, ...(onStays && { onStays }) });
   return {
@@ -114,7 +114,9 @@ export function openEngine(
 
   /** The view that stood comes first, and then all that nobody has seen done. */
   function opening(): Opening {
-    const stood: Asked[] = last ? [{ action: { open: last.view }, number: 0 }] : [];
+    const stood: Asked[] = last
+      ? [{ action: { open: last.view, ...(last.intent && { intent: last.intent }) }, number: 0 }]
+      : [];
     return {
       release: new URL(release, document.baseURI).href,
       ...(terrain && { terrain }),

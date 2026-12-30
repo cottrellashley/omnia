@@ -1,7 +1,8 @@
 import { shown } from './checked.ts';
+import { metres } from './places.ts';
 import { type Reading, read } from './reading.ts';
 import { nanosecondsInDigits } from './time/dates.ts';
-import { type View, view } from './view.ts';
+import { type Intent, type View, view } from './view.ts';
 
 /**
  * A view as words for an address. It opens on a still, so the pace is left out.
@@ -86,6 +87,39 @@ export function readLink(link: string): Reading<View> {
   const said = `"date" is ${shown(date)}. Give the day and the nanoseconds since its start, as in 0,43200000000000.`;
   const others = reading.faults?.filter(({ path }) => path[0] !== 'date') ?? [];
   return { faults: [...others, { path: ['date'], said }] };
+}
+
+/** A visit still opens on an ordinary, shareable view. Older readers ignore the one extra word.
+ * Its value is versioned, escaped once and contains one view only. */
+export function visitLink(view: View, intent?: Intent): string {
+  const visible = linkOf(view);
+  if (!intent) return visible;
+  const full = intent.full === undefined ? '' : `&full=${inWord(intent.full)}`;
+  return `${visible}&intent=1.${escaped(linkOf(intent.view) + full)}`;
+}
+
+export function readVisitLink(link: string): Reading<{ view: View; intent?: Intent }> {
+  const main = readLink(link);
+  if (main.faults) return main;
+  const [extra, ...more] = new URLSearchParams(link).getAll('intent');
+  if (extra === undefined) return { value: { view: main.value } };
+  const wrong = (said: string) => ({ faults: [{ path: ['intent'], said }] });
+  if (more.length || !extra.startsWith('1.')) return wrong('Give one saved destination in version 1.');
+  const nested = extra.slice(2);
+  const fields = new URLSearchParams(nested);
+  if (fields.has('intent')) return wrong('A saved destination cannot contain another destination.');
+  const target = readLink(nested);
+  if (target.faults) {
+    return { faults: target.faults.map(({ path, said }) => ({ path: ['intent', ...path], said })) };
+  }
+  if (target.value.release !== main.value.release)
+    return wrong('The saved destination belongs to a different release.');
+  const [word, ...others] = fields.getAll('full');
+  const full = word === undefined ? undefined : read(metres, numberIn(word)).value;
+  if (others.length || (word !== undefined && full === undefined))
+    return wrong('Give one positive width for the saved destination.');
+  const intent = { view: target.value, ...(full !== undefined && { full }) };
+  return { value: { view: main.value, intent } };
 }
 
 /** What is finer than a nanosecond stands after a point, digit by digit. One decimal number could not hold it all. */

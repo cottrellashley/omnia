@@ -49,6 +49,8 @@ export interface Navigation {
   readonly wholeUntil: ExactDate;
   /** Things that can be seen from elsewhere but never visited. */
   readonly distantBodies: readonly Id[];
+  /** The few branches and their members that open later than the first one, even before their pages arrive. */
+  readonly later?: readonly { readonly ids: readonly Id[]; readonly from: ExactDate }[];
 }
 
 /** What the recipe of a release says. Its start, its layers and its clocks are written in other recipes. */
@@ -58,6 +60,8 @@ export interface ReleaseInRecipe extends Omit<Release, 'start' | 'layers' | 'clo
     readonly wholeUntil: Id;
     /** A body with any of these looks in any phase stays at a distance throughout its life. */
     readonly distantBodies: readonly string[];
+    /** Named children of a swarm host with one of these looks open at their own starts, as at the root. */
+    readonly branchSwarms?: readonly string[];
   };
   /** Folders with recipes that it shares with other releases, each by the way to it from the top of the repository. */
   readonly with?: readonly string[];
@@ -114,8 +118,9 @@ export function release(terms: Terms): Reader<ReleaseInRecipe> {
     account: name,
     firstView: viewInRecipe(terms),
     navigation: optional(
-      record({
+      record<NonNullable<ReleaseInRecipe['navigation']>>({
         wholeUntil: id,
+        branchSwarms: optional(inAnyOrder(name, (look) => look)),
         distantBodies: optional(
           inAnyOrder(name, (look) => look),
           [],

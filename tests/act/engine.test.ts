@@ -770,3 +770,20 @@ describe('an engine that is ended', () => {
     expect(page.workers).toHaveLength(1);
   });
 });
+
+test('a link can be redirected once and the new worker receives the waiting target', async () => {
+  const page = madeUpPage();
+  const intent = { view: VIEW, full: 3e25 };
+  const view = { ...VIEW, chosen: 'block:one/all' };
+  open(page, { view, source: 'link', intent });
+  await settled();
+  const old = page.workers[0];
+  expect(old?.opening?.first).toEqual([{ action: { open: view, intent, source: 'link' }, number: 1 }]);
+  old?.tells({ ...shown(2, { done: [1] }), view, intent });
+  await settled();
+  old?.tells({ chip: 'lost', why: 'The driver broke down.' });
+  await settled();
+  await vi.advanceTimersByTimeAsync(5_000);
+  await settled();
+  expect(page.workers[1]?.opening?.first).toEqual([{ action: { open: view, intent }, number: 0 }]);
+});
