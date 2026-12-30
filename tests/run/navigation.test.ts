@@ -221,3 +221,33 @@ test('a hidden target cannot smuggle in a star, an invalid plate, a stale date o
   expect(visit.refused).toHaveLength(8);
   expect(visit.view).toEqual(firstView);
 });
+
+test('opening the early whole does not queue a sudden zoom when the first branch opens', () => {
+  const first = { ...whole, date: { ...opens, day: opens.day - 3 }, width: 1e23 };
+  const visit = new Visitor(new Host(pages), name, { first });
+  expect(visit.untilSettled()).toBeLessThan(2_000);
+  const known = visit.parts.held.known;
+  if (!known) throw new Error('No release was loaded.');
+  expect(visit.view.width / widestOn(known, ROOT, first.date)).toBeCloseTo(1, 12);
+  expect(visit.shown?.intent).toBeUndefined();
+  visit.act({ pace: { days: 60, nanoseconds: 0 } });
+  visit.goOn(250);
+  visit.act({ pace: STILL });
+  expect(visit.untilSettled()).toBeLessThan(2_000);
+  expect(visit.view.date.day).toBeGreaterThan(opens.day);
+  expect(visit.view.width / widestOn(known, ROOT, visit.view.date)).toBeCloseTo(1, 12);
+
+  // A width actually visited later is a real choice. Keep it through a rewind and a reload.
+  const later = { ...whole, width: 1e23 };
+  visit.act({ open: later });
+  visit.act({ date: before });
+  expect(visit.untilSettled()).toBeLessThan(2_000);
+  expect(visit.shown?.intent?.view.width).toBe(later.width);
+  const saved = readVisitLink(visitLink(visit.view, visit.shown?.intent));
+  if (!saved.value?.intent) throw new Error('No saved destination.');
+  const copy = new Visitor(new Host(pages), name);
+  copy.act({ open: saved.value.view, intent: saved.value.intent, source: 'link' });
+  copy.act({ date: later.date });
+  expect(copy.untilSettled()).toBeLessThan(2_000);
+  expect(copy.view).toMatchObject({ chosen: ROOT, date: later.date, width: later.width });
+});

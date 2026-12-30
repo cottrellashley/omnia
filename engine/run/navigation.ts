@@ -83,6 +83,12 @@ export function atBoundary(
   if (!way) return undefined;
   const wait = waitingIn(navigation, view, way);
   if (!wait && !dormant) return going;
+  // An address for the early whole has no closer destination. Clamp once, then let the camera follow
+  // the expansion. A narrower width visited before rewinding from an open branch is a real choice.
+  if (wait && !dormant && id === navigation.root) {
+    if (!before) return moves.widened({ ...view, width: ruler.largest }, view.date);
+    if (onlyWhole(navigation, before.view)) return going;
+  }
   if (wait && dormant && wait.chosen === view.chosen) return going;
   const {
     date,
