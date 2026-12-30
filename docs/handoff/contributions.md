@@ -6,6 +6,7 @@ Start with a question. Can the contribution make a claim using a kind of fact Om
 
 | What someone brings | What the visitor gets | How to accept it today |
 |---|---|---|
+| Height observations for a region or a date | More precise relief through the existing view | Follow the [coverage guide](earth-detail.md). Review rights, planetary coordinates, vertical reference, date and missing samples. Compare overlapping tiles and both adjacent dates. Changes to how the engine interprets the measurements need a separate review. |
 | A family history, a campaign, two accounts of a disputed border | An optional View and readings inside Pages, using the existing clock, globe and controls | Open a [versioned JSON file](geography.md) in the current tab. Anyone can do this without Git, an account or a build. Download the file to keep it. |
 | A collection for everyone to discover | A stable link, trusted attribution and an entry in the public Library | Review evidence, rights, omissions, contested claims and privacy. Today the small built-in catalogue is [in the site](../../apps/omnia/history/collections.ts) and publication takes a content pull request. A private import confers no public status. |
 | A lesson, figure or scripted journey | A way into an idea, with optional visits to the world | Text in a geography file is plain text. New interactive [Pages](pages.md) code is reviewed. A script can already drive public actions from an independent caller. Installing a life cannot start a script. |

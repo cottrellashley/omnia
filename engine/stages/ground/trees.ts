@@ -4,6 +4,7 @@ import {
   CROWNS,
   DEPTH_FORMAT,
   EDGES,
+  ELEVATION,
   EYE,
   FILLED,
   FILLED_FORMATS,
@@ -44,6 +45,7 @@ export async function buildTrees(
   sight: GPUBufferBinding,
   shade: GPUBufferBinding,
   lists: CrowdLists,
+  elevation: readonly GPUBindGroupEntry[],
 ): Promise<TreesStage> {
   const { device } = chip;
   const { constants, onShelves } = lists;
@@ -59,16 +61,27 @@ export async function buildTrees(
       EDGES,
       LIVES,
       CROWDS,
+      ELEVATION,
       TREES,
       LAID,
       COVER,
     ),
-    buildShader(chip, `${ground}/tree-shade.wgsl`, treeShadeCode, SHADE, LIVES, CROWDS, TREES, LEAVES),
+    buildShader(
+      chip,
+      `${ground}/tree-shade.wgsl`,
+      treeShadeCode,
+      SHADE,
+      LIVES,
+      CROWDS,
+      ELEVATION,
+      TREES,
+      LEAVES,
+    ),
   ]);
   // Even the first crowns can hold up several pictures if queued together on a cold descent.
   const betweenCrowns = () => device.queue.onSubmittedWorkDone();
   let crowns = await paint(CROWNS.first, betweenCrowns);
-  const leaves = await buildLeaves(chip, sight, crowns, lists);
+  const leaves = await buildLeaves(chip, sight, crowns, lists, elevation);
   const topology = 'triangle-strip';
   const drawing = { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true } as const;
   const targets = FILLED_FORMATS.map((format) => ({ format }));
@@ -120,7 +133,10 @@ export async function buildTrees(
     return onShelves((lists) => {
       const all = [first, ...lists, ...(pictures.length > 0 ? [smoothly, ...pictures] : []), ...more];
       const entries = all.map((resource, binding) => ({ binding, resource }));
-      return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
+      return device.createBindGroup({
+        layout: from.getBindGroupLayout(0),
+        entries: [...entries, ...elevation],
+      });
     });
   };
   const readsCasts = () => reading(casts, shade, [crowns.leaves, crowns.skins]);

@@ -77,9 +77,11 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   let built = built_by(stay.own, age_of(stay, page), stay.lasts);
   if built == 0 { return drawn; }
   let standing = placed(stay, page);
+  let site = building_site(stay, page, standing);
+  if site == 0 { return drawn; }
   // The corners go round the face, and a strip of two triangles takes the last two the other way about.
   let which = select(at, 5 - at, at > 1);
-  let out = come_out(stay, page);
+  let out = site * come_out(stay, page);
   if sort_of(face) == ROD { return drawn_rod(face, which, row, page, standing); }
   let out_of_roof = come_out_by_size(SIZE_ON_ROOFS, page);
   let corner = grown_from_ground(corner_come_out(face, which, out_of_roof), built);
@@ -92,7 +94,7 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   }
   drawn.edges = from_edges(corners, which);
   let foot = standing.foot + page.metre * (standing.axes * vec3f(corner.xy, 0));
-  drawn.under = vec4f(foot - standing.axes[2] * over_flat(foot, page), like_itself(stay, page));
+  drawn.under = vec4f(foot - standing.axes[2] * over_flat(foot, page), site * like_itself(stay, page));
 
   let part = edge_of(face);
   let sort = sort_of(face);

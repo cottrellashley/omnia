@@ -37,7 +37,7 @@ import { type Directory, overAt, type Said } from './entries.ts';
 import { dateToMakeFor, stepToMakeFor } from './flow.ts';
 import type { BallSeen } from './globe.ts';
 import type { GroundOnBall } from './land.ts';
-import { axesOfPlate, pictureOn } from './layers.ts';
+import { axesOfPlate, comeIn, pictureOn } from './layers.ts';
 import { type PiecesHere, piecesHere } from './made-here.ts';
 import { pagesOfPlates, plateNear } from './plate.ts';
 import { reachedBy } from './reach.ts';
@@ -85,6 +85,7 @@ export interface MadeGround {
 
 /** The made grounds of a picture, with what they were worked out from. */
 export interface MadeGrounds {
+  readonly carriers: ReadonlyMap<string, Globe['axes']>;
   readonly countryside: ReadonlyMap<string, NonNullable<Globe['countryside']>>;
   readonly settlements: ReadonlyMap<string, Settlements>;
   readonly grounds: readonly GroundOnBall[];
@@ -116,13 +117,25 @@ export function madeGroundsOn(
   described: readonly GroundOnBall[],
 ): MadeGrounds {
   const asked = new Asked();
+  const carriers = new Map<string, Globe['axes']>();
   const countryside = new Map<string, NonNullable<Globe['countryside']>>();
   const settlements = new Map<string, Settlements>();
   const halves = halvesOf(window);
   const grounds = balls.flatMap((ball): GroundOnBall[] => {
     const { outside, metre, wide } = ball;
     const { typical, climate, known: itsKnown } = outside;
-    if (!typical || wide / metre > RULES_FROM) return [];
+    if (!typical) return [];
+    // The visible plate is also the coordinate system of the close
+    // elevation tiles. Keep it beyond the range of houses and trees.
+    const map = pictureOn(outside, view.date);
+    const transition = map && comeIn({ map }, outside, view.date) < 1;
+    const region = wide / metre <= RULES_FROM;
+    const follows = (!map || transition) && wide / ball.radius < 0.46;
+    const carrier = follows || (!map && region) ? carrierUnder(known, view, ball, asked) : NO_PLATE;
+    if (follows && carrier !== undefined && carrier !== NO_PLATE) {
+      carriers.set(outside.id, axesOfPlate(carrier, outside, ball.axes, view.date));
+    }
+    if (!region) return [];
     const authored = described.some((on) => on.ball === ball && isInSight(on, halves, view.date));
     if (authored && (!itsKnown || !pictureOn(outside, view.date))) return [];
     const rules = asked.of(known.typical(typical), typical, { typical });
@@ -132,7 +145,7 @@ export function madeGroundsOn(
       itsKnown === undefined
         ? undefined
         : asked.of(known.knownGround(itsKnown), itsKnown, { knownGround: itsKnown });
-    const plate = plateUnder(known, view, ball, asked);
+    const plate = map ? NO_PLATE : (plateOfPair(view, wayTo(known, view.chosen) ?? [], outside) ?? carrier);
     if (!rules || (climate !== undefined && !itsClimate) || plate === undefined) return [];
     if (itsKnown !== undefined && !knownGround) return [];
     const farmed = known.farmed?.(typical);
@@ -170,7 +183,7 @@ export function madeGroundsOn(
     asked.also(pieces);
     return [groundOn(known, ball, { rules, page: typical, plate, pieces, date: view.date, highest })];
   });
-  return { grounds, countryside, settlements, restsOn: asked.restsOn, needs: asked.needs };
+  return { grounds, carriers, countryside, settlements, restsOn: asked.restsOn, needs: asked.needs };
 }
 
 /** What a picture asks for until it is known how its ground is made. */
@@ -212,12 +225,11 @@ const LEANS = 1.5;
  * What carries the ground under the middle of a picture. Where the globe shows a picture of its ground, that never moves,
  * and nothing under it does. Nothing is known while a page with outlines is missing.
  */
-function plateUnder(known: Known, view: View, ball: BallSeen, asked: Asked): Carrier | undefined {
+function carrierUnder(known: Known, view: View, ball: BallSeen, asked: Asked): Carrier | undefined {
   const { outside, at, axes, metre, radius } = ball;
   const { date } = view;
-  if (pictureOn(outside, date)) return NO_PLATE;
-  const riding = plateOfPair(view, wayTo(known, view.chosen) ?? [], outside);
-  if (riding !== undefined) return riding;
+  // A pin can follow a different plate where outlines overlap. Sample
+  // the sheet drawn here, even when that pin carries the camera.
   const pages = pagesOfPlates(outside, date);
   const outlines = pages.map((page) => asked.of(known.outlines(page), page, { outlines: page }));
   if (outlines.includes(undefined)) return undefined;

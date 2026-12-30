@@ -4,6 +4,7 @@ import {
   DEPTH_FORMAT,
   DRAWN,
   EDGES,
+  ELEVATION,
   EYE,
   FACES_OF_BUILDINGS,
   FILLED,
@@ -23,6 +24,7 @@ import type { BufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
 import type { Plan } from '../../plan/plan.ts';
+import siteCode from './building-site.wgsl?raw';
 import buildingsCode from './buildings.wgsl?raw';
 import castsCode from './casts.wgsl?raw';
 import { type BuildingPools, FACES_A_PIECE, type FacesHeld, type FacesOfPage } from './faces.ts';
@@ -95,9 +97,13 @@ export async function buildGround(
   shade: GPUBufferBinding,
   [brick, , cells]: readonly GPUTexture[],
   pens: number,
+  elevation: readonly GPUBindGroupEntry[],
 ): Promise<GroundStage> {
   const { device } = chip;
   const file = 'engine/stages/ground/buildings.wgsl';
+  const site = { file: 'engine/stages/ground/building-site.wgsl', code: siteCode };
+  // Only local tiles resolve a building site. Leave the global atlases out of both passes.
+  const local = elevation.filter(({ binding }) => binding >= 20 && binding <= 22);
   const kit = [
     EYE,
     FILLED,
@@ -110,13 +116,24 @@ export async function buildGround(
     TONE,
     TONED,
     FACES_OF_BUILDINGS,
+    ELEVATION,
+    site,
     STRIPES,
     NOISE,
   ];
   const pieces = [...kit, ...piecesOfBuildings()];
   const [module, casting] = await Promise.all([
     buildShader(chip, file, buildingsCode, ...pieces),
-    buildShader(chip, 'engine/stages/ground/casts.wgsl', castsCode, SHADE, LIVES, FACES_OF_BUILDINGS),
+    buildShader(
+      chip,
+      'engine/stages/ground/casts.wgsl',
+      castsCode,
+      SHADE,
+      LIVES,
+      FACES_OF_BUILDINGS,
+      ELEVATION,
+      site,
+    ),
   ]);
   const constants = { FACES_A_PIECE, SIZE_ON_ROOFS };
   const seenFrom = (isClose: boolean) => {
@@ -163,14 +180,17 @@ export async function buildGround(
       const layout = pipeline.getBindGroupLayout(0);
       const reads = standing.onShelves((shelf) => {
         const entries = entriesOf([sight, ...lists(shelf), colours, rest, between, lamps, tone]);
-        return device.createBindGroup({ layout, entries: [...entries, stones] });
+        return device.createBindGroup({ layout, entries: [...entries, stones, ...local] });
       });
       return [{ pipeline, reads }];
     });
   }
   const readsToCast = standing.onShelves(({ faces, pageOfPiece }) => {
     const entries = entriesOf([shade, whole(stays), faces, standing.pages, pageOfPiece]);
-    return device.createBindGroup({ layout: casts.getBindGroupLayout(0), entries });
+    return device.createBindGroup({
+      layout: casts.getBindGroupLayout(0),
+      entries: [...entries, ...local],
+    });
   });
   let drawn: readonly PageDrawn[] = [];
   let isClose = false;

@@ -5,6 +5,7 @@ import {
   CROWNS,
   DEPTH_FORMAT,
   EDGES,
+  ELEVATION,
   EYE,
   FILLED,
   FILLED_FORMATS,
@@ -70,6 +71,7 @@ export async function buildLeaves(
   sight: GPUBufferBinding,
   crowns: LeavesOfCrowns,
   { constants, onShelves }: CrowdLists,
+  elevation: readonly GPUBindGroupEntry[],
 ): Promise<LeavesStage> {
   const { device } = chip;
   const { STORAGE, INDIRECT } = GPUBufferUsage;
@@ -81,7 +83,19 @@ export async function buildLeaves(
   const draws = pool('how many trees are close', 2 * BYTES_A_DRAW, STORAGE | INDIRECT);
   const ground = 'engine/stages/ground';
   const [finding, drawing] = await Promise.all([
-    buildShader(chip, `${ground}/close.wgsl`, closeCode, EYE, FILLED, LIVES, CROWDS, TREES, LAID, COVER),
+    buildShader(
+      chip,
+      `${ground}/close.wgsl`,
+      closeCode,
+      EYE,
+      FILLED,
+      LIVES,
+      CROWDS,
+      ELEVATION,
+      TREES,
+      LAID,
+      COVER,
+    ),
     buildShader(
       chip,
       `${ground}/leaves.wgsl`,
@@ -91,6 +105,7 @@ export async function buildLeaves(
       EDGES,
       LIVES,
       CROWDS,
+      ELEVATION,
       TREES,
       LEAVES,
       LAID,
@@ -122,7 +137,10 @@ export async function buildLeaves(
   ]);
   const reading = (from: GPUComputePipeline | GPURenderPipeline, ...all: readonly GPUBindingResource[]) => {
     const entries = all.map((resource, binding) => ({ binding, resource }));
-    return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
+    return device.createBindGroup({
+      layout: from.getBindGroupLayout(0),
+      entries: from === finds ? [...entries, ...elevation] : entries,
+    });
   };
   const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   let readsOnShelves: ReturnType<CrowdLists['onShelves']> | undefined;

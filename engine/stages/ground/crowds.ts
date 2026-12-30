@@ -90,10 +90,11 @@ export async function buildCrowds(
   pools: { readonly stays: BufferPool },
   standing: Standing,
   shade: GPUBufferBinding,
+  elevation: readonly GPUBindGroupEntry[],
 ): Promise<CrowdsStage> {
   const lists = listsOfCrowds(pools, standing);
   const [trees, files] = await Promise.all([
-    buildTrees(chip, sight, shade, lists),
+    buildTrees(chip, sight, shade, lists, elevation),
     buildFiles(chip, sight, shade, lists),
   ]);
   let between: CrowdsStage['between'];

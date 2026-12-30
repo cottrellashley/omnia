@@ -31,6 +31,7 @@ import printsCode from './prints.wgsl?raw';
 import shadeCode from './shade.wgsl?raw';
 import spraysCode from './sprays.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
+import surveyCover from './survey-cover.wgsl?raw';
 import toneCode from './tone.wgsl?raw';
 import tonedCode from './toned.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
@@ -173,6 +174,7 @@ export const LAID = {
 export const KEPT = { file: 'kit/shaders/kept.wgsl', code: keptCode };
 
 /** The streamed height survey and its share below a generated cover. Requires KEPT. */
+export const SURVEY_COVER = { file: 'kit/shaders/survey-cover.wgsl', code: surveyCover };
 export const ELEVATION = { file: 'kit/shaders/elevation.wgsl', code: elevationCode };
 
 /** What covers the ground at a place. A shader binds those pictures, and a sampler, by name. It needs `EYE` and `LAID` too. */

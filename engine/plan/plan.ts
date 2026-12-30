@@ -329,6 +329,8 @@ export interface Countryside {
 
 /** A whole globe that is drawn from tiles. */
 export interface Globe {
+  /** Coordinates fixed to the carrier under the eye during continental drift. */
+  readonly surveyAxes?: AxesSeen;
   /** Only while the dated settlement map can add to the picture seen from above. */
   readonly settlements?: Settlements;
   readonly countryside?: Countryside & { readonly strength: number; readonly radius: number };

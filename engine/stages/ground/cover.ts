@@ -15,6 +15,7 @@ import {
   LIVING,
   NOISE,
   STRIPES,
+  SURVEY_COVER,
   WINTER,
 } from '../../../kit/shaders/pieces.ts';
 import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
@@ -177,7 +178,7 @@ export async function buildCover(
   });
   const file = 'engine/stages/ground/cover.wgsl';
   const season = [LIVING, BY_DATE, CUBE, WINTER, WINTER_OF_GROUNDS];
-  const pieces = [EYE, LAID, KEPT, ELEVATION, LIVES, NOISE, STRIPES, ...season];
+  const pieces = [EYE, LAID, KEPT, ELEVATION, SURVEY_COVER, LIVES, NOISE, STRIPES, ...season];
   const module = await buildShader(chip, file, coverCode, ...pieces, LOOKS_OF_GROUNDS);
 
   const [corners, pixels] = [GPUShaderStage.VERTEX, GPUShaderStage.FRAGMENT];

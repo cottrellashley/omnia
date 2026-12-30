@@ -16,6 +16,7 @@ import {
   NEAR,
   NOISE,
   PRESSED,
+  SURVEY_COVER,
 } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool } from '../../gpu/pools.ts';
@@ -108,6 +109,7 @@ export async function buildSurface(
   const dated = { file: 'engine/stages/surface/dated.wgsl', code: datedCode };
   const pieces = [
     ELEVATION,
+    SURVEY_COVER,
     fromAbove,
     { file: 'engine/stages/surface/settlements.wgsl', code: settlementsCode },
     dated,

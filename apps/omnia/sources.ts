@@ -69,10 +69,27 @@ function inWords(
   if (id === 'block:cosmos/terrain-tiles') {
     const tiles = element('a', 'Terrain Tiles on AWS Open Data');
     tiles.setAttribute('href', 'https://registry.opendata.aws/terrain-tiles/');
+    const source = (title: string, url: string) => {
+      const anchor = element('a', title);
+      anchor.setAttribute('href', url);
+      return anchor;
+    };
     line.append(
       element(
         'small',
-        'Detailed relief uses modern surveys, including when viewing the past. As you zoom in, the browser requests the surrounding area from ',
+        'Global relief and ocean depths are averaged from ',
+        source('NOAA NCEI ETOPO 2022', 'https://doi.org/10.25921/fd45-gt74'),
+        ' (CC0). Regional heights on moving continents use ',
+        source('Scotese & Wright’s PaleoDEMs (2018)', 'https://zenodo.org/records/5460860'),
+        ' and ',
+        source('Kocsis & Scotese’s PaleoCoastlines (2023)', 'https://zenodo.org/records/7994000'),
+        ', both ',
+        source('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'),
+        '. Omnia reprojects, filters and averages these models at five-million-year intervals back to 540 million years ago. Fine terrain in the past is illustrative.',
+      ),
+      element(
+        'small',
+        'As you zoom in, the browser requests modern elevation tiles for the surrounding area from ',
         tiles,
         '. ArcticDEM was funded by NSF awards 1043681, 1559691 and 1542736. ',
         'Geoscience Australia © 2017. Austria uses Digitales Geländemodell Österreich. ',

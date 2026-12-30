@@ -29,11 +29,27 @@ fn grown_of(tree: Tree, plant: Plant, stay: Stay, page: StaysPage) -> Grown {
     let last = mix(3.8, 1.9, 0.4 * top + 0.6 * share_of(tree.chance, 0));
     much *= saturate(size / last);
   }
+  let foot = from_stay(standing, tree.at, page);
+  // Apply the same site test to the crown, leaves, trunk and their shadows.
+  // It affects generated woods alone. A cliff cannot acquire a forest when
+  // the close view stops matching its colours to the wider picture.
+  if much>0 && survey_grid.show_under>0 && f32(page.ball)==survey_grid.thing && sureness_of(stay)==5u {
+    let axes = mat3x3f(survey_grid.x,survey_grid.y,survey_grid.z);
+    let own = normalize(foot-survey_grid.middle)*axes;
+    let ground = relief_at(own);
+    let grade = max(length(ground.shape.xy),length(ground.broad));
+    let treeline = mix(0.00056,0.00006,smoothstep(0.36,0.98,abs(own.z)));
+    let stone = smoothstep(treeline-0.000056,treeline+0.000044,ground.shape.z/survey_grid.metres);
+    let slope = smoothstep(0.08,0.68,grade);
+    let clearing = max(stone, slope*(1-(1-slope)*0.16));
+    let chance = share_of(tree.chance,2);
+    let room = 1-ground.weight*max(clearing,0.64*smoothstep(0.10,0.42,grade));
+    much *= smoothstep(0,0.14,room-0.86*chance);
+  }
   let half = much * tree.wide / 2;
   let high = much * tree.high;
   let half_high = clamp(plant.crown.x * high, plant.crown.y * half, plant.crown.z * half);
   let up = max(high - plant.middle.x * half_high, plant.middle.y * half);
-  let foot = from_stay(standing, tree.at, page);
   let middle = foot + standing.axes[2] * (up * page.metre);
   return Grown(foot, middle, middle + standing.axes[2] * (plant.stem * half_high * page.metre), half, half_high);
 }

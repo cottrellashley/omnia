@@ -35,6 +35,7 @@ Given on 29 December 2026. These refine R1, R3, R21 to R26 and R67 to R70. The e
 | R83 | Let an object take part in several independent processes. Select each depiction by process scope, evidence, projection and playback. A contributor can improve one process while keeping the same Earth. Given on 29 December 2026 |
 | R84 | Carry implementation through to visible improvements throughout the experience of Earth, at every relevant scale. Given on 29 December 2026 |
 | R85 | Build shared computation for different landscapes, scales and time flows. Research game engine architecture and optimisation. Use Lower Manhattan as a visual standard. The same engine must work when the next region arrives as data. Given on 29 December 2026 |
+| R88 | Preserve mountain detail deeper into the zoom and through the transition to moving continents. Design for detailed coverage of the whole Earth and be clear about where observations end. Given on 30 December 2026 |
 | R87 | Keep real mountain landforms readable from the satellite view through city scale as the visitor travels in time. Check the detail on screen with independent critics. Given on 30 December 2026 |
 | R86 | A town must keep its streets and buildings as a traveller descends from satellite to bird height. Make time travel through a city legible, expose relief and waterways, and keep borders clear of the ground. A node records an observation. Rules between observations must meet each placed node from both sides, while keeping dated events. Judge the result on screen. Given on 29 December 2026 |
 
@@ -195,6 +196,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R78 | [History](handoff/history.md), [the globe notice](decisions/0275-showing-a-surface.md) and the [dated places and subjects](../apps/omnia/history/records.ts) |
 | R81 | [Historical borders](handoff/borders.md) and [D-0277](decisions/0277-world-borders.md) |
 | R82, R83 | [Changing Earth](handoff/earth-change.md) and [D-0278](decisions/0278-earth-change.md) |
+| R88 | [Relief through time](decisions/0282-relief-through-time.md) and [worldwide detail](handoff/earth-detail.md) |
 | R87 | [Height surveys](decisions/0281-height-surveys.md) and [inspection routes](handoff/landscape.md#inspect-the-same-ridge) |
 | R86 | [Observation, interval and cutoff tests](decisions/0280-observations-and-zoom.md) and the [dated survey](../content/new-york/README.md) |
 | R84, R85 | [From orbit to a window](handoff/landscape.md) and [D-0279](decisions/0279-dated-land.md) |

@@ -166,10 +166,18 @@ export class Relief {
     this.fadingUntil = -Infinity;
     const span = width / radius;
     const v = 0.5 - Math.asinh(Math.tan(lat)) / TAU;
-    const amount = ease((0.45 - span) / 0.18) * ease((span - 0.00002) / 0.00002);
+    const amount = ease((0.45 - span) / 0.18);
     if (
       this.stopped ||
-      !(amount > 0 && aspect > 0 && v >= 0 && v < 1 && Math.abs(lat) < Math.PI / 2) ||
+      !(
+        amount > 0 &&
+        width > 0 &&
+        radius > 0 &&
+        aspect > 0 &&
+        v >= 0 &&
+        v < 1 &&
+        Math.abs(lat) < Math.PI / 2
+      ) ||
       !Number.isFinite(lon + aspect)
     ) {
       this.cancel(new Set());

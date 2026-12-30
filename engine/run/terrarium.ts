@@ -21,11 +21,25 @@ export function metresOf(bytes: Uint8ClampedArray): Float32Array {
  * A missing tile leaves the broader survey in place. Pressure on this server must never
  * hold up the release itself. Share a CPU canvas across decodes, entirely inside the worker.
  */
-export function terrainSource({ thing, base }: Terrain): TerrainSource {
+function reader(url: string) {
+  return async (until: AbortSignal) => {
+    const result = await fetch(url, {
+      signal: AbortSignal.any([until, AbortSignal.timeout(30_000)]),
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
+    if (!result.ok) throw new Error('Unable to load height map.');
+    return new Uint8Array(await result.arrayBuffer());
+  };
+}
+
+export function terrainSource({ thing, base, survey, ages }: Terrain): TerrainSource {
   const root = base.endsWith('/') ? base : `${base}/`;
   let canvas: OffscreenCanvasRenderingContext2D | null | undefined;
   return {
     thing,
+    ...(survey && { survey: { ...survey, read: reader(survey.url) } }),
+    ...(ages && { ages: { ...ages, read: reader(ages.url) } }),
     async read(z, x, y, until) {
       const signal = AbortSignal.any([until, AbortSignal.timeout(12_000)]);
       const response = await fetch(new URL(`${z}/${x}/${y}.png`, root), {

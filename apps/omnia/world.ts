@@ -30,7 +30,19 @@ export function worldFor(named: string | null, linked: string | undefined) {
 /** Only the published survey has this body's coordinate system. Tiny worlds remain self-contained. */
 export function terrainFor(world: string): Terrain | undefined {
   if (world !== 'cosmos') return;
-  return { thing: 'block:cosmos/earth', base: 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/' };
+  return {
+    thing: 'block:cosmos/earth',
+    base: 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/',
+    survey: { url: new URL('./world-relief.bin', import.meta.url).href, columns: 2160, rows: 1080 },
+    ages: {
+      url: new URL('./relief-ages.bin', import.meta.url).href,
+      columns: 360,
+      rows: 180,
+      count: 109,
+      firstDay: 0,
+      stepDays: -5_000_000 * 365.2425,
+    },
+  };
 }
 
 function told(name: string): string | undefined {
