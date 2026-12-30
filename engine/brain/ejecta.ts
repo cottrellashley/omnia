@@ -58,11 +58,28 @@ export function transferAt(spray: Ejecta, radius: number, age: number, emit: (kn
     }
   };
   const t = age / period;
-  const scale = radius * 1.02;
-  const start = times(scale, from);
   // The contact zone opens along the limb. Its hot core cools faster than the halo.
-  const shock = Math.exp(-Math.max(0, t) * 16) * ease((2 * (end - age)) / period);
-  draw(0, 'contact', start, 0.17 + 0.36 * ease(18 * t), 0.4 + 0.6 * shock, shock);
+  const shock = Math.exp(-Math.max(0, t) * 24) * ease((2 * (end - age)) / period);
+  if (released && t < 0.28) {
+    const open = ease(38 * t);
+    const arc = radius * (0.2 + 0.45 * open);
+    for (let i = 0; i < 32; i++) {
+      const angle = (TAU * i) / 32;
+      const across = Math.cos(angle);
+      const riser = plus(times(across, side), times(Math.sin(angle), up));
+      const reach = arc * (1 + 0.22 * across + 0.09 * Math.sin(7 * angle));
+      const vent = plus(times(radius * (0.99 - 0.11 * open), from), times(reach, riser));
+      const flare = 0.31 + 0.17 * Math.cos(4 * angle) + 0.12 * across;
+      draw(
+        192 + i,
+        'contact',
+        vent,
+        0.16 + 0.085 * open,
+        0.56 + 0.44 * shock,
+        flare * shock * ease((0.28 - t) * 18),
+      );
+    }
+  }
 
   // Return paths are finite arcs of ellipses. Launch slightly past periapsis.
   // Stop each at its next surface crossing, including when reading time backwards.
@@ -106,24 +123,27 @@ export function transferAt(spray: Ejecta, radius: number, age: number, emit: (kn
   if (released && t < 0.7 && spray.escape > 0) {
     for (let i = 0; i < 56; i++) {
       const u = (i + 0.5) / 56;
-      const e = 1.08 + 0.33 * u;
-      const a = radius / (e - 1);
-      const mean = age * Math.sqrt(mu / a ** 3);
+      const e = 1.04 + 0.42 * u;
+      const a = (radius * (0.53 + 0.47 * u)) / (e - 1);
+      const first = Math.acosh((1 + radius / a) / e);
+      const mean = age * Math.sqrt(mu / a ** 3) + e * Math.sinh(first) - first;
       let h = Math.asinh(mean / e) + 0.9;
       for (let j = 0; j < 7; j++) h -= (e * Math.sinh(h) - h - mean) / (e * Math.cosh(h) - 1);
-      const lean = 0.43 * (u - 0.5) + 0.06 * Math.sin(22 * u);
+      const lean = 0.16 * (u - 0.5) + 0.009 * Math.sin(63 * u);
       const tangent = plus(times(Math.cos(lean), side), times(Math.sin(lean), up));
-      const at = plus(
-        times(a * (e - Math.cosh(h)), from),
-        times(a * Math.sqrt(e * e - 1) * Math.sinh(h), tangent),
-      );
+      const minor = Math.sqrt(e * e - 1);
+      const c = (a * (e - Math.cosh(first))) / radius;
+      const s = (a * minor * Math.sinh(first)) / radius;
+      const x = a * (e - Math.cosh(h));
+      const y = a * minor * Math.sinh(h);
+      const at = plus(times(x * c + y * s, from), times(y * c - x * s, tangent));
       draw(
         128 + i,
         'escape',
         at,
         0.09 + t,
         0.65,
-        0.28 * ease(t * 250) * Math.exp(-8 * t) * ease(10 * (0.7 - t)),
+        0.4 * ease(t * 250) * Math.exp(-6 * t) * ease(10 * (0.7 - t)),
       );
     }
   }
@@ -147,9 +167,17 @@ export function transferAt(spray: Ejecta, radius: number, age: number, emit: (kn
       const normal = 0.34 * Math.sqrt(u) * Math.sin(19 * u + angle) * width * waiting;
       const at = plus(times(centre - distance * 0.25 * lag, radial), times(radius * normal, axis));
       const knot = blend(times(radius, from), at, ease(70 * t));
-      const spread = (0.09 + (0.27 - 0.13 * u) * width) * Math.sqrt(waiting);
-      const light = ease(95 * t) * waiting * (0.38 - 0.16 * u);
-      draw(256 + i, 'orbit', knot, spread, 0.28 + 0.6 * Math.exp(-2.7 * t) + 0.16 * (1 - u), light);
+      const spread = (0.09 + (0.26 - 0.076 * u) * width) * Math.sqrt(waiting);
+      const clumps = 0.86 + 0.2 * Math.sin(59 * u) + 0.14 * Math.sin(113 * u);
+      const light = ease(95 * t) * waiting * (0.24 + 0.34 * width) * clumps;
+      draw(
+        256 + i,
+        'orbit',
+        knot,
+        spread,
+        0.38 + 0.36 * Math.exp(-2.7 * t) + 0.17 * (1 - u) + 0.09 * Math.sin(44 * u),
+        light,
+      );
     }
   }
   return {

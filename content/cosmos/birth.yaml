@@ -532,6 +532,13 @@ of: block:cosmos/theia
 phases:
   - { radius: 2.8e6, look: molten, material: rock, state: molten }
   - { date: -4565000000, takes: 2000000 years, radius: 3.6e6, look: bare rock, material: rock }
+  # The original heating begins as the small world approaches the shadow.
+  - date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:00" }
+    takes: 22 minutes
+    radius: 3.6e6
+    look: molten
+    material: rock
+    state: molten
   - date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:22" }
     takes: 18 minutes
     radius: 3877982.44205739

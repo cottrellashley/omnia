@@ -19,7 +19,7 @@ A visitor can turn the system during an impact, leave it and rewind directly int
 
 ## What it gives up
 
-The two-body arcs neglect pressure, fragment interactions and changes in the central mass. The hot material gives light to the picture without illuminating other bodies. The arm and compression are prescribed. The mass balance covers the ejected reservoir alone. Full momentum exchange, changes in spin caused by the impact, heat transport and self-gravity await a simulation. The full event uses up to 329 groups of 48 tracers. The stage has space for 512 groups, so simultaneous events can exhaust that space. No performance gate has been measured.
+The two-body arcs neglect pressure, fragment interactions and changes in the central mass. The hot material gives light to the picture without illuminating other bodies. The arm and compression are prescribed. The mass balance covers the ejected reservoir alone. Full momentum exchange, changes in spin caused by the impact, heat transport and self-gravity await a simulation. The full event uses up to 360 groups of 48 tracers. The stage has space for 512 groups, so simultaneous events can exhaust that space. No performance gate has been measured.
 
 ## What it changes
 

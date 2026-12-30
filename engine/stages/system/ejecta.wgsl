@@ -44,15 +44,18 @@ fn ember(@builtin(vertex_index) corner: u32, @builtin(instance_index) index: u32
   if away <= 0.0 { return Ember(vec4f(0,0,0,1),aside,vec3f(0),0); }
   let pixel = 1.0 / min(eye.pixels.x,eye.pixels.y);
   // Most tracers are small and sharp. Fainter, wider ones supply the glow.
-  let diffuse = size.x > 0.77;
-  let radius = knot.spread * select(0.038 + 0.15 * size.y * size.y, 0.72, diffuse);
+  let diffuse = size.x > 0.69;
+  let fleck = 0.026 + 0.075 * size.y * size.y;
+  let radius = knot.spread * select(fleck, 0.77, diffuse);
   let scale = radius / away;
   let wide = clamp(scale,1.35 * pixel,0.12);
   let energy = min(1.0,scale * scale / (wide * wide));
-  let heat = clamp(knot.heat + 0.24 * (size.z - 0.5),0.0,1.0);
-  let hue = vec3f(1.0,0.055 + 0.68 * heat * heat,0.014 + 0.43 * heat * heat * heat);
-  let radiance = mix(1.0,5.0,knot.contact) * (0.5 + 2.8 * heat);
-  let light = hue * radiance * knot.strength * energy * select(1.0,0.098,diffuse);
+  let heat = clamp(knot.heat + 0.48 * (size.z - 0.5) - 0.32 * length(drift),0.0,1.0);
+  let hue = vec3f(1.0,0.034 + 0.68 * heat * heat,0.002 + 0.22 * heat * heat * heat * heat);
+  let radiance = (0.25 + 1.8 * heat) * (0.3 + 0.7 * size.y);
+  let core = select(radiance, 0.015 * radiance, diffuse);
+  let contact = select(2.4, 0.24, diffuse);
+  let light = hue * mix(core, contact, knot.contact) * knot.strength * energy;
   let centre = at.xy / away;
   return Ember(vec4f((centre + aside * wide) / eye.reach,0,1),aside,light,depth_of(at.z,eye));
 }
