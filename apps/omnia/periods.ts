@@ -51,11 +51,12 @@ export function periodPlay(
   prior: Pace | ByFlow,
   present: ExactDate,
 ): readonly Action[] {
-  if (!isStill(view.pace)) return [{ pace: STILL }];
+  if (!isStill(view.pace)) return [{ glide: { pace: STILL } }];
   const pace = isByFlow(prior) || isStill(prior) ? period.pace : prior;
-  if (!isBackward(pace) && compareDates(view.date, present) === 0) return [{ date: period.from }, { pace }];
-  return [{ pace }];
+  if (!isBackward(pace) && compareDates(view.date, present) === 0)
+    return [{ date: period.from }, { glide: { pace } }];
+  return [{ glide: { pace } }];
 }
 export function periodBack(period: Period): Action {
-  return { pace: reversed(period.pace) };
+  return { glide: { pace: reversed(period.pace) } };
 }

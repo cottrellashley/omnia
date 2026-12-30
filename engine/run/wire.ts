@@ -1,5 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
+import { NO_PLATE } from '../../contract/places.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { StateOfChosen } from '../act/notices.ts';
@@ -14,8 +15,9 @@ import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
 import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
 import { goNear } from '../brain/near.ts';
+import { carriedBy } from '../brain/over.ts';
 import { planOf } from '../brain/plan.ts';
-import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
+import { dateForPlate, pagesOfPlates, plateUnder } from '../brain/plate.ts';
 import { aimedFrom, zoomedAt } from '../brain/pointer.ts';
 import { runIntoEnd } from '../brain/stopping.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
@@ -164,13 +166,24 @@ export function wire({
       const { of, view: then } = taken;
       const [body, place] = [known().outside(of), then.angles.ground];
       if (!body || !place) return undefined;
-      const pages = pagesOfPlates(body, then.date).map((page) => ({ page, layers: held.outlines(page) }));
+      const date = taken.latest ? dateForPlate(body, then.date) : then.date;
+      const pages = pagesOfPlates(body, date).map((page) => ({ page, layers: held.outlines(page) }));
       for (const { page, layers } of pages) {
-        if (!layers) wish({ page, bytes: NAMED_BYTES, holds: 'outlines' });
+        if (layers) continue;
+        const wanted = { page, bytes: NAMED_BYTES, holds: 'outlines' } as const;
+        if (taken.latest && loader.whyNot(wanted)) return view;
+        wish(wanted);
       }
       if (pages.some(({ layers }) => !layers)) return undefined;
-      const plate = plateUnder(body, place, then.date, (page) => held.outlines(page) ?? []);
-      return plate === undefined ? view : withPlate(known(), view, taken, plate);
+      const plate = plateUnder(body, place, date, (page) => held.outlines(page) ?? []);
+      if (plate === undefined || plate === NO_PLATE) return view;
+      // Only an unrotated join shares coordinates with the later picture.
+      if (
+        compareDates(date, then.date) !== 0 &&
+        (carriedBy(plate, body, date) || carriedBy(plate, body, then.date))
+      )
+        return view;
+      return withPlate(known(), view, taken, plate);
     },
     steppedIn(view, width) {
       const next = stepIn(known(), view, width);

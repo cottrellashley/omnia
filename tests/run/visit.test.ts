@@ -6,7 +6,7 @@ import type { Move } from '../../engine/act/actions.ts';
 import { type Run, runWithChange } from '../../engine/brain/clock.ts';
 import type { Moves } from '../../engine/run/parts.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import { DAY, HAND, viewOf } from '../oracles/by-hand.ts';
+import { DAY, HAND, midnight, near, viewOf } from '../oracles/by-hand.ts';
 import { ownWidth, widestOn, wideWith } from '../oracles/growth.ts';
 import { clicked, ran, zoomed } from '../oracles/moves.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
@@ -358,6 +358,102 @@ test('a place that the pin took up rides its plate as soon as a page says which,
   visit.next([asked(3, { date: DAY }), asked(4, { open: FIRST })]);
   expect(visit.now.place).toBeUndefined();
   expect(visit.now.view).toEqual(FIRST);
+});
+
+describe('choosing what carries a place through time', () => {
+  // The lid turns 100 degrees east from day 1 to day 11. On day 6 the place
+  // at 10 degrees on the lid is at longitude 60 on the planet.
+  const planet = viewOf('planet', 0.01, { stars: [90, 0], ground: [60, 15] }, { date: midnight(6) });
+  const fixed: View = { ...planet, pin: { follows: 'place' } };
+  const carried: View = {
+    ...fixed,
+    pin: { follows: 'place', rides: 'lid' },
+    angles: { ...fixed.angles, ground: [10, 15] },
+  };
+  const noLookup: Moves = {
+    ...PLAIN,
+    riding: () => {
+      throw new Error('No plate lookup expected.');
+    },
+  };
+
+  test('land takes up the existing point and keeps a plate already chosen', () => {
+    let calls = 0;
+    const moves: Moves = {
+      ...PLAIN,
+      riding: (view, place) => {
+        calls++;
+        expect(view).toEqual(fixed);
+        expect(place).toMatchObject({ of: planet.chosen, view: fixed, latest: true });
+        return carried;
+      },
+    };
+    const visit = walk({ world: HAND, from: { view: planet }, moves });
+    for (const number of [1, 2]) {
+      expect(visit.next([asked(number, { follow: 'land' })]).done).toEqual([number]);
+      expect(visit.view).toEqual(carried);
+      expect(visit.now.place).toBeUndefined();
+    }
+    expect(calls).toBe(1);
+  });
+
+  test('a missing plate page leaves a usable pin until the answer arrives', () => {
+    let ready = false;
+    const moves: Moves = { ...PLAIN, riding: () => (ready ? carried : undefined) };
+    const visit = walk({ world: HAND, from: { view: fixed }, moves });
+    const next = visit.next([asked(1, { follow: 'land' })]);
+    expect(next).toMatchObject({ done: [1], refused: [], visit: { waits: [] } });
+    expect(visit.view).toEqual(fixed);
+    expect(visit.now.place).toMatchObject({ of: planet.chosen, view: fixed, latest: true });
+    ready = true;
+    visit.next();
+    expect(visit.view).toEqual(carried);
+    expect(visit.now.place).toBeUndefined();
+  });
+
+  test('coordinates cancels a pending lookup even when its answer arrives later', () => {
+    let ready = false;
+    const moves: Moves = { ...PLAIN, riding: () => (ready ? carried : undefined) };
+    const visit = walk({ world: HAND, from: { view: planet }, moves });
+    visit.next([asked(1, { follow: 'land' })]);
+    expect(visit.now.place).toBeDefined();
+    expect(visit.next([asked(2, { follow: 'coordinates' })]).done).toEqual([2]);
+    expect(visit.now.place).toBeUndefined();
+    ready = true;
+    visit.next();
+    expect(visit.view).toEqual(fixed);
+  });
+
+  test('coordinates keeps the current longitude and latitude when leaving a moving plate', () => {
+    const visit = walk({ world: HAND, from: { view: carried }, moves: noLookup });
+    expect(visit.next([asked(1, { follow: 'coordinates' })]).done).toEqual([1]);
+    expect(visit.view).toEqual(near(fixed));
+    expect(visit.now.place).toBeUndefined();
+  });
+
+  test('coordinates can pin the point directly without asking for any outlines', () => {
+    const visit = walk({ world: HAND, from: { view: planet }, moves: noLookup });
+    expect(visit.next([asked(1, { follow: 'coordinates' })]).done).toEqual([1]);
+    expect(visit.view).toEqual(fixed);
+    expect(visit.now.place).toBeUndefined();
+  });
+
+  test('the controls do nothing away from a globe, without a ground pair or inside matter', () => {
+    const views = [
+      viewOf('star', 100, planet.angles),
+      viewOf('village', 0.01, planet.angles),
+      viewOf('planet', 0.01),
+      { ...planet, angles: { ...planet.angles, sample: [30, 40] as const } },
+    ];
+    for (const view of views) {
+      for (const follow of ['land', 'coordinates'] as const) {
+        const visit = walk({ world: HAND, from: { view }, moves: noLookup });
+        expect(visit.next([asked(1, { follow })]).done).toEqual([1]);
+        expect(visit.view).toEqual(view);
+        expect(visit.now.place).toBeUndefined();
+      }
+    }
+  });
 });
 
 describe('a whole that grows', () => {

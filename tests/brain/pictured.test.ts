@@ -186,6 +186,18 @@ describe('a picture of the ground that begins and ends while its body stays', ()
     return [start.date, addSpan(end.date, TICK_BACK)];
   };
 
+  test('an entrance set by the author leaves the pace fade at the end intact', async () => {
+    const timed = await withPicture({ life: { start: FROM, end: TO }, takes: '10 years' });
+    const source = await knownFrom(timed);
+    const [first, last] = ends();
+    const step = spanOf(toNanoseconds(FAST), 60n);
+    const share = (date: ExactDate) =>
+      planOf(source, { ...firstView, width: 2 * RADIUS, date, pace: FAST }, WINDOW).globes[0]?.pictured;
+    expect(share(addSpan(first, step))).toBe(1);
+    expect(share(last)).toBeCloseTo(0);
+    expect(share(addSpan(last, TICK))).toBeUndefined();
+  }, 60_000);
+
   // From afar the ball shows under it, and close by the other maps do.
   for (const radii of [50, 2]) {
     test(`is there from its first tick to its last while time stands still, ${radii} radii away`, () => {

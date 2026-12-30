@@ -34,12 +34,17 @@ test('the city ruler allocates pixels to centuries and keeps the whole lifetime 
 });
 test('a press runs decades in either direction, pausing preserves the chosen direction and manual speed', () => {
   const still = { date: present, pace: STILL };
-  expect(periodBack(city)).toEqual({ pace: reversed(city.pace) });
-  expect(periodPlay(city, still, 'flow', present)).toEqual([{ date: city.from }, { pace: city.pace }]);
+  expect(periodBack(city)).toEqual({ glide: { pace: reversed(city.pace) } });
+  expect(periodPlay(city, still, 'flow', present)).toEqual([
+    { date: city.from },
+    { glide: { pace: city.pace } },
+  ]);
   expect(periodPlay(city, still, reversed(city.pace), present)).toEqual([periodBack(city)]);
   expect(periodPlay(city, { date: date(1920), pace: city.pace }, city.pace, present)).toEqual([
-    { pace: STILL },
+    { glide: { pace: STILL } },
   ]);
   const minute = { days: 0, nanoseconds: 60_000_000_000 };
-  expect(periodPlay(city, { date: date(1920), pace: STILL }, minute, present)).toEqual([{ pace: minute }]);
+  expect(periodPlay(city, { date: date(1920), pace: STILL }, minute, present)).toEqual([
+    { glide: { pace: minute } },
+  ]);
 });

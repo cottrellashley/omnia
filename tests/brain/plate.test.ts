@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import type { LayerOutlines, OutlinesLink } from '../../contract/outlines.ts';
 import type { Pair } from '../../contract/places.ts';
-import { compareDates } from '../../contract/time/dates.ts';
+import { addSpan, compareDates, rightBefore } from '../../contract/time/dates.ts';
 import { blockOf, type MapInBlock } from '../../cook/block.ts';
 import { outlinesIn } from '../../cook/outside/outlines.ts';
 import { naming, outsideOf } from '../../cook/outside/outside.ts';
-import { pagesOfPlates, plateUnder } from '../../engine/brain/plate.ts';
+import { dateForPlate, pagesOfPlates, plateUnder } from '../../engine/brain/plate.ts';
 import { plateUnder as plateByOracle } from '../oracles/plates.ts';
 import { side } from '../oracles/sides.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -33,6 +33,38 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       }),
     }));
   }
+
+  test('an explicit ride can use the final outline where a dated picture takes over', () => {
+    const id = bodies[0];
+    if (!id) throw new Error('No maps');
+    const base = naming(outsideOf(block, id), { outlines: new Map() });
+    const source = base.maps[0];
+    if (!source) throw new Error('No map');
+    const start = base.life.start;
+    const takes = { days: 42, nanoseconds: 0 };
+    const date = addSpan(start.date, takes);
+    const end = { ...start, date };
+    const last = rightBefore(date);
+    const later = addSpan(date, takes);
+    const picture = { ...source, layers: [], life: { start }, picture: { finest: 0, takes } };
+    const moves = {
+      ...source,
+      life: { start, end },
+      outlines: [{ from: start.date, page: 'edge' }],
+      layers: [{ name: 'land', look: 'land', shown: 'always', change: 'moves', carriers: [] }] as const,
+    };
+    const body = { ...base, maps: [moves, picture] };
+    expect(pagesOfPlates(body, date)).toEqual([]);
+    expect(pagesOfPlates(body, last)).toEqual(['edge']);
+    expect(dateForPlate(body, start.date)).toEqual(start.date);
+    expect(dateForPlate(body, date)).toEqual(last);
+    expect(dateForPlate(body, later)).toEqual(last);
+    const gap = { ...moves, life: { start, end: { ...end, date: last } } };
+    expect(dateForPlate({ ...base, maps: [gap, picture] }, later)).toEqual(later);
+    expect(dateForPlate({ ...base, maps: [moves] }, later)).toEqual(later);
+    const living = { ...moves, life: { start } };
+    expect(dateForPlate({ ...base, maps: [moves, picture, living] }, later)).toEqual(later);
+  });
 
   test('the plate under a place is the one that the oracle finds, at any date', () => {
     const lots = lotsOf(world, 1201n);

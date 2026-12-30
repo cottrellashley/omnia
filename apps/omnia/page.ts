@@ -72,6 +72,7 @@ const paint = (chosen: Theme) => {
 
 const stopOrGoOn = () => {
   const period = foot.period();
+  if (last && isStill(last.view.pace)) foot.beforeTime();
   const actions =
     last && ends
       ? period

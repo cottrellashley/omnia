@@ -13,6 +13,8 @@ const SOUND: readonly Action[] = [
   { zoom: 0.5 },
   { zoom: 0.5, at: [0.1, -0.25] },
   { turn: [0.1, -0.25] },
+  { follow: 'land' },
+  { follow: 'coordinates' },
   { choose: 'block:one/home' },
   { date: { day: -1_000_000, nanoseconds: 5 } },
   { date: { day: -1_000_000, nanoseconds: 5 }, doubt: { days: 300, nanoseconds: 7 } },
@@ -47,7 +49,17 @@ test.for([
   {
     given: 5,
     path: [],
-    said: 'What was given is 5. Give a record with "open", "zoom", "turn", "pace", "choose", "date", "glide", "pick", "fly" or "find".',
+    said: 'What was given is 5. Give a record with "open", "zoom", "turn", "pace", "follow", "choose", "date", "glide", "pick", "fly" or "find".',
+  },
+  {
+    given: { follow: 'stars' },
+    path: ['follow'],
+    said: '"follow" is "stars". Give one of these: land, coordinates.',
+  },
+  {
+    given: { follow: 'land', plate: 'lid' },
+    path: ['plate'],
+    said: 'There is no "plate" here. The fields are "follow".',
   },
   {
     given: { find: 7 },

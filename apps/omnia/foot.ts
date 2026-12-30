@@ -17,6 +17,7 @@ import { lengthInWords, roundLength, speedInWords, whenInWords } from './words.t
 
 export interface Foot {
   period(): Period | undefined;
+  beforeTime(): void;
   opened(dated: Dated): void;
   /** What took place in the block. The line of time names what belongs to it. */
   happened(happened: readonly TimeEntry[]): void;
@@ -46,6 +47,12 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
   let periods: Period[] = [];
   let choice: string | undefined;
   let active: Period | undefined;
+  let fixed = false;
+  // A drag lets go of a pin. Pick up the new location only on the next time request.
+  const beforeTime = () => {
+    if (active?.label === 'Deep time' && last?.view.pin.follows === 'body')
+      act({ follow: fixed ? 'coordinates' : 'land' });
+  };
   let dated: Dated | undefined;
   let past: readonly TimeEntry[] = [];
   /** The last picture that was told of. */
@@ -67,15 +74,23 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
 
   range.addEventListener('change', () => {
     if (!last) return;
-    choice = range.value;
+    fixed = range.value === 'fixed';
+    choice = fixed ? 'Deep time' : range.value;
     const next = periods.find((p) => p.label === choice);
     if (!isStill(last.view.pace)) act({ pace: STILL });
     reset();
+    if (choice === 'Deep time') act({ follow: fixed ? 'coordinates' : 'land' });
     if (next && compareDates(last.view.date, next.from) < 0) act({ date: next.from });
     else foot.shown(last);
   });
-  back.addEventListener('click', () => act(active ? periodBack(active) : { glide: { pace: 'flow back' } }));
-  flow.addEventListener('click', () => act(active ? { pace: active.pace } : { glide: { pace: 'flow' } }));
+  back.addEventListener('click', () => {
+    beforeTime();
+    act(active ? periodBack(active) : { glide: { pace: 'flow back' } });
+  });
+  flow.addEventListener('click', () => {
+    beforeTime();
+    act({ glide: { pace: active?.pace ?? 'flow' } });
+  });
   const goTo = (x: number) => {
     const { left, width } = line.getBoundingClientRect();
     if (drawn && width > 0) act(meantOn(drawn.ages, (x - left) / width, 1 / width));
@@ -89,6 +104,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
   line.addEventListener('pointerdown', ({ button, pointerId, clientX }) => {
     if (button !== 0) return;
     if (last && !isStill(last.view.pace)) act({ pace: STILL });
+    beforeTime();
     if (active) choice = active.label;
     isHeld = true;
     line.setPointerCapture(pointerId);
@@ -117,6 +133,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
     }[event.key];
     if (by === undefined || !drawn || !date) return;
     event.preventDefault();
+    beforeTime();
     if (active) choice = active.label;
     if (last && !isStill(last.view.pace)) act({ pace: STILL });
     act(meantOn(drawn.ages, drawn.ages.shareOf(date) + by, 1 / Math.max(1, drawn.across)));
@@ -127,15 +144,24 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
     if (!moment) return;
     // Time stands still there, so that somebody can look.
     act({ pace: STILL });
+    beforeTime();
     act(meant(moment.date, moment.doubt));
   });
 
   const foot: Foot = {
     period: () => active,
+    beforeTime,
     opened(given) {
       dated = given;
       periods = periodsIn(given.calendar);
-      for (const { label } of periods) range.add(new Option(label, label));
+      for (const { label } of periods) {
+        const option = new Option(label, label);
+        if (label === 'Deep time') option.title = 'Follow this land as the continents move';
+        range.add(option);
+      }
+      const stationary = new Option('Deep · fixed', 'fixed');
+      stationary.title = 'Deep time at a fixed longitude and latitude';
+      range.add(stationary);
     },
     happened(given) {
       past = given;
@@ -160,11 +186,22 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       write(moment, words);
       write(speed, speedInWords(pace, calendar));
       const earth = time?.of === 'block:cosmos/earth';
-      if (!earth) choice = undefined;
+      if (!earth) {
+        choice = undefined;
+        fixed = false;
+      }
       range.hidden = !earth;
       if (!isHeld) {
         active = earth ? periodOf(periods, view, choice) : undefined;
-        const value = active?.label ?? 'all';
+        // A link to fixed coordinates should offer the same choice as a visitor arriving from today.
+        if (!choice && active?.label === 'Deep time') fixed = view.pin.follows === 'place' && !view.pin.rides;
+        const value = fixed && active?.label === 'Deep time' ? 'fixed' : (active?.label ?? 'all');
+        range.title =
+          active?.label === 'Deep time'
+            ? fixed
+              ? 'Keep longitude and latitude fixed'
+              : 'Follow the land where plate outlines are available'
+            : 'Timeline range and playback speed';
         if (range.value !== value) range.value = value;
       }
       const reverse = isBackward(view.pace);
