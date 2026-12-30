@@ -141,7 +141,8 @@ function ofSwarm(thing: Strewn, swarm: SwarmSeen, plan: Named, perspective: numb
       let light = (exposure * swarm.left * gives) / (4 * Math.PI * counted * counted);
       light *= leftBeside(plan, swarm, at, gives);
       if (focus) light *= Math.exp(-(((away - focus.away) / focus.deep) ** 2));
-      light *= Math.min(1, Math.max(0, (1.01 * swarm.there - member.comes) * 100));
+      // One hundredth of the formation interval takes a member from dark to full light, on a fourth-power ramp.
+      light *= Math.min(1, Math.max(0, (1.01 * swarm.there - member.comes) * 100)) ** 4;
       light *= rising(light / faintest - 1);
       light *= member.gives;
       if (wide) {

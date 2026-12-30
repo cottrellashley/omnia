@@ -24,7 +24,7 @@ import {
   type SpaceSeen,
   type Strewn,
 } from '../brain/strewn.ts';
-import { type PointShown, pointsNamed } from '../oracles/strewn.ts';
+import { everyMember, type PointShown, pointsNamed } from '../oracles/strewn.ts';
 import { meetingNear } from '../oracles/webs.ts';
 import { randomWholes } from '../random.ts';
 import type { How } from './space/page.ts';
@@ -173,6 +173,27 @@ describe('the members of', { timeout: 60_000 }, () => {
   });
 });
 
+test('a star gives a sixteenth of its light halfway through coming on, in either direction', async () => {
+  const rule = lights({ seed: 1, count: 2, spread: { ball: { radius: 1e20 } } });
+  const full = lookAt({ swarms: [rule] }, { width: 4e20, from: [10, 20] }, WINDOW);
+  const [first] = everyMember(rule);
+  const [bright] = pointsNamed(full, PERSPECTIVE);
+  if (!first || !bright) throw new Error('The brightest star must be in view.');
+  // Only the first star is bright enough. Hold exposure still while it comes on over a hundredth of the share.
+  for (const step of [-0.5, 0.5, 1.5, 0.5, -0.5]) {
+    const there = (first.comes + step / 100) / 1.01;
+    const strewn = full.strewn.map((thing) => ({
+      ...thing,
+      swarms: thing.swarms.map((swarm) => ({ ...swarm, there })),
+    }));
+    const seen = { ...full, strewn };
+    const expected = step < 0 ? 0 : step < 1 ? bright.light / 16 : bright.light;
+    expect(pointsNamed(seen, PERSPECTIVE)[0]?.light).toBeCloseTo(expected, 8);
+    const { all, missing, strange } = await laidOut(seen);
+    expect([all, missing, strange]).toEqual([step < 0 ? 0 : 1, 0, 0]);
+  }
+});
+
 /** The same view with everything in it some pixels further on. */
 function aPictureLater(looking: Looking): Looking {
   const { width, at = [0, 0, 0] } = looking;
@@ -274,6 +295,34 @@ describe('the lights of a catalogue', { timeout: 60_000 }, () => {
       expect(catalogue?.count).toBe(listed.length);
       expect(beside).toBeLessThan((alone as number) - 5);
     }
+  });
+
+  test('keep their order on either side of the halfway mark, even after an empty group', async () => {
+    const [looking] = VIEWS as [Looking];
+    const { catalogue, ...bare } = seenAt(looking);
+    if (!catalogue) throw new Error('This view shows its catalogue.');
+    const edges = [0, 31, 32, 63];
+    // Four at the ends of the two words, none, all, then one in a group with no other entries.
+    const count = 3 * TOGETHER + 1;
+    const list = Array.from({ length: count }, (_, at) => {
+      const light = edges.includes(at) || at >= 2 * TOGETHER;
+      return [(at % TOGETHER) / 256, 0, 0, 0, 0, 0, light ? 1 : 0, 6000];
+    }).flat();
+    const seen = { ...bare, strewn: [], catalogue: { ...catalogue, count, page: 'ends of each word' } };
+    const sight = sightIn(WINDOW);
+    const told = await shown.page.evaluate(([seen, sight, list]) => space.layOut(seen, sight, list), [
+      seen,
+      sight,
+      list,
+    ] as const);
+    expect(shown.faults).toEqual([]);
+    expect(told.before).toEqual([0, 4, 4, 68]);
+    expect(told.squares).toEqual([4, 69, 0, 0]);
+    const [some, , all, last] = pointsIn(told, sight);
+    if (!all) throw new Error('A full group is missing.');
+    expect(new Set(all.map(({ on }) => on[0])).size).toBe(TOGETHER);
+    expect(some).toEqual(edges.map((at) => all[at]));
+    expect(last).toEqual([all[0]]);
   });
 
   test('come out evenly, while as much of the stars goes that they stand for', async () => {
@@ -938,7 +987,9 @@ describe('the picture of space', { timeout: 60_000 }, () => {
       const before = Array.from({ length: many }, (_, step) => ({ seen: seen(step), sight }));
       const whole = coloursIn(await textOf(seen(many)));
       const joined = coloursIn(await textOf(seen(many), { before, aSecond: pictures }));
-      expect(Math.max(...whole), name).toBeGreaterThan(0.2);
+      // A full colour image can hold more channels than the engine allows arguments in a call.
+      const brightest = whole.reduce((most, light) => Math.max(most, light), -Infinity);
+      expect(brightest, name).toBeGreaterThan(0.2);
       const off = whole.map((light, one) => Math.abs(light - (joined[one] as number)));
       expect(sumOf(off) / sumOf(whole), name).toBeLessThan(most);
     }
