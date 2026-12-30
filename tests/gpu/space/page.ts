@@ -107,13 +107,14 @@ globalThis.space = {
   async layOut(seen, sight, listed) {
     const { chip, sights, built } = await laying();
     const { lens, members } = built;
-    sights.write(0, numbersOf(sight));
-    members.take(seen, holding(listed), lensOf(sight, seen.exposure));
+    const eye = numbersOf(sight);
+    sights.write(0, eye);
+    members.take(seen, holding(listed), lensOf(sight, seen.exposure), eye);
     const { eighths, points, before, squares } = members;
     lens.write(0, new Uint32Array([0, 0, eighths, 0]));
     const work = chip.device.createCommandEncoder();
     const pass = work.beginComputePass();
-    members.pass.work(pass);
+    if (members.pass.isNeeded?.() !== false) members.pass.work(pass);
     pass.end();
     chip.device.queue.submit([work.finish()]);
     return {

@@ -31,6 +31,11 @@ export function asksForSpace({ strewn, points, catalogue }: Plan): boolean {
   return strewn.length + points.length > 0 || catalogue !== undefined;
 }
 
+// A spray without knots draws nothing, including exactly at its endpoints.
+export function asksForEjecta({ ejecta }: Plan): boolean {
+  return ejecta?.some(({ knots }) => knots.length > 0) ?? false;
+}
+
 /** Rings round a planet. */
 export function asksForRings({ rings = [] }: Plan): boolean {
   return rings.length > 0;

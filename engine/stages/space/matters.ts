@@ -68,6 +68,11 @@ export class Matters {
     this.count = { things, matters };
   }
 
+  /** Whether the early light or the groups falling into a disc need their own integration. */
+  get forming(): boolean {
+    return this.groups > 0 || this.fields.size > 0;
+  }
+
   /** What is written, for each of the buffers. */
   get written(): Readonly<Record<keyof Matters['count'], Uint8Array<ArrayBuffer>>> {
     const { things, matters } = this.count;

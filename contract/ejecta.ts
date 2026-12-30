@@ -55,7 +55,7 @@ export function ejecta(dating: Dating) {
           'Give a pole perpendicular to the launch direction and an axis perpendicular to the arrival direction.',
         );
       }
-      const mu = ((2 * Math.PI) / inSeconds(spray.period)) ** 2 * spray.distance ** 3;
+      const mu = ((2 * Math.PI) / inSeconds(spray.period)) ** 2 * (spray.distance ** 2 * spray.distance);
       if (!(mu > 0 && Number.isFinite(mu))) {
         return refuse(
           given,

@@ -129,3 +129,30 @@ test('a picture waits for what it is drawn with, and for nothing else', { timeou
   // Each of them was drawn with in some of these pictures, and left out in others.
   expect(seen.map(({ size }) => size)).toEqual(PARTS.map(() => 2));
 });
+
+test('the first knot builds the ejecta pipeline once, even across a rewind', {
+  timeout: PATIENCE,
+}, async () => {
+  const plan = globe.planOf({});
+  const spray = {
+    of: 'block:one/home',
+    axes: [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+  } as const;
+  const empty: Plan = { ...plan, ejecta: [{ ...spray, knots: [] }] };
+  const knot = { at: [0, 0, 0.45], spread: 0.02, heat: 1, seed: 1, strength: 1, branch: 'contact' } as const;
+  const impact: Plan = { ...plan, ejecta: [{ ...spray, knots: [knot] }] };
+  const builds = () =>
+    globe.page.evaluate(() => globalThis.begun.filter(({ label }) => label === 'ejecta').length);
+  expect((await globe.draw(empty)).held.ejecta).toBeUndefined();
+  expect(await builds()).toBe(0);
+  const bytes = (await globe.draw(impact)).held.ejecta;
+  expect(bytes).toBeGreaterThan(0);
+  await globe.draw(plan);
+  expect((await globe.draw(impact)).held.ejecta).toBe(bytes);
+  expect(await builds()).toBe(1);
+  expect(globe.faults).toEqual([]);
+});

@@ -117,6 +117,8 @@ const HALFWAY_UP = 0.9950371902099893;
 // How much more of the light of each colour is lost.
 const LOST = vec3f(0.76, 1, 1.26);
 const STEPS = 64;
+// Leave all the work of the early volumes out of the ordinary sky over a planet.
+override FORMING: u32;
 
 @fragment
 fn followed(seen: Drawn) -> @location(0) vec4f {
@@ -223,7 +225,7 @@ fn meets(thing: Thing, way: vec3f, near: f32, far: f32) -> vec4f {
     } else {
       let within = thing.eye + middle * way;
       much = fullness(matter, dot(within, within) / (matter.radius * matter.radius)) * (far - near) / matter.radius;
-      if (matter.hole > 0 && much > 0) {
+      if (FORMING != 0 && matter.hole > 0 && much > 0) {
         // The xyz axes turn with the cloud. Stay inside this entry even at the end of the last texel.
         let size = vec3f(textureDimensions(fields, 0));
         let cell = clamp((0.5 + 0.5 * within / matter.radius) * size.x, vec3f(0.5), vec3f(size.x - 0.5));
@@ -232,7 +234,7 @@ fn meets(thing: Thing, way: vec3f, near: f32, far: f32) -> vec4f {
         much *= 2 * mix(pair.x, pair.y, matter.high);
       }
     }
-    if (much <= 0 && matter.assembly == 0) { continue; }
+    if (much <= 0 && (FORMING == 0 || matter.assembly == 0)) { continue; }
     var visible = 1.0;
     if (matter.brightest > 0) {
       much *= too_faint(matter, away / matter.radius);
@@ -246,7 +248,7 @@ fn meets(thing: Thing, way: vec3f, near: f32, far: f32) -> vec4f {
       if (matter.arms > 0) { by = wound; }
       much *= exp(matter.torn * dot(matter.pattern, by.each) - 0.5 * matter.torn * matter.torn * by.stray);
     }
-    if (matter.assembly > 0) {
+    if (FORMING != 0 && matter.assembly > 0) {
       much = assembling(matter, thing.eye, way, near, far, much);
     }
     sum += (visible * much) * vec4f(matter.glow, matter.thick);

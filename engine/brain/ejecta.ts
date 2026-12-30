@@ -10,6 +10,7 @@ import { eachInto, lengthOf, minus, outOf, plain, plus, times, type Vector } fro
 import { softly } from './widths.ts';
 
 const TAU = 2 * Math.PI;
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const ease = (x: number) => softly(Math.max(0, Math.min(1, x)));
 const unit = (v: Vector) => times(1 / lengthOf(v), v);
 const blend = (a: Vector, b: Vector, t: number) => plus(a, times(t, minus(b, a)));
@@ -32,7 +33,7 @@ export function transferAt(spray: Ejecta, radius: number, age: number, emit: (kn
   const after = inSeconds(spray.after);
   const period = inSeconds(spray.period);
   const omega = TAU / period;
-  const mu = omega ** 2 * distance ** 3;
+  const mu = omega ** 2 * (distance ** 2 * distance);
   const end = after + inSeconds(spray.takes);
   const balance = mass * (1 - spray.fallback - spray.escape);
   const held = balance * collectedAt(spray, age);
@@ -58,25 +59,28 @@ export function transferAt(spray: Ejecta, radius: number, age: number, emit: (kn
     }
   };
   const t = age / period;
-  // The contact zone opens along the limb. Its hot core cools faster than the halo.
-  const shock = Math.exp(-Math.max(0, t) * 24) * ease((2 * (end - age)) / period);
+  // Spread 24 patches over the curved contact zone. The prograde side
+  // travels further. Eight more wisps follow the escaping fan below.
   if (released && t < 0.28) {
-    const open = ease(38 * t);
-    const arc = radius * (0.2 + 0.45 * open);
-    for (let i = 0; i < 32; i++) {
-      const angle = (TAU * i) / 32;
+    const open = ease(31 * t);
+    const shock = Math.exp(-24 * t) * ease((2 * (end - age)) / period) * ease((0.28 - t) * 18);
+    for (let i = 0; i < 24; i++) {
+      const u = (i + 0.5) / 24;
+      const angle = i * GOLDEN_ANGLE;
       const across = Math.cos(angle);
-      const riser = plus(times(across, side), times(Math.sin(angle), up));
-      const reach = arc * (1 + 0.22 * across + 0.09 * Math.sin(7 * angle));
-      const vent = plus(times(radius * (0.99 - 0.11 * open), from), times(reach, riser));
-      const flare = 0.31 + 0.17 * Math.cos(4 * angle) + 0.12 * across;
+      const rise = Math.sin(angle);
+      const reach = Math.sqrt(u) * (0.38 + 0.44 * open) * (1 + 0.47 * across + 0.23 * rise);
+      const tangent = plus(times(across, side), times(rise, up));
+      const centre = plus(times(0.98 - 0.23 * reach * reach, from), times(reach, tangent));
+      const vent = plus(centre, times(0.32 * open * u, side));
+      const flare = (0.91 - 0.64 * u) * (0.85 + 0.34 * across);
       draw(
         192 + i,
         'contact',
-        vent,
-        0.16 + 0.085 * open,
-        0.56 + 0.44 * shock,
-        flare * shock * ease((0.28 - t) * 18),
+        times(radius, vent),
+        (0.15 + 0.115 * u) * (1 + 0.28 * open),
+        0.94 + 0.35 * shock - 0.59 * u,
+        flare * shock,
       );
     }
   }
@@ -121,6 +125,10 @@ export function transferAt(spray: Ejecta, radius: number, age: number, emit: (kn
   // An unbound fan on hyperbolic orbits with the same focus. A positive excess
   // speed separates these tracers from the mantle and the collecting arm.
   if (released && t < 0.7 && spray.escape > 0) {
+    const open = ease(38 * t);
+    const shoulder = plus(times(radius, from), times(radius * 0.72 * open, side));
+    const vapour = 0.22 * ease(135 * t) * ease((0.12 - t) * 13);
+    const glow = ease(t * 250) * Math.exp(-6 * t) * ease(10 * (0.7 - t));
     for (let i = 0; i < 56; i++) {
       const u = (i + 0.5) / 56;
       const e = 1.04 + 0.42 * u;
@@ -137,14 +145,13 @@ export function transferAt(spray: Ejecta, radius: number, age: number, emit: (kn
       const x = a * (e - Math.cosh(h));
       const y = a * minor * Math.sinh(h);
       const at = plus(times(x * c + y * s, from), times(y * c - x * s, tangent));
-      draw(
-        128 + i,
-        'escape',
-        at,
-        0.09 + t,
-        0.65,
-        0.4 * ease(t * 250) * Math.exp(-6 * t) * ease(10 * (0.7 - t)),
-      );
+      // Luminous vapour joins the shearing limb to the fan. It has no
+      // separate mass and leaves the free paths alone.
+      if (vapour > 0 && i % 7 === 0) {
+        const wisp = blend(shoulder, at, 0.12 + 0.86 * u);
+        draw(216 + i / 7, 'contact', wisp, 0.11 + 0.22 * open, 0.93 - 0.22 * u, vapour * (1 - 0.5 * u));
+      }
+      draw(128 + i, 'escape', at, 0.09 + t, 0.65, (0.06 + 0.34 * u) * glow);
     }
   }
 
@@ -169,7 +176,7 @@ export function transferAt(spray: Ejecta, radius: number, age: number, emit: (kn
       const knot = blend(times(radius, from), at, ease(70 * t));
       const spread = (0.09 + (0.26 - 0.076 * u) * width) * Math.sqrt(waiting);
       const clumps = 0.86 + 0.2 * Math.sin(59 * u) + 0.14 * Math.sin(113 * u);
-      const light = ease(95 * t) * waiting * (0.24 + 0.34 * width) * clumps;
+      const light = ease(95 * t) * waiting * (0.1 + 0.48 * width) * clumps;
       draw(
         256 + i,
         'orbit',

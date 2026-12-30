@@ -3,6 +3,7 @@ import { coverAtHalf, lawOf } from '../../../contract/laws.ts';
 import { cutOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
 import { radiusOf } from '../../../contract/spreads.ts';
 import { areCrowdsRound, makesWay } from '../../plan/crowds.ts';
+import { SIGHT_BYTES } from '../../plan/eye.ts';
 import type { CatalogueSeen, CloudSeen, Strewn, SwarmSeen } from '../../plan/plan.ts';
 import { DISCS, eyeFrom, ROOM, TOGETHER } from '../../plan/space.ts';
 import { colourOfHeat } from './colours.ts';
@@ -288,4 +289,41 @@ function writeRow(into: Room, at: number, first: number, ofSwarm: number, band: 
   into.whole[start + 7] = band;
   into.real.set([first, 1], start + 8);
   into.whole[start + 10] = ofSwarm;
+}
+
+const TABLES = ['swarms', 'bands', 'cells', 'eighths'] as const;
+
+/** Compare the exact words sent to the two compute passes. The lens contributes only the number of eighths.
+ * The immutable catalogue page is checked separately. The bodies use the buffer after the last possible member.
+ * An interrupted picture has no reusable result until a pass has actually been recorded. */
+export class LastLayout {
+  private readonly tables = new Laying();
+  private readonly eye = new Float32Array(SIGHT_BYTES / 4);
+  private ready = false;
+
+  drawn() {
+    this.ready = true;
+  }
+
+  changed(laying: Laying, eye: Float32Array, anotherPage: boolean): boolean {
+    if (this.ready && !anotherPage && this.same(laying, eye)) return false;
+    this.ready = false;
+    this.eye.set(eye);
+    this.tables.count = { ...laying.count };
+    const { written } = laying;
+    for (const name of TABLES) this.tables[name].bytes.set(written[name]);
+    return true;
+  }
+
+  private same(laying: Laying, eye: Float32Array): boolean {
+    for (let i = 0; i < this.eye.length; i++) if (!Object.is(this.eye[i], eye[i])) return false;
+    const { written } = laying;
+    for (const name of TABLES) {
+      if (laying.count[name] !== this.tables.count[name]) return false;
+      const a = this.tables[name].whole;
+      const b = laying[name].whole;
+      for (let i = 0; i < written[name].byteLength / 4; i++) if (a[i] !== b[i]) return false;
+    }
+    return true;
+  }
 }
