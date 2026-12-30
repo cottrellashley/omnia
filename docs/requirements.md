@@ -103,7 +103,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 
 | No. | Requirement |
 |---|---|
-| R98 | Treat how a visitor interacts with the space, the appearance of the components, the behaviour of the web page and the interface rules as one user experience. Given on 30 December 2026 |
+| R98 | Keep the view of the world simple. Make a tile-based Home the control centre for what the visitor sees, search and summary controls. Keep search and rows of small buttons off the main picture. Treat interaction, component styling and page behaviour as one experience. Given on 30 December 2026 |
 | R37 | From the planets up to the observable universe, a visitor is to feel no difference from [Cosmoscope](https://www.cosmoscope.space). "We're ESSENTIALLY GOING FOR EXATLY THIS" as a user experience, and "they should feel NO difference at planets scales or hight then this". That is to zoom from the observable universe "all the way down to any start or any solar system planet and then change how fast time flows". "it's smooth, fast, it's high fidelity, it's zoom in and zoom out". Given on 28 December 2026 |
 | R38 | Omnia has fewer things to go to, and goes much further into them: "in ours, only a FEW objects can be zoomed in on... The difference is we can go MUCH smaller and in more detail WITHIN the planets". Given on 28 December 2026 |
 | R39 | Code and behaviour may come from open source tools: "find other open source tools which you CAN take the code and behaviour TOO AND ALSO ON TOP OF CosmosScope". Of the three that were offered with an open licence, "the ONLY ONLY ONE which is remotetly good is OpenSpacwe". Given on 28 December 2026 |

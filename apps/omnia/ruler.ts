@@ -62,6 +62,20 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
   /** Where the hand was that holds the ruler, and whether it has moved. */
   let hand: { y: number; readonly from: number; hasMoved: boolean } | undefined;
 
+  // Opening Scale can give the ruler its height while the picture is completely still.
+  let share = 0;
+  let height = 0;
+  const fitLabels = () => {
+    if (!height) return;
+    for (const [at, mark] of [...marks.children].entries()) {
+      mark.classList.toggle('under', Math.abs((shares[at] ?? 0) - share) * height < UNDER);
+    }
+  };
+  new ResizeObserver(() => {
+    height = line.clientHeight;
+    fitLabels();
+  }).observe(line);
+
   const shareAt = (y: number) => {
     const { top, height } = line.getBoundingClientRect();
     return (y - top) / height;
@@ -128,10 +142,8 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
       const words = lengthInWords(width);
       if (readout.textContent !== words) line.setAttribute('aria-valuetext', words);
       write(readout, words);
-      const share = shareOfWidth(ruler, width);
-      for (const [at, mark] of [...marks.children].entries()) {
-        mark.classList.toggle('under', Math.abs((shares[at] ?? 0) - share) * line.clientHeight < UNDER);
-      }
+      share = shareOfWidth(ruler, width);
+      fitLabels();
       const under = underMiddle(around);
       for (const [at, notch] of fitted(steps, under.length, () => document.createElement('i')).entries()) {
         place(notch, under[at]?.width ?? width);

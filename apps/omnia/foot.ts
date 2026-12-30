@@ -66,12 +66,19 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
   let date: ExactDate | undefined;
   let isHeld = false;
   let size = sizeNow();
-  const resized = new ResizeObserver(() => {
+  // Labels change the size of the boxes the picture avoids. Write them on
+  // the next frame, outside the observer that is measuring those boxes.
+  let resizeFrame: number | undefined;
+  const resize = () => {
+    resizeFrame = undefined;
     const next = sizeNow();
     if (size.across === next.across && size.down === next.down && size.line === next.line) return;
     size = next;
     drawn = undefined;
     if (last) foot.shown(last);
+  };
+  const resized = new ResizeObserver(() => {
+    if (resizeFrame === undefined) resizeFrame = requestAnimationFrame(resize);
   });
   resized.observe(place);
   resized.observe(line);

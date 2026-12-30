@@ -14,8 +14,10 @@ const around = Array.from({ length: 18 }, (_, index) => ({
 
 // Supply widths independently of the actions so a flight can arrive while a visitor is still tabbing.
 const START = `
+  import { setUpHome } from '/apps/omnia/home.ts';
   import { makeRuler } from '/apps/omnia/ruler.ts';
   import { makeSteps } from '/apps/omnia/steps.ts';
+  setUpHome();
   const actions = [];
   const act = (action) => actions.push(action);
   const ruler = makeRuler(act);
@@ -47,7 +49,7 @@ beforeEach(async () => {
     route.fulfill({ contentType: 'text/javascript', body: START }),
   );
   await opened.page.goto(address);
-  await opened.page.locator('#steps-around button').first().waitFor();
+  await opened.page.locator('#steps-around button').first().waitFor({ state: 'attached' });
 });
 afterEach(async () => {
   await opened.page.close();
@@ -55,8 +57,40 @@ afterEach(async () => {
 });
 afterAll(() => browser?.close());
 
+async function openScale() {
+  await opened.page.click('#home-open');
+  await opened.page.click('#home #home-scale');
+  await opened.page.locator('#steps-around button').first().waitFor();
+}
+
+test('Home opens one tool at a time and Done or Escape returns to the picture', async () => {
+  const { page } = opened;
+  const tools = async (mode: 'scale' | 'time' | 'none') => {
+    expect(await page.isVisible('#home-open')).toBe(true);
+    expect(await page.isVisible('#home')).toBe(false);
+    for (const part of ['#side', '#ruler', '#closer', '#further', '#steps-around']) {
+      expect(await page.isVisible(part), part).toBe(mode === 'scale');
+    }
+    expect(await page.isVisible('#ages')).toBe(mode === 'time');
+    expect(await page.isVisible('#tool-done')).toBe(mode !== 'none');
+  };
+  await tools('none');
+  await openScale();
+  await tools('scale');
+  await page.click('#home-open');
+  await page.click('#home #home-time');
+  await tools('time');
+  await page.keyboard.press('Escape');
+  await tools('none');
+  await openScale();
+  await page.click('#tool-done');
+  await tools('none');
+  expect(await page.evaluate(() => controls.actions)).toEqual([]);
+});
+
 test('the ruler reports the release limits and the width, and the keyboard reaches both ends', async () => {
   const { page } = opened;
+  await openScale();
   const ruler = page.locator('#ruler');
   expect(Number(await ruler.getAttribute('aria-valuemin'))).toBe(Math.log10(limits.smallest));
   expect(Number(await ruler.getAttribute('aria-valuemax'))).toBe(Math.log10(limits.largest));
@@ -80,9 +114,10 @@ test('the ruler reports the release limits and the width, and the keyboard reach
 test.for([390, 1200])('Tab reveals each step without shifting a pointer target at %i px', async (width) => {
   const { page } = opened;
   await page.setViewportSize({ ...size, width });
+  await openScale();
   const row = page.locator('#steps-around');
   const steps = row.locator('button');
-  expect(await steps.last().getAttribute('data-cut')).toBe('true');
+  await expect.poll(() => steps.last().getAttribute('data-cut')).toBe('true');
   await steps.first().focus();
   for (let at = 1; at < around.length; at++) {
     await page.keyboard.press('Tab');

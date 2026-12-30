@@ -186,7 +186,7 @@ They were gathered into `main` on 29 December 2026, and all the work that they t
 | [lighter-shaders.md](lighter-shaders.md) | Why the houses and the globe take so long to get ready on a chip, how to write each part of a wall only once, and how to shorten the checks |
 | [main-and-the-site.md](main-and-the-site.md) | How to keep `main` and the public page well: the checks, the merging, Vercel, how to go back to an older version, and what has gone wrong before |
 | [the-format.md](the-format.md) | The words in which a world is described, which gaps are left in them, and how to close one |
-| [explorer.md](explorer.md) | Interaction and layout rules for the world, search, the scale and the timeline |
+| [explorer.md](explorer.md) | Home tiles, the world, search, scale and timeline controls |
 | [moving-and-time.md](moving-and-time.md) | Whatever moves the view, flights and time: the way from the Big Bang to now, and from the whole universe down to the satellite view. With a tool that plays on the page like a visitor |
 | [deep-space.md](deep-space.md) | All that lies beyond the planets: the web of galaxies, galaxies and stars by name, our own galaxy |
 | [planets.md](planets.md) | How the Sun, the planets and their moons look, from far away and close by |

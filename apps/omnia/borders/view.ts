@@ -48,7 +48,9 @@ export function borderView(
     visit: (id, year) => void visit(id, year),
   });
   world.append(controls.panel);
-  const obstacles = world.querySelectorAll('header, footer, #side, #border-panel');
+  const obstacles = world.querySelectorAll(
+    '#home-open, #steps-around, #tool-done, footer, #side, #border-panel',
+  );
   let occupied: readonly DOMRect[] = [];
   let last: Shown | undefined;
   let selected: Polity | undefined;

@@ -101,7 +101,8 @@ test('without a name the plain page opens the first world of the site', {
   expect(await page.locator('#wrong').textContent()).toBe('');
 
   // Whoever made what is shown is named on the page itself.
-  await page.click('#panel > summary');
+  await page.click('#home-open');
+  await page.click('#home-details');
   await page.getByText('Sources and credits').click();
   const credits = page.locator('#sources li');
   await credits.first().waitFor();
@@ -225,6 +226,8 @@ test('a page that stands open while the site is published anew gives way to the 
   const mark = () => page.evaluate(() => Object.assign(globalThis, { isMarked: true }));
   await mark();
 
+  await page.click('#home-open');
+  await page.click('#home-scale');
   for (let times = 0; times < 6; times += 1) await page.click('#closer');
   await page.waitForFunction(
     () => !('isMarked' in globalThis) && document.querySelector('#settled')?.textContent === 'It is settled.',

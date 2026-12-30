@@ -136,6 +136,7 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
   const take = (entry: NameEntry | undefined) => {
     if (!entry || !dated || !now) return;
     box.hidePopover();
+    box.closest('dialog')?.close();
     // The keys belong to the picture again, so that the arrows turn it and the space bar lets time run.
     place.focus({ preventScroll: true });
     for (const action of wayTo(entry, now, dated.release, doubts)) act(action);

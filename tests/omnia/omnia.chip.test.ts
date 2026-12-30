@@ -79,10 +79,17 @@ describe.for(WORLDS)('in tiny world %s', { timeout: PATIENCE }, (name) => {
     await untilSaid(page, saidOf(name, firstView));
     await untilSaid(page, { state: 'It is there.', settled: 'It is settled.' });
     expect(await page.isVisible('#opening')).toBe(false);
-    // What the panel tells is folded away until somebody asks for it.
+    // Only Home and any required credits sit over the scene before a tool is chosen.
+    expect(await page.isVisible('#home-open')).toBe(true);
+    const controls = page.locator('button:visible, [role=slider]:visible, select:visible, summary:visible');
+    expect(
+      await controls.evaluateAll((all) => all.filter((el) => !el.closest('#owed')).map((el) => el.id)),
+    ).toEqual(['home-open']);
     expect(await page.isVisible('#width')).toBe(false);
-    await page.click('#panel > summary');
+    await unfold(page);
     expect(await page.isVisible('#width')).toBe(true);
+    await fold(page);
+    expect(await page.isVisible('#panel > summary')).toBe(false);
   });
 
   test('the wheel zooms, and a drag takes the picture with the hand', async () => {
@@ -221,14 +228,15 @@ describe('round the picture', { timeout: PATIENCE }, () => {
   test('a click on a thing picks it, and its card flies there', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
-    // The name of the globe would stand right on the steps at the head of the page, so it has none.
-    await until(() => page.locator('#names span').allTextContents()).toEqual(['A mark']);
+    const labels = () => page.locator('#names span').allTextContents();
+    await until(labels).toContain('A mark');
+    const others = (await labels()).filter((name) => name !== 'A mark');
     expect(await page.isVisible('#ring')).toBe(false);
     await page.mouse.click(...MARK);
     await until(() => page.isVisible('#card')).toBe(true);
     await untilSaid(page, { 'card-name': 'A mark' });
     // Its card says what it is called, so its name does not stand there twice.
-    expect(await page.locator('#names span').count()).toBe(0);
+    expect(await labels()).toEqual(others);
     const { x = 0, y = 0, width = 0, height = 0 } = (await page.locator('#ring').boundingBox()) ?? {};
     expect([x + width / 2, y + height / 2]).toEqual([expect.closeTo(MARK[0], 0), expect.closeTo(MARK[1], 0)]);
     // A pick moves nothing.
@@ -336,31 +344,50 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     });
   });
 
-  test('the wheel zooms over what is written on the picture as well, and a list that goes on keeps it', async () => {
+  test('the wheel still zooms over the clock and scale controls', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
     let { width } = FIRST;
-    for (const written of ['#title', '#pause', '#ages', '#ruler', '#wordmark']) {
+    const zoomOver = async (written: string) => {
       await page.hover(written, { force: true });
       await page.mouse.wheel(0, 240);
       width *= Math.exp(0.000477 * 240);
       await untilLinked(page, isAsWide(width));
-    }
+    };
+    await fromHome(page, 'home-time');
+    await zoomOver('#pause');
+    await zoomOver('#ages');
+    await fromHome(page, 'home-scale');
+    await zoomOver('#ruler');
+    await zoomOver('#home-open');
+  });
+
+  test('the wheel scrolls search results without zooming through Home', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
     await page.keyboard.press('/');
     const list = page.locator('#found');
     await until(() => list.evaluate((all) => all.scrollHeight > all.clientHeight)).toBe(true);
     await list.hover();
     await page.mouse.wheel(0, 240);
     await until(() => list.evaluate(({ scrollTop }) => scrollTop)).toBeGreaterThan(0);
-    // Over the field above the list it zooms again, by as much as it would have without the list.
+    // The field above the list and the Home dialog also keep the wheel.
     await page.hover('#find-words');
     await page.mouse.wheel(0, 240);
-    await untilLinked(page, isAsWide(width * Math.exp(0.000477 * 240)));
+    await page.keyboard.press('Escape');
+    await page.hover('#search');
+    await page.mouse.wheel(0, 240);
+    await page.keyboard.press('Escape');
+    await page.locator('#home').waitFor({ state: 'hidden' });
+    await page.mouse.move(400, 300);
+    await page.mouse.wheel(0, 240);
+    await untilLinked(page, isAsWide(FIRST.width * Math.exp(0.000477 * 240)));
   });
 
   test('the steps at its head lead out to all that lies round it', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
+    await fromHome(page, 'home-scale');
     const steps = page.locator('#steps-around button');
     const names = await steps.allTextContents();
     // The world calls two of them "The galaxy" and "The system".
@@ -379,7 +406,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
     const names = page.locator('#found strong');
     expect(await page.isVisible('#find')).toBe(false);
-    await page.click('#search');
+    await fromHome(page, 'search');
     // Nothing is typed yet, so it names what there is to see.
     await until(() => names.count()).toBeGreaterThan(8);
     await page.keyboard.type('moon');
@@ -387,6 +414,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await page.keyboard.press('Enter');
     await untilSaid(page, { chosen: 'block:one/moon', settled: 'It is settled.' });
     expect(await page.isVisible('#find')).toBe(false);
+    expect(await page.isVisible('#home')).toBe(false);
     const { date } = saidOf('one', FIRST);
     expect(await said(page, 'date')).toBe(date);
     // The keys belong to the picture again.
@@ -399,6 +427,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, { chosen: 'block:one/home', settled: 'It is settled.' });
     expect(await said(page, 'date')).not.toBe(date);
     expect(await page.isVisible('#find')).toBe(false);
+    expect(await page.isVisible('#home')).toBe(false);
   });
 
   test('the arrows go along the names, and Escape puts the search away and changes nothing', async () => {
@@ -424,6 +453,9 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await page.keyboard.press('Enter');
     await page.keyboard.press('Escape');
     await until(() => page.isVisible('#find')).toBe(false);
+    expect(await page.isVisible('#home')).toBe(true);
+    await page.keyboard.press('Escape');
+    await until(() => page.isVisible('#home')).toBe(false);
     await untilSaid(page, saidOf('one', FIRST));
   });
 
@@ -478,6 +510,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
   test('a click on the ruler flies to a width, and a drag takes the picture along', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
+    await fromHome(page, 'home-scale');
     const { x = 0, y = 0, height = 0 } = (await page.locator('#ruler').boundingBox()) ?? {};
     await page.mouse.click(x + 60, y + 0.25 * height);
     const { smallest, largest } = tinyWorld('one').release.ruler;
@@ -490,6 +523,40 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     // One pixel of the ruler is as many doublings everywhere.
     const doublings = (20 / height) * Math.log2(largest / smallest);
     await untilLinked(page, ({ width }) => Math.abs(Math.log2(flown.width / width) - doublings) < 0.1);
+  });
+
+  test('Home describes the current view, follows a flight and keeps its keys to itself', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.click('#home-open');
+    const matchesPicture = async () => {
+      for (const [tile, label] of [
+        ['home-title', 'title'],
+        ['home-date', 'moment'],
+        ['home-width', 'width-now'],
+        ['home-speed', 'speed'],
+      ] as const) {
+        const words = await said(page, label);
+        expect(words).toBeTruthy();
+        expect(await said(page, tile)).toBe(words);
+      }
+    };
+    await matchesPicture();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('+');
+    await page.keyboard.press('/');
+    await page.keyboard.type('moon');
+    await until(() => page.locator('#found [aria-selected="true"] strong').allTextContents()).toEqual([
+      'The moon',
+    ]);
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.keyboard.press('Enter');
+    await untilSaid(page, { chosen: 'block:one/moon', settled: 'It is settled.' });
+    await page.click('#home-open');
+    await matchesPicture();
+    await page.click('#home-close');
+    expect(await page.isVisible('#home')).toBe(false);
+    expect(await page.isVisible('#home-open')).toBe(true);
   });
 
   test('the guide keeps shortcuts inside it and returns the keys to the picture', async () => {
@@ -505,20 +572,25 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await page.keyboard.press('Escape');
     await guide.waitFor({ state: 'hidden' });
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('place');
-    await page.click('#guide-open');
+    await fromHome(page, 'guide-open');
     await guide.getByRole('button', { name: 'Close guide' }).click();
     expect(await guide.isVisible()).toBe(false);
+    expect(await page.isVisible('#home')).toBe(true);
+    await page.keyboard.press('Escape');
+    await page.locator('#home').waitFor({ state: 'hidden' });
     await page.keyboard.press('/');
     await page.locator('#find-words').press('?');
     expect(await guide.isVisible()).toBe(false);
     expect(await page.inputValue('#find-words')).toBe('?');
     await page.click('[aria-label="Close search"]');
+    expect(await page.isVisible('#home')).toBe(true);
     await untilSaid(page, saidOf('one', FIRST));
   });
 
   test('a date preview stays in the window and leaves the clock alone', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
+    await fromHome(page, 'home-time');
     const line = page.locator('#ages');
     const preview = page.locator('#preview-date');
     const width = await line.evaluate((node) => node.clientWidth);
@@ -544,69 +616,103 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
   });
 
-  test('Earth tools and time controls have separate targets when the reader leaves little room', async () => {
+  test('Home, time and scale each leave room for their own controls on a small screen', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
-    for (const [width, height] of [
+    const screens = [
       [1200, 650],
       [640, 400],
       [390, 844],
       [390, 400],
       [667, 188],
       [320, 568],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      // Use a long date and the Earth-only options together, including the return from reverse playback.
-      const faults = await page.evaluate(() => {
-        const ids = [
-          'search',
-          'history',
-          'open-pages',
-          'borders',
-          'guide-open',
-          'closer',
-          'further',
-          'back',
-          'pause',
-          'now',
-          'slower',
-          'faster',
-          'flow',
-          'period',
-          'moment',
-          'ages',
-        ];
-        const controls = ids.map((id) => document.getElementById(id) as HTMLElement);
-        for (const item of controls) item.hidden = false;
-        (document.getElementById('moment') as HTMLElement).textContent = '22 September 2026, 19:00 UTC';
-        const period = document.getElementById('period') as HTMLSelectElement;
-        period.value = 'Civilisations';
-        const bounds = controls.map((item) => ({ id: item.id, box: item.getBoundingClientRect() }));
-        const results = [];
-        for (const { id, box } of bounds) {
-          if (!box.width || box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight)
-            results.push(id);
-          for (const other of bounds) {
-            const b = other.box;
-            if (
-              other.id < id &&
-              b.left < box.right &&
-              box.left < b.right &&
-              b.top < box.bottom &&
-              box.top < b.bottom
-            )
-              results.push(`${id} overlaps ${other.id}`);
-          }
-        }
-        return results;
-      });
-      expect(faults, `${width} × ${height}`).toEqual([]);
-    }
+    ] as const;
+    const check = async (mode: 'Home' | 'Time' | 'Scale', ids: string[]) => {
+      for (const [width, height] of screens) {
+        await page.setViewportSize({ width, height });
+        const faults = await page.evaluate(
+          ({ mode, ids }) => {
+            const item = (id: string) => document.getElementById(id) as HTMLElement;
+            // The tiny world has no Earth. Exercise its optional controls and a long date together.
+            if (mode === 'Home') {
+              item('history').hidden = false;
+              item('borders').hidden = false;
+            }
+            if (mode === 'Time') {
+              item('flow').hidden = false;
+              item('period').hidden = false;
+              (item('period') as HTMLSelectElement).value = 'Civilisations';
+              item('moment').textContent = '22 September 2026, 19:00 UTC';
+            }
+            const results: string[] = [];
+            for (const id of ids) {
+              // Home can scroll in a short window. A control over the scene must fit without scrolling.
+              if (mode === 'Home') item(id).scrollIntoView({ block: 'center', behavior: 'instant' });
+              const box = item(id).getBoundingClientRect();
+              if (
+                !box.width ||
+                !box.height ||
+                box.left < 0 ||
+                box.right > innerWidth ||
+                box.top < 0 ||
+                box.bottom > innerHeight
+              )
+                results.push(id);
+              for (const other of ids) {
+                if (other >= id) continue;
+                const b = item(other).getBoundingClientRect();
+                if (b.left < box.right && box.left < b.right && b.top < box.bottom && box.top < b.bottom)
+                  results.push(`${id} overlaps ${other}`);
+              }
+            }
+            return results;
+          },
+          { mode, ids },
+        );
+        expect(faults, `${mode} at ${width} × ${height}`).toEqual([]);
+      }
+    };
+    await page.click('#home-open');
+    await check('Home', [
+      'search',
+      'history',
+      'open-pages',
+      'borders',
+      'guide-open',
+      'home-time',
+      'home-scale',
+      'home-details',
+    ]);
+    await page.click('#home-time');
+    expect(await page.isVisible('#side')).toBe(false);
+    await check('Time', [
+      'home-open',
+      'tool-done',
+      'back',
+      'pause',
+      'now',
+      'slower',
+      'faster',
+      'flow',
+      'period',
+      'moment',
+      'ages',
+    ]);
+    await page.click('#tool-done');
+    expect(await page.isVisible('#ages')).toBe(false);
+    await fromHome(page, 'home-scale');
+    expect(await page.isVisible('#ages')).toBe(false);
+    await check('Scale', ['home-open', 'tool-done', 'closer', 'further']);
+    await page.keyboard.press('Escape');
+    expect(await page.isVisible('#side')).toBe(false);
+    expect(await page.isVisible('#tool-done')).toBe(false);
+    await untilSaid(page, saidOf('one', FIRST));
   });
 
   test('the line of time goes to a date, and its ends are those of what is shown', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
+    await fromHome(page, 'home-time');
     const line = page.locator('#ages');
     const { x = 0, y = 0, width = 0 } = (await line.boundingBox()) ?? {};
     const latest = await said(page, 'moment');
@@ -626,6 +732,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
   test('the line of time names what took place, and a click on a name goes there and stays', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
+    await fromHome(page, 'home-time');
     const name = page.getByRole('button', { name: /^The collision, 4\.51 billion years ago$/ });
     await name.waitFor();
     await page.click('#back');
@@ -651,7 +758,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
       [667, 375],
     ] as const) {
       await page.setViewportSize({ width, height });
-      expect(await overlapping(page, ['#happens', '#closer', '#further', '#slower', '#faster'])).toEqual([]);
+      expect(await overlapping(page, ['#happens', '#back', '#pause', '#slower', '#faster'])).toEqual([]);
     }
     await page.setViewportSize(WINDOW);
     // Long before it nothing went on.
@@ -664,7 +771,7 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
   async function opened() {
     const page = await openPage('one', linkOf(FIRST));
     await untilSaid(page, { ...saidOf('one', FIRST), settled: 'It is settled.' });
-    await page.click('#open-pages');
+    await fromHome(page, 'open-pages');
     await until(() => page.isVisible('#pages')).toBe(true);
     return page;
   }
@@ -681,6 +788,7 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     expect(await scene()).toEqual({ x: 400, y: 0, width: 400, height: 600 });
     await page.setViewportSize({ width: 390, height: 800 });
     await until(scene).toEqual({ x: 0, y: 400, width: 390, height: 400 });
+    await fromHome(page, 'home-time');
     expect(await overlapping(page, ['#pages', '#pause'])).toEqual([]);
     await page.click('[data-layout=right]');
     expect(await scene()).toEqual({ x: 0, y: 0, width: 390, height: 400 });
@@ -730,7 +838,7 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     expect(await box()).toEqual(moved);
     await page.click('#page-close');
     expect(await page.isVisible('#pages')).toBe(false);
-    await page.click('#open-pages');
+    await fromHome(page, 'open-pages');
     expect(await page.getAttribute('#pages', 'data-mode')).toBe('free');
     expect(await box()).toEqual(moved);
     await untilSaid(page, saidOf('one', FIRST));
@@ -881,6 +989,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
   test('has buttons for faster and slower, for a pause, and for the present', async () => {
     const page = await openPage('one', linkOf({ ...FIRST, date: { day: 0, nanoseconds: 0 } }));
     await untilSaid(page, { pause: 'Go on', pace: 'It stands still.' });
+    await fromHome(page, 'home-time');
     expect(await page.isDisabled('#slower')).toBe(true);
     for (const step of ['1 second', '1 minute', '1 hour']) {
       await page.click('#faster');
@@ -899,6 +1008,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
     expect(await page.isDisabled('#faster')).toBe(true);
     await runAt(page, '1 day back each second');
     await fold(page);
+    await fromHome(page, 'home-time');
     await page.click('#faster');
     await untilSaid(page, { pace: '1 week back each second.', end: '' });
   });
@@ -906,6 +1016,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
   test('tells the life of what is in front again to whoever lets time go on at the present', async () => {
     const page = await openPage('one', linkOf(FIRST));
     await untilSaid(page, saidOf('one', FIRST));
+    await fromHome(page, 'home-time');
     await page.click('#now');
     await untilSaid(page, { pause: 'Play again from the beginning', end: 'This is the latest date.' });
     const gone = () =>
@@ -922,6 +1033,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
     const view = { ...FIRST, chosen: 'block:one/all', width: 1e24, date: release.start } as const;
     const page = await openPage('one', linkOf(view));
     await untilSaid(page, { pause: 'Go on', end: 'This is the earliest date.' });
+    await fromHome(page, 'home-time');
     expect(await page.isDisabled('#back')).toBe(true);
     await page.click('#pause');
     await untilSaid(page, { pause: 'Pause', end: '' });
@@ -1121,9 +1233,15 @@ async function runAt(page: Page, pace: string): Promise<void> {
   await page.selectOption('#paces', pace);
 }
 
+/** A visitor can reach every tool from the single button over the world. */
+async function fromHome(page: Page, id: string): Promise<void> {
+  await page.click('#home-open');
+  await page.click(`#home #${id}`);
+}
+
 /** Opens the details, where they are folded. */
 async function unfold(page: Page): Promise<void> {
-  if (await page.locator('#panel:not([open])').count()) await page.click('#panel > summary');
+  if (await page.locator('#panel:not([open])').count()) await fromHome(page, 'home-details');
 }
 
 /** Folds the details, so that nothing of them lies over the rest of the page. */

@@ -49,7 +49,11 @@ export function previewDates(line: HTMLElement, names: HTMLElement) {
   names.addEventListener('focusin', describe);
   for (const end of ['pointerout', 'focusout', 'click']) names.addEventListener(end, hide);
   return (ages: Ages, dated: Dated, offered: readonly Moment[]) => {
+    // Opening the Time tile changes the width from zero. The pointer can arrive
+    // before the first resize notification, while the scale is still settling.
+    const pointing = (frame !== undefined || !label.hidden) && line.matches(':hover');
     hide();
     scale = { ages, dated, offered };
+    if (pointing) frame = requestAnimationFrame(() => draw());
   };
 }

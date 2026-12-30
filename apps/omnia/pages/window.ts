@@ -199,7 +199,7 @@ export function makeReader(release: string, travel: (id: string) => void): Reade
     trigger.setAttribute('aria-expanded', 'false');
     trigger.title = 'Open Pages';
     layout(where.mode());
-    trigger.focus({ preventScroll: true });
+    (document.getElementById('home-open') ?? trigger).focus({ preventScroll: true });
   }
   close.onclick = hide;
   host.addEventListener('keydown', (e) => {

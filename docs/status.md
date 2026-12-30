@@ -28,7 +28,7 @@ Choose [Borders](handoff/borders.md) and **3400 BC** to start in Sumer. In **Fin
 
 [Map a life](handoff/geography.md) in History or open a local file. Try **The changing District** and **Battle at the ford · Fiction**. [Contribution routes](handoff/contributions.md) distinguish a file in one tab, a reviewed publication and a change to physical behaviour. There is no public upload service.
 
-**[Exploring the world](handoff/explorer.md).** Press **?** for the controls or **/** to find a place or moment. Point along the timeline to preview a date before moving. Tab through the names above the world to see each available scale.
+**[Exploring the world](handoff/explorer.md).** Select **Home** for the current view, search, Time, Scale, Pages and Details. The full world also has History and Borders. **Done** clears the time or scale controls. Press **/** to search or **?** for help.
 
 [Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Taking the book full screen preserves the size of the view behind it. Four science lessons, Franklin, Saratoga and Alliances share a searchable library. Try the seasons figure or the two seals of the 1778 treaty. From a brick, a History visit pulls back to the map before changing the date.
 

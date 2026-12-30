@@ -227,7 +227,7 @@ export function historyView(
       if (!menu.hidden && e.key === 'Escape') {
         e.stopPropagation();
         toggleList(false);
-        (active ? choose : trigger).focus();
+        (active ? choose : (document.getElementById('home-open') ?? trigger)).focus();
       }
     },
     true,
@@ -252,7 +252,7 @@ export function historyView(
     origin = undefined;
     toggleList(false);
     show(false);
-    trigger.focus({ preventScroll: true });
+    (document.getElementById('home-open') ?? trigger).focus({ preventScroll: true });
   }
   function go(stop: Stop | undefined) {
     if (!stop || !last) return;

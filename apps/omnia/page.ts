@@ -13,6 +13,7 @@ import { makeFoot } from './foot.ts';
 import { setUpGuide } from './guide.ts';
 import { followHands } from './hand.ts';
 import type { historyView } from './history/view.ts';
+import { setUpHome } from './home.ts';
 import { makeNames } from './names.ts';
 import { openNewer } from './newer.ts';
 import type { Reader } from './pages/window.ts';
@@ -231,6 +232,7 @@ const [ruler, foot, steps] = [
   makeSteps(act),
 ];
 const finder = makeFinder(place, act);
+const home = setUpHome();
 setUpGuide();
 for (const [id, zoom] of [
   ['closer', 0.5],
@@ -262,7 +264,10 @@ followHands(place, {
     // Where the first of the two leads closer, the view is on its way there.
     return true;
   },
-  find: finder.open,
+  find() {
+    home.open();
+    finder.open();
+  },
   spotAt: names.spotAt,
   flyOrLetGo(what) {
     const picked = last?.view.picked;
@@ -315,6 +320,7 @@ function hear(notice: Notice): void {
     document.body.dataset.shown = notice.settled;
     for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps, finder.shown])
       shown(notice);
+    home.shown();
     if (notice.settled !== 'not here yet') nameOnPicture();
     reader?.shown(notice);
     atRest(notice);

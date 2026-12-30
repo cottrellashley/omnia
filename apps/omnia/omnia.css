@@ -169,9 +169,11 @@
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
   gap: clamp(10px, 1.5cqw, 28px);
-  padding-right: calc(var(--edge) + 94px);
   align-items: center;
-  padding-block: var(--top) 44px;
+  padding-block: var(--top) 0;
+}
+.omnia [data-tool="scale"] header {
+  padding-bottom: 32px;
   background: linear-gradient(180deg, #040913e6, #040913b8 45%, #04091352 76%, transparent);
 }
 .omnia #wordmark {
@@ -255,23 +257,11 @@
   transform: none;
 }
 
-/* Tools stay together. Their names give way before the buttons get smaller. */
-.omnia #tools,
-.omnia #tools button,
 .omnia #panel > summary {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-}
-.omnia #tools {
-  gap: 3px;
-}
-.omnia #tools button[hidden] {
-  display: none;
-}
-.omnia #tools button,
-.omnia #panel > summary {
   background: none;
   border-radius: 9px;
   padding: 0 10px;
@@ -283,11 +273,6 @@
   transition:
     background-color 140ms,
     color 140ms;
-}
-.omnia #tools #search {
-  margin-right: 6px;
-  border: var(--rule);
-  background: #101928ba;
 }
 .omnia #steps-around button:where(:focus-visible) {
   outline-offset: -2px;
@@ -315,18 +300,17 @@
   color: var(--ash);
 }
 .omnia #find {
-  inset: calc(var(--top) + 52px) auto auto 50%;
-  width: min(460px, calc(100vw - 28px));
-  max-height: min(560px, calc(100dvh - 96px));
+  inset: var(--home-y) auto auto var(--home-x);
+  width: var(--home-width);
+  max-height: var(--home-height);
   margin: 0;
   padding: 0;
   overflow: hidden;
   border: var(--rule);
   border-radius: 15px;
-  background: #091320fa;
+  background: #0d1928;
   color: var(--paper);
   box-shadow: 0 18px 60px #0009;
-  transform: translateX(-50%);
 }
 .omnia #find:popover-open {
   display: flex;
@@ -438,7 +422,7 @@
   right: var(--edge);
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr 38px 38px;
+  grid-template-columns: 1fr 38px;
   column-gap: 6px;
   justify-items: end;
   width: 138px;
@@ -550,12 +534,6 @@
   font-weight: 300;
   line-height: 1;
 }
-.omnia #side > #guide-open {
-  font:
-    500 16px / 1 system-ui,
-    sans-serif;
-  color: #dae4ee;
-}
 .omnia #guide {
   box-sizing: border-box;
   width: min(430px, 100vw - 28px);
@@ -632,7 +610,11 @@
 
 .omnia footer {
   bottom: 0;
-  padding-block: 64px var(--base);
+  padding-block: 0 var(--base);
+}
+.omnia [data-tool="time"] footer,
+.omnia footer:has(#plate-wait:not([hidden])) {
+  padding-top: 64px;
   background: linear-gradient(0deg, #040a14f2, #040a14c9 42%, #040a1470 72%, transparent);
 }
 /* Whoever asks to be named on the picture itself. */
@@ -1066,8 +1048,6 @@
 .omnia #panel :is(dt, #hands, #sources) {
   color: var(--ash);
 }
-.omnia #tools button:is(:hover, [aria-pressed="true"], [aria-expanded="true"]):not(:disabled),
-.omnia #tools #search:is(:hover, :focus-visible),
 .omnia #panel > summary:hover {
   color: var(--gold);
   background: #f1d9a81f;
@@ -1089,10 +1069,6 @@
     gap: 0;
     padding-right: var(--edge);
   }
-  .omnia #tools {
-    grid-area: 1 / 2;
-    margin-right: 94px;
-  }
   .omnia #steps-around {
     grid-column: 1 / -1;
     --fades: var(--edge);
@@ -1113,14 +1089,6 @@
   #universe > * {
     --edge: 14px;
   }
-  .omnia #tools {
-    margin-right: 42px;
-  }
-  .omnia #panel:not([open]) > summary h1,
-  .omnia #tools button:where(:not(#search)) span {
-    position: absolute;
-    clip-path: inset(50%);
-  }
   .omnia #side {
     width: 126px;
   }
@@ -1131,26 +1099,6 @@
   .omnia #ruler-marks,
   .omnia #found > div:has(time:not(:empty)) span {
     display: none;
-  }
-}
-@container universe (max-width: 460px) {
-  .omnia #tools #search {
-    margin-right: 0;
-    padding: 0 8px;
-  }
-  .omnia #search kbd,
-  .omnia #search span {
-    display: none;
-  }
-  .omnia #tools {
-    gap: 1px;
-    margin-right: 40px;
-  }
-}
-@container universe (max-width: 360px) {
-  .omnia #wordmark {
-    font-size: 0;
-    gap: 0;
   }
 }
 /* When Pages takes half the screen, the space left to the universe sets the layout. */
@@ -1237,7 +1185,7 @@
   }
 }
 @container universe (max-height: 680px) {
-  .omnia footer {
+  .omnia [data-tool="time"] footer {
     padding-top: 28px;
   }
   .omnia #side {
@@ -1303,16 +1251,14 @@
   .omnia #steps-around,
   .omnia #what,
   .omnia #happens,
-  .omnia #speed,
-  .omnia #search kbd,
-  .omnia #search span {
+  .omnia #speed {
     display: none;
   }
   .omnia #side {
     top: var(--top);
-    left: 146px;
+    left: 50%;
     right: auto;
-    transform: none;
+    transform: translateX(-50%);
     z-index: 3;
   }
   .omnia #side::before {
@@ -1354,24 +1300,19 @@
   }
 }
 @container universe (max-width: 580px) and (max-height: 385px) {
-  .omnia #search kbd,
-  .omnia #search span,
-  .omnia #wordmark {
-    display: none;
-  }
   .omnia #side {
-    left: 8px;
+    left: 50%;
     top: calc(var(--top) + 3px);
-    transform: none;
+    transform: translateX(-50%);
     z-index: 3;
-    grid-template-columns: repeat(3, 32px);
+    grid-template-columns: repeat(2, 32px);
     gap: 2px;
     width: auto;
   }
   .omnia #side::before {
     display: none;
   }
-  .omnia #side > button:is(#guide-open, #closer, #further) {
+  .omnia #side > button {
     width: 32px;
     height: 32px;
   }

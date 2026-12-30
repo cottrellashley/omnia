@@ -105,8 +105,11 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name
   }
 
   async function enter(page: Page, id: string, words: string): Promise<void> {
-    // The fields are among the details, which are folded until somebody opens them.
-    if (!(await page.isVisible(`#${id}`))) await page.click('#panel > summary');
+    // The two fields share the Details panel. Open it from Home only when needed.
+    if (!(await page.isVisible(`#${id}`))) {
+      await page.click('#home-open');
+      await page.click('#home-details');
+    }
     await page.fill(`#${id}`, words);
     await page.press(`#${id}`, 'Enter');
   }

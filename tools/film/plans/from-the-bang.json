@@ -3,7 +3,7 @@
   "link": "?world=cosmos#release=cosmos&chosen=block:cosmos/universe&follows=body&stars=115.885,40.7226&width=4e26&date=-5035599077985,0&style=ink",
   "steps": [
     { "shot": "the-bang" },
-    { "tap": "#pause", "wait": 4000, "shot": "after-4-s" },
+    { "press": "Space", "wait": 4000, "shot": "after-4-s" },
     { "wait": 6000, "shot": "after-10-s" },
     { "wait": 15000, "shot": "after-25-s" },
     { "wait": 15000, "shot": "after-40-s" },
