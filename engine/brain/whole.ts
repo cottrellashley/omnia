@@ -100,7 +100,7 @@ export function wideOn(
 }
 
 /** Whether a width lies so close to an end of the ruler that it goes along with that. */
-function goesAlong(width: number, widest: number): boolean {
+export function goesAlong(width: number, widest: number): boolean {
   return width * goesAlongWithin >= widest;
 }
 
