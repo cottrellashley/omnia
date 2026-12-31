@@ -81,43 +81,41 @@
 #plate-wait button {
   margin-inline-start: 4px;
 }
-/* One frame around every task. Its surface takes its light from the active cover. */
+/* A single material for Home, the page index and workspace. */
 #pages,
 #home-open {
-  --stock: #09101b;
-  --signal: #95cdff;
-  --type: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --tile-type: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --type: var(--tile-type);
   --figures: Menlo, Consolas, monospace;
-  --serif: Baskerville, Georgia, serif;
-  --paper: #fafcff;
-  --ash: #b5c4d6;
-  --gold: #a4d8ff;
-  --wash: #9cbff911;
-  --fine: 1px solid #a8caff20;
-  --rule: 1px solid #adcffd38;
+  --serif: var(--tile-type);
+  --stock: #212124;
+  --paper: #f9f9fc;
+  --subtle: #bfc0c7;
+  --glint: #87c3ff;
+  --line: #ffffff1c;
+  --ash: var(--subtle);
+  --gold: var(--glint);
+  --signal: var(--glint);
+  --wash: #ffffff12;
+  --fine: 1px solid var(--line);
+  --rule: 1px solid #ffffff30;
   --margin: clamp(13px, 5cqi, 34px);
-  --key: #bedfff12;
+  --key: #ffffff0f;
   --bevel: none;
-  --tint: #3e80c9;
   position: fixed;
   color: var(--paper);
-  background:
-    radial-gradient(
-      ellipse 430px 335px at 0 100%,
-      color-mix(in srgb, var(--tint) 68%, transparent) -50%,
-      transparent
-    ),
-    linear-gradient(125deg, #0d192ef7, #070d1bf7 66%, #11182af5);
+  background: linear-gradient(#28282bee, #19191cf2);
   box-shadow:
-    inset 0 1px 1px #fff2,
-    inset 1px 0 15px #95b7ff0a,
-    0 6px 26px #0005;
-  border: 1px solid #c7e5ff52;
-  backdrop-filter: blur(20px);
-  border-radius: 25px;
+    inset 0 1px 1px #ffffff14,
+    0 8px 30px #0005;
+  border: 1px solid #ffffff36;
+  backdrop-filter: blur(30px) saturate(1.4);
+  border-radius: 28px;
   overflow: clip;
   z-index: 12;
-  font: 12px / 1.4 var(--type);
+  font: 500 14px / 1.4 var(--tile-type);
+  font-variant-numeric: normal;
+  -webkit-font-smoothing: antialiased;
 }
 #home-open {
   top: var(--top);
@@ -137,38 +135,21 @@
 }
 .orbit,
 #omnia-mark {
-  position: relative;
   flex: none;
-  width: 20px;
-  height: 20px;
-  border: 1px solid currentColor;
+  width: 21px;
+  height: 21px;
   border-radius: 50%;
-  transform: rotate(-32deg);
-}
-:is(.orbit, #omnia-mark)::before {
-  content: "";
-  position: absolute;
-  inset: 2px -3px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-}
-:is(.orbit, #omnia-mark)::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 0 7px #a3e3ff;
+  background: conic-gradient(from 30deg, #d4e4ff, #80bfff, #599cf8, #85d8ff, #cbdcfd, #f6f9ff);
+  mask-image: radial-gradient(ellipse 36% 27% at 50% 50%, transparent 88%, black 95%);
+  transform: rotate(-42deg);
 }
 #pages {
   display: grid;
-  grid-template-rows: 44px minmax(0, 1fr);
+  --bar: clamp(46px, 6.5vh, 54px);
+  grid-template-rows: var(--bar) minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   container: tile / inline-size;
-  --left: clamp(171px, 21cqw, 221px);
+  --left: clamp(184px, 22cqw, 226px);
   --gutter: clamp(14px, 5.6cqw, 28px);
 }
 #pages[data-mode="full"] {
@@ -182,7 +163,7 @@
   outline-offset: -2px;
 }
 #pages #pointing {
-  background: #101c30;
+  background: #323235;
   color: var(--paper);
   top: auto;
   bottom: 0;
@@ -205,19 +186,20 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #adcffd50 transparent;
+  scrollbar-color: #ffffff48 transparent;
 }
 #pages:not([data-home]) #tile-body {
-  background: #050d19b0;
+  background: #141416ca;
   border-top: var(--fine);
 }
 #page-handle {
   grid-area: 1 / 1;
+  position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 14px 0 17px;
+  padding: 5px 15px 0 17px;
   cursor: grab;
   user-select: none;
   touch-action: none;
@@ -228,14 +210,16 @@
 .handle-space {
   flex: 1 0 12px;
   align-self: stretch;
+  order: 2;
 }
 :where(#page-handle, .query) svg {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.4;
+  stroke-width: 1.7;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 #page-handle > button,
 .tab-item [data-close] {
@@ -243,29 +227,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 35px;
-  height: 32px;
-  color: var(--ash);
-  border-radius: 11px;
+  min-width: 38px;
+  height: 36px;
+  color: #eeeef1;
+  border-radius: 12px;
 }
 #new-tab {
   order: 1;
-  gap: 6px;
+  gap: 4px;
 }
-#page-handle .handle-space {
-  order: 2;
-}
-#pages[data-home] #page-handle::before {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  z-index: -1;
-  left: 0;
-  top: 0;
-  width: 41%;
-  height: 65px;
-  background: linear-gradient(to bottom, #070f21d6, #070f218c 55%, transparent);
-  mask-image: linear-gradient(90deg, black 35%, transparent);
+:where(#new-tab) svg {
+  width: 22px;
+  height: 22px;
 }
 #view-menu,
 #page-close {
@@ -276,49 +249,48 @@
 }
 #dimensions {
   position: absolute;
-  left: 69%;
+  left: 50%;
   transform: translateX(-50%);
   display: flex;
-  padding: 0;
+  padding: 3px;
   margin: 0;
-  gap: 6px;
-  border: none;
+  border: 0;
+  background: #ffffff10;
+  border-radius: 50px;
 }
 #pages:not([data-home]) #dimensions,
 #pages:has(#view-options:not([hidden])) #dimensions {
   display: none;
 }
-:where(#dimensions) svg {
-  display: none;
+#dimensions::before {
+  content: "";
+  position: absolute;
+  inset: 3px 50% 3px 3px;
+  border-radius: inherit;
+  background: #ffffff24;
+  box-shadow:
+    inset 0 1px 1px #ffffff0a,
+    0 1px 3px #0002;
+}
+#dimensions:has(#browse-time[aria-pressed="true"])::before {
+  transform: translateX(100%);
 }
 #dimensions button {
   position: relative;
-  color: var(--ash);
-  padding-inline: 9px;
-  height: 32px;
-  min-width: 45px;
-  border-radius: 12px;
-  font-size: 12px;
-  letter-spacing: 0.01em;
+  color: #dedee2;
+  height: 30px;
+  width: 80px;
+  border-radius: inherit;
+  font-size: 13px;
+  font-weight: 580;
 }
-#dimensions button::before {
-  content: "";
-  position: absolute;
-  left: -3px;
-  top: calc(50% - 2.5px);
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #9ae3ff;
-  box-shadow: 0 0 8px #94ddff;
-  opacity: 0;
-}
-#dimensions button[aria-pressed="true"]::before {
-  opacity: 1;
-}
-#dimensions button[aria-pressed="true"] {
-  font-weight: 600;
+#dimensions button:where([aria-pressed="true"], :hover) {
   color: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #dimensions::before {
+    transition: transform 0.24s var(--glide);
+  }
 }
 #page-tabs,
 #other-tabs {
@@ -346,44 +318,44 @@
   --after: transparent;
 }
 #pages[data-home] #page-tabs {
-  max-width: 47%;
+  max-width: calc(50% - 144px);
 }
 .tab-item {
   display: flex;
   flex: none;
   align-items: center;
-  max-width: min(122px, 37cqw);
+  max-width: min(132px, 37cqw);
   color: var(--ash);
   border-radius: 11px;
 }
 .tab-item [role="tab"] {
   display: flex;
-  gap: 11px;
+  gap: 9px;
   align-items: center;
   flex: 1;
   min-width: 0;
-  height: 32px;
+  height: 36px;
   padding-inline: 9px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 550;
 }
 #tab-home {
   color: var(--paper);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.235em;
-  text-transform: uppercase;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
 }
 #other-tabs .tab-item {
   background: var(--wash);
 }
 #other-tabs .tab-item:has([aria-selected="true"]) {
   color: var(--paper);
-  background: #bbdaff18;
-  box-shadow: inset 0 0 0 1px #adcffd18;
+  background: #ffffff1c;
+  box-shadow: inset 0 0 0 1px #ffffff0c;
 }
 #other-tabs .tab-item:hover {
   color: white;
-  background: #bbdaff22;
+  background: #ffffff22;
 }
 #other-tabs [data-close] {
   font-size: 16px;
@@ -391,6 +363,33 @@
 }
 #other-tabs [aria-selected="false"] + [data-close] {
   display: none;
+}
+/* Long tab lists scroll by whole titles. The + and the Home tab stay put. */
+@container tile (width >= 678px) {
+  #pages[data-home] #other-tabs:has(.tab-item:nth-child(3)) {
+    width: 228px;
+    scroll-snap-type: x mandatory;
+    mask-image: none;
+    & .tab-item {
+      min-width: 0;
+      flex-basis: var(--slot, calc((100% - 6px) / 3));
+      scroll-snap-align: start;
+    }
+    & [role="tab"] {
+      justify-content: center;
+      padding-inline: 6px;
+    }
+  }
+}
+@container tile (678px <= width < 905px) {
+  #other-tabs {
+    --slot: calc((100% - 3px) / 2);
+  }
+}
+@container tile (678px <= width < 790px) {
+  #other-tabs {
+    --slot: 100%;
+  }
 }
 @container tile (width >= 678px) {
   #pages:not([data-home]) {
@@ -424,24 +423,27 @@
     }
     & #other-tabs .tab-item {
       max-width: 100%;
-      min-height: 37px;
+      min-height: 40px;
     }
     & #other-tabs .tab-item:not(:has([aria-selected="true"], :hover)) {
       background: transparent;
     }
     & #other-tabs [role="tab"] {
       padding-left: 11px;
-      font-size: 13px;
-      height: 37px;
+      font-size: 14px;
+      height: 40px;
     }
     & #other-tabs [data-close] {
       display: flex;
       min-width: 30px;
     }
+    & #page-handle > button {
+      min-width: 32px;
+    }
     & #new-tab {
       grid-column: 1 / 3;
       grid-row: 2;
-      padding-inline: 6px;
+      padding-inline: 3px;
     }
     & .handle-space {
       grid-column: 3;
@@ -450,81 +452,80 @@
     }
     & .explore-title {
       display: inline;
-      font-size: 11px;
+      font-size: 13px;
     }
   }
 }
 @container tile (width < 678px) {
   #page-handle {
-    padding: 1px 8px 0;
-    gap: 1px;
-  }
-  #page-handle > button {
-    min-width: 31px;
-  }
-  #tab-home {
-    padding-inline: 5px;
-  }
-  #tab-home span,
-  .explore-title {
-    display: none;
-  }
-  #dimensions {
-    position: static;
-    order: 3;
-    transform: none;
-    margin-inline: 6px;
+    padding: 3px 10px 0;
     gap: 0;
   }
-  #dimensions button {
-    min-width: 39px;
-    padding: 0 6px;
-    font-size: 11px;
+  #tab-home {
+    padding-inline: 8px;
   }
-  #dimensions button::before {
-    left: calc(50% - 2px);
-    top: auto;
-    bottom: 1px;
-    width: 4px;
-    height: 4px;
+  #tab-home span {
+    display: none;
+  }
+  #dimensions button {
+    width: clamp(54px, 16cqw, 76px);
+  }
+  #pages[data-home] #page-tabs {
+    max-width: calc(50% - 125px);
+    min-width: 37px;
+  }
+  #pages[data-home]:has(#other-tabs:not(:empty)) #dimensions {
+    position: relative;
+    left: auto;
+    transform: none;
+    order: 3;
+    margin-inline: 4px;
+  }
+  #pages[data-home]:has(#other-tabs:not(:empty)) #page-tabs {
+    max-width: none;
   }
   #pages[data-home] #other-tabs {
     scroll-snap-type: x mandatory;
+    mask-image: none;
   }
   :where(#pages[data-home]) #other-tabs .tab-item {
     flex-basis: 100%;
+    min-width: 0;
     scroll-snap-align: start;
   }
   #other-tabs .tab-item {
-    max-width: 29cqw;
+    max-width: 32cqw;
   }
   #other-tabs [role="tab"] {
-    font-size: 11px;
+    font-size: 12px;
     padding-inline: 6px;
   }
 }
 @container tile (width < 370px) {
   #page-handle {
-    padding-inline: 6px;
-  }
-  #dimensions {
-    margin-inline: 0;
+    padding-inline: 5px;
   }
   #page-handle > button {
-    min-width: 27px;
+    min-width: 32px;
+  }
+  #pages[data-home]:has(#other-tabs:not(:empty)) #dimensions {
+    margin-inline: 2px;
+  }
+  #dimensions button {
+    width: 49px;
   }
   .handle-space {
-    flex-basis: 6px;
+    flex-basis: 5px;
   }
 }
 /* Options occupy the same surface as the finder or page. The handle stays operable. */
 #view-options {
   position: absolute;
-  inset: 44px 0 0;
+  inset: var(--bar) 0 0;
   height: auto;
   z-index: 2;
   border-top: var(--fine);
-  background: #060f1eb5;
+  background: #17171ab5;
 
   padding: 15px 20px;
   display: grid;
@@ -559,25 +560,25 @@
 #visit {
   display: block;
   color: var(--ash);
-  font: 650 10px / 14px var(--type);
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
+  font: 620 13px / 16px var(--type);
   margin: 0 0 5px;
   padding: 0;
 }
 #view-options button,
 #themes {
-  font-size: 12px;
+  font-size: 13px;
   display: flex;
   gap: 6px;
   align-items: center;
   text-align: left;
-  padding: 4px 7px;
-  min-height: 29px;
+  padding: 4px 8px;
+  min-height: 32px;
+  border-radius: 9px;
 }
 #layouts {
   display: flex;
   flex-wrap: wrap;
+  max-width: 228px;
 }
 #themes {
   background: var(--stock);
@@ -587,9 +588,9 @@
 @container tile (width >= 678px) {
   #pages[data-home] #view-options {
     padding: 5px 3%;
-    grid-template-columns: 1fr 1.55fr 1fr 1.1fr;
+    grid-template-columns: 1fr 1.37fr 1fr 1.2fr;
     align-items: center;
-    gap: 8px 2.5%;
+    gap: 8px 3%;
   }
   #pages:not([data-home]) #view-options {
     inset: 0 0 0 var(--left);
@@ -611,7 +612,7 @@
   padding: clamp(16px, 4cqw, 30px);
   max-width: 780px;
   margin: auto;
-  font: 13px / 1.35 var(--type);
+  font: 500 14px / 1.35 var(--type);
 }
 .query {
   display: flex;
@@ -629,7 +630,7 @@
 }
 #find #find-words {
   width: 100%;
-  font: 15px / 1.3 var(--type);
+  font: 500 16px / 1.3 var(--type);
   padding: 10px 0;
   border: 0;
   background: none;
@@ -646,8 +647,8 @@
 #index button,
 #experiments summary {
   width: 100%;
-  font-size: 13px;
-  min-height: 33px;
+  font-size: 14px;
+  min-height: 38px;
   text-align: left;
   border-bottom: var(--fine);
   border-radius: 0;
@@ -677,7 +678,7 @@
   border-radius: 11px;
   padding: 10px 0;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 550;
   box-shadow: var(--bevel);
 }
@@ -710,7 +711,7 @@
 #read-results button::before {
   content: "Read";
   color: var(--gold);
-  font-size: 11px;
+  font-size: 12px;
 }
 #found [role="option"] {
   display: flex;
@@ -719,14 +720,14 @@
   gap: 3px 8px;
   cursor: pointer;
   padding: 9px 5px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ash);
   border-bottom: var(--fine);
 }
 #found strong {
   font-weight: 550;
   color: var(--paper);
-  font-size: 13px;
+  font-size: 14px;
 }
 #found time {
   margin-left: auto;
@@ -771,12 +772,12 @@
 }
 #view-options #on-world button::after {
   content: "";
-  width: 25px;
-  height: 14px;
-  border-radius: 9px;
-  background: radial-gradient(circle at 7px 50%, white 5px, transparent 5.5px), #617288;
+  width: 32px;
+  height: 19px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 9.5px 50%, white 7px, transparent 7.5px), #646468;
   box-shadow: inset 0 1px 2px #0003;
 }
 #view-options #on-world button[aria-pressed="true"]::after {
-  background: radial-gradient(circle at 18px 50%, white 5px, transparent 5.5px), #5085b1;
+  background: radial-gradient(circle at 22.5px 50%, white 7px, transparent 7.5px), #3083ec;
 }

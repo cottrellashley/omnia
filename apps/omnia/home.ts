@@ -134,8 +134,9 @@ export function setUpHome(actions: Actions) {
     const focus = tileFocus(notice, look);
     const { id, name } = focus.subject;
     selection = look.picked?.id;
+    home.toggleAttribute('data-attending', focus.over || !!look.marked || !!look.picked);
     write(byId('attention-label'), focus.label);
-    write(byId('field'), focus.context || focus.field);
+    write(byId('field'), focus.context ? '' : focus.field);
     const compact = byId('rest-spot');
     const location = focus.over ? look.point : look.marked;
     compact.hidden = !location;

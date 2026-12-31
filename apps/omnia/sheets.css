@@ -1,11 +1,16 @@
-/* The sky beneath the workspace stays continuous from one page to the next. */
+/* Page contents share Home’s surface and type. */
+#tile-body {
+  --page-inset: clamp(14px, 4.8cqi, 34px);
+  --control-fill: #ffffff16;
+}
+
 #tile-body > :is(.reading, #library, #credits, #guide, #time-page, #scale-page) {
   color-scheme: dark;
   color: var(--paper);
   background: transparent;
-  font: 14px / 1.55 var(--type);
-  scrollbar-color: #adceef55 transparent;
-  accent-color: var(--gold);
+  font: 450 14px / 1.55 var(--tile-type);
+  scrollbar-color: #ffffff4d transparent;
+  accent-color: var(--glint);
 }
 
 #pages #tile-body {
@@ -16,41 +21,54 @@
     width: 100%;
     max-width: 710px;
     margin-inline: auto;
-    padding: clamp(16px, 4cqi, 28px) var(--margin) 32px;
+    padding: clamp(16px, 4cqi, 28px) var(--page-inset) 32px;
   }
   .reading .reading-nav {
     padding-block: 5px;
-    border-bottom: var(--fine);
+    border-bottom: 1px solid var(--line);
     gap: 6px;
   }
   .reading .reading-nav button {
-    min-width: 32px;
-    min-height: 32px;
-    font: 500 12px / 1 var(--type);
+    min-width: 38px;
+    min-height: 38px;
+    border-radius: 50%;
+    font: 550 13px / 1 var(--tile-type);
+  }
+  .reading .reading-nav .page-follow {
+    padding-inline: 12px;
+    border-radius: 20px;
+    background: var(--wash);
+    color: var(--paper);
+  }
+  .reading .reading-nav svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2;
   }
   .reading .reading-nav button:where(:enabled:hover) {
-    color: var(--gold);
+    color: var(--paper);
+    background: #ffffff20;
   }
   .reading h1,
   #guide h1,
   #sources summary {
     margin: 7px 0 13px;
     color: var(--paper);
-    font: 400 clamp(29px, 7.6cqi, 44px) / 1.06 var(--serif);
-    letter-spacing: -0.022em;
+    font: 650 clamp(25px, 5.6cqi, 34px) / 1.13 var(--tile-type);
+    letter-spacing: -0.038em;
     text-wrap: balance;
   }
   .reading h2 {
-    font: 500 clamp(17px, 3.6cqi, 21px) / 1.32 var(--type);
-    letter-spacing: -0.014em;
+    font: 630 clamp(18px, 3.6cqi, 21px) / 1.32 var(--tile-type);
+    letter-spacing: -0.025em;
   }
   .reading p {
-    color: #d0ddea;
-    font: 400 clamp(14px, 2.65cqi, 15px) / 1.65 var(--type);
+    color: #dedee2;
+    font: 400 clamp(14px, 2.65cqi, 15px) / 1.65 var(--tile-type);
   }
   .reading article > h1 + p {
     margin: 0 0 18px;
-    color: #e7eff8;
+    color: var(--paper);
     font-size: clamp(15px, 3.2cqi, 17px);
     line-height: 1.5;
     text-wrap: pretty;
@@ -60,36 +78,44 @@
   .instrument h3,
   #date-entry label,
   #time-range label {
-    font: 550 10px / 1.4 var(--type);
-    text-transform: uppercase;
-    color: var(--ash);
-    letter-spacing: 0.14em;
+    font: 600 15px / 1.35 var(--tile-type);
+    text-transform: none;
+    color: var(--paper);
+    letter-spacing: -0.015em;
   }
   .reading .page-field,
   .instrument .instrument-label {
-    color: var(--gold);
+    color: var(--subtle);
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  .reading small,
+  #sources small {
+    font: 450 13px / 1.5 var(--tile-type);
+    color: var(--subtle);
   }
   .reading article a,
   #sources a {
-    color: var(--gold);
-    text-decoration-color: #a4d8ff66;
+    color: var(--glint);
+    font-size: 13px;
+    text-decoration-color: currentColor;
     text-underline-offset: 3px;
   }
   .reading .page-link {
     padding-block: 13px;
-    font: 500 14px / 1.35 var(--type);
-    border-color: #a8caff20;
+    font: 550 15px / 1.35 var(--tile-type);
+    border-color: var(--line);
   }
 
   /* The interactive drawings keep a clear area beneath their fine lines. */
   .reading :is(.seasons, .alliance) {
-    --sun: var(--signal);
-    --sea: var(--gold);
-    --filigree: #a4d8ff40;
-    --gold: var(--signal);
+    --sun: var(--paper);
+    --sea: var(--glint);
+    --filigree: var(--line);
     margin-block: 20px 12px;
-    padding-block: 16px;
-    background: radial-gradient(ellipse, #0e213b77, transparent 75%);
+    padding: clamp(10px, 3cqi, 20px);
+    background: #0002;
+    border-radius: 16px;
   }
   .reading .alliance-prompt,
   .reading .alliance strong,
@@ -99,174 +125,214 @@
   }
   .reading .seasons figcaption {
     min-height: 0;
+    color: var(--subtle);
+  }
+  .reading :is(.alliance figcaption, .alliance strong, .seasons figcaption strong) {
+    color: var(--paper);
+    font: 600 clamp(16px, 3.4cqi, 19px) / 1.36 var(--tile-type);
+    letter-spacing: -0.02em;
+  }
+  .reading .alliance-date {
+    text-transform: none;
+    font-size: 13px;
+    letter-spacing: 0;
   }
   .reading .seasons .season-play,
   .reading .alliance [aria-pressed="true"] svg {
-    color: var(--gold);
-    border-color: #a4d8ff66;
+    color: var(--glint);
+    border-color: var(--line);
   }
   .reading :is(.seasons, .alliance) :focus-visible {
-    outline: 2px solid var(--gold);
+    outline: 2px solid var(--glint);
   }
   .reading :where(#page-scroll) .account-stops button[aria-current] i {
-    box-shadow: 0 0 10px #a4d8ff55;
+    box-shadow: none;
   }
 
   /* The index and guide share the same measure as the reading. */
   #library-words,
   .instrument #when {
-    padding: 9px 4px;
-    font: 400 14px / 1.4 var(--type);
+    padding: 11px 14px;
+    font: 450 14px / 1.4 var(--tile-type);
     color: var(--paper);
-    background: transparent;
+    background: var(--control-fill);
     border: none;
-    border-bottom: var(--rule);
-    border-radius: 0;
-    caret-color: var(--signal);
+    border-radius: 11px;
+    caret-color: var(--glint);
   }
   #library-words::placeholder,
   #when::placeholder {
-    color: var(--ash);
+    color: var(--subtle);
   }
   #library-words {
     margin-bottom: 10px;
   }
   #catalog button {
     padding: 13px 24px 13px 0;
-    font: 500 14px / 1.38 var(--type);
+    font: 550 15px / 1.38 var(--tile-type);
     border-radius: 0;
-    border-bottom: var(--fine);
+    border-bottom: 1px solid var(--line);
   }
   #catalog small {
-    font: 11px / 1.35 var(--type);
-    letter-spacing: 0.025em;
-    color: var(--ash);
+    font: 450 13px / 1.35 var(--tile-type);
+    color: var(--subtle);
   }
   #catalog button::after {
     top: 50%;
     transform: translateY(-50%);
-    color: var(--gold);
-    font-size: 15px;
+    color: var(--subtle);
+    font-size: 18px;
   }
   #guide dt {
     padding-top: 14px;
-    border-top: var(--fine);
-    color: var(--gold);
-    font-weight: 500;
+    border-top: 1px solid var(--line);
+    color: var(--paper);
+    font-weight: 600;
   }
   #guide dd {
-    color: #d3dfed;
+    color: #dedee2;
   }
   #sources summary {
     font-size: clamp(23px, 5.5cqi, 32px);
   }
   #sources summary::marker {
-    color: var(--gold);
-    font-size: 0.55em;
+    color: var(--glint);
+    font-size: 0.62em;
   }
 
-  /* Use the same light and graduations on both axes. */
+  /* Both axes reserve colour for the active position. */
   .instrument {
-    --blue: var(--signal);
+    --blue: var(--subtle);
     --wash: inherit;
-    --edge-ink: #adcffd38;
-    font: 13px / 1.45 var(--type);
+    --edge-ink: var(--line);
+    font: 450 14px / 1.45 var(--tile-type);
     font-variant-numeric: tabular-nums;
     padding-top: 14px;
   }
   .instrument h2 {
-    font: 400 clamp(21px, 5.4cqi, 31px) / 1.23 var(--type);
+    font: 630 clamp(21px, 5cqi, 30px) / 1.18 var(--tile-type);
     letter-spacing: -0.025em;
     margin: 5px 0 0;
     text-wrap: balance;
   }
   .instrument :is(#happens, #scale-subject) {
-    color: var(--ash);
-    font-size: 13px;
+    color: var(--subtle);
+    font-size: 14px;
   }
   .instrument-heading:first-child button[data-world-scale] {
     margin-left: auto;
     margin-right: clamp(0px, 2cqi, 12px);
-    min-height: 34px;
-    color: var(--ash);
+    min-height: 40px;
+    color: var(--subtle);
+    font: 500 13px / 1.3 var(--tile-type);
   }
   .instrument button[data-world-scale]::after {
-    background: radial-gradient(circle at 7.5px 50%, var(--ash) 4.5px, transparent 5.5px), #b4cced30;
+    width: 32px;
+    height: 19px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 9.5px 50%, var(--paper) 6.5px, transparent 7.5px), #ffffff35;
   }
   .instrument button[data-world-scale][aria-pressed="true"]::after {
-    background: radial-gradient(circle at 17.5px 50%, var(--stock) 4.5px, transparent 5.5px), var(--signal);
+    background: radial-gradient(circle at 22.5px 50%, #17181a 6.5px, transparent 7.5px), var(--glint);
   }
   .instrument
     :is(.zoom-pair button, #now, #period, #running button, .pace-choice, #flow, #date-entry button) {
-    background: var(--key);
+    background: var(--control-fill);
     border: none;
     color: var(--paper);
-    font-weight: 500;
+    font-size: 13px;
+    font-weight: 550;
+    border-radius: 11px;
     cursor: pointer;
   }
   .instrument :is(#now, #period, #flow) {
-    min-height: 32px;
+    min-height: 38px;
   }
   .instrument .zoom-pair {
     gap: 7px;
   }
-  .instrument .zoom-pair :where(button) {
+  #side .zoom-pair button {
+    width: 38px;
+    height: 38px;
+    font-size: 21px;
     border-radius: 50%;
+  }
+  .instrument #running {
+    grid-template-columns: minmax(0, 1fr) 40px 42px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .instrument #running button {
+    height: 40px;
+  }
+  .instrument #running #back {
+    border-radius: 50%;
+  }
+  .instrument .pace-choice {
+    min-height: 40px;
   }
   .instrument
     :is(.zoom-pair, #running, .pace-row, #date-entry, .instrument-heading)
     :is(button:enabled, select:enabled, .pace-choice):hover {
-    color: var(--gold);
-    background-color: #b4d7ff20;
+    color: var(--paper);
+    background-color: #ffffff24;
   }
   .instrument #running #pause {
-    background: var(--signal);
-    color: var(--stock);
+    height: 42px;
+    font-size: 0;
+    border-radius: 50%;
+    background: var(--paper);
+    color: #17181a;
   }
   .instrument #running #pause:hover {
-    background: var(--paper);
+    color: #17181a;
+    background: var(--glint);
   }
   #time-track {
     height: 24px;
     top: 9px;
-    border-right-color: var(--ash);
+    border-right-color: var(--subtle);
     background:
-      linear-gradient(90deg, var(--signal) var(--gone), #a8caff55 var(--gone)) bottom / 100% 1px no-repeat,
-      repeating-linear-gradient(90deg, #c9e7ff91 0 1px, transparent 1px 10%) bottom / 100% 100% no-repeat,
-      repeating-linear-gradient(90deg, #c9e7ff55 0 1px, transparent 1px 2%) bottom / 100% 40% no-repeat;
+      linear-gradient(90deg, var(--glint) var(--gone), #ffffff52 var(--gone)) bottom / 100% 2px no-repeat,
+      repeating-linear-gradient(90deg, #ffffffac 0 1px, transparent 1px 10%) bottom / 100% 100% no-repeat,
+      repeating-linear-gradient(90deg, #ffffff70 0 1px, transparent 1px 2%) bottom / 100% 40% no-repeat;
   }
   #time-pins i::before {
     width: 5px;
     height: 5px;
-    background: var(--ash);
-    box-shadow: 0 0 0 1px var(--stock);
+    background: var(--subtle);
+    box-shadow: 0 0 0 1px #17181a;
   }
   #time-pins i.active::before,
   #date-here::before,
   #width-here::before {
     background: var(--paper);
     box-shadow:
-      0 0 0 2px var(--stock),
-      0 0 0 3px var(--signal),
-      0 0 12px #94caff88;
+      0 0 0 2px #17181a,
+      0 0 0 4px var(--glint);
   }
   #ticks span,
   #ruler-marks span,
   #moment-count {
-    font: 10.5px / 1.25 var(--figures);
-    color: var(--ash);
+    font: 500 12px / 1.25 var(--tile-type);
+    font-variant-numeric: tabular-nums;
+    color: var(--subtle);
   }
   #ruler-divisions i {
     width: 7px;
-    background: #c9e7ff60;
+    background: #ffffff6a;
+  }
+  /* Leave room for the sticky column’s heading and margins in short tiles. */
+  #ruler {
+    max-height: max(44px, 100cqh - 65px);
   }
   #ruler-value,
   #preview-date {
-    background: var(--gold);
-    color: var(--stock);
-    font: 500 11px / 1.4 var(--figures);
-    border-radius: 4px;
-    padding: 3px 6px;
+    background: var(--glint);
+    color: #17181a;
+    font: 600 13px / 1.35 var(--tile-type);
+    font-variant-numeric: tabular-nums;
+    border-radius: 7px;
+    padding: 4px 8px;
   }
   #ruler-value {
     width: max-content;
@@ -279,26 +345,29 @@
   }
   .instrument :is(#steps-around, #moments) button {
     padding-block: 10px;
+    min-height: 44px;
     border: none;
-    font-weight: 450;
+    border-radius: 10px;
+    font: 550 14px / 1.3 var(--tile-type);
   }
   .instrument :is(#steps-around, #moments) button::after {
-    font: 11px / 1.4 var(--figures);
+    font: 450 13px / 1.35 var(--tile-type);
+    font-variant-numeric: tabular-nums;
   }
   .instrument
     :is(#steps-around, #moments)
     button:is(:hover, :focus-visible, [aria-current], [aria-pressed="true"]) {
-    background: var(--wash);
-    color: var(--gold);
+    background: var(--control-fill);
+    color: var(--paper);
   }
   .instrument :is(#steps-around, #moments) button:is([aria-current], [aria-pressed="true"])::before {
-    box-shadow: 0 0 8px #95cdff77;
+    box-shadow: none;
   }
 }
 
 /* At book width, transport and date entry sit side by side. */
 @container leaf (min-width: 550px) {
-  #tile-body #time {
+  #tile-body #time:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     column-gap: 24px;
@@ -317,7 +386,7 @@
     align-self: stretch;
     align-content: space-between;
     border: 0;
-    border-left: var(--fine);
+    border-left: 1px solid var(--line);
   }
   #tile-body #running {
     grid-area: 6 / 1;
@@ -328,8 +397,8 @@
   #tile-body #time-events {
     grid-row: 8;
   }
-  #tile-body #time #moments,
-  #tile-body #catalog {
+  #tile-body #time #moments:not([hidden]),
+  #tile-body #catalog:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 22px;
@@ -348,7 +417,7 @@
   #tile-body #guide :is(dt, dd) {
     padding: 16px 16px 16px 0;
     margin: 0;
-    border-top: var(--fine);
+    border-top: 1px solid var(--line);
   }
 }
 
@@ -370,11 +439,12 @@
     gap: 6px;
   }
   #pages #tile-body .instrument .instrument-label {
-    font-size: 9px;
-    letter-spacing: 0.035em;
+    font-size: 12px;
   }
   #pages #tile-body .instrument #now,
-  #pages #tile-body .instrument button[data-world-scale] {
+  #pages #tile-body .instrument .instrument-heading:first-child button[data-world-scale] {
+    font-size: 12px;
+    gap: 5px;
     flex-shrink: 0;
     margin-right: 0;
     white-space: nowrap;
@@ -386,12 +456,15 @@
     gap: 3px;
   }
   #pages #tile-body #side .zoom-pair button {
-    width: 29px;
-    height: 29px;
+    width: 34px;
+    height: 34px;
+  }
+  #pages #tile-body #ruler-value {
+    padding-inline: 5px;
   }
   #pages #tile-body #ruler-value,
   #pages #tile-body #ruler-marks span,
   #pages #tile-body #ticks span {
-    font: 10px / 1.2 var(--type);
+    font: 500 11.5px / 1.25 var(--tile-type);
   }
 }

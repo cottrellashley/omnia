@@ -1,6 +1,6 @@
 import type { Shown } from '../../engine/act/notices.ts';
 import { byId, fitted, write } from './by-id.ts';
-import { paintStop } from './miniatures.ts';
+import { covers } from './covers.ts';
 import { stepAt } from './ruler.ts';
 import { scaleOffset } from './tile-state.ts';
 import { lengthInWords, withoutArticle } from './words.ts';
@@ -9,6 +9,7 @@ interface Stop {
   name: string;
   value: string;
   width?: number;
+  thing?: string;
 }
 
 /** The tile presents destinations. The existing instruments own the meaning of a journey. */
@@ -82,7 +83,8 @@ export function destinations() {
       )
     ) {
       scales.fill(
-        around.map(({ name, width }) => ({
+        around.map(({ name, width, thing }) => ({
+          thing,
           name: withoutArticle(name),
           value: lengthInWords(width),
           width,
@@ -134,19 +136,26 @@ function strip(
     picture = image;
     const ctx = portrait.getContext('2d');
     if (!ctx) return;
-    ctx.clearRect(0, 0, portrait.width, portrait.height);
+    portrait.width = image.width;
+    portrait.height = image.height;
     ctx.drawImage(image, 0, 0);
+    portrait.toggleAttribute('data-illustrated', image.hasAttribute('data-illustrated'));
     portrait.dataset.subject = button?.textContent ?? '';
-    portrait.dataset.kind = button?.getAttribute('data-kind') ?? '';
-    byId('pages').style.setProperty('--tint', image.parentElement?.style.getPropertyValue('--tint') ?? '');
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      portrait.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 270 });
   }
   const pending = new Map<HTMLCanvasElement, Stop>();
+  const paint = covers(() => {
+    picture = undefined;
+    for (const [index, button] of buttons.entries()) {
+      const canvas = button.querySelector('canvas');
+      const stop = stops[index];
+      if (canvas && stop) pending.set(canvas, stop);
+    }
+    draw();
+  });
   function draw() {
     if (!pending.size || (!row.clientWidth && !portrait.clientWidth)) return;
     for (const [image, stop] of pending) {
-      if (image.isConnected && stop.width) paintStop(image, stop.name, stop.width);
+      if (image.isConnected && stop.width && stop.thing) paint(image, stop.thing, stop.name, stop.width);
     }
     pending.clear();
     illustrate();
@@ -162,22 +171,10 @@ function strip(
   function centre(button?: HTMLButtonElement) {
     if (!button || !row.clientWidth) return;
     row.scrollLeft = button.offsetLeft - (row.clientWidth - button.offsetWidth) / 2;
+    if (row.scrollHeight > row.clientHeight)
+      row.scrollTop = button.offsetTop - (row.clientHeight - button.offsetHeight) / 2;
   }
   function edges() {
-    if (!shuttle && row.clientWidth && buttons.length) {
-      // Keep the hit areas flat. Only the artwork tilts about the centre of the strip.
-      const first = buttons[0];
-      if (!first) return;
-      const width = first.offsetWidth;
-      const centre = (row.scrollLeft + row.clientWidth / 2 - first.offsetLeft) / width - 0.5;
-      for (const [i, button] of buttons.entries()) {
-        const n = Math.max(-4, Math.min(4, i - centre));
-        const distance = Math.abs(n);
-        button.style.setProperty('--tilt', `${(-n * 13).toFixed(1)}deg`);
-        button.style.setProperty('--depth', (1 - 0.075 * distance).toFixed(3));
-        button.style.setProperty('--layer', String(Math.round(50 - 10 * distance)));
-      }
-    }
     if (shuttle) {
       const span = row.scrollWidth - row.clientWidth;
       shuttle.hidden = span <= 0;
@@ -245,7 +242,16 @@ function strip(
   row.onkeydown = (event) => {
     if (!(event.target instanceof HTMLButtonElement)) return;
     const at = buttons.indexOf(event.target);
-    const next = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: buttons.length - 1 }[event.key];
+    const columns = getComputedStyle(row).gridTemplateColumns;
+    const across = columns === 'none' ? 0 : columns.split(' ').length;
+    const next = {
+      ArrowLeft: at - 1,
+      ArrowRight: at + 1,
+      ArrowUp: across ? at - across : undefined,
+      ArrowDown: across ? at + across : undefined,
+      Home: 0,
+      End: buttons.length - 1,
+    }[event.key];
     if (next === undefined) return;
     event.preventDefault();
     const button = buttons[next];
@@ -284,7 +290,13 @@ function strip(
     buttons = fitted(row, next.length, makeButton);
     for (const [index, button] of buttons.entries()) {
       const stop = next[index];
-      if (!stop || (stops[index]?.name === stop.name && stops[index]?.value === stop.value)) continue;
+      if (
+        !stop ||
+        (stops[index]?.thing === stop.thing &&
+          stops[index]?.name === stop.name &&
+          stops[index]?.value === stop.value)
+      )
+        continue;
       button.setAttribute('aria-label', `${stop.width ? 'Zoom to' : 'Go to'} ${stop.name}, ${stop.value}`);
       button.setAttribute('aria-pressed', String(index === current));
       button.tabIndex = index === Math.max(0, current) ? 0 : -1;
@@ -300,14 +312,12 @@ function strip(
         pending.set(image, stop);
         const cover = document.createElement('span');
         cover.className = 'cover';
-        const { kind, tint } = coverStyle(stop.name, stop.width);
-        button.dataset.kind = kind;
-        cover.style.setProperty('--tint', tint);
         cover.append(image, name);
         button.replaceChildren(cover);
       } else {
         const date = document.createElement('small');
-        date.textContent = stop.value;
+        // The preview and accessible label retain the exact time of day.
+        date.textContent = stop.value.replace(/, \d{2}:\d{2} UTC$/, '');
         button.replaceChildren(date, name);
       }
     }
@@ -330,16 +340,4 @@ function strip(
       illustrate();
     },
   };
-}
-
-// A cover is a miniature from the current route. Its colour carries into the
-// facing illustration, even as the set of stops changes during a journey.
-function coverStyle(name: string, width: number) {
-  if (/earth/i.test(name)) return { kind: 'earth', tint: '#367fe5' };
-  if (/solar system|sun|universe/i.test(name)) return { kind: 'stars', tint: '#c57740' };
-  if (/oort/i.test(name)) return { kind: 'stars', tint: '#33869c' };
-  if (width >= 1e13) return { kind: 'stars', tint: '#655eaf' };
-  if (width > 1e6) return { kind: 'planet', tint: '#6995b5' };
-  if (width > 5100) return { kind: 'city', tint: '#6365a8' };
-  return { kind: 'place', tint: '#b6693c' };
 }

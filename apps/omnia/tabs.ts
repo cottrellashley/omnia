@@ -197,7 +197,9 @@ export function makeTabs(changed: () => void) {
   }
   function open(id: string, name: string, panel: HTMLElement, close: () => void, focus = true) {
     const page = pages.get(id) ?? add(id, panel, close);
-    write(page.label, id === 'home' ? 'Omnia' : name.replace(/^The /, ''));
+    const short =
+      id === 'time' || id === 'scale' ? name.replace(/ controls$/, '') : name.replace(/^The /, '');
+    write(page.label, id === 'home' ? 'Omnia' : short);
     page.tab.title = name;
     page.tab.setAttribute('aria-label', name);
     if (page.dismiss) page.dismiss.setAttribute('aria-label', `Close ${name}`);

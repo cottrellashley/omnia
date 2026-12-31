@@ -1153,6 +1153,54 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     expect(await page.locator('#universe').evaluate((world) => world.hasAttribute('inert'))).toBe(false);
   });
 
+  test('Home keeps browsing, open tabs and window controls separate on a phone', async () => {
+    const page = await opened();
+    await fromHome(page, 'home-time');
+    await page.click('#tab-home');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 700 });
+      const row = ['#page-tabs', '#new-tab', '#dimensions', '#view-menu', '#page-close'];
+      expect(await overlapping(page, row)).toEqual([]);
+      await page.click('#browse-time');
+      expect(await page.isVisible('#time-stops')).toBe(true);
+      const switcher = page.locator('#dimensions');
+      expect(
+        await switcher.evaluate((node) => {
+          const indicator = getComputedStyle(node, '::before');
+          return Number.parseFloat(indicator.width) <= node.clientWidth / 2;
+        }),
+      ).toBe(true);
+      await page.click('#browse-space');
+      await page.click('#tab-time');
+      expect(await page.isVisible('#time-page')).toBe(true);
+      await page.click('#tab-home');
+      expect(await page.isVisible('#space-stops')).toBe(true);
+    }
+  });
+
+  test('expanding Home lets the arrows preview a second row without travelling', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await untilLinked(page, isAsWide(FIRST.width));
+    await page.click('#home-open');
+    await page.setViewportSize({ width: 390, height: 520 });
+    await layout(page, 'full');
+    const stops = page.locator('#space-stops button');
+    await until(() => stops.count()).toBe(4);
+    const view = new URL(page.url()).hash;
+    const first = await stops.first().boundingBox();
+    const below = await stops.nth(2).boundingBox();
+    if (!first || !below) throw new Error('Missing destinations');
+    expect(below.x).toBe(first.x);
+    expect(below.y).toBeGreaterThan(first.y + first.height);
+    await stops.first().focus();
+    await page.keyboard.press('ArrowDown');
+    expect(await stops.nth(2).evaluate((node) => node === document.activeElement)).toBe(true);
+    await page.keyboard.press('ArrowUp');
+    expect(await stops.first().evaluate((node) => node === document.activeElement)).toBe(true);
+    expect(new URL(page.url()).hash).toBe(view);
+  });
+
   test('a floating tile keeps its position and size through full screen and reopening', async () => {
     const page = await opened();
     const box = async (selector = '#pages') => (await page.locator(selector).boundingBox()) as Box;
