@@ -10,7 +10,7 @@ Last updated: 31 December 2026.
 
 ## Now
 
-**[Learning in the Tile](handoff/learning.md).** The [local learning edition](log/2026-12-31-learning-tile.md) opens the supplied context diagram inside the explorer. Choose an experiment in any of fourteen fields, follow a question from the current view or build a personal path on a subject map. Geometry and topology and field theory have detailed lesson maps. The learning edition keeps Library and Views in Pages. The standard build uses the controls below.
+**[Learning in the Tile](handoff/learning.md).** The [local learning edition](log/2026-12-31-learning-tile.md) uses [one map](log/2026-12-31-context-map.md) from the front page down to each lesson. The location map shows the current field and the nearby steps without closing the page. Choose an experiment in any of fourteen fields, follow a question from the current view or build a personal path on a subject map. Geometry and topology and field theory have detailed lesson maps. The learning edition keeps Library and Views in Pages. The standard build uses the controls below.
 
 **[One sky](log/2026-12-30-one-sky.md)** integrates the early thermal volume, the moving web, assembling galaxies, the Moon-forming encounter and a saved destination that can wait through a rewind. The branch is under review. See [deep space](handoff/deep-space.md) for inspection routes and the distinction between prepared fields and illustrative motion.
 

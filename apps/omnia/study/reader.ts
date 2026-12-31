@@ -16,20 +16,39 @@ interface FirstIdea {
   related: string[];
 }
 type Starter = FirstIdea & { key: string };
+interface StudyPlate {
+  id: string;
+  name: string;
+  ids: string[];
+  drawn: boolean;
+  subject: { id: string; in: string };
+  w?: number;
+  h?: number;
+  nodes?: Record<string, { x: number; y: number }>;
+  edges?: { from: string; to: string }[];
+}
 interface BookNode {
   title: string;
   short: string;
   needs: string[];
   question?: string;
-  plate: { name: string; subject: { in: string } };
+  plate: StudyPlate;
 }
 // The supplied book prepares these indexes before it mounts the reader.
 interface Book {
   main: HTMLElement;
   nodes: Map<string, BookNode>;
-  fields: { name: string; plates: { in: string }[] }[];
-  diagram: { fields: Record<string, { hero: string; name: string; say: string }> };
-  maps: { id: string; name: string; ids: string[]; drawn: boolean }[];
+  fields: {
+    name: string;
+    plates: { id: string; in: string; name: string; needs: Record<string, string> }[];
+  }[];
+  diagram: {
+    things: Record<string, { field: string; on?: number[] }>;
+    points: Record<string, { field: string }>;
+    sheets: { id: string; when: string; what: string; say: string }[];
+    fields: Record<string, { hero: string; name: string; say: string }>;
+  };
+  maps: StudyPlate[];
   store: {
     state(id: string): string;
     last(): string | null;
@@ -41,7 +60,7 @@ interface Book {
   notes(id: string): HTMLElement;
   find: { isOpen: boolean; open(): void; close(): void };
   navOn(view: string): void;
-  byId: Map<string, { name: string }>;
+  byId: Map<string, { name: string; in: string }>;
 }
 
 declare global {
@@ -182,6 +201,7 @@ const makeOmniaReader = function createReader({
     save();
     if (current === 'my-path') pathPage();
     refresh();
+    if (lessons.has(current) || current.startsWith('plate-')) locate(current);
   }
   // Preserve the requested order when possible. Insert dependencies before their
   // first use and visit a shared dependency just once, even across several goals.
@@ -210,6 +230,8 @@ const makeOmniaReader = function createReader({
     ['How do we read the past?', ['first-layers', 'first-ancestry', 'first-grouping', 'first-phrases']],
   ];
   function pathPage() {
+    const showMap = main.querySelector<HTMLDetailsElement>('.lr-compass')?.open;
+    const visited = new Set(path.map(fieldFor));
     const filled = withFoundations(path);
     const next = path.find((id) => !complete(id));
     const insert = filled.length - path.length;
@@ -222,6 +244,13 @@ const makeOmniaReader = function createReader({
    <div class="lr-tools">${path.length ? btn('clear', 'Clear path') : ''} ${undo ? btn('undo', 'Undo') : ''}
    ${link('ideas', 'Browse first ideas')} ${link('plate-geometry', 'Geometry map')}</div>
    ${outOfOrder ? `<aside class="lr-hint">Some steps assume earlier ideas. ${btn('fill', insert ? `Add ${insert} missing ${insert === 1 ? 'foundation' : 'foundations'} in order` : 'Put foundations first')}</aside>` : ''}
+   ${
+     visited.size > 1
+       ? `<details class="lr-compass" ${showMap ? 'open' : ''}><summary>See my path across ${visited.size} fields</summary>
+     <p class="lr-fine">Each number is the first step in that field. Choose a landmark to explore nearby subjects.</p>
+     ${worldPicture(fieldFor(resume ?? ''), false)}</details>`
+       : ''
+   }
    <ol class="lr-path">${path
      .map(
        (id, i) => `<li data-step="${id}">
@@ -356,39 +385,169 @@ const makeOmniaReader = function createReader({
        </g>
      </svg></a>`;
   }
-  function compact(key: string) {
-    const x = byField.get(key);
-    if (!x) return '';
-    return `<span class="lr-compact">${link(x.id, `Try · ${x.title}`)}${key === 'mathematics' ? link('plate-geometry', 'Geometry map') : ''} ${link('map', 'All fields')}</span>`;
+  // A place can be opened from the atlas, an outline or a deeply linked lesson.
+  // Resolve the book's identifiers, never the wording of a heading.
+  const areas = core.map((item) => ({
+    ...must(window.omniaPlaces[item.key], item.key),
+    key: item.key,
+    name: must(diagram.fields[item.key], item.key).name,
+    since: Math.max(
+      0,
+      ...Object.values(diagram.things)
+        .filter((t) => t.field === item.key)
+        .map((t) => t.on?.[0] ?? 0),
+    ),
+    related: item.related.map(
+      (id) =>
+        must(
+          core.find((x) => x.id === id),
+          id,
+        ).key,
+    ),
+  }));
+  const fieldFor = (id: string) => {
+    const item = lessons.get(id);
+    return item ? ('key' in item ? item.key : item.plate.subject.in) : '';
+  };
+  function worldPicture(here: string, mini = true, era = 0) {
+    return window.omniaAtlas({ fields: areas, here, mini, era, stops: path.map(fieldFor) });
   }
-  // The leaf belongs to the drawing's own shadow tree, including its responsive fit.
-  function intro(figure: (name: string, size: string, leads: boolean) => string) {
-    const { id, back: again } = first(),
-      lesson = must(lessons.get(id), id);
-    const key = 'key' in lesson ? lesson.key : lesson.plate.subject.in;
-    return [
-      (id === 'first-winding' ? loops() : figure(must(diagram.fields[key], key).hero, 'big', true)) +
-        `<p class="lead">${again ? 'Continue reading' : 'First idea'} · ${esc(nameOf(id))}</p><h2>${link(id)}</h2>
-   <p class="tell">${esc('short' in lesson ? (lesson.question ?? lesson.short) : lesson.question)}</p>`,
-      `<h3>Go deeper</h3><ol class="toc">${[
-        ['plate-geometry', 'Geometry & topology', '26 ideas'],
-        ['ideas', 'First ideas', '14 fields'],
-        ['plates', 'Subject index', '116 subjects'],
-        ['my-path', 'My path', path.length ? `${path.length} steps` : 'Create →'],
-      ]
-        .map(([to, t, v]) => `<li><a href="#${to}"><span>${t}</span></a><i></i><b>${v}</b></li>`)
-        .join('')}</ol>`,
-    ];
+  function subjectLink(id: string) {
+    const firstMap = maps.find((m) => m.drawn && m.subject.id === id);
+    return firstMap ? `#plate-${firstMap.id}` : `#plates--${id}`;
   }
-  function leaf(next: { kind: string; field?: string; id?: string }, parts: string[]) {
-    if (!['inside', 'field', 'plate'].includes(next.kind)) return parts;
-    const key = next.kind === 'plate' ? next.field : next.id;
-    if (!key) return parts;
-    const x = byField.get(key);
-    if (!x) return parts;
-    const deep = key === 'mathematics' ? `<p>${link('plate-geometry', 'Geometry & topology →')}</p>` : '';
-    parts[1] = `<p class="lr-leaf"><mark>${link(x.id, `Try · ${x.title}`)}</mark></p>${deep}${parts[1]}`;
-    return parts;
+  function district(key: string, currentId: string) {
+    const item = must(byField.get(key), key);
+    const first = { id: item.id, title: item.title, href: `#${item.id}`, subject: item.subject };
+    const { color, name } = must(
+      areas.find((a) => a.key === key),
+      key,
+    );
+    const subjects = must(
+      fields.find((f) => f.plates[0]?.in === key),
+      key,
+    ).plates.map((p) => ({
+      id: p.id,
+      title: p.name,
+      href: subjectLink(p.id),
+      needs: Object.keys(p.needs),
+      live: maps.some((m) => m.drawn && m.subject.id === p.id),
+    }));
+    const chart = window.omniaField({ key, name, color, subjects, first, current: currentId });
+    const places = [first, ...subjects];
+    const around = chart.points.map((p) => ({
+      ...must(
+        places.find((x) => x.id === p.id),
+        p.id,
+      ),
+      ...p,
+      kind:
+        p.id === item.id
+          ? 'First idea'
+          : subjects.find((x) => x.id === p.id)?.live
+            ? 'Lesson map'
+            : 'Outline',
+    }));
+    return { ...chart, around };
+  }
+  function atlas(sub?: string | null) {
+    const id = sub ?? '';
+    const key = byField.has(id) ? id : (diagram.points[id]?.field ?? byId.get(id)?.in ?? '');
+    const recent = first();
+    const here = recent.back ? fieldFor(recent.id) : '';
+    return window.omniaChart({
+      main,
+      key,
+      here,
+      areas,
+      sheets: diagram.sheets,
+      route: path.map(fieldFor),
+      question: (k: string) => must(byField.get(k), k),
+      entry: { ...recent, name: nameOf(recent.id), question: lessons.get(recent.id)?.question ?? '' },
+      subjectCount: byId.size,
+      picture: worldPicture,
+      modules: (place: string) =>
+        fields
+          .flatMap((f) => f.plates)
+          .filter((p) => p.in === place)
+          .flatMap((p) => {
+            const list = maps.filter((m) => m.drawn && m.subject.id === p.id);
+            return list.length
+              ? [
+                  {
+                    id: list.length === 1 ? subjectLink(p.id).slice(1) : `plates--${p.id}`,
+                    name: p.name,
+                    count: list.reduce((sum, m) => sum + m.ids.length, 0),
+                  },
+                ]
+              : [];
+          }),
+      detail: (k: string) =>
+        district(
+          k,
+          fieldFor(recent.id) === k && recent.back
+            ? (nodes.get(recent.id)?.plate.subject.id ?? recent.id)
+            : '',
+        ).html,
+      count: (k: string) => fields.find((f) => f.plates[0]?.in === k)?.plates.length ?? 0,
+      link,
+      loops,
+      esc,
+      go,
+    });
+  }
+
+  let clearLocator: (() => void) | undefined;
+  function unplace() {
+    clearLocator?.();
+    clearLocator = undefined;
+  }
+  function locate(view: string, sub?: string | null) {
+    unplace();
+    const idea = lessons.get(view);
+    const module = nodes.get(view)?.plate ?? maps.find((m) => `plate-${m.id}` === view);
+    const subject =
+      module?.subject.id ?? (idea && 'subject' in idea ? idea.subject : view === 'plates' ? sub : null);
+    if (!subject) return;
+    const detail = byId.get(subject);
+    if (!detail) return;
+    const field = detail.in;
+    const area = must(
+      areas.find((a) => a.key === field),
+      field,
+    );
+    const node = idea ? view : module?.drawn ? '' : subject;
+    const local = module?.drawn
+      ? {
+          around: module.ids.map((id) => ({
+            id,
+            title: title(id),
+            href: `#${id}`,
+            kind: 'Lesson',
+            ...module.nodes?.[id],
+          })),
+          edges: (module.edges ?? []).map((edge): [string, string] => [edge.from, edge.to]),
+          width: module.w ?? 1000,
+          height: module.h ?? 610,
+        }
+      : district(field, node);
+    clearLocator = window.omniaLocator({
+      main,
+      view,
+      field,
+      fieldName: area.name,
+      color: area.color,
+      subject,
+      subjectName: detail.name,
+      title: idea?.title ?? module?.name ?? detail.name,
+      moduleId: module?.id ?? '',
+      moduleName: module?.name ?? '',
+      node,
+      mini: () => worldPicture(field),
+      overview: () => worldPicture(field, false),
+      ...local,
+      steps: path.map((id) => (module?.drawn ? id : (nodes.get(id)?.plate.subject.id ?? id))),
+    });
   }
 
   function candidates(view: PickedView) {
@@ -506,6 +665,15 @@ const makeOmniaReader = function createReader({
       document.dispatchEvent(new Event('visibilitychange'));
       if (data.visible) window.dispatchEvent(new Event('resize'));
     }
+    const dialog = document.querySelector<HTMLDialogElement>('dialog.om-locate[open], dialog.ka-guide[open]');
+    if (dialog && (data.type === 'omnia:find' || data.type === 'omnia:back')) {
+      dialog.close();
+      if (data.type === 'omnia:back') return;
+    }
+    if (data.type === 'omnia:back' && current === 'map' && main.querySelector('.ka-past')) {
+      main.querySelector<HTMLButtonElement>('.ka-now')?.click();
+      return;
+    }
     if (data.type === 'omnia:back') {
       if (find.isOpen) find.close();
       else if (back.length) go(must(back.at(-1), 'previous page'));
@@ -515,6 +683,7 @@ const makeOmniaReader = function createReader({
   document.addEventListener('keydown', (event) => {
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
       event.preventDefault();
+      document.querySelector<HTMLDialogElement>('dialog.om-locate[open], dialog.ka-guide[open]')?.close();
       if (!find.isOpen) find.open();
     }
   });
@@ -582,10 +751,10 @@ const makeOmniaReader = function createReader({
     ready,
     arrive,
     enhance,
-    leaf,
-    intro,
-    compact,
-    start: first,
+    atlas,
+    locate,
+    unplace,
+    worldPicture,
     searching(open: boolean) {
       send('page', { title: pageTitle, canBack: open || back.length > 0 });
     },

@@ -11,6 +11,98 @@ const folder = process.argv[2];
 if (!folder || !existsSync(join(folder, 'tile/index.html')))
   throw new Error('Give the folder of an assembled learning edition containing tile/index.html.');
 
+async function atlas(page: Page) {
+  const chart = page.locator('.ka-stage');
+  const fields = chart.locator('.ka-land');
+  await fields.first().waitFor();
+  const all = await fields.evaluateAll((items) => items.map((el) => el.getAttribute('data-field')));
+  assert.equal(new Set(all).size, 14);
+  const stamp = await chart.locator('image').getAttribute('href');
+  assert.ok(stamp);
+  const time = page.locator('[data-era]');
+  assert.equal(await time.count(), 10);
+  let previous = 0;
+  for (let i = 9; i > 0; i--) {
+    await page.locator(`[data-era="${i}"]`).click();
+    const visible = await fields.count();
+    assert.ok(visible >= previous && visible <= 14);
+    previous = visible;
+    assert.equal(await page.locator('.studies .omnia-era').count(), 1);
+  }
+  await page.locator('.ka-now').click();
+  await page.locator('.ka-play').click();
+  assert.equal(await page.locator('[data-era="9"]').getAttribute('aria-pressed'), 'true');
+  await page.locator('.ka-play').click();
+  await page.locator('.ka-now').click();
+  const subjects = new Set<string>();
+  for (const key of all) {
+    const place = chart.locator(`[data-field="${key}"]`);
+    await place.focus();
+    assert.match(await page.locator('.ka-caption').innerText(), /subjects/);
+    await place.press('Enter');
+    await chart.locator('.kf-node').first().waitFor();
+    assert.equal(await page.locator('.ka-inset image').getAttribute('href'), stamp);
+    const links = await chart
+      .locator('.kf-node:not(.kf-first)')
+      .evaluateAll((nodes) => nodes.map((a) => a.getAttribute('href')));
+    for (const href of links) {
+      assert.ok(href && /^#(plates--|plate-)/.test(href));
+      subjects.add(href);
+    }
+    await page.locator('.ka-caption a').click();
+    await fields.first().waitFor();
+  }
+  assert.equal(subjects.size, 116);
+  assert.ok(subjects.has('#plate-geometry') && subjects.has('#plate-integral'));
+  await chart.locator('[data-field="mathematics"]').click();
+  await chart.locator('.kf-first').click();
+  const input = page.locator('#first-demo input[type=range]').first();
+  await input.press('End');
+  const radius = await input.inputValue();
+  const note = page.locator('#note-first-winding');
+  await note.fill('A thought in progress');
+  const top = await page.evaluate(() => scrollY);
+  const inspect = page.locator('.om-open:visible, .om-dock:visible').first();
+  await inspect.click();
+  const dialog = page.locator('dialog.om-locate[open]');
+  await dialog.waitFor();
+  assert.equal(await dialog.locator('.ka-land[aria-current]').getAttribute('data-field'), 'mathematics');
+  assert.equal(await dialog.locator('.om-stops [aria-current]').getAttribute('data-stop'), 'first-winding');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => scrollY), top);
+  assert.equal(await input.inputValue(), radius);
+  assert.equal(await note.inputValue(), 'A thought in progress');
+  await inspect.click();
+  await dialog.locator('[data-field="life"]').click();
+  await chart.locator('.kf-first[href="#first-ancestry"]').waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await chart.locator('.kf-first').click();
+  await page.locator('.om-dock').click();
+  await dialog.locator('[data-field="physics"]').click();
+  await chart.locator('.kf-live').click();
+  await page.locator('.pl-page').waitFor();
+  assert.ok(page.url().endsWith('#plate-integral'));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 1370, height: 880 });
+  await page.locator('[data-nav=map]').click();
+  await fields.first().waitFor();
+  console.log(
+    'Ten time sheets, fourteen field maps, 116 subjects, desktop and phone locators, notes and experiment state passed.',
+  );
+}
+
+async function checkLocator(page: Page, id: string) {
+  const opener = page.locator('.om-open:visible,.om-dock:visible').first();
+  await opener.click();
+  const panel = page.locator('.om-locate[open]');
+  assert.equal(await panel.locator('.om-stops [aria-current]').getAttribute('data-stop'), id);
+  assert.equal(await panel.locator('.om-stops [data-stop]').count(), 26);
+  assert.match(await panel.locator('.om-stops [aria-current] .om-saved').innerText(), /Step/);
+  await panel.locator('.om-close').click();
+  await panel.waitFor({ state: 'detached' });
+}
+
 async function firstIdeas(page: Page) {
   await page.locator('[data-nav="ideas"]').click();
   const entries = page.locator('.lr-entry a[href^="#first-"]');
@@ -78,6 +170,7 @@ async function geometry(page: Page) {
   await choose.click();
   await page.locator('.pl-page .node[data-id="homology"]').first().click();
   await page.locator('[data-add=homology]').click();
+  await checkLocator(page, 'homology');
   const added = new Set([
     'homology',
     'riemannian',
@@ -130,6 +223,33 @@ async function followPath(page: Page) {
   await page.locator('[data-add=invariants]').waitFor();
   await page.keyboard.press('[');
   await page.locator('[data-add=topological-spaces]').waitFor();
+  // A personal path can cross fields. Editing its order should redraw the
+  // projection without closing the reader's route or changing lesson state.
+  await page.locator('[data-nav=my-path]').click();
+  await page.locator('[data-learn=theme-1]').click();
+  const compass = page.locator('.lr-compass');
+  await compass.locator('summary').click();
+  const journey = compass.locator('.ka-journey');
+  const before = await journey.getAttribute('d');
+  assert.ok(before);
+  await page.locator('[data-step=first-perspective] [data-learn=up]').click();
+  await journey.waitFor();
+  assert.notEqual(await journey.getAttribute('d'), before);
+  await page.locator('[data-nav=map]').click();
+  await page.locator('.ka-stage .ka-journey').waitFor();
+  await page.locator('.ka-land[data-field=mathematics]').click();
+  await page.locator('.kf-node[href="#plates--algebra"]').click();
+  await page.locator('.om-dock').waitFor();
+  await page.keyboard.press('m');
+  const position = page.locator('.om-locate[open]');
+  assert.equal(await position.locator('.om-stops [aria-current]').getAttribute('data-stop'), 'algebra');
+  await position.locator('.om-stops [data-stop=geometry]').click();
+  await page.locator('.pl-page .node[data-id=homology]').first().click();
+  await page.locator('[data-add=homology]').waitFor();
+  await checkLocator(page, 'homology');
+  console.log(
+    'Reordered a path across fields and navigated from a subject outline through its locator to a lesson.',
+  );
   console.log('Reordering, undo, prerequisites, saved notes, progress, reload and path navigation passed.');
 }
 
@@ -180,6 +300,7 @@ try {
     });
     page.setDefaultTimeout(12000);
     await page.goto(`${server.address}tile/index.html`);
+    await atlas(page);
     await firstIdeas(page);
     await geometry(page);
     await followPath(page);

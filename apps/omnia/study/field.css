@@ -1,0 +1,185 @@
+/* The same anchors sit on the wide sheet and its narrow setting. */
+.ka-field {
+  container: study / inline-size;
+}
+.kf-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1000 / 610;
+  --pigment: color-mix(in srgb, var(--field), var(--ink) 17%);
+  --rubric: #a1401c;
+  --mark: clamp(27px, 4.6cqw, 48px);
+  --type: clamp(12.5px, 2.18cqw, 1.35rem);
+}
+:root[data-surface="board"] .kf-map {
+  --pigment: color-mix(in srgb, var(--field), var(--ink) 63%);
+  --rubric: #ffbe85;
+}
+.kf-map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.kf-tall {
+  display: none;
+}
+.kf-hills {
+  fill: var(--field);
+  fill-opacity: 0.027;
+  stroke: var(--pigment);
+  stroke-width: 0.94;
+  fill-rule: evenodd;
+  stroke-linejoin: round;
+}
+.kf-trail {
+  fill: none;
+  stroke: var(--route, var(--pigment));
+  stroke-width: var(--width, 1.65);
+  stroke-linecap: round;
+}
+.kf-first path,
+.kf-outline path + path {
+  fill: var(--pin);
+}
+.kf-trail path:first-child {
+  stroke: var(--paper);
+  stroke-width: 6;
+  opacity: 0.82;
+}
+.kf-trail path:last-child {
+  stroke-dasharray: var(--dash, 2 5);
+}
+.kf-map:has(.kf-node:is(:hover, :focus-visible)) .kf-trail {
+  opacity: 0.42;
+}
+.kf-start path:last-child {
+  stroke: var(--rubric);
+  stroke-width: 2.5;
+  stroke-dasharray: 8 5;
+}
+.kf-node {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  transform: translate(-50%, calc(var(--mark) * -0.5));
+  width: max-content;
+  max-width: 21%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  color: var(--ink);
+  text-decoration: none;
+  font: 500 var(--type) / 1.09 var(--f-body);
+  text-wrap: balance;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.13em var(--paper);
+  text-shadow:
+    0 0 4px var(--paper),
+    0 0 6px var(--paper),
+    0 0 6px var(--paper);
+  --pin: var(--pigment);
+}
+.kf-node svg {
+  display: block;
+  width: var(--mark);
+  height: var(--mark);
+  padding: 0;
+  background: radial-gradient(closest-side, var(--paper) 67%, transparent);
+  fill: var(--paper);
+  stroke: var(--pin);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kf-outline svg {
+  transform: scale(0.74);
+}
+.kf-first {
+  --pin: var(--rubric);
+}
+.kf-live,
+.kf-first {
+  color: var(--pin);
+  font-weight: 700;
+}
+.kf-node small {
+  font: 700 max(9px, 0.54em) / 1 var(--controls);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--pin);
+  margin: 0 0 0.5em;
+}
+.kf-node:is(:hover, :focus-visible, [aria-current]) {
+  color: var(--pin);
+  z-index: 1;
+}
+.kf-node:is(:hover, :focus-visible, [aria-current]) span {
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.16em;
+}
+.kf-node:focus-visible {
+  outline: 2px solid var(--pin);
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kf-trail {
+    transition:
+      opacity 180ms ease,
+      stroke 180ms ease;
+  }
+  .kf-node svg {
+    transition:
+      scale 180ms ease-out,
+      translate 180ms ease-out;
+  }
+  .kf-node:is(:hover, :focus-visible) svg {
+    scale: 1.18;
+    translate: 0 -3px;
+  }
+  .kf-start path:last-child {
+    animation: kf-ink 4s linear 2;
+  }
+}
+@keyframes kf-ink {
+  to {
+    stroke-dashoffset: -52;
+  }
+}
+@container study (width < 560px) {
+  .kf-map {
+    --type: clamp(13px, 4.45cqw, 1.15rem);
+    --mark: clamp(26px, 9.5cqw, 40px);
+    height: calc(var(--rows) * clamp(86px, 26cqw, 110px));
+    aspect-ratio: auto;
+  }
+  .kf-wide {
+    display: none;
+  }
+  .kf-tall {
+    display: block;
+  }
+  .kf-hills {
+    stroke-width: 1.55;
+  }
+  .kf-trail {
+    stroke-width: calc(var(--width, 1.7) * 2);
+  }
+  .kf-start path:last-child {
+    stroke-width: 4;
+  }
+  .kf-trail path:first-child {
+    stroke-width: 11;
+  }
+  .kf-node {
+    left: var(--mx);
+    top: var(--my);
+    max-width: 42%;
+  }
+  .kf-first {
+    max-width: 85%;
+  }
+}

@@ -10,6 +10,21 @@ In **My path** you can move or remove steps, undo the last edit and add any miss
 
 Use **First ideas** for one illustrated question from each of the fourteen fields. Every question has an experiment, feedback, further reading and three connections. The 116 subjects in the index describe a wider course of study. Two subjects have detailed lesson maps in this edition. Geometry and topology has 26 lessons. Field theory has 30. An outline or a reading list is not counted as a lesson.
 
+## One geography at every depth
+
+The map inside Learn is independent of the Earth view. Hover over a landmark or focus it with the keyboard to follow links between questions. Open a field to see its subjects. The flag opens an experiment, a book opens a lesson map and a diamond opens a reading outline. Use **All fields** to step back. The number beside a field on a personal route is the first step in that field. If the path crosses fields, expand the map in **My path** to see it change as you reorder the steps.
+
+In a lesson, select the world miniature in the margin or in the bar. The same landmark is pinned alongside a local graph and a list of destinations. The gold dot is the current stop. **Escape** closes the overlay and leaves the page, scroll position and draft in place. Choosing a different destination opens that page. The native detailed module map is still available from the local graph on a deep lesson.
+
+### Extending the map
+
+- The [relief builder](../../tools/build/learning/relief.ts) publishes one set of field coordinates in a 1000 by 610 plane along with a shaded background. WebP is used when the optional cwebp command is installed. Otherwise the build embeds a lossless PNG in the same local edition. The shape and area of a region give it an identity. Its area says nothing about the extent or importance of the field.
+- The [atlas renderer](../../apps/omnia/study/atlas.ts) draws the same projection at three sizes. Keep the field keys stable. For a new field give it a permanent location and an engraved landmark. Register its question and links in the [first ideas](../../apps/omnia/study/domains.ts). Related questions describe possible journeys. Only the book's prerequisites can add missing foundations.
+- The [front page](../../apps/omnia/study/chart.ts) uses the ten time sheets of the supplied edition. Each field first appears with its earliest example in that edition. The [animated scenes](../../apps/omnia/study/era.ts) are illustrative reconstructions. These dates describe selected phenomena and do not date disciplines. User playback pauses while the Tile is hidden. Reduced motion keeps each scene legible at rest.
+- The [field maps](../../apps/omnia/study/field.ts) take the names and prerequisite edges from the subject index. Assign a new subject an unused position on its field. The small screen layout arranges the same destinations in two columns. The wider atlas retains its projection at every width. The [reader](../../apps/omnia/study/reader.ts) resolves field, subject, module and lesson identifiers for the [locator](../../apps/omnia/study/locator.ts). A deep lesson uses the module's own coordinates and dependencies.
+- Check direct addresses, search, Back, the overlay, a cross-field route and phone widths after an edit. The assembled check exercises the genuine interfaces of the local edition. It needs the reviewed source archive and a compatible world build.
+
+
 ## The connection to the world
 
 - In the learning edition the top bar keeps Home, Learn and Search. Pages holds Library, Views and the open work. A direct learning link starts expanded. Restore shows the world beside the lesson, or above it on a phone. A visitor's explicit placement is remembered.
