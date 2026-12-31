@@ -9,3 +9,5 @@ The compact Tile scrolls sideways. Expanding it reveals additional rows of the s
 The twelve illustrations in `apps/omnia/places.webp` were generated for navigation. They are artistic interpretations of subjects, independent of the rendered world. Home matches by ID and draws its existing miniatures until the sheet loads or whenever the subject has no matching image. No changes to world data, renderer, lessons or reference photographs.
 
 The browser checks exercise a narrow toolbar with several open tabs and keyboard travel between rows without changing the view. The small landscape check caught an overlong ruler. The ruler now reserves space for the heading. Manual checks included touch scrolling, both scale switches, previewing a stop and opening several pages.
+
+The broader browser run caught an unscoped theme selector that made the separate Journey menu intercept clicks. Scoping the Tile rule to its options panel restored all six Journey checks. The brightness check for the second test world timed out and passed on a separate run after removing the backdrop filter from the minimised Tile. This check has also varied between earlier runs. No threshold changed.
