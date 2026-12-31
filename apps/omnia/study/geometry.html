@@ -1,0 +1,232 @@
+<template id="node-homology">
+<section>
+<h2>Can a loop be filled?</h2>
+<p>Tie five pieces of string into two triangles with a shared side. Walk around either triangle. You come back to your starting point. Now stretch fabric across just the left triangle. The walk still closes, but it has become the rim of something in the space. This distinction between a <em>cycle</em> and a <em>boundary</em> is what homology records.</p>
+<figure class="sim" data-sim="tile-homology">
+<figcaption>Slide from no faces to two. All five edges stay in place. Predict when the outer diamond becomes a boundary. Look at the shared edge when both faces are present.</figcaption>
+</figure>
+</section>
+<section>
+<h2>Accounting for the edges</h2>
+<p>Start with an oriented triangulation of a disc. A chain is a formal sum of pieces with integer coefficients. Reversing an orientation negates that piece. The boundary map lowers dimension by one.</p>
+<p>$$\partial[AB]=B-A,\quad \partial[ABC]=[AB]+[BC]+[CA].$$</p>
+<p>Take the boundary again. Each vertex enters once with each sign, so $\partial^2=0$. This holds in all dimensions. Boundaries therefore belong to the cycles, and we can identify cycles whose difference is a boundary.</p>
+<p>$$H_k=\ker\partial_k\,/\,\operatorname{im}\partial_{k+1}.$$</p>
+<p>In the figure, the two triangular walks generate all cycles. Attach one face and its walk becomes zero in $H_1$. Attach both and add their boundaries oriented counterclockwise. The shared edge cancels, leaving the diamond. With $f$ faces the number of independent free loop classes is $\beta_1=2-f$. Cutting the same surface into smaller triangles leaves its homology unchanged.</p>
+</section>
+<section>
+<h2>What a count can miss</h2>
+<p>The circle has one free loop class. A sphere has none, but its entire oriented surface generates $H_2$. On a torus the two basic directions both survive and the surface also gives a class. The alternating sum $\chi=\beta_0-\beta_1+\beta_2$ gives $0,2,0$ respectively. This is the same <a href="#invariants">Euler characteristic</a> obtained from the cells.</p>
+<p>A single disc with opposite boundary points identified gives the real projective plane. Its rim travels twice round the single edge of a cell model. Thus $2a$ bounds while $a$ survives, giving $H_1=\mathbb Z/2$. The Klein bottle has a second independent edge and a face word $aba^{-1}b$. Its boundary is $2b$, giving $\mathbb Z\oplus\mathbb Z/2$. Betti numbers miss these finite-order classes. And because chains add commutatively, $H_1$ forgets the order of loops that <a href="#homotopy">homotopy</a> can still distinguish.</p>
+<p>For the cell calculations see <a href="https://pi.math.cornell.edu/~hatcher/AT/ATchapters.html" target="_blank" rel="noopener noreferrer">Allen Hatcher, Algebraic Topology, Chapter 2</a>.</p>
+</section>
+<div class="quiz">
+<div class="q" data-type="mc"><p class="stem">With just the left face filled, which loop represents the same class as the right triangle, both oriented counterclockwise?</p><ul>
+<li>The left triangle.<span class="why">That walk alone bounds the filled face.</span></li>
+<li data-correct>The outer diamond.<span class="why">Subtract the right triangle. The remainder is the boundary of the left face.</span></li>
+<li>The constant loop.<span class="why">That represents zero. The right hole remains.</span></li></ul></div>
+<div class="q" data-type="num" data-answer="3" data-tol="0"><p class="stem">A connected graph has 6 vertices, 8 edges and no faces. Find its first Betti number.</p><div class="why"><p>$6-8=1-\beta_1$. Five edges connect the vertices in a tree, leaving three independent cycles.</p></div></div>
+<div class="q" data-type="reveal"><p class="stem">Subdivide one edge by adding a midpoint. What changes?</p><div class="hint"><p>Compare the two cell counts.</p></div><div class="answer"><p>One extra vertex and one extra edge cancel in $\chi$. Every cycle using that edge follows both halves, so no new loop class appears.</p></div></div>
+</div>
+</template>
+
+<template id="node-riemannian">
+<section>
+<h2>Which route is shorter?</h2>
+<p>Two ports lie at the same northern latitude. Sailing due east sounds direct. Yet a great circle between the ports bends towards the pole on a map. How could that be a straighter journey?</p>
+<figure class="sim" data-sim="tile-riemannian">
+<figcaption>The dashed line follows the latitude. The solid line follows a great circle. Choose a wide longitude gap, then move both ports to the equator. Lengths use the sphere radius $R$ as a unit. This model leaves out currents, terrain and the flattening of Earth.</figcaption>
+</figure>
+</section>
+<section>
+<h2>A ruler at each point</h2>
+<p>A Riemannian metric assigns a smoothly varying positive inner product to the <a href="#tangent-vectors">tangent space</a>. On a sphere of radius $R$ with latitude $\phi$ and longitude $\lambda$, the parallel has radius $R\cos\phi$. A small step therefore has squared length</p>
+<p>$$ds^2=R^2(d\phi^2+\cos^2\phi\,d\lambda^2).$$</p>
+<p>Integrate along the parallel to get $R\cos\phi\,\Delta\lambda$ for the positive longitude gap in radians. The shorter great-circle arc subtends an angle $\alpha$. Its chord has length $2R\sin(\alpha/2)$ and also $2R\cos\phi\sin(\Delta\lambda/2)$. Equate them to find the arc length $R\alpha$. A shorter route can include some northward travel because eastward steps cost less there.</p>
+</section>
+<section>
+<h2>Continuing straight</h2>
+<p>The Levi-Civita connection is the unique rule of covariant differentiation that preserves the metric and has zero torsion. Its coefficients in coordinates follow from those two conditions.</p>
+<p>$$\Gamma^k_{ij}=\tfrac12g^{k\ell}(\partial_i g_{j\ell}+\partial_j g_{i\ell}-\partial_\ell g_{ij}).$$</p>
+<p>A geodesic carries its velocity parallel to itself, $\nabla_{\dot\gamma}\dot\gamma=0$. For constant latitude the latitude equation contains $\Gamma^\phi_{\lambda\lambda}\dot\lambda^2=\sin\phi\cos\phi\,\dot\lambda^2$. Away from the equator and poles, a moving ship must steer to keep that latitude. Even a geodesic minimises distance only locally in general. Continuing past the antipode gives the longer arc.</p>
+</section>
+<section>
+<h2>Curvature without an outside</h2>
+<p>Compare two orders of differentiation. The difference $R(X,Y)Z=[\nabla_X,\nabla_Y]Z-\nabla_{[X,Y]}Z$ gives the curvature tensor. Tracing over one pair of indices gives Ricci curvature, and tracing again gives scalar curvature. On this round sphere the Gaussian curvature is $1/R^2$ and the scalar curvature is twice that. A traveller could detect curvature by <a href="#parallel-transport">transporting a vector around a triangle</a>.</p>
+<p>In general relativity the metric has Lorentzian signature, allowing nonzero lightlike vectors of zero squared length. The same connection formula applies. See <a href="https://www.damtp.cam.ac.uk/user/tong/gr/grhtml/S3.html" target="_blank" rel="noopener noreferrer">David Tong, Introducing Riemannian Geometry</a>.</p>
+</section>
+<div class="quiz">
+<div class="q" data-type="mc"><p class="stem">On the equator, why do the two routes coincide?</p><ul>
+<li data-correct>The equator lies in a plane through the centre.<span class="why">That is exactly the defining plane of a great circle.</span></li>
+<li>The sphere is flat there.<span class="why">Its curvature is constant at every point.</span></li>
+<li>Longitude costs zero there.<span class="why">The parallel radius reaches its maximum there.</span></li></ul></div>
+<div class="q" data-type="num" data-answer="5" data-tol="0.001"><p class="stem">At latitude $60^\circ$ on a sphere of radius 10, how far is one radian along the parallel?</p><div class="why"><p>$10\cos(60^\circ)=5$.</p></div></div>
+<div class="q" data-type="reveal"><p class="stem">Double the sphere radius. What changes in the savings?</p><div class="answer"><p>Each length and their difference double. Their ratio is unchanged. Curvature falls to one quarter.</p></div></div>
+</div>
+</template>
+
+<template id="node-representations">
+<section>
+<h2>What does a rotation act on?</h2>
+<p>A rotation can move an arrow, a tensor or a quantum state. Each keeps its own rules for translating a group element $g$ into an invertible linear map $\rho(g)$. A <em>representation</em> respects composition, $\rho(gh)=\rho(g)\rho(h)$. Differentiating gives a representation of the <a href="#lie-groups">Lie algebra</a> that preserves brackets.</p>
+<p>Call a representation irreducible if its only invariant subspaces are zero and the whole space. In finite dimensions a unitary action also preserves the perpendicular complement of any invariant subspace. This lets us split it into irreducible pieces.</p>
+<figure class="sim" data-sim="tile-representations">
+<figcaption>Choose a spin, then raise or lower the highlighted state. The numbers are the coefficients multiplying the next normalised state. Try reaching a weight of zero for spin $3/2$, then for spin $2$.</figcaption>
+</figure>
+</section>
+<section>
+<h2>Why the ladder ends</h2>
+<p>For $SU(2)$ use Hermitian generators with $\hbar=1$ and $[J_x,J_y]=iJ_z$, cyclically. Set $J_\pm=J_x\pm iJ_y$. Since $[J_z,J_\pm]=\pm J_\pm$, a nonzero result of applying $J_\pm$ shifts the eigenvalue $m$ of $J_z$ by one. The Casimir $J^2=J_x^2+J_y^2+J_z^2$ commutes with all three. Schur's lemma makes it a scalar on each complex irreducible piece.</p>
+<p>Let $j$ be the largest weight. As $J_+$ kills the top state and $J_-J_+=J^2-J_z^2-J_z$, the scalar must be $j(j+1)$. Taking squared norms gives</p>
+<p>$$\|J_\pm|j,m\rangle\|^2=j(j+1)-m(m\pm1).$$</p>
+<p>The lowering norm vanishes at $-j$. There are $2j$ unit steps and $2j+1$ states. Thus $j$ can be a half integer. The <a href="#covering-groups">double cover</a> explains why only integral spins give ordinary representations of $SO(3)$.</p>
+</section>
+<section>
+<h2>From ladders to planes</h2>
+<p>Two spin-$1/2$ systems give four product states. Their total weights are $1,0,0,-1$. Lowering from the top accounts for a triplet. The remaining orthogonal combination at weight zero is a singlet. That is the decomposition $2\otimes2=3\oplus1$, where the numbers denote dimensions.</p>
+<p>For $SU(3)$ two commuting generators can be diagonalised together. The defining triplet gives three points in a plane. In the adjoint representation six nonzero weights form a hexagon and the centre has multiplicity two. Those six directions lead to <a href="#root-systems">roots and Dynkin diagrams</a>.</p>
+<p>Read further in <a href="https://www.math.columbia.edu/~woit/QMbook/qmbook-latest.pdf" target="_blank" rel="noopener noreferrer">Peter Woit, Quantum Theory, Groups and Representations</a> and <a href="https://ocw.mit.edu/courses/18-755-lie-groups-and-lie-algebras-ii-spring-2024/mit18_755_s24_lec_full.pdf" target="_blank" rel="noopener noreferrer">Pavel Etingof, Lie Groups and Lie Algebras</a>.</p>
+</section>
+<div class="quiz">
+<div class="q" data-type="mc"><p class="stem">What does raising the highest weight produce?</p><ul>
+<li>The same state.<span class="why">Every nonzero result would have weight $j+1$.</span></li>
+<li>A state of weight zero.<span class="why">A weight-zero state may itself have unit norm.</span></li>
+<li data-correct>The zero vector.<span class="why">The coefficient vanishes. No normalised state lies beyond the top.</span></li></ul></div>
+<div class="q" data-type="num" data-answer="6" data-tol="0"><p class="stem">How many states are in a spin-$5/2$ multiplet?</p><div class="why"><p>Five steps join the two ends, so there are six states.</p></div></div>
+<div class="q" data-type="reveal"><p class="stem">Find the raising coefficient from $m=0$ at spin 2.</p><div class="answer"><p>The squared norm is $2(2+1)=6$. The coefficient in the conventional phase choice is $\sqrt{6}$.</p></div></div>
+</div>
+</template>
+<template id="node-covering-groups">
+<section>
+<h2>How many turns bring you home?</h2>
+<p>Hold an arrow pointing east and rotate it once about the vertical. Its direction returns. Now track the very same motion with a second pointer that moves through half the angle. One turn takes that pointer to its opposite. This is a slice through the map from $SU(2)$ to $SO(3)$.</p>
+<figure class="sim" data-sim="tile-covering-groups">
+<figcaption>Compare zero, one and two turns. The right dial shows the coefficients of $I$ and $-i\sigma_z$ in the chosen lift starting at $I$. Starting at $-I$ gives the opposite point throughout.</figcaption>
+</figure>
+</section>
+<section>
+<h2>The map that forgets a sign</h2>
+<p>Encode a three-vector as the traceless Hermitian matrix $X=x\sigma_x+y\sigma_y+z\sigma_z$ using the Pauli matrices. Conjugating by $U\in SU(2)$ preserves this space and its squared length $\tfrac12\operatorname{tr}(X^2)$. The resulting orthogonal map preserves orientation by continuity from the identity.</p>
+<p>$$U_z(\theta)=\cos(\theta/2)I-i\sin(\theta/2)\sigma_z.$$</p>
+<p>The upper right entry of $X$ is $x-iy$. Conjugation multiplies it by $e^{-i\theta}$, exactly a rotation about $z$. The same construction with any unit axis reaches every rotation. Both $U$ and $-U$ give that rotation. A matrix commuting with all three Pauli matrices is scalar, and determinant one leaves precisely $\pm I$.</p>
+</section>
+<section>
+<h2>A loop that cannot shrink</h2>
+<p>Each $SU(2)$ matrix is specified by a pair of complex numbers of total squared magnitude one. That space is the simply connected three-sphere. A continuous deformation of a based loop downstairs keeps its lifted endpoint fixed because the two possible endpoints are isolated. The single turn finishes at $-I$, so it cannot deform to a constant loop. Two turns give a closed path upstairs, which can contract there. Thus $\pi_1(SO(3))=\mathbb Z/2$. Contracting a double turn requires leaving the fixed-axis family shown here.</p>
+<p>Quantum states are rays. An overall sign leaves a ray unchanged, while a relative sign between coherent paths can affect interference. That is why the <a href="#representations">half-integer representations</a> matter.</p>
+</section>
+<section>
+<h2>Including boosts</h2>
+<p>Add $tI$ to $X$. Its determinant becomes $t^2-x^2-y^2-z^2$. The action $X\mapsto AXA^\dagger$ for $A\in SL(2,\mathbb C)$ preserves this form and gives the double cover of the proper orthochronous Lorentz group. To make such lifts consistent across curved spaces continue to <a href="#spin-structures">spin structures</a>.</p>
+<p>See <a href="https://www.math.columbia.edu/~woit/QM/qmbook.pdf" target="_blank" rel="noopener noreferrer">Peter Woit, Quantum Theory, Groups and Representations, rotations and Chapter 41</a>.</p>
+</section>
+<div class="quiz">
+<div class="q" data-type="mc"><p class="stem">Why do opposite points upstairs give the same rotation?</p><ul>
+<li data-correct>Both signs cancel in $UXU^\dagger$.<span class="why">Changing the sign affects both matrix factors.</span></li>
+<li>Every rotation squares to the identity.<span class="why">Two quarter turns give a half turn.</span></li>
+<li>The lift has no sign.<span class="why">The lift keeps the sign. The projection forgets it.</span></li></ul></div>
+<div class="q" data-type="num" data-answer="270" data-tol="0"><p class="stem">How many degrees has the right pointer travelled after a $540^\circ$ rotation?</p><div class="why"><p>Divide by two to get $270^\circ$.</p></div></div>
+<div class="q" data-type="reveal"><p class="stem">Can three turns be contracted to a point in $SO(3)$?</p><div class="answer"><p>No. The lift ends at $(-I)^3=-I$, which differs from the start.</p></div></div>
+</div>
+</template>
+
+<template id="node-root-systems">
+<section>
+<h2>Which angles can a symmetry have?</h2>
+<p>A complicated matrix algebra can sometimes be recognised from a handful of arrows. In $\mathfrak{sl}_3(\mathbb C)$ take $H=\operatorname{diag}(h_1,h_2,h_3)$ with trace zero. Let $E_{ij}$ have a single one in the off-diagonal position $(i,j)$. Then</p>
+<p>$$[H,E_{ij}]=(h_i-h_j)E_{ij}.$$</p>
+<p>The diagonal matrices commute and form a Cartan subalgebra in this example. Each nonzero linear functional $H\mapsto h_i-h_j$ is a <em>root</em>. The six choices give the six arrows of $A_2$. They describe the <a href="#representations">weights</a> of the algebra acting on itself, with the zero weights left out.</p>
+<figure class="sim" data-sim="tile-root-systems">
+<figcaption>The bold arrows form a simple basis, with $\alpha$ first. Try all four systems. Rotate the picture and check which facts survive in the diagram. The arrow on a multiple bond points to the shorter root.</figcaption>
+</figure>
+</section>
+<section>
+<h2>From a reflection to a whole number</h2>
+<p>Choose a positive half of the roots by a generic dividing hyperplane. The positive roots that cannot be written as sums of two positive roots are simple. Every positive root is a nonnegative integer combination of them. In $A_2$ take $h_1-h_2$ and $h_2-h_3$. Adding them gives the third positive root.</p>
+<p>In the real span use the invariant Euclidean inner product. A reduced crystallographic root system is closed under reflection in the hyperplane perpendicular to any root. The reflection sends $\beta$ to $\beta-A_{12}\alpha$, where</p>
+<p>$$A_{12}=\frac{2(\alpha,\beta)}{(\alpha,\alpha)},\quad A_{12}A_{21}=4\cos^2\theta.$$</p>
+<p>The coefficients are integers by crystallographic integrality. For distinct simple roots the angle is at least $90^\circ$ and less than $180^\circ$. The product is therefore $0,1,2$ or $3$. This leaves angles $90^\circ,120^\circ,135^\circ,150^\circ$. In the perpendicular example the relative scale of the two separate components is free. We chose equal lengths.</p>
+</section>
+<section>
+<h2>Reading a diagram</h2>
+<p>Draw one node per simple root and as many bonds as the product above. For $B_2$, row one has off-diagonal entry $-2$ and row two $-1$. Their ratio says the second root has twice the squared length of the first. The reflections generate the Weyl group, recovering the rest of the roots from the simple ones.</p>
+<p>For a finite-dimensional complex Lie algebra, nondegeneracy of the Killing form $B(X,Y)=\operatorname{tr}(\operatorname{ad}_X\operatorname{ad}_Y)$ characterises semisimplicity. The connected diagrams classifying complex simple Lie algebras fall into the families $A,B,C,D$ and the exceptions $G_2,F_4,E_6,E_7,E_8$. A diagram alone leaves the <a href="#covering-groups">global form of the group</a> open.</p>
+<p>See <a href="https://ocw.mit.edu/courses/18-755-lie-groups-and-lie-algebras-ii-spring-2024/mit18_755_s24_lec_full.pdf#page=123" target="_blank" rel="noopener noreferrer">Pavel Etingof, Lie Groups and Lie Algebras, Lecture 23</a>.</p>
+</section>
+<div class="quiz">
+<div class="q" data-type="mc"><p class="stem">What can you infer from a single bond?</p><ul>
+<li>The roots are perpendicular.<span class="why">Then the product vanishes and there is no bond.</span></li>
+<li data-correct>The roots have equal length and meet at $120^\circ$.<span class="why">Both off-diagonal entries must be $-1$.</span></li>
+<li>The algebra has only two roots.<span class="why">The two nodes count simple roots. $A_2$ has six roots.</span></li></ul></div>
+<div class="q" data-type="num" data-answer="3" data-tol="0"><p class="stem">How many bonds correspond to $150^\circ$?</p><div class="why"><p>$4(-\sqrt{3}/2)^2=3$.</p></div></div>
+<div class="q" data-type="reveal"><p class="stem">Why does a product of four fail?</p><div class="answer"><p>It forces $|\cos\theta|=1$. Collinear vectors cannot be distinct members of a basis.</p></div></div>
+</div>
+</template>
+
+<template id="node-index-theorem">
+<section>
+<h2>Count what has no partner</h2>
+<p>Suppose a device reads three inputs and reports two outputs. The map $D_s(x,y,z)=(x,sy)$ is blind to the third input. At $s=0$ it loses the second input as well. But at exactly that point one output direction becomes unreachable. Which number stays fixed?</p>
+<figure class="sim" data-sim="tile-index-theorem">
+<figcaption>Each row gives an eigenvalue, with one dot per mode on each side. Repeated eigenvalues keep separate rows. A bar has length proportional to $e^{-t\lambda}$. Numbers below each column sum the weights. Increase heat time, then take $s$ all the way to zero. Compare the two totals.</figcaption>
+</figure>
+</section>
+<section>
+<h2>Cancellation at every temperature</h2>
+<p>The index is $\dim\ker D-\dim\ker D^\dagger$. For a matrix, the adjoint kernel is perpendicular to the image. Subtracting the two nullities cancels the rank and gives the difference of dimensions, here $3-2=1$.</p>
+<p>There is a deeper cancellation. If $D^\dagger Dv=\lambda v$ with $\lambda>0$, then $Dv\ne0$ and $DD^\dagger(Dv)=\lambda Dv$. The pairing is invertible on these eigenspaces using $D^\dagger/\lambda$. In the diagram the two lists are $(1,s^2,0)$ and $(1,s^2)$. Only unmatched zero modes survive subtraction.</p>
+<p>$$\operatorname{ind} D=\operatorname{Tr}(e^{-tD^\dagger D})-\operatorname{Tr}(e^{-tDD^\dagger}),\quad t>0.$$</p>
+</section>
+<section>
+<h2>From a matrix to a manifold</h2>
+<p>For a Fredholm operator the range is closed and the kernel and cokernel are finite dimensional. Its index is constant along continuous paths of Fredholm operators. For an elliptic differential operator on a closed manifold use suitable Sobolev spaces. Both ambient spaces can be infinite dimensional. Subtracting their dimensions would be meaningless.</p>
+<p>The heat traces above exist in this closed elliptic setting. Long heat time isolates zero modes. Short heat time probes local geometry. The Atiyah–Singer theorem identifies the analytical index with a topological one. For the positive chiral Dirac operator twisted by a complex bundle $E$ on a closed, even-dimensional <a href="#spin-structures">spin manifold</a> the formula reads</p>
+<p>$$\operatorname{ind} D_E^+=\int_M\widehat A(TM)\,\operatorname{ch}(E).$$</p>
+<p>Take the component of top degree of the product of <a href="#characteristic-classes">characteristic classes</a>. The finite model explains the cancellation. Identifying the local heat expression with these classes is the hard step of the proof.</p>
+</section>
+<section>
+<h2>Try the de Rham operator</h2>
+<p>Take $d+d^\dagger$ from even to odd forms. Hodge theory identifies its zero modes with even <a href="#de-rham">de Rham cohomology</a> and the adjoint zero modes with odd cohomology. Their difference is the Euler characteristic. On the round two-sphere a constant function and the area form contribute two modes, with none in degree one. Gauss–Bonnet gives the same answer, $(2\pi)^{-1}\int K\,dA=2$.</p>
+<p>See <a href="https://academicweb.nd.edu/~lnicolae/ind-thm.pdf" target="_blank" rel="noopener noreferrer">Liviu Nicolaescu, Notes on the Atiyah–Singer Index Theorem</a> and <a href="https://ckottke.ncf.edu/neu/7376_sp16/lacm.pdf#page=119" target="_blank" rel="noopener noreferrer">Chris Kottke, Linear Analysis on Manifolds</a>.</p>
+</section>
+<div class="quiz">
+<div class="q" data-type="mc"><p class="stem">What happens as the moving singular value reaches zero?</p><ul>
+<li>The index jumps by one.<span class="why">The adjoint gains a zero mode too.</span></li>
+<li data-correct>Both nullities grow together.<span class="why">The matched positive eigenvalues land at zero simultaneously.</span></li>
+<li>The device stops being Fredholm.<span class="why">Every matrix between finite-dimensional spaces is Fredholm.</span></li></ul></div>
+<div class="q" data-type="num" data-answer="-2" data-tol="0"><p class="stem">A matrix sends four inputs to six outputs and has rank three. What is its index?</p><div class="why"><p>The kernel dimension is one and the adjoint kernel dimension is three.</p></div></div>
+<div class="q" data-type="reveal"><p class="stem">Can equal heat traces imply that both kernels vanish?</p><div class="answer"><p>Equality alone gives equal dimensions. The zero map on a line has equal traces and two one-dimensional kernels.</p></div></div>
+</div>
+</template>
+<template id="node-spin-structures">
+<section>
+<h2>How does a spinor cross a seam?</h2>
+<p>Glue opposite edges of a square without twisting to obtain a flat torus. A vector in the constant coordinate frame comes back unchanged after a circuit. A spinor has a further choice. In that frame we may identify its values across each pair of edges with the same sign or with opposite signs.</p>
+<figure class="sim" data-sim="tile-spin-structures">
+<figcaption>The dot marks the start of a straight walk on the glued square. The arrows pair the edges. Start with one turn in each direction. Make both seams antiperiodic, then remove one turn. Track the returned sign of a parallel spinor.</figcaption>
+</figure>
+</section>
+<section>
+<h2>What must be lifted?</h2>
+<p>An oriented Riemannian manifold has an oriented orthonormal frame at each point, with all choices forming a <a href="#principal-bundles">principal bundle</a> for $SO(n)$. A spin structure is a principal $\operatorname{Spin}(n)$ bundle with a map to the frame bundle respecting the <a href="#covering-groups">double cover</a> of the rotation group on every fibre.</p>
+<p>On small overlapping coordinate patches choose lifts of the changes of frame. On a triple overlap the original transition maps multiply to the identity. Their lifts may multiply to $+1$ or $-1$. Changing one lift by a sign affects multiple overlaps at once. Can we simultaneously remove every discrepancy?</p>
+</section>
+<section>
+<h2>Obstruction and choice</h2>
+<p>The triple-overlap signs give the second Stiefel–Whitney class $w_2(TM)$ in $H^2(M;\mathbb Z/2)$. On an oriented manifold, a spin structure exists exactly when this class vanishes. Once one lift is fixed, alternatives up to isomorphism are parametrised by $H^1(M;\mathbb Z/2)$. There need be no preferred first choice.</p>
+<p>The flat torus has a global frame, so a lift exists. Its two independent directions each permit two signs, giving four structures. A path winding $(n,m)$ times acquires the factor $\epsilon_x^n\epsilon_y^m$. On a curved surface the spin connection can add its own holonomy. The figure deliberately isolates just the signs.</p>
+</section>
+<section>
+<h2>A consequence you can compute</h2>
+<p>For a circle of length $L$, take a mode $\psi(x)=e^{ikx}u$. Periodicity requires $e^{ikL}=1$, so $k=2\pi n/L$. Antiperiodicity requires $e^{ikL}=-1$, shifting the allowed values to $2\pi(n+1/2)/L$. A nonzero constant mode is possible only in the periodic case. On the flat torus both directions must permit it.</p>
+<p>In a local orthonormal frame the Dirac operator combines the spin covariant derivative and Clifford multiplication. The <a href="#index-theorem">index theorem</a> relates a difference of zero-mode counts to topology. See <a href="https://adebray.github.io/lecture_notes/m392c_Spin_notes.pdf#page=22" target="_blank" rel="noopener noreferrer">M392C Spin Geometry, notes by Arun Debray</a>.</p>
+</section>
+<div class="quiz">
+<div class="q" data-type="mc"><p class="stem">A parallel spinor crosses two antiperiodic seams once each. What returns?</p><ul>
+<li data-correct>The original sign.<span class="why">The two factors multiply to $(-1)^2=1$.</span></li>
+<li>The opposite sign.<span class="why">That happens for an odd total number of sign changes.</span></li>
+<li>A zero spinor.<span class="why">A sign preserves the norm.</span></li></ul></div>
+<div class="q" data-type="num" data-answer="4" data-tol="0"><p class="stem">How many distinct sign assignments are possible on the two-torus?</p><div class="why"><p>Each direction gives a binary choice. The product is $2\times2=4$.</p></div></div>
+<div class="q" data-type="reveal"><p class="stem">A spinor returns with its starting sign around one diagonal circuit. Can it be constant everywhere?</p><div class="answer"><p>The circuit alone cannot decide. The doubly antiperiodic structure also returns the same sign on the diagonal but rules out a nonzero constant spinor.</p></div></div>
+</div>
+</template>

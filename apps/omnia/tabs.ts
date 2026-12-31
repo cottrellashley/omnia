@@ -24,6 +24,15 @@ export function makeTabs(changed: () => void) {
   const options = byId('view-options');
   const menu = byId('view-menu');
   const layouts = [...options.querySelectorAll<HTMLButtonElement>('[data-layout]')];
+  const learning = document.querySelector('meta[name="omnia-tile"]');
+  if (learning) {
+    host.dataset.learning = '';
+    const shortcuts = document.createElement('nav');
+    shortcuts.id = 'page-shortcuts';
+    shortcuts.setAttribute('aria-label', 'Explore Omnia');
+    shortcuts.append(byId('open-library'), byId('open-views'));
+    drawer.prepend(shortcuts);
+  }
   const pages = new Map<string, Page>();
   let selected = 'home';
   let previous: string[] = [];
@@ -59,13 +68,13 @@ export function makeTabs(changed: () => void) {
   }
   const position = placement(host, byId('page-handle'), layout, (width) => {
     if (!options.hidden) return width >= 870 ? 174 : 354;
-    return drawer.hidden ? 0 : Math.min(430, 120 + 58 * others.childElementCount);
+    return drawer.hidden ? 0 : Math.min(430, (learning ? 195 : 120) + 58 * others.childElementCount);
   });
   function cover(on: boolean) {
     if (selected === 'home' && (on || body.inert)) position.resize();
     if (body.inert === on) return;
     body.inert = on;
-    if (on) changed();
+    changed();
   }
   function showOptions(on: boolean) {
     // Views and settings share the actual switches so they can never disagree.
@@ -88,12 +97,17 @@ export function makeTabs(changed: () => void) {
     if (on) {
       const page = pages.get(selected === 'home' ? (previous[0] ?? '') : selected);
       const tab = page?.tab ?? others.querySelector('button');
-      tab?.focus();
+      (tab ?? drawer.querySelector('button'))?.focus();
     }
   }
   function navigation() {
     const total = pages.size - 1;
-    tasks.hidden = total === 0;
+    tasks.hidden = !learning && total === 0;
+    if (learning) {
+      byId('task-count').hidden = total === 0;
+      const heading = drawer.querySelector('h1');
+      if (heading) heading.hidden = total === 0;
+    }
     write(byId('task-count'), String(total));
     tasks.setAttribute('aria-label', `Open pages, ${total}`);
     back.hidden = selected === 'home';
@@ -101,6 +115,7 @@ export function makeTabs(changed: () => void) {
     for (const [key, control] of [
       ['home', home],
       ['find', byId('new-tab')],
+      ['learn', byId('open-learn')],
       ['views', byId('open-views')],
       ['library', byId('open-library')],
     ] as const) {
@@ -140,6 +155,7 @@ export function makeTabs(changed: () => void) {
       !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const from = rise ? host.offsetHeight : 0;
     host.toggleAttribute('data-home', id === 'home');
+    if (learning) host.dataset.current = id;
     position.resize();
     host.hidden = false;
     if (rise)
@@ -219,7 +235,7 @@ export function makeTabs(changed: () => void) {
           ? 'View controls'
           : ['history', 'borders'].includes(id)
             ? 'Map'
-            : ['daylight', 'echo'].includes(id)
+            : ['daylight', 'echo', 'learn'].includes(id)
               ? 'Interactive'
               : 'Omnia';
       tab.append(section, label);
@@ -235,14 +251,20 @@ export function makeTabs(changed: () => void) {
     pages.set(id, page);
     return page;
   }
-  function open(id: string, name: string, panel: HTMLElement, close: () => void, focus = true) {
-    const page = pages.get(id) ?? add(id, panel, close);
+  function rename(id: string, name: string) {
+    const page = pages.get(id);
+    if (!page) return;
     const short =
       id === 'time' || id === 'scale' ? name.replace(/ controls$/, '') : name.replace(/^The /, '');
     write(page.label, short);
     page.tab.title = name;
     page.tab.setAttribute('aria-label', name);
     if (page.dismiss) page.dismiss.setAttribute('aria-label', `Close ${name}`);
+    if (host.hidden && selected === id) rest();
+  }
+  function open(id: string, name: string, panel: HTMLElement, close: () => void, focus = true) {
+    if (!pages.has(id)) add(id, panel, close);
+    rename(id, name);
     select(id, focus);
     if (id !== 'find' && !byId<HTMLInputElement>('find-words').value.trim()) remove('find');
   }
@@ -306,5 +328,13 @@ export function makeTabs(changed: () => void) {
   resume.onclick = () => select(selected);
   open('home', 'Home', byId('home'), () => {}, false);
   if (innerHeight < 550 || (innerWidth >= STACK_AT && innerWidth < WIDE_AT && innerHeight < 650)) minimise();
-  return { open, remove, active, rest, has: (id: string) => pages.has(id) };
+  return {
+    open,
+    rename,
+    full: position.readFull,
+    remove,
+    active,
+    rest,
+    has: (id: string) => pages.has(id),
+  };
 }

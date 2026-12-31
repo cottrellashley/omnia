@@ -1,0 +1,65 @@
+/* The book lives in a retained page. Its own paper is the scroll surface. */
+#pages #tile-body > #learn {
+  overflow: hidden;
+  padding: 0;
+}
+#learn > iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fcfaf4;
+}
+#pages[data-dragging] iframe {
+  pointer-events: none;
+}
+#page-shortcuts {
+  display: flex;
+  gap: 24px;
+  border-bottom: var(--fine);
+  margin-bottom: 16px;
+}
+#page-shortcuts button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--glint);
+  font: 550 calc(15px * var(--tile-text)) / 1.3 var(--tile-type);
+  padding: 10px 2px 14px;
+}
+#page-shortcuts button:hover {
+  text-decoration: underline;
+}
+#page-shortcuts svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+#pages[data-learning] #page-handle button {
+  min-width: 32px;
+}
+#pages[data-current="learn"] #page-handle {
+  background: #f6f3eb;
+}
+@container tile (width < 565px) {
+  #pages[data-learning] #page-handle #enlarge {
+    display: flex;
+    flex: 0.65 0 0;
+  }
+  #pages[data-learning] #tasks span:first-of-type {
+    display: inline;
+  }
+  #pages[data-learning] #page-handle .handle-space {
+    min-width: 0;
+    flex: 0.1;
+  }
+}
+
+@container tile (width < 565px) {
+  #pages[data-learning] #task-count {
+    display: none;
+  }
+}

@@ -1,0 +1,132 @@
+.omd {
+  max-width: 38em;
+  font: 400 var(--t-body) / 1.52 var(--f-body);
+  container-type: inline-size;
+}
+.omd p {
+  margin: 0 0 1em;
+}
+.omd figure {
+  margin: 1.2em 0;
+  border-block: 1px solid var(--rule);
+  padding-block: 1em;
+}
+.omd figcaption,
+.omd .omd-task,
+.omd .omd-source,
+.omd .omd-reply {
+  color: var(--ink-2);
+  font: 400 var(--t-ui) / 1.45 var(--f-ui);
+}
+.omd .omd-task {
+  margin: 0;
+  font-style: italic;
+}
+.omd figcaption {
+  margin-top: 0.85em;
+}
+.omd svg {
+  width: 100%;
+  max-width: 32rem;
+  height: auto;
+  display: block;
+  margin: 0.8em auto;
+  font-family: var(--f-ui);
+}
+.omd .omd-controls {
+  display: grid;
+  gap: 0.45rem;
+  font: 400 var(--t-ui) / 1.3 var(--f-ui);
+}
+.omd-row,
+.omd-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  flex-wrap: wrap;
+}
+.omd-row > span,
+.omd-row label > span:first-child {
+  flex: 0 1 8.5rem;
+}
+.omd-row > label {
+  width: 100%;
+}
+.omd-row input[type="range"] {
+  min-width: 4rem;
+  height: 2.5rem;
+  flex: 1 1 5rem;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.omd-number {
+  min-width: 3.1em;
+  text-align: end;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.omd .omd-options {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.35em;
+  row-gap: 0.2em;
+}
+.omd .omd-row .omd-options {
+  flex: 1 1 14rem;
+}
+.omd .omd-options button {
+  border: 1px solid var(--rule-2);
+  background-color: transparent;
+  color: var(--accent);
+  border-radius: 0.14rem;
+  padding: 0.4rem 0.75rem;
+  min-height: 2.5rem;
+  font: 400 var(--t-ui) / 1.24 var(--f-ui);
+  text-align: start;
+}
+.omd .omd-options button:hover {
+  border-color: var(--accent);
+}
+.omd .omd-options button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background-color: var(--accent-wash);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.omd .omd-check {
+  margin: 1.5em 0;
+  border-inline-start: 2px solid var(--rule-2);
+  padding-inline-start: 1em;
+}
+.omd .omd-check h3 {
+  font: 400 var(--t-sm) / 1.3 var(--f-caps);
+  color: var(--muted);
+  letter-spacing: 0.055em;
+  margin: 0 0 0.35em;
+}
+.omd .omd-check p {
+  margin-bottom: 0.65em;
+}
+.omd .omd-reply:not(:empty) {
+  margin-top: 0.8em;
+  color: var(--flow);
+}
+.omd .omd-reply[data-correct="true"] {
+  color: var(--good);
+}
+.omd .omd-source a {
+  color: var(--accent);
+}
+@container (max-width: 24rem) {
+  .omd-row,
+  .omd-row label {
+    row-gap: 0;
+  }
+  .omd-row > span,
+  .omd-row label > span:first-child {
+    flex-basis: 100%;
+  }
+  .omd .omd-row .omd-options {
+    margin-top: 0.25rem;
+  }
+}

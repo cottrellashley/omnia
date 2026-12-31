@@ -228,7 +228,7 @@ const TYPES: Readonly<Record<string, string>> = {
 };
 
 /** Serves a folder of built pages on this machine, with the headers and the redirects that vercel.json gives them. */
-export async function serveSite(repository: string, folder: string): Promise<ServedSite> {
+export async function serveSite(repository: string, folder: string, preferredPort = 0): Promise<ServedSite> {
   const settings: Settings = JSON.parse(readFileSync(join(repository, 'vercel.json'), 'utf8'));
   for (const name of Object.keys(settings)) {
     if (KNOWN.includes(name)) continue;
@@ -253,7 +253,7 @@ export async function serveSite(repository: string, folder: string): Promise<Ser
     if (type === undefined || !existsSync(file)) return response.writeHead(404).end();
     return response.writeHead(200, { 'Content-Type': type }).end(readFileSync(file));
   });
-  await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready));
+  await new Promise<void>((ready) => server.listen(preferredPort, '127.0.0.1', ready));
   const { port } = server.address() as AddressInfo;
   return {
     address: `http://127.0.0.1:${port}/`,

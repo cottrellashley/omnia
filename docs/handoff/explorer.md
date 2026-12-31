@@ -12,6 +12,10 @@ Let the first view answer three questions. Where am I? What can I reach? What ha
 - **Use one visual language.** The cream paper and dark ink carry across the Tile. Serif headings and illustrations identify subjects. Blue identifies controls and previews. A rust mark follows the current scale. Use the same spacing and type choices for articles, instruments, maps and figures. Leave all artwork within the Tile.
 - **Complexity follows intent.** A new tool gets a page within the tile. Its full controls appear when the visitor chooses the task. The world has no permanent toolbar or search box.
 
+## The learning edition
+
+When the owner’s book is present, **Learn** opens the [context map and personal path](learning.md). **Pages** also holds Library and Views. Search within Learn finds a field, question, subject, section or reading. Back returns through the book before it switches tasks. The world remains available beside it.
+
 ## Try a task
 
 1. From Earth, trace the illustrations through New York to a brick. Move the pointer over a stop, or focus one and use the arrow keys. The name and span change while the world stays put. Click, tap or press Enter or Space to travel.

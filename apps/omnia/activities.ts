@@ -7,7 +7,18 @@ export interface Activity {
   readonly cover: string;
 }
 
+// Only a site packaged with the lesson files can offer a link into them.
+const learn = {
+  id: 'learn',
+  kind: 'Plate',
+  title: 'Theory Space',
+  keywords: 'learn context ideas lessons learning paths mathematics topology geometry physics fields theory',
+  cover: 'block:cosmos/universe',
+} as const satisfies Activity;
+const available = typeof document !== 'undefined' && document.querySelector('meta[name="omnia-tile"]');
+
 export const activities = [
+  ...(available ? [learn] : []),
   {
     id: 'daylight',
     kind: 'Lesson',

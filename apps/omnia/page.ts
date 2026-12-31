@@ -281,11 +281,13 @@ const home = setUpHome({
   find() {
     finder.open();
   },
-  changed(lesson) {
+  changed(lesson, learning) {
     reader?.activeChanged();
-    if (lesson) setReadingKey('page', 'daylight');
-    else if (new URLSearchParams(location.search).get('page') === 'daylight')
-      setReadingKey('page', undefined);
+    if (learning || lesson) setReadingKey('page', learning ? 'learn' : 'daylight');
+    else {
+      const page = new URLSearchParams(location.search).get('page');
+      if (page === 'daylight' || page === 'learn') setReadingKey('page', undefined);
+    }
   },
   leave(id) {
     if (id === 'history') chronicles?.leave();
@@ -293,6 +295,12 @@ const home = setUpHome({
     if (id === 'find') byId<HTMLInputElement>('find-words').value = '';
   },
 });
+// A reading can open before the first picture, even on a machine without a graphics chip.
+const startLearning = requested.get('page') === 'learn' && !!activity('learn');
+if (startLearning) {
+  home.tabs.full();
+  home.go('learn');
+}
 const look = followLook(place, names, home.shown);
 const finder = makeFinder(place, act, home.overview, read);
 for (const [id, zoom] of [
@@ -374,7 +382,7 @@ function hear(notice: Notice): void {
       const historyKey = requested.get('history');
       if (historyKey) void openHistory(historyKey, true);
       const page = requested.get('page');
-      if (page && page !== 'daylight') void openPages(page);
+      if (page && page !== 'daylight' && !startLearning) void openPages(page);
     }
     borders?.shown(notice);
     chronicles?.shown(notice);

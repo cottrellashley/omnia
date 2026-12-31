@@ -10,6 +10,8 @@ Last updated: 31 December 2026.
 
 ## Now
 
+**[Learning in the Tile](handoff/learning.md).** The [local learning edition](log/2026-12-31-learning-tile.md) opens the supplied context diagram inside the explorer. Choose an experiment in any of fourteen fields, follow a question from the current view or build a personal path on a subject map. Geometry and topology and field theory have detailed lesson maps. The learning edition keeps Library and Views in Pages. The standard build uses the controls below.
+
 **[One sky](log/2026-12-30-one-sky.md)** integrates the early thermal volume, the moving web, assembling galaxies, the Moon-forming encounter and a saved destination that can wait through a rewind. The branch is under review. See [deep space](handoff/deep-space.md) for inspection routes and the distinction between prepared fields and illustrative motion.
 
 **[Earth continuity](decisions/0285-earth-continuity.md).** Keep the same place when changing the order of a zoom and rewind. [Shared visits](handoff/moving-and-time.md#sharing-a-visit) keep the land or coordinates choice through a turn in space and the next descent. Inspect the park, the dated shore and the retreating ice on the [audit routes](handoff/landscape.md#repeat-the-earth-audit). Check the status of a pending plate lookup before reading a seek result. Terrain can recover while the view is stationary.

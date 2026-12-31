@@ -130,9 +130,18 @@ export function placement(
     }
   }
 
+  // A direct link may start in reading mode. Leave the remembered layout alone
+  // until the visitor explicitly chooses a size.
+  let reading = false;
+  function mode(): Mode {
+    if (host.dataset.current !== 'learn') return choice.mode;
+    if (reading) return 'full';
+    return choice.mode === 'tile' ? 'right' : choice.mode;
+  }
   function resize() {
+    const display = mode();
     const home = host.dataset.home !== undefined;
-    box = boxOf(choice.mode, choice.free, home);
+    box = boxOf(display, choice.free, home);
     if (home && choice.mode === 'tile' && menuHeight) {
       // Keep the bottom edge fixed even when the menu needs another line.
       const extra = between(menuHeight(box.width) - box.height, 0, box.top - 8);
@@ -147,14 +156,15 @@ export function placement(
       width: `${width}px`,
       height: `${height}px`,
     });
-    if (shown !== choice.mode) {
-      shown = choice.mode;
+    if (shown !== display) {
+      shown = display;
       host.dataset.mode = shown;
       onChange(shown);
     }
   }
 
   function set(mode: Mode) {
+    reading = false;
     choice.mode = mode;
     if (mode !== 'full') choice.restore = mode;
     resize();
@@ -206,7 +216,7 @@ export function placement(
     });
   }
 
-  const expand = () => set(choice.mode === 'full' ? choice.restore : 'full');
+  const expand = () => set(mode() === 'full' ? choice.restore : 'full');
   handle.addEventListener('dblclick', (event) => {
     if (!onControl(event)) expand();
   });
@@ -223,5 +233,14 @@ export function placement(
   });
 
   resize();
-  return { set, expand, mode: () => choice.mode, resize };
+  return {
+    set,
+    expand,
+    mode,
+    resize,
+    readFull: () => {
+      reading = true;
+      resize();
+    },
+  };
 }

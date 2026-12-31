@@ -5,18 +5,21 @@ import { coordinates } from './attention.ts';
 import { byId, write } from './by-id.ts';
 import { destinations } from './destinations.ts';
 import { echoLesson } from './echo.ts';
+import { learningPanel } from './learning.ts';
 import { daylightLesson } from './lesson.ts';
 import type { Look } from './look.ts';
 import { nearbyReadings, tileFocus } from './tile-state.ts';
 import { activityShelf, chooseType, type LoadLayer, viewShelf } from './workspace.ts';
 import './light.css';
 import './tile.css';
+import './learning.css';
 import './sheets.css';
 import './special-pages.css';
 import './workspace.css';
 import { makeTabs } from './tabs.ts';
 
 const tools = {
+  learn: 'Theory Space',
   daylight: 'Daylight',
   echo: 'Light echo',
   time: 'Time controls',
@@ -34,7 +37,7 @@ interface Actions {
   loadLayer: LoadLayer;
   read(id?: string): void;
   find(): void;
-  changed(lesson: boolean): void;
+  changed(lesson: boolean, learning: boolean): void;
   leave(id: Tool): void;
 }
 
@@ -52,6 +55,14 @@ export function setUpHome(actions: Actions) {
   }
   new MutationObserver(showMaps).observe(byId('history'), { attributeFilter: ['hidden'] });
   const shelf = activityShelf(go, (id) => tabs.has(id));
+  const learning = activity('learn')
+    ? learningPanel({
+        open: go,
+        title: (title) => tabs.rename('learn', title),
+        home: () => tabs.open('home', 'Home', byId('home'), () => {}),
+      })
+    : undefined;
+  byId('open-learn').hidden = !learning;
   const tabs = makeTabs(() => {
     const active = !byId('daylight').hidden && !byId('pages').hidden;
     const covered = byId('tile-body').inert;
@@ -59,7 +70,9 @@ export function setUpHome(actions: Actions) {
     if (byId('echo').hidden || byId('pages').hidden || covered) echo.pause();
     if (!byId('views').hidden) views.sync();
     if (!byId('library').hidden) shelf(library.value);
-    actions.changed(active);
+    const reading = !!learning && !byId('learn').hidden && !byId('pages').hidden;
+    learning?.changed(reading && !covered);
+    actions.changed(active, reading);
   });
   let subject = '';
   let nearby: string[] = [];
@@ -93,15 +106,30 @@ export function setUpHome(actions: Actions) {
   }
   library.addEventListener('input', () => void browse());
   function go(id: Tool) {
+    if (id === 'learn' && !learning) return;
+    if (id === 'find' && learning?.find()) return;
     const panel = byId(['history', 'borders', 'time', 'scale'].includes(id) ? `${id}-page` : id);
     // Give the current subject first place on entry. Keep the order still while someone reads.
     if (id === 'library') first = [subject, ...nearby];
-    tabs.open(id, tools[id], panel, () => actions.leave(id));
+    const name = id === 'learn' ? learning?.title() : undefined;
+    tabs.open(id, name || tools[id], panel, () => {
+      if (id === 'learn') learning?.close();
+      actions.leave(id);
+    });
     if (id === 'daylight') lesson.start();
     if (id === 'echo') echo.open();
     if (id === 'find') actions.find();
     if (id === 'credits') byId<HTMLDetailsElement>('sources').open = true;
     if (id === 'library') void browse();
+  }
+  if (learning) {
+    byId('return-page').addEventListener(
+      'click',
+      (event) => {
+        if (learning.back()) event.stopImmediatePropagation();
+      },
+      true,
+    );
   }
   byId('new-tab').onclick = () => go('find');
   byId('home-time').onclick = () => go('time');
@@ -174,6 +202,7 @@ export function setUpHome(actions: Actions) {
       }
     }
     const focus = tileFocus(notice, look);
+    learning?.shown(notice, look, focus, date.textContent);
     const { id, name } = focus.subject;
     selection = look.picked?.id;
     home.toggleAttribute('data-attending', focus.over || !!look.marked || !!look.picked);
