@@ -1,154 +1,39 @@
-/* Use the same page margins and controls for map layers and interactive figures.
-   The maps and the scenes supply their own colour. */
-#tile-body > :is(#history-page, #borders-page, #daylight, #echo) {
-  color-scheme: dark;
+@import "./atlas.css";
+
+#tile-body > :is(#daylight, #echo) {
+  color-scheme: light;
   color: var(--paper);
   accent-color: var(--glint);
-  scrollbar-color: #ffffff4d transparent;
+  scrollbar-color: #213f5940 transparent;
   overflow-wrap: anywhere;
 }
-#tile-body :is(#history-page, #borders-page, .lesson, .echo-copy) {
+#tile-body :is(.lesson, .echo-copy) {
   padding: clamp(16px, 4cqi, 28px) var(--page-inset) 32px;
-  font: 450 var(--sheet-body) / 1.5 var(--tile-type);
+  font: 400 var(--sheet-body) / 1.5 var(--tile-type);
   font-variant-numeric: tabular-nums;
 }
-#tile-body :is(.map-heading, .lesson h1, .echo-copy h1, #life-heading) {
+#tile-body :is(.lesson h1, .echo-copy h1) {
   color: var(--paper);
-  font: 650 calc(clamp(23px, 5cqi, 30px) * var(--tile-text)) / 1.15 var(--tile-type);
-  letter-spacing: -0.035em;
+  font: 500 calc(clamp(23px, 5cqi, 30px) * var(--tile-text)) / 1.15 var(--serif);
+  letter-spacing: -0.025em;
   text-wrap: balance;
   margin-block: 0 16px;
 }
-#tile-body :is(#history-list > b, #border-selection button:first-child, .light-why h2) {
-  font: 600 calc(19px * var(--tile-text)) / 1.28 var(--tile-type);
+#tile-body .light-why h2 {
+  font: 500 calc(19px * var(--tile-text)) / 1.28 var(--serif);
   letter-spacing: -0.02em;
 }
-#tile-body :is(#light-progress, #echo-step, #history-list > small) {
+#tile-body :is(#light-progress, #echo-step) {
   color: var(--subtle);
   font: 550 var(--sheet-small) / 1.35 var(--tile-type);
   letter-spacing: 0;
   text-transform: none;
 }
-#tile-body :is(#history-collection, #border-query, #life-editor input:not([type="checkbox"])) {
-  color: var(--paper);
-  background: var(--control-fill);
-  border: 0;
-  border-radius: 11px;
-  min-height: 42px;
-  font: 450 var(--sheet-body) / 1.4 var(--tile-type);
-}
-#tile-body #border-query::placeholder {
-  color: var(--subtle);
-}
-#tile-body #life-editor,
-#tile-body #history-list #life-editor :where(button),
-#tile-body #life-editor .connect:not([hidden]) {
-  font-size: var(--sheet-small);
-}
-#tile-body #life-editor :is(p, small, label),
-#tile-body #history-list #life-editor .remove:not([hidden]),
-#tile-body #border-panel small,
-#tile-body #history-list .history-files small,
-#tile-body #borders-page #border-status {
-  font-size: var(--sheet-caption);
-}
-#tile-body #life-editor legend {
-  font: 600 calc(16px * var(--tile-text)) / 1.35 var(--tile-type);
-  color: var(--paper);
-}
-#tile-body #life-editor .actions {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-#tile-body :is(#history-bar, #border-controls, #border-selection, #border-drawer) {
-  border: 0;
-  padding-block: 0;
-}
-#tile-body #history-bar {
-  gap: 6px;
-}
-#tile-body :is(#history-bar, #border-controls) button {
-  color: var(--paper);
-  background: var(--control-fill);
-  border: 0;
-  border-radius: 50%;
-  padding: 0;
-  &:where(:enabled:hover) {
-    background: #ffffff26;
-  }
-}
-#tile-body #history-bar #history-choose {
-  font: 600 var(--sheet-body) / 1.3 var(--tile-type);
-  background: transparent;
-  border-radius: 9px;
-  white-space: normal;
-  min-height: 40px;
-  height: auto;
-}
-#tile-body :is(#history-bar, #border-controls) button:where(:not(#history-choose)) {
-  width: 38px;
-  height: 38px;
-  font-size: 23px;
-}
-#tile-body :is(#history-page, #border-panel) .map-heading button {
-  letter-spacing: 0;
-  min-height: 38px;
-  padding-inline: 12px;
-  border-radius: 20px;
-  background: var(--control-fill);
-  font: 550 var(--sheet-small) / 1.3 var(--tile-type);
-}
-#tile-body .map-heading button::before {
-  border-width: 2px;
-  box-shadow: none;
-}
-#tile-body #history-page :is(.history-key, #history-list > span) {
-  color: var(--subtle);
-  font: 450 var(--sheet-small) / 1.5 var(--tile-type);
-}
-#tile-body #history-page #history-list .history-files :where(button) {
-  min-height: 38px;
-  font-size: var(--sheet-small);
-}
-#tile-body :is(#history-list .history-row, #border-results) button {
-  border: 0;
-  border-radius: 10px;
-  min-height: 44px;
-}
-#tile-body #history-page #history-list .history-row :where(button:first-child),
-#tile-body #borders-page #border-results button {
-  font: 550 var(--sheet-body) / 1.36 var(--tile-type);
-  padding: 10px 8px;
-}
-#tile-body #borders-page #border-date {
-  font: 600 calc(20px * var(--tile-text)) / 1.3 var(--tile-type);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-#tile-body #borders-page #border-ends button {
-  min-height: 36px;
-  font: 500 var(--sheet-small) / 1.3 var(--tile-type);
-  color: var(--subtle);
-}
-#tile-body #borders-page #border-results button:hover,
-#tile-body #history-page #history-list .history-row button:is(:hover, [aria-current]) {
-  background: var(--control-fill);
-}
-#tile-body #history-list .history-row button[aria-current] {
-  color: var(--paper);
-}
-#tile-body #history-page .history-row button small,
-#tile-body #borders-page #border-results button small {
-  white-space: normal;
-  color: var(--subtle);
-  font: 450 var(--sheet-small) / 1.35 var(--tile-type);
-  font-variant-numeric: tabular-nums;
-}
 
 /* The scene and its input share a single rectangle. */
 #tile-body :is(.lesson .scene, #echo-scene) {
   margin-inline: 0;
-  border-radius: 15px;
+  border-radius: 3px;
 }
 #tile-body :is(.lesson, .echo-copy) header {
   height: auto;
@@ -178,7 +63,7 @@
   flex: none;
   width: 38px;
   height: 38px;
-  background: var(--control-fill);
+  background: var(--wash);
   color: var(--paper);
 }
 #tile-body :is(#light-tuning label, #echo-span, .horizon-note) {
@@ -196,34 +81,34 @@
   min-height: 42px;
   padding: 7px 9px;
   border: 0;
-  border-radius: 11px;
-  background: var(--control-fill);
+  border-radius: 3px;
+  background: var(--wash);
   color: var(--paper);
   font: 550 var(--sheet-body) / 1.3 var(--tile-type);
   &:hover {
-    background: #ffffff24;
+    background: #125ca612;
   }
   &[aria-pressed="true"] {
     color: var(--paper);
-    background: #ffffff2b;
+    background: #125ca612;
     box-shadow: inset 0 0 0 2px var(--glint);
   }
 }
-#tile-body :is(#light-next, #echo-next, #history-list #life-editor [type="submit"]) {
+#tile-body :is(#light-next, #echo-next) {
   padding: 10px 16px;
   min-height: 42px;
   font: 600 var(--sheet-body) / 1.4 var(--tile-type);
-  color: #1c1c1e;
-  background: var(--paper);
-  border-radius: 12px;
+  color: var(--stock);
+  background: var(--glint);
+  border-radius: 3px;
   border: 0;
   &:hover {
-    color: #1c1c1e;
-    background: #e1e1e6;
+    color: var(--stock);
+    background: var(--paper);
   }
 }
 #tile-body :is(#light-feedback, #light-explain, #echo-result) {
-  color: #dedee2;
+  color: var(--paper);
   font-size: var(--sheet-body);
 }
 #tile-body #echo-result {
@@ -239,25 +124,11 @@
   height: 34px;
 }
 #tile-body #light-tuning input::-webkit-slider-thumb {
-  background: var(--paper);
-  box-shadow: 0 0 0 2px #1c1c1e;
+  background: var(--glint);
+  box-shadow: 0 0 0 2px var(--stock);
 }
 
 @container leaf (max-width: 400px) {
-  #tile-body #borders-page #border-results button {
-    flex-direction: column;
-    align-items: start;
-    gap: 3px;
-  }
-  #tile-body #history-page #history-list .history-row button:first-child {
-    grid-template-columns: 14px minmax(0, 1fr);
-    row-gap: 2px;
-  }
-  #tile-body #history-page .history-row button > small {
-    grid-column: 2;
-    margin: 0;
-    text-align: left;
-  }
   #tile-body .horizon-note {
     height: auto;
     padding: 10px 7px 6px;

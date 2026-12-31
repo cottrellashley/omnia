@@ -111,7 +111,12 @@ function onControl(event: MouseEvent): boolean {
 }
 
 /** Owns the window, not the site inside it. The same window can be hidden and reopened. */
-export function placement(host: HTMLElement, handle: HTMLElement, onChange: (mode: Mode) => void) {
+export function placement(
+  host: HTMLElement,
+  handle: HTMLElement,
+  onChange: (mode: Mode) => void,
+  menuHeight?: (width: number) => number,
+) {
   const choice = kept();
   let box: Box;
   let shown: Mode | undefined;
@@ -126,7 +131,14 @@ export function placement(host: HTMLElement, handle: HTMLElement, onChange: (mod
   }
 
   function resize() {
-    box = boxOf(choice.mode, choice.free, host.dataset.home !== undefined);
+    const home = host.dataset.home !== undefined;
+    box = boxOf(choice.mode, choice.free, home);
+    if (home && choice.mode === 'tile' && menuHeight) {
+      // Keep the bottom edge fixed even when the menu needs another line.
+      const extra = between(menuHeight(box.width) - box.height, 0, box.top - 8);
+      box.top -= extra;
+      box.height += extra;
+    }
     if (choice.mode === 'free') choice.free ??= box;
     const { left, top, width, height } = box;
     Object.assign(host.style, {
@@ -194,8 +206,9 @@ export function placement(host: HTMLElement, handle: HTMLElement, onChange: (mod
     });
   }
 
+  const expand = () => set(choice.mode === 'full' ? choice.restore : 'full');
   handle.addEventListener('dblclick', (event) => {
-    if (!onControl(event)) set(choice.mode === 'full' ? choice.restore : 'full');
+    if (!onControl(event)) expand();
   });
   handle.addEventListener('keydown', (event) => {
     if (choice.mode !== 'free' || event.target !== handle || event.metaKey || event.altKey || event.ctrlKey)
@@ -210,5 +223,5 @@ export function placement(host: HTMLElement, handle: HTMLElement, onChange: (mod
   });
 
   resize();
-  return { set, mode: () => choice.mode, resize };
+  return { set, expand, mode: () => choice.mode, resize };
 }

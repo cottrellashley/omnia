@@ -18,10 +18,6 @@ export function destinations() {
   const time = byId('time-stops');
   const moments = byId('moments');
   const preview = byId('destination');
-  const dimensions = byId('dimensions');
-  const browseTime = byId<HTMLButtonElement>('browse-time');
-  const browseSpace = byId('browse-space');
-
   function describe(stop?: Stop) {
     preview.hidden = !stop;
     if (!stop) return;
@@ -32,34 +28,36 @@ export function destinations() {
     write(byId('stop-value'), stop.value);
   }
   const scales = strip(space, byId('steps-around'), describe);
-  const shuttle = byId<HTMLInputElement>('time-window');
-  const dates = strip(time, moments, describe, shuttle);
-  shuttle.oninput = () => {
-    time.scrollLeft = shuttle.valueAsNumber;
-  };
-  function change(dated: boolean) {
-    describe();
-    time.hidden = !dated;
-    if (!dated) shuttle.hidden = true;
-    space.hidden = dated;
-    browseSpace.setAttribute('aria-pressed', String(!dated));
-    browseTime.setAttribute('aria-pressed', String(dated));
-  }
-  browseSpace.onclick = () => change(false);
-  browseTime.onclick = () => change(true);
+  const dates = strip(time, moments, describe);
 
   // Event names can arrive after a still frame, or change when a different period is in use.
   function onDates() {
     const entries = [...moments.children] as HTMLButtonElement[];
-    if (!entries.length && !time.hidden) change(false);
-    dimensions.hidden = !entries.length;
+    time.hidden = !entries.length;
+    byId('by-date').hidden = time.hidden;
     dates.fill(
       entries.map((button) => ({
         name: button.textContent ?? '',
         value: button.dataset.date ?? '',
       })),
     );
-    dates.mark(entries.findIndex((button) => button.hasAttribute('aria-current')));
+    // Use the instrument's own calibrated positions, including its non-linear ages.
+    // Focus the nearest event, but only mark a date that the instrument says is current.
+    const when = Number.parseFloat(byId('date-here').style.left);
+    let near = 0;
+    let distance = Infinity;
+    for (const [at, pin] of [...byId('time-pins').children].entries()) {
+      if (!(pin instanceof HTMLElement)) continue;
+      const apart = Math.abs(when - Number.parseFloat(pin.style.left));
+      if (apart < distance) {
+        distance = apart;
+        near = at;
+      }
+    }
+    dates.mark(
+      entries.findIndex((button) => button.hasAttribute('aria-current')),
+      near,
+    );
   }
   new MutationObserver(onDates).observe(moments, {
     subtree: true,
@@ -109,22 +107,19 @@ export function destinations() {
   };
 }
 
-function strip(
-  row: HTMLElement,
-  source: HTMLElement,
-  describe: (stop?: Stop) => void,
-  shuttle?: HTMLInputElement,
-) {
+function strip(row: HTMLElement, source: HTMLElement, describe: (stop?: Stop) => void) {
+  const isScale = row.id === 'space-stops';
   let stops: readonly Stop[] = [];
   let buttons: readonly HTMLButtonElement[] = [];
   let current = -1;
+  let anchor = 0;
   // A minimised tile can receive new stops on every flight. Wait until it is
   // visible and draw only the miniatures that still belong to this row.
   const portrait = byId<HTMLCanvasElement>('portrait');
   let picture: HTMLCanvasElement | undefined;
   let pointed: Element | undefined;
   function illustrate() {
-    if (shuttle) return;
+    if (!isScale) return;
     const button = showing ?? pointed ?? buttons[current] ?? buttons[0];
     const image = button?.querySelector('canvas');
     if (!image) {
@@ -175,20 +170,6 @@ function strip(
       row.scrollTop = button.offsetTop - (row.clientHeight - button.offsetHeight) / 2;
   }
   function edges() {
-    if (shuttle) {
-      const span = row.scrollWidth - row.clientWidth;
-      shuttle.hidden = span <= 0;
-      if (span > 0) {
-        shuttle.max = String(span);
-        shuttle.value = String(row.scrollLeft);
-        const width = row.scrollWidth / buttons.length;
-        const first = Math.floor(row.scrollLeft / width);
-        const last = Math.min(buttons.length - 1, Math.floor((row.scrollLeft + row.clientWidth - 1) / width));
-        shuttle.setAttribute('aria-valuetext', `${stops[first]?.name} to ${stops[last]?.name}`);
-        shuttle.style.setProperty('--portion', `${(row.clientWidth / row.scrollWidth) * 100}%`);
-        shuttle.style.setProperty('--pitch', `${100 / buttons.length}%`);
-      }
-    }
     row.toggleAttribute('data-left', row.scrollLeft > 1);
     row.toggleAttribute('data-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
   }
@@ -198,7 +179,7 @@ function strip(
       return;
     }
     draw();
-    centre(buttons[current]);
+    centre(buttons[anchor]);
     edges();
   }).observe(row);
   row.addEventListener('scroll', edges, { passive: true });
@@ -242,8 +223,7 @@ function strip(
   row.onkeydown = (event) => {
     if (!(event.target instanceof HTMLButtonElement)) return;
     const at = buttons.indexOf(event.target);
-    const columns = getComputedStyle(row).gridTemplateColumns;
-    const across = columns === 'none' ? 0 : columns.split(' ').length;
+    const across = getComputedStyle(row).flexDirection === 'column' ? 1 : 0;
     const next = {
       ArrowLeft: at - 1,
       ArrowRight: at + 1,
@@ -264,8 +244,8 @@ function strip(
   function makeButton() {
     const button = document.createElement('button');
     button.type = 'button';
-    button.onpointerenter = (event) => {
-      if (event.pointerType !== 'touch' && !event.buttons) point(button);
+    button.onpointermove = (event) => {
+      if (button !== showing && event.pointerType !== 'touch' && !event.buttons) point(button);
     };
     button.onfocus = () => {
       if (button.matches(':focus-visible')) point(button);
@@ -276,13 +256,15 @@ function strip(
     };
     return button;
   }
-  function mark(index: number) {
-    if (index === current) return;
+  function mark(index: number, nearest = 0) {
+    const next = index < 0 ? nearest : index;
+    if (index === current && anchor === next) return;
+    anchor = next;
     buttons[current]?.setAttribute('aria-pressed', 'false');
     current = index;
     buttons[current]?.setAttribute('aria-pressed', 'true');
-    for (const [at, button] of buttons.entries()) button.tabIndex = at === Math.max(0, current) ? 0 : -1;
-    if (!showing && !drag) centre(buttons[current]);
+    for (const [at, button] of buttons.entries()) button.tabIndex = at === anchor ? 0 : -1;
+    if (!showing && !drag) centre(buttons[anchor]);
     illustrate();
   }
   function fill(next: readonly Stop[]) {
@@ -299,7 +281,7 @@ function strip(
         continue;
       button.setAttribute('aria-label', `${stop.width ? 'Zoom to' : 'Go to'} ${stop.name}, ${stop.value}`);
       button.setAttribute('aria-pressed', String(index === current));
-      button.tabIndex = index === Math.max(0, current) ? 0 : -1;
+      button.tabIndex = index === anchor ? 0 : -1;
       const name = document.createElement('span');
       const label = stop.width
         ? stop.name.replace(/^observable universe$/, 'Universe').replace(/^(brick|house) in SoHo$/, '$1')
@@ -313,6 +295,9 @@ function strip(
         const cover = document.createElement('span');
         cover.className = 'cover';
         cover.append(image, name);
+        const size = document.createElement('small');
+        size.dataset.distance = stop.value;
+        cover.append(size);
         button.replaceChildren(cover);
       } else {
         const date = document.createElement('small');
@@ -328,7 +313,7 @@ function strip(
     requestAnimationFrame(() => {
       draw();
       // Local stops can arrive after the global route with no change of scale.
-      if (extended && !drag && !showing) centre(buttons[current]);
+      if (extended && !drag && !showing) centre(buttons[anchor]);
       edges();
     });
   }

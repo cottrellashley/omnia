@@ -23,7 +23,7 @@ const tools = {
   scale: 'Zoom controls',
   history: 'History',
   borders: 'Borders',
-  find: 'Explore',
+  find: 'Search',
   library: 'Library',
   views: 'Views',
   guide: 'Guide',
@@ -47,11 +47,16 @@ export function setUpHome(actions: Actions) {
   const lesson = daylightLesson(actions.read);
   const library = byId<HTMLInputElement>('library-words');
   const list = byId('catalog');
+  function showMaps() {
+    byId('maps').hidden = byId('history').hidden || !!library.value.trim();
+  }
+  new MutationObserver(showMaps).observe(byId('history'), { attributeFilter: ['hidden'] });
   const shelf = activityShelf(go, (id) => tabs.has(id));
   const tabs = makeTabs(() => {
     const active = !byId('daylight').hidden && !byId('pages').hidden;
-    if (!active) lesson.pause();
-    if (byId('echo').hidden || byId('pages').hidden) echo.pause();
+    const covered = byId('tile-body').inert;
+    if (!active || covered) lesson.pause();
+    if (byId('echo').hidden || byId('pages').hidden || covered) echo.pause();
     if (!byId('views').hidden) views.sync();
     if (!byId('library').hidden) shelf(library.value);
     actions.changed(active);
@@ -61,6 +66,7 @@ export function setUpHome(actions: Actions) {
   let first: string[] = [];
   async function browse() {
     const query = library.value;
+    showMaps();
     const found = shelf(query);
     const pages = await import('./pages/library.ts').catch(() => undefined);
     if (library.value !== query) return;
@@ -100,7 +106,6 @@ export function setUpHome(actions: Actions) {
   byId('new-tab').onclick = () => go('find');
   byId('home-time').onclick = () => go('time');
   byId('home-scale').onclick = () => go('scale');
-  byId('page-library-button').onclick = () => go('library');
   byId('follow-view').onclick = () => actions.read();
   let selection: string | undefined;
   byId('card-name').onclick = () => actions.read(selection);
@@ -135,6 +140,8 @@ export function setUpHome(actions: Actions) {
   const status = byId('pointing');
   const home = byId('home');
   const title = byId('home-title');
+  const width = byId('home-width');
+  const abbreviated = byId('width-abbr');
   const date = byId('home-date');
   const day = byId('date-day');
   const hour = byId('date-hour');
@@ -147,9 +154,20 @@ export function setUpHome(actions: Actions) {
       const value = from.textContent || '—';
       if (value === to.textContent) continue;
       write(to, value);
+      if (to === width) {
+        const short = value.replace(/ light years?$/, ' ly');
+        write(abbreviated, short === value ? '' : short);
+        byId('home-scale').title = `Adjust zoom · ${value}`;
+      }
       if (to === date) {
         const [when, time] = value.split(', ');
-        write(day, (when ?? value).replace(/^(\d+ [A-Za-z]{3})[a-z]+ /, '$1 '));
+        const short = (when ?? value)
+          .replace(/^(\d+ [A-Za-z]{3})[a-z]+ (?=\d)/, '$1 ')
+          .replace(/(.+) after the Big Bang$/, 'Big Bang + $1')
+          .replace('million years', 'Myr')
+          .replace('billion years', 'Gyr')
+          .replace('seconds', 's');
+        write(day, short);
         write(hour, time?.replace(/ UTC$/, '') ?? '');
         write(zone, time?.endsWith(' UTC') ? 'UTC' : '');
         byId('home-time').title = `Adjust time · ${value}`;
@@ -183,6 +201,7 @@ export function setUpHome(actions: Actions) {
         title.replaceChildren(article, name.slice(4));
       }
       title.toggleAttribute('data-long', name.replace(/^The /, '').length > 11);
+      write(byId('related-name'), name.replace(/^The /, ''));
       byId('open-pages').title = `Read about ${name}`;
       tabs.rest();
     }

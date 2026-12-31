@@ -12,7 +12,11 @@ interface Page {
 /** Retain the actual panels so a draft, a figure and a scroll position all belong to their own page. */
 export function makeTabs(changed: () => void) {
   const host = byId('pages');
-  const bar = byId('page-tabs');
+  const drawer = byId('page-tabs');
+  const tasks = byId('tasks');
+  const home = byId<HTMLButtonElement>('tab-home');
+  const expand = byId('enlarge');
+  const back = byId('return-page');
   const others = byId('other-tabs');
   const body = byId('tile-body');
   const universe = byId('universe');
@@ -23,10 +27,14 @@ export function makeTabs(changed: () => void) {
   const pages = new Map<string, Page>();
   let selected = 'home';
   let previous: string[] = [];
+  let trail: string[] = [];
   const active = () => (host.hidden ? undefined : selected);
 
   function layout(mode: Mode) {
     const vertical = stacked();
+    expand.title = mode === 'full' ? 'Restore size' : 'Full screen';
+    expand.setAttribute('aria-label', expand.title);
+    expand.setAttribute('aria-pressed', String(mode === 'full'));
     const handle = byId('page-handle');
     // The bar itself is a keyboard control only when the window can move.
     handle.tabIndex = mode === 'free' ? 0 : -1;
@@ -49,36 +57,63 @@ export function makeTabs(changed: () => void) {
       delete universe.dataset.dock;
     else if (mode !== 'full') universe.dataset.dock = mode === 'tile' ? (vertical ? 'right' : 'left') : mode;
   }
-  const position = placement(host, byId('page-handle'), layout);
+  const position = placement(host, byId('page-handle'), layout, (width) => {
+    if (!options.hidden) return width >= 870 ? 174 : 354;
+    return drawer.hidden ? 0 : Math.min(430, 120 + 58 * others.childElementCount);
+  });
+  function cover(on: boolean) {
+    if (selected === 'home' && (on || body.inert)) position.resize();
+    if (body.inert === on) return;
+    body.inert = on;
+    if (on) changed();
+  }
   function showOptions(on: boolean) {
     // Views and settings share the actual switches so they can never disagree.
     const scales = byId('on-world');
     if (selected === 'views' && !on) byId('view-tools').append(scales);
     else if (!options.contains(scales)) byId('layouts').before(scales);
     options.hidden = !on;
-    body.inert = on;
+    cover(on);
     menu.setAttribute('aria-expanded', String(on));
     if (!on) return;
-    // A long row can be scrolled, or reached directly by its full titles.
-    const list = byId('tab-list');
-    list.replaceChildren();
-    if (others.scrollWidth > others.clientWidth || others.scrollHeight > others.clientHeight) {
-      for (const [key, page] of pages) {
-        const visit = document.createElement('button');
-        visit.type = 'button';
-        visit.textContent = page.tab.title;
-        visit.setAttribute('aria-current', String(key === selected));
-        visit.onclick = () => select(key);
-        list.append(visit);
-      }
-    }
+    drawer.hidden = true;
+    tasks.setAttribute('aria-expanded', 'false');
     options.querySelector<HTMLButtonElement>('button')?.focus();
+  }
+  function showPages(on: boolean) {
+    if (on) showOptions(false);
+    drawer.hidden = !on;
+    cover(on);
+    tasks.setAttribute('aria-expanded', String(on));
+    if (on) {
+      const page = pages.get(selected === 'home' ? (previous[0] ?? '') : selected);
+      const tab = page?.tab ?? others.querySelector('button');
+      tab?.focus();
+    }
+  }
+  function navigation() {
+    const total = pages.size - 1;
+    tasks.hidden = total === 0;
+    write(byId('task-count'), String(total));
+    tasks.setAttribute('aria-label', `Open pages, ${total}`);
+    back.hidden = selected === 'home';
+    back.title = `Back to ${pages.get(trail.at(-1) ?? 'home')?.tab.title ?? 'Home'}`;
+    for (const [key, control] of [
+      ['home', home],
+      ['find', byId('new-tab')],
+      ['views', byId('open-views')],
+      ['library', byId('open-library')],
+    ] as const) {
+      if (key === selected) control.setAttribute('aria-current', 'page');
+      else control.removeAttribute('aria-current');
+    }
   }
   function rest() {
     const title = selected === 'home' ? byId('home-title') : pages.get(selected)?.label;
     write(byId('rest-title'), title?.textContent || 'Omnia');
   }
   function minimise() {
+    showPages(false);
     showOptions(false);
     rest();
     host.hidden = true;
@@ -87,27 +122,14 @@ export function makeTabs(changed: () => void) {
     changed();
     byId('place').focus({ preventScroll: true });
   }
-  function edges() {
-    others.toggleAttribute('data-before', others.scrollLeft > 1);
-    others.toggleAttribute('data-after', others.scrollLeft + others.clientWidth < others.scrollWidth - 1);
-  }
-  others.addEventListener('scroll', edges, { passive: true });
-  new ResizeObserver(() => {
-    edges();
-    const vertical = getComputedStyle(others).flexDirection === 'column';
-    bar.setAttribute('aria-orientation', vertical ? 'vertical' : 'horizontal');
-  }).observe(others);
-  function reveal(page: Page) {
-    // Home stays pinned. Keep the last task within reach when the index folds into a row.
-    const task = page.tab.id === 'tab-home' ? pages.get(previous[0] ?? '') : page;
-    task?.tab.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    edges();
-  }
-  function select(id: string, focus = true) {
+  function select(id: string, focus = true, goingBack = false) {
     const next = pages.get(id);
     if (!next) return;
+    if (id === 'home') trail = [];
+    else if (id !== selected && !goingBack) trail = [...trail.slice(-63), selected];
     if (selected !== id) previous = [selected, ...previous.filter((key) => key !== id && key !== selected)];
     selected = id;
+    showPages(false);
     showOptions(false);
     const rise =
       !host.hidden &&
@@ -131,41 +153,50 @@ export function makeTabs(changed: () => void) {
     resume.hidden = true;
     layout(position.mode());
     for (const [key, page] of pages) {
-      page.tab.setAttribute('aria-selected', String(key === id));
-      page.tab.tabIndex = key === id ? 0 : -1;
+      if (key !== 'home') {
+        page.tab.setAttribute('aria-selected', String(key === id));
+        page.tab.tabIndex = key === id || (selected === 'home' && key === previous[0]) ? 0 : -1;
+      }
       page.panel.hidden = key !== id;
     }
+    navigation();
     changed();
-    if (focus) next.tab.focus({ preventScroll: true });
-    reveal(next);
+    if (focus) (id === 'home' ? home : next.panel).focus({ preventScroll: true });
   }
   function remove(id: string) {
     const page = pages.get(id);
     if (!page || id === 'home') return;
     pages.delete(id);
     previous = previous.filter((key) => key !== id);
+    trail = trail.filter((key) => key !== id);
     page.tab.parentElement?.remove();
     page.panel.hidden = true;
     if (page.panel.dataset.article) page.panel.remove();
     page.close();
     if (id === selected) {
       selected = previous.shift() ?? 'home';
+      if (trail.at(-1) === selected) trail.pop();
       if (!host.hidden) select(selected);
       else rest();
     } else {
-      const current = pages.get(selected);
-      if (current && !host.hidden) reveal(current);
+      navigation();
+      if (!drawer.hidden) {
+        if (pages.size === 1) {
+          showPages(false);
+          home.focus();
+        } else showPages(true);
+      }
       changed();
     }
   }
   function add(id: string, panel: HTMLElement, close: () => void): Page {
     const item = document.createElement('div');
-    const tab = document.createElement('button');
-    const label = document.createElement('span');
+    const tab = id === 'home' ? home : document.createElement('button');
+    const label = id === 'home' ? (home.querySelector('span') ?? home) : document.createElement('span');
     item.className = 'tab-item';
     item.role = 'presentation';
     tab.id = `tab-${id}`;
-    tab.role = 'tab';
+    if (id !== 'home') tab.role = 'tab';
     tab.type = 'button';
     tab.dataset.tab = id;
     tab.onclick = () => select(id);
@@ -175,28 +206,32 @@ export function makeTabs(changed: () => void) {
       body.append(panel);
     }
     tab.setAttribute('aria-controls', panel.id);
-    panel.role = 'tabpanel';
+    panel.tabIndex = -1;
+    panel.role = id === 'home' ? 'region' : 'tabpanel';
     panel.setAttribute('aria-labelledby', tab.id);
     const page: Page = { tab, panel, label, close };
-    item.append(tab);
-    if (id === 'home') {
-      const symbol = document.createElement('i');
-      symbol.id = 'omnia-mark';
-      symbol.setAttribute('aria-hidden', 'true');
-      tab.append(symbol);
-    } else {
+    if (id !== 'home') {
+      item.append(tab);
+      const section = document.createElement('small');
+      section.textContent = panel.dataset.article
+        ? 'Reading'
+        : ['time', 'scale', 'views'].includes(id)
+          ? 'View controls'
+          : ['history', 'borders'].includes(id)
+            ? 'Map'
+            : ['daylight', 'echo'].includes(id)
+              ? 'Interactive'
+              : 'Omnia';
+      tab.append(section, label);
       const dismiss = document.createElement('button');
       dismiss.type = 'button';
       dismiss.dataset.close = id;
-      dismiss.tabIndex = -1;
       dismiss.onclick = () => remove(id);
       dismiss.textContent = '×';
       item.append(dismiss);
       page.dismiss = dismiss;
+      others.append(item);
     }
-    tab.append(label);
-    if (id === 'home') bar.prepend(item);
-    else others.append(item);
     pages.set(id, page);
     return page;
   }
@@ -204,17 +239,19 @@ export function makeTabs(changed: () => void) {
     const page = pages.get(id) ?? add(id, panel, close);
     const short =
       id === 'time' || id === 'scale' ? name.replace(/ controls$/, '') : name.replace(/^The /, '');
-    write(page.label, id === 'home' ? 'Omnia' : short);
+    write(page.label, short);
     page.tab.title = name;
     page.tab.setAttribute('aria-label', name);
     if (page.dismiss) page.dismiss.setAttribute('aria-label', `Close ${name}`);
     select(id, focus);
     if (id !== 'find' && !byId<HTMLInputElement>('find-words').value.trim()) remove('find');
   }
-  bar.addEventListener('keydown', (event) => {
+  others.addEventListener('keydown', (event) => {
     if (event.altKey || event.metaKey || event.ctrlKey) return;
-    const ids = [...pages.keys()];
-    const index = ids.indexOf(selected);
+    const ids = [...pages.keys()].filter((id) => id !== 'home');
+    const current = event.target instanceof HTMLElement ? event.target.dataset.tab : undefined;
+    if (!current) return;
+    const index = ids.indexOf(current);
     const pos = {
       ArrowLeft: index - 1,
       ArrowRight: index + 1,
@@ -223,20 +260,14 @@ export function makeTabs(changed: () => void) {
       Home: 0,
       End: ids.length - 1,
     }[event.key];
-    if (event.key === 'Delete') remove(selected);
-    else if (pos !== undefined) select(ids[(pos + ids.length) % ids.length] ?? 'home');
+    if (event.key === 'Delete') remove(current);
+    else if (pos !== undefined) pages.get(ids[(pos + ids.length) % ids.length] ?? '')?.tab.focus();
     else return;
     event.preventDefault();
   });
-  others.addEventListener(
-    'wheel',
-    (event) => {
-      if (event.deltaX || !event.deltaY || others.scrollWidth <= others.clientWidth) return;
-      others.scrollLeft += event.deltaY;
-      event.preventDefault();
-    },
-    { passive: false },
-  );
+  tasks.onclick = () => showPages(Boolean(drawer.hidden));
+  back.onclick = () => select(trail.pop() ?? 'home', true, true);
+  expand.onclick = () => position.expand();
   menu.onclick = () => showOptions(Boolean(options.hidden));
   for (const button of layouts)
     button.onclick = () => {
@@ -245,26 +276,28 @@ export function makeTabs(changed: () => void) {
       menu.focus();
     };
   document.addEventListener('pointerdown', ({ target }) => {
-    if (!options.hidden && target instanceof Node && !options.contains(target) && !menu.contains(target))
-      showOptions(false);
+    if (!(target instanceof Node) || byId('page-handle').contains(target)) return;
+    if (!options.hidden && !options.contains(target)) showOptions(false);
+    if (!drawer.hidden && !drawer.contains(target)) showPages(false);
   });
   addEventListener('resize', () => {
     position.resize();
     layout(position.mode());
-    const current = pages.get(selected);
-    if (current && !host.hidden) reveal(current);
   });
   host.addEventListener('wheel', (event) => event.stopPropagation(), { passive: true });
   host.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.isComposing || event.altKey) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      if (!options.hidden) {
+      if (!drawer.hidden) {
+        showPages(false);
+        tasks.focus();
+      } else if (!options.hidden) {
         showOptions(false);
         menu.focus();
       } else if (selected === 'find') {
         if (!byId<HTMLInputElement>('find-words').value.trim()) remove('find');
-        else select(previous[0] ?? 'home');
+        else back.click();
       } else minimise();
     }
     if (!['/', '?', 'k'].includes(event.key)) event.stopPropagation();

@@ -53,12 +53,12 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function opened() {
+function opened(menuHeight?: (width: number) => number) {
   const host = new Place();
   const title = new Place();
   const modes: Mode[] = [];
   const element = (place: Place) => place as unknown as HTMLElement;
-  const window = placement(element(host), element(title), (mode) => modes.push(mode));
+  const window = placement(element(host), element(title), (mode) => modes.push(mode), menuHeight);
   const box = () => Object.values(host.style).map(Number.parseFloat);
   const grip = (edge: string) => host.children.find((child) => child.dataset.edge === edge) as Place;
   const move = (x: number, y: number, pointerId = 1) =>
@@ -106,6 +106,22 @@ test('Home and the workspace share a bottom edge on desktop and keep explicit do
   delete site.host.dataset.home;
   site.resize();
   expect(site.box()).toEqual([8, 8, 374, 410]);
+});
+
+test('a Home menu grows towards the top and keeps docking and the world in place', () => {
+  const site = opened((width) => (width < 400 ? 350 : 240));
+  site.host.dataset.home = '';
+  site.resize();
+  expect(site.box()).toEqual([128, 526, 944, 240]);
+  screen(390, 844);
+  site.resize();
+  expect(site.box()).toEqual([8, 438, 374, 350]);
+  site.set('right');
+  expect(site.box()).toEqual([8, 426, 374, 410]);
+  site.expand();
+  expect(site.box()).toEqual([0, 0, 390, 844]);
+  site.expand();
+  expect(site.box()).toEqual([8, 426, 374, 410]);
 });
 
 test('the compact page shares the height on a portrait phone and uses a side in landscape', () => {

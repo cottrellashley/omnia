@@ -303,23 +303,22 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
     expect(new URL(page.url()).hash).toBe(view);
 
-    await page.hover('#browse-space');
+    await page.hover('#tab-home');
     await until(subject).toBe(current);
     await until(async () => (await picture()) === original).toBe(true);
     await untilSaid(page, { ...saidOf('one', FIRST), settled: 'It is settled.' });
     expect(new URL(page.url()).hash).toBe(view);
   });
 
-  test('Home switches between places and moments and visits the chosen date', async () => {
+  test('Home previews places and moments together and visits the chosen date', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
     await untilLinked(page, isAsWide(FIRST.width));
     const view = new URL(page.url()).hash;
     await page.click('#home-open');
     expect(await page.isVisible('#space-stops')).toBe(true);
-    expect(await page.isVisible('#time-stops')).toBe(false);
-    await page.click('#browse-time');
-    expect(await page.isVisible('#space-stops')).toBe(false);
+    await page.locator('#time-stops').waitFor();
+    expect(await overlapping(page, ['#space-stops', '#time-stops'])).toEqual([]);
     const names = () => page.locator('#moments button').allTextContents();
     await until(names).toContain('The collision');
     const moments = await names();
@@ -329,13 +328,14 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await collision.hover();
     await untilSaid(page, { 'stop-name': 'The collision', ...saidOf('one', FIRST) });
     await collision.focus();
-    await page.click('#browse-space');
-    expect(await page.isVisible('#space-stops')).toBe(true);
-    expect(await page.isVisible('#time-stops')).toBe(false);
+    const first = page.locator('#space-stops button').first();
+    await first.hover();
+    expect(await page.isVisible('#time-stops')).toBe(true);
+    expect(await page.getAttribute('#destination', 'hidden')).toBeNull();
+    expect(await said(page, 'stop-name')).not.toBe('The collision');
     await untilSaid(page, saidOf('one', FIRST));
     expect(new URL(page.url()).hash).toBe(view);
 
-    await page.click('#browse-time');
     await collision.click();
     await untilSaid(page, { happens: 'The collision', pace: 'It stands still.' });
     const changed = await untilLinked(page, ({ date }) => compareDates(date, FIRST.date) < 0);
@@ -374,7 +374,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     expect(await page.getAttribute('[data-swatch="sunbeam"]', 'aria-pressed')).toBe('true');
   });
 
-  test('Library and Explore resume the same simulation without changing the picture', async () => {
+  test('Library and Search resume the same simulation without changing the picture', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
     await untilLinked(page, isAsWide(FIRST.width));
@@ -384,7 +384,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await page.fill('#library-words', 'mirror');
     expect(await page.isVisible('[data-activity="daylight"]')).toBe(false);
     await page.click('[data-activity="echo"]');
-    await page.click('#tab-library');
+    await selectTask(page, 'library');
     expect(await page.textContent('[data-activity="echo"] small')).toBe('Continue');
     expect(await page.inputValue('#library-words')).toBe('mirror');
     await page.click('#new-tab');
@@ -393,6 +393,30 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     expect(await page.locator('#tab-echo').count()).toBe(1);
     expect(await page.isVisible('#echo')).toBe(true);
     expect(new URL(page.url()).hash).toBe(view);
+  });
+
+  test('Back follows the route to Home and Pages keeps the work available', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await fromHome(page, 'open-library');
+    await page.click('[data-activity="echo"]');
+    await page.click('#echo-send');
+    await until(() => said(page, 'echo-seconds')).not.toBe('0 s');
+    await page.click('#tasks');
+    expect(await page.getAttribute('#echo-send', 'data-playing')).toBeNull();
+    const elapsed = await said(page, 'echo-seconds');
+    await page.keyboard.press('Escape');
+    await page.click('#open-views');
+    for (const panel of ['echo', 'library', 'home']) {
+      await page.click('#return-page');
+      expect(await page.isVisible(`#${panel}`)).toBe(true);
+    }
+    expect(await page.isVisible('#return-page')).toBe(false);
+    expect(await said(page, 'task-count')).toBe('3');
+    await selectTask(page, 'echo');
+    expect(await said(page, 'echo-seconds')).toBe(elapsed);
+    expect(await page.getAttribute('#echo-send', 'data-playing')).toBeNull();
+    await untilSaid(page, saidOf('one', FIRST));
   });
 
   test('the tile menu follows both scales when they are removed from the world', async () => {
@@ -434,12 +458,19 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
     await untilLinked(page, isAsWide(FIRST.width));
     const view = new URL(page.url()).hash;
-    await fromHome(page, 'new-tab');
-    await page.click('#experiments summary');
-    await page.click('#index [data-go=echo]');
+    await fromHome(page, 'open-library');
+    await page.click('#library [data-activity="echo"]');
     expect(await page.getAttribute('#tab-echo', 'aria-selected')).toBe('true');
     expect(await page.isVisible('#echo')).toBe(true);
     expect(new URL(page.url()).hash).toBe(view);
+    // In this world one span is 22,000 km. Both legs of the trip take d / c.
+    const returnTime = (fraction: number) => {
+      const seconds = (2 * fraction * FIRST.width) / 299_792_458;
+      return `${Number((seconds * 1000).toPrecision(3))} ms`;
+    };
+    expect(await page.isVisible('#echo-elapsed')).toBe(true);
+    expect(await said(page, 'echo-seconds')).toBe('0 s');
+    expect(await page.isVisible('#echo-round-trip')).toBe(false);
     const answers = page.locator('#echo-answers button');
     expect(await answers.count()).toBe(3);
     expect(await page.isVisible('#echo-next')).toBe(false);
@@ -448,23 +479,35 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await answers.nth(1).click();
     await page.click('#echo-next');
     expect(await page.inputValue('#echo-mirror')).toBe('50');
+    expect(await page.isVisible('#echo-round-trip')).toBe(true);
+    expect(await said(page, 'echo-time')).toBe(returnTime(0.5));
     expect(await page.isVisible('#echo-next')).toBe(false);
     await page.press('#echo-mirror', 'Home');
     expect(await page.inputValue('#echo-mirror')).toBe('5');
+    expect(await said(page, 'echo-time')).toBe(returnTime(0.05));
     for (let step = 0; step < 20; step++) await page.keyboard.press('ArrowRight');
     expect(await page.inputValue('#echo-mirror')).toBe('25');
+    expect(await said(page, 'echo-time')).toBe(returnTime(0.25));
     await page.click('#echo-next');
     expect(new URL(page.url()).hash).toBe(view);
     await page.click('#echo-send');
     const playing = page.locator('#echo-send[data-playing]');
     await until(() => playing.count()).toBe(1);
+    await until(() => said(page, 'echo-seconds')).not.toBe('0 s');
     await page.click('#tab-home');
+    const paused = await said(page, 'echo-seconds');
     expect(await page.isVisible('#echo')).toBe(false);
     expect(await page.getAttribute('#echo-send', 'data-playing')).toBeNull();
     expect(new URL(page.url()).hash).toBe(view);
-    await page.click('#tab-echo');
+    await selectTask(page, 'echo');
     expect(await page.inputValue('#echo-mirror')).toBe('25');
     expect(await page.getAttribute('#echo-send', 'data-playing')).toBeNull();
+    expect(await said(page, 'echo-seconds')).toBe(paused);
+    await page.click('#echo-send');
+    await until(() => playing.count()).toBe(0);
+    await untilSaid(page, { 'echo-seconds': returnTime(0.25), 'echo-time': returnTime(0.25) });
+    await page.press('#echo-mirror', 'End');
+    await untilSaid(page, { 'echo-seconds': '0 s', 'echo-time': returnTime(1) });
     expect(new URL(page.url()).hash).toBe(view);
   });
 
@@ -473,9 +516,8 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
     await untilLinked(page, isAsWide(FIRST.width));
     const view = new URL(page.url()).hash;
-    await fromHome(page, 'new-tab');
-    await page.click('#experiments summary');
-    await page.click('#index [data-go=daylight]');
+    await fromHome(page, 'open-library');
+    await page.click('#library [data-activity="daylight"]');
     expect(new URL(page.url()).searchParams.get('page')).toBe('daylight');
     await page.click('#light-choices button:first-child');
     await untilSaid(page, { 'light-total': '0h of daylight' });
@@ -492,7 +534,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await page.click('#tab-home');
     expect(await page.getAttribute('#light-play', 'aria-label')).toBe('Play a day');
     expect(new URL(page.url()).searchParams.has('page')).toBe(false);
-    await page.click('#tab-daylight');
+    await selectTask(page, 'daylight');
     expect(await page.inputValue('#light-latitude')).toBe('89');
     await page.click('#light-mode');
     await page.press('#light-month', 'End');
@@ -512,11 +554,12 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     expect(await page.inputValue('#light-month')).toBe('11');
     await page.click('#light-read');
     await untilSaid(page, { 'page-title': 'The Earth' });
-    await page.click('#tab-daylight');
+    await selectTask(page, 'daylight');
     expect(new URL(page.url()).hash).toBe(view);
     await page.reload();
     await until(() => page.isVisible('#daylight')).toBe(true);
     await untilSaid(page, { 'light-title': 'Catch the midnight Sun', ...saidOf('one', FIRST) });
+    await page.click('#tasks');
     await page.click('[data-close="daylight"]');
     expect(new URL(page.url()).searchParams.has('page')).toBe(false);
   });
@@ -941,6 +984,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await page.keyboard.press('Escape');
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('place');
     await fromHome(page, 'guide-open');
+    await page.click('#tasks');
     await page.click('[data-close="guide"]');
     expect(await guide.isVisible()).toBe(false);
     expect(await page.isVisible('#home')).toBe(true);
@@ -948,6 +992,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await page.locator('#find-words').press('?');
     expect(await guide.isVisible()).toBe(false);
     expect(await page.inputValue('#find-words')).toBe('?');
+    await page.click('#tasks');
     await page.click('[data-close="find"]');
     expect(await page.isVisible('#home')).toBe(true);
     await untilSaid(page, saidOf('one', FIRST));
@@ -959,12 +1004,28 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await fromHome(page, 'home-time');
     await page.fill('#when', '1995-02');
     await fromHome(page, 'home-scale');
-    await page.press('#tab-scale', 'ArrowLeft');
+    const focus = () => page.evaluate(() => document.activeElement?.id);
+    expect(await focus()).toBe('scale-page');
+    await page.click('#tasks');
+    expect(await focus()).toBe('tab-scale');
+    await page.keyboard.press('ArrowUp');
+    expect(await focus()).toBe('tab-time');
+    expect(await page.getAttribute('#tab-scale', 'aria-selected')).toBe('true');
+    expect(await page.getAttribute('#tab-time', 'aria-selected')).toBe('false');
+    await page.keyboard.press('Enter');
+    expect(await focus()).toBe('time-page');
     expect(await page.getAttribute('#tab-time', 'aria-selected')).toBe('true');
+    expect(await page.isVisible('#page-tabs')).toBe(false);
     expect(await page.inputValue('#when')).toBe('1995-02');
-    await page.press('#tab-time', 'End');
+    await page.click('#tasks');
+    await page.keyboard.press('End');
+    expect(await focus()).toBe('tab-scale');
     await page.keyboard.press('Delete');
     expect(await page.locator('#tab-scale').count()).toBe(0);
+    expect(await focus()).toBe('tab-time');
+    await page.keyboard.press('Escape');
+    expect(await focus()).toBe('tasks');
+    expect(await page.isVisible('#time-page')).toBe(true);
     await fold(page);
     await page.click('#home-open');
     expect(await page.isVisible('#when')).toBe(true);
@@ -1089,7 +1150,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     expect(await page.isVisible('#ages')).toBe(false);
     await fromHome(page, 'home-scale');
     await check('Scale', ['closer', 'further', 'ruler', 'destinations-heading']);
-    await page.press('#tab-scale', 'Escape');
+    await page.press('#scale-page', 'Escape');
     expect(await page.isVisible('#side')).toBe(false);
     expect(await page.isVisible('#pages')).toBe(false);
     await untilSaid(page, saidOf('one', FIRST));
@@ -1154,7 +1215,7 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     const page = await openPage('one', linkOf(FIRST));
     await untilSaid(page, { ...saidOf('one', FIRST), settled: 'It is settled.' });
     await fromHome(page, item);
-    await page.locator(item === 'page-library-button' ? '#library-words' : '#page-title').waitFor();
+    await page.locator(item === 'open-library' ? '#library-words' : '#page-title').waitFor();
     return page;
   }
 
@@ -1182,9 +1243,9 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     await layout(page, 'right');
     expect(await scene()).toEqual({ x: 0, y: 0, width: 390, height: 400 });
     expect(await overlapping(page, ['#place', '#pages'])).toEqual([]);
-    await page.click('#tab-read-1');
+    await selectTask(page, 'read-1');
     expect(await page.isVisible('#page-title')).toBe(true);
-    await page.click('#tab-time');
+    await selectTask(page, 'time');
     expect(await page.isVisible('#pause')).toBe(true);
     await untilSaid(page, saidOf('one', FIRST));
   });
@@ -1205,51 +1266,84 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     expect(await page.locator('#universe').evaluate((world) => world.hasAttribute('inert'))).toBe(false);
   });
 
-  test('Home keeps browsing, open tabs and window controls separate on a phone', async () => {
+  test('Home keeps both routes, open pages and window controls separate on a phone', async () => {
     const page = await opened();
     await fromHome(page, 'home-time');
     await page.click('#tab-home');
+    const row = [
+      '#tab-home',
+      '#new-tab',
+      '#open-library',
+      '#open-views',
+      '#tasks',
+      '#view-menu',
+      '#page-close',
+    ];
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 700 });
-      const row = ['#page-tabs', '#new-tab', '#dimensions', '#view-menu', '#page-close'];
-      expect(await overlapping(page, row)).toEqual([]);
-      await page.click('#browse-time');
-      expect(await page.isVisible('#time-stops')).toBe(true);
-      const switcher = page.locator('#dimensions');
+      await until(() => page.locator('#pages').evaluate((node) => node.clientWidth)).toBeLessThan(width);
+      for (const id of row) expect(await page.isVisible(id), id).toBe(true);
+      expect(await overlapping(page, [...row, '#readout', '#space-stops', '#time-stops'])).toEqual([]);
+      const routes = page.locator('#finder .stops');
       expect(
-        await switcher.evaluate((node) => {
-          const indicator = getComputedStyle(node, '::before');
-          return Number.parseFloat(indicator.width) <= node.clientWidth / 2;
-        }),
-      ).toBe(true);
-      await page.click('#browse-space');
+        await routes.evaluateAll((all) => all.map((node) => getComputedStyle(node).flexDirection)),
+      ).toEqual(['row', 'row']);
+      expect(await said(page, 'task-count')).toBe('2');
+      await page.click('#tasks');
+      expect(await page.isVisible('#home')).toBe(false);
+      expect(await overlapping(page, [...row, '#page-tabs'])).toEqual([]);
+      expect(
+        await overlapping(page, ['#tab-read-1', '[data-close="read-1"]', '#tab-time', '[data-close="time"]']),
+      ).toEqual([]);
       await page.click('#tab-time');
       expect(await page.isVisible('#time-page')).toBe(true);
       await page.click('#tab-home');
       expect(await page.isVisible('#space-stops')).toBe(true);
+      expect(await page.isVisible('#time-stops')).toBe(true);
     }
   });
 
-  test('expanding Home lets the arrows preview a second row without travelling', async () => {
-    const page = await openPage('one');
-    await untilSaid(page, saidOf('one', FIRST));
-    await untilLinked(page, isAsWide(FIRST.width));
+  test('expanded Home previews scale across the page and dates down the timeline without travelling', async () => {
+    // The universe spans both the Bang and the collision. Home alone starts after the Bang.
+    const wide = { ...FIRST, width: tinyWorld('one').release.ruler.largest };
+    const page = await openPage('one', linkOf(wide));
+    await untilSaid(page, saidOf('one', wide));
+    await untilLinked(page, isAsWide(wide.width));
     await page.click('#home-open');
     await page.setViewportSize({ width: 390, height: 520 });
-    await layout(page, 'full');
-    const stops = page.locator('#space-stops button');
-    await until(() => stops.count()).toBe(4);
+    const dates = page.locator('#time-stops button');
+    await until(() => dates.count()).toBeGreaterThan(1);
     const view = new URL(page.url()).hash;
-    const first = await stops.first().boundingBox();
-    const below = await stops.nth(2).boundingBox();
-    if (!first || !below) throw new Error('Missing destinations');
-    expect(below.x).toBe(first.x);
-    expect(below.y).toBeGreaterThan(first.y + first.height);
-    await stops.first().focus();
+    const first = await dates.first().boundingBox();
+    const beside = await dates.nth(1).boundingBox();
+    if (!first || !beside) throw new Error('Missing dates');
+    expect(beside.x).toBeGreaterThan(first.x);
+    expect(beside.y).toBe(first.y);
+    await dates.first().focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await dates.nth(1).evaluate((node) => node === document.activeElement)).toBe(true);
+
+    await layout(page, 'full');
+    const space = page.locator('#space-stops button');
+    const start = await space.first().boundingBox();
+    const across = await space.nth(1).boundingBox();
+    const top = await dates.first().boundingBox();
+    const below = await dates.nth(1).boundingBox();
+    if (!start || !across || !top || !below) throw new Error('Missing destinations');
+    expect(across.x).toBeGreaterThan(start.x);
+    expect(across.y).toBe(start.y);
+    expect(below.x).toBe(top.x);
+    expect(below.y).toBeGreaterThanOrEqual(top.y + top.height);
+    await space.first().focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await space.nth(1).evaluate((node) => node === document.activeElement)).toBe(true);
+    await dates.first().focus();
     await page.keyboard.press('ArrowDown');
-    expect(await stops.nth(2).evaluate((node) => node === document.activeElement)).toBe(true);
+    expect(await dates.nth(1).evaluate((node) => node === document.activeElement)).toBe(true);
+    await untilSaid(page, { 'stop-name': 'The collision' });
     await page.keyboard.press('ArrowUp');
-    expect(await stops.first().evaluate((node) => node === document.activeElement)).toBe(true);
+    expect(await dates.first().evaluate((node) => node === document.activeElement)).toBe(true);
+    await untilSaid(page, { 'stop-name': 'The Bang', ...saidOf('one', wide) });
     expect(new URL(page.url()).hash).toBe(view);
   });
 
@@ -1326,7 +1420,7 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
   });
 
   test('the library reaches a battle and an idea without any Earth in the release', async () => {
-    const page = await opened('page-library-button');
+    const page = await opened('open-library');
     const article = () => new URL(page.url()).searchParams.get('page');
     const find = page.locator('#library-words');
     const entries = page.locator('#catalog button[data-entry]');
@@ -1366,7 +1460,7 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
   });
 
   test('opening a related page separately keeps both readings, the scroll and a changed figure', async () => {
-    const page = await opened('page-library-button');
+    const page = await opened('open-library');
     const article = () => new URL(page.url()).searchParams.get('page');
     await page.fill('#library-words', 'alliances');
     await page.click('#catalog button[data-entry="alliances"]');
@@ -1382,7 +1476,7 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     expect(await page.isDisabled('#page-back')).toBe(true);
     expect(await page.locator('#page-title').count()).toBe(1);
     expect(article()).toBe('benjamin-franklin');
-    await page.click('#tab-read-1');
+    await selectTask(page, 'read-1');
     expect(article()).toBe('alliances');
     expect(await position()).toBe(before);
     expect(await first.locator('figcaption').innerText()).toContain('The allies have met');
@@ -1393,17 +1487,18 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     await page.click('#new-tab');
     expect(await page.isVisible('#find-words')).toBe(true);
     expect(article()).toBeNull();
-    await page.click('#tab-read-1');
+    await selectTask(page, 'read-1');
     await page.click('#page-close');
     expect(article()).toBeNull();
     await page.click('#home-open');
     await untilSaid(page, { 'page-title': 'Alliances' });
     expect(article()).toBe('alliances');
     expect(await first.locator('figcaption').innerText()).toContain('The allies have met');
-    await page.click('#tab-read-2');
+    await selectTask(page, 'read-2');
+    await page.click('#tasks');
     await page.click('[data-close="read-2"]');
     expect(await page.locator('.reading').count()).toBe(1);
-    await page.click('#tab-read-1');
+    await selectTask(page, 'read-1');
     await untilSaid(page, { 'page-title': 'Alliances' });
     await untilSaid(page, saidOf('one', FIRST));
   });
@@ -1421,7 +1516,7 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     expect(id).not.toBe(FIRST.chosen);
     await nearby.click();
     await until(() => page.getAttribute('.reading:visible', 'data-subject')).toBe(id);
-    await page.click('#tab-read-1');
+    await selectTask(page, 'read-1');
     expect(await page.getAttribute('#page-follow', 'aria-pressed')).toBe('true');
     await untilSaid(page, { ...saidOf('one', FIRST), 'page-title': 'Home' });
   });
@@ -1753,8 +1848,15 @@ async function runAt(page: Page, pace: string): Promise<void> {
 async function fromHome(page: Page, id: string): Promise<void> {
   if (await page.isVisible('#home-open')) await page.click('#home-open');
   await page.click('#tab-home');
-  if (['guide-open', 'follow-view', 'page-library-button'].includes(id)) await page.click('#new-tab');
+  if (id === 'guide-open') await page.click('#view-menu');
+  if (id === 'follow-view') await page.click('#new-tab');
   await page.click(`#${id}`);
+}
+
+async function selectTask(page: Page, id: string): Promise<void> {
+  await page.click('#tasks');
+  await page.click(`#tab-${id}`);
+  expect(await page.isVisible('#page-tabs')).toBe(false);
 }
 
 async function unfold(page: Page): Promise<void> {

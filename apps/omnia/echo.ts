@@ -8,30 +8,54 @@ import './echo.css';
 export function echoLesson() {
   const page = byId('echo');
   page.innerHTML = `
-    <div class="echo-copy">
+    <article class="echo-copy">
       <header><span id="echo-step"></span><button id="echo-again" hidden>Try again</button></header>
       <h1>How far can light travel?</h1>
-      <div id="echo-scene">
-        <canvas id="echo-sky" aria-hidden="true"></canvas>
-        <span id="echo-span"></span>
-        <div id="echo-path">
-          <span id="echo-star"></span><span id="echo-beam"></span>
-          <span id="echo-pulse"></span><span id="echo-glass"></span>
-          <input id="echo-mirror" type="range" aria-label="Mirror position" min="5" max="100" step="1" value="50">
+      <figure aria-label="Light pulse and mirror">
+        <div id="echo-scene">
+          <canvas id="echo-sky" aria-hidden="true"></canvas>
+          <span id="echo-span"></span>
+          <div id="echo-path">
+            <span id="echo-star"></span><span id="echo-beam"></span>
+            <span id="echo-pulse"></span><span id="echo-glass"></span>
+            <span class="echo-measure" aria-hidden="true"><i>d</i></span>
+            <input id="echo-mirror" type="range" aria-label="Mirror position" min="5" max="100" step="1"
+              value="50" aria-describedby="echo-span echo-prompt">
+          </div>
+          <span id="echo-distance"></span>
         </div>
-        <div class="horizon-note"><span id="echo-distance"></span><span id="echo-time"></span></div>
+        <figcaption id="echo-tools">
+          <button id="echo-send">Send a pulse</button>
+          <span id="echo-status"></span>
+        </figcaption>
+      </figure>
+      <div id="echo-question">
+        <p id="echo-prompt"></p>
+        <div id="echo-answers"><button>Half a span</button><button>One span</button><button>Two spans</button></div>
+        <p role="status" id="echo-result"></p>
+        <button id="echo-next" hidden>Continue →</button>
+        <button id="echo-latest" hidden></button>
       </div>
-      <div id="echo-tools">
-        <button id="echo-send">Send a pulse</button>
-        <span id="echo-status"></span>
-      </div>
-      <p id="echo-prompt"></p>
-      <div id="echo-answers"><button>Half a span</button><button>One span</button><button>Two spans</button></div>
-      <p role="status" id="echo-result"></p>
-      <button id="echo-next" hidden>Continue →</button>
-      <button id="echo-latest" hidden></button>
+      <dl id="echo-equations">
+        <div>
+          <dt>Elapsed time</dt>
+          <dd><math id="echo-elapsed" display="block">
+            <mi>t</mi><mo>=</mo><mfrac><mi>s</mi><mi>c</mi></mfrac>
+            <mo id="echo-comparison">=</mo><mtext id="echo-seconds">0 s</mtext>
+          </math></dd>
+        </div>
+        <div id="echo-round-trip" hidden>
+          <dt>Time to return</dt>
+          <dd><math id="echo-return" display="block">
+            <mi>T</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>d</mi></mrow><mi>c</mi></mfrac>
+            <mo>≈</mo><mtext id="echo-time"></mtext>
+          </math></dd>
+        </div>
+      </dl>
+      <p id="echo-key"><i>s</i> is the distance the pulse has travelled, <i>d</i> the distance to the mirror
+        and <i>c</i> the speed of light in a vacuum.</p>
       <p class="light-note">A model in fixed space. Light travels in a vacuum and reflects instantly. The illustration uses its own clock and ignores cosmic expansion.</p>
-    </div>`;
+    </article>`;
   const paint = spaceCanvas(byId('echo-sky'));
   const path = byId('echo-path');
   const send = byId('echo-send');
@@ -48,21 +72,40 @@ export function echoLesson() {
   let step = 0;
   let previous = 0;
   let frame: number | undefined;
+  function positionMirror() {
+    const metres = (span * mirror.valueAsNumber) / 100;
+    const length = lengthInWords(metres);
+    const time = travelTime(2 * metres);
+    path.style.setProperty('--mirror', `${mirror.value}%`);
+    const position = `${mirror.value}% across, ${length}`;
+    mirror.setAttribute('aria-valuetext', step === 1 ? position : `${position}. Echo in ${time}.`);
+    write(byId('echo-distance'), `Mirror at ${length}`);
+    write(byId('echo-time'), time);
+    byId('echo-return').toggleAttribute('data-long', time.length > 11);
+    byId('echo-return').setAttribute(
+      'aria-label',
+      `Twice the mirror distance divided by the speed of light, about ${time}.`,
+    );
+  }
   function show() {
     const share = mirror.valueAsNumber / 100;
     const { position, returning, distance, done } = signalAt(share, elapsed);
-    path.style.setProperty('--mirror', `${share * 100}%`);
     path.style.setProperty('--pulse', `${position * 100}%`);
     path.toggleAttribute('data-return', returning);
     path.toggleAttribute('data-home', done);
-    write(byId('echo-distance'), `Mirror at ${lengthInWords(span * share)}`);
-    write(byId('echo-time'), `Echo in ${travelTime(2 * span * share)}`);
-    mirror.setAttribute('aria-valuetext', `${mirror.value}% across, ${lengthInWords(span * share)}`);
+    const time = travelTime(distance * span);
+    write(byId('echo-comparison'), distance ? '≈' : '=');
+    write(byId('echo-seconds'), time);
+    byId('echo-elapsed').toggleAttribute('data-long', time.length > 11);
+    byId('echo-elapsed').setAttribute(
+      'aria-label',
+      `Distance travelled divided by the speed of light, ${distance ? 'about ' : ''}${time}.`,
+    );
+    const direction = done ? 'Back' : returning ? 'Returning' : 'Outgoing';
+    // Keep the result beside the moving mirror even when the equations are below the fold.
     write(
       byId('echo-status'),
-      !elapsed
-        ? 'Ready'
-        : `${done ? 'Back' : returning ? 'Returning' : 'Outgoing'} · ${travelTime(distance * span)}`,
+      elapsed ? `${direction} · ${time}` : step === 1 ? 'Ready' : `Echo in ${byId('echo-time').textContent}`,
     );
   }
   function pause() {
@@ -97,11 +140,14 @@ export function echoLesson() {
     paint(span >= 1e24 ? 'web' : span >= 1e19 ? 'spiral' : span < 1e-6 ? 'matter' : 'stars');
     write(byId('echo-span'), `One span  ·  ${lengthInWords(span)}`);
     latest.hidden = true;
+    positionMirror();
     show();
   }
   function progress() {
     write(byId('echo-step'), step === 3 ? 'Free play' : `Lesson  ·  ${step} / 2`);
     answers.hidden = step !== 1;
+    // Let the visitor work out the length of the round trip before giving its formula.
+    byId('echo-round-trip').hidden = step === 1;
     mirror.disabled = step === 1;
     next.hidden = true;
     again.hidden = step !== 3;
@@ -135,6 +181,7 @@ export function echoLesson() {
   mirror.oninput = () => {
     elapsed = 0;
     pause();
+    positionMirror();
     show();
     if (step !== 2) return;
     const value = mirror.valueAsNumber;
@@ -154,6 +201,7 @@ export function echoLesson() {
     step++;
     write(next, 'Finish & experiment →');
     progress();
+    positionMirror();
     show();
     mirror.focus({ preventScroll: true });
   };

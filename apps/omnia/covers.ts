@@ -1,6 +1,6 @@
 import { paintStop } from './miniatures.ts';
 
-// Twelve illustrations in reading order, three columns by four rows. Match the
+// Twelve illustrations in reading order, four columns by three rows. Match the
 // subject, never the display name. A different New York keeps its own drawing.
 const subjects = [
   'block:cosmos/universe',
@@ -26,14 +26,14 @@ export function covers(refresh: () => void) {
     if (at >= 0 && !sheet) {
       sheet = new Image();
       sheet.onload = refresh;
-      sheet.src = new URL('./places.webp', import.meta.url).href;
+      sheet.src = new URL('./atlas-studies.webp', import.meta.url).href;
     }
     if (at < 0 || !sheet?.naturalWidth) {
       paintStop(canvas, name, width);
       return;
     }
-    const w = sheet.naturalWidth / 3;
-    const h = sheet.naturalHeight / 4;
+    const w = sheet.naturalWidth / 4;
+    const h = sheet.naturalHeight / 3;
     // Inset the crop to keep neighbouring scenes out of the downsampled edge.
     canvas.width = Math.floor(w - 6);
     canvas.height = Math.floor(h - 6);
@@ -41,8 +41,8 @@ export function covers(refresh: () => void) {
       .getContext('2d')
       ?.drawImage(
         sheet,
-        (at % 3) * w + 3,
-        Math.floor(at / 3) * h + 3,
+        (at % 4) * w + 3,
+        Math.floor(at / 4) * h + 3,
         canvas.width,
         canvas.height,
         0,

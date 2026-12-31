@@ -17,6 +17,24 @@ function button(text: string, label: string, run: () => void) {
   return node;
 }
 
+/** The pointer on the native range runs between the centres of its end stops.
+ * Mark each century on that same axis. The calendar counts 1 BC as year zero. */
+function yearRuler(slider: HTMLInputElement, ends: HTMLElement) {
+  const ruler = make('div', 'border-ruler');
+  const marks = make('div', 'border-centuries');
+  marks.setAttribute('aria-hidden', 'true');
+  for (let century = -3300; century <= lastYear; century += 100) {
+    const year = century <= 0 ? century + 1 : century;
+    const mark = make('i');
+    mark.style.left = `${((year - firstYear) / (lastYear - firstYear)) * 100}%`;
+    if (century % 500 === 0) mark.className = 'major';
+    if (century === 0) mark.dataset.era = yearName(year);
+    marks.append(mark);
+  }
+  ruler.append(marks, slider, ends);
+  return ruler;
+}
+
 interface Commands {
   toggle(): void;
   firstCivilisations(): void;
@@ -91,8 +109,16 @@ export function borderPanel(polities: readonly Polity[], actions: Commands, inli
     '',
     'Reconstructed outlines. Blank areas can reflect missing records. Choose a territory to read its sources.',
   );
-  drawer.append(input, results, guide);
-  panel.append(top, slider, dates, status, selected, drawer);
+  drawer.append(input, results);
+  if (inline) {
+    const key = make('div', 'border-key');
+    key.append(top, yearRuler(slider, dates), status, selected);
+    guide.id = 'border-guide';
+    panel.append(key, drawer, guide);
+  } else {
+    drawer.append(guide);
+    panel.append(top, slider, dates, status, selected, drawer);
+  }
   const available = polities.filter((p) => !p.whole);
   const byId = new Map(available.map((p) => [p.id, p]));
   function expand(open: boolean) {

@@ -1,8 +1,7 @@
-/* Page contents share Home’s surface and type. */
+/* Common scale for the printed matter and the instrument legends. */
 #tile-body {
   --page-inset: clamp(14px, 4.8cqi, 34px);
-  --control-fill: #ffffff16;
-  /* Share the text scale across pages without shrinking their targets or artwork. */
+  --control-fill: var(--wash);
   --sheet-caption: calc(12px * var(--tile-text));
   --sheet-small: calc(13px * var(--tile-text));
   --sheet-body: calc(14px * var(--tile-text));
@@ -10,12 +9,17 @@
 }
 
 #tile-body > :is(.reading, #library, #credits, #guide, #time-page, #scale-page) {
-  color-scheme: dark;
+  --rule: var(--fine);
+  --ash: var(--subtle);
+  --sheet-head: calc(clamp(29px, 5.5cqi, 44px) * var(--tile-text));
+  --sheet-prose: calc(clamp(17px, 3cqi, 20px) * var(--tile-text));
+  --sheet-edge: #213f5940;
+  color-scheme: light;
   color: var(--paper);
-  background: transparent;
-  font: 450 var(--sheet-body) / 1.55 var(--tile-type);
+  background: var(--stock);
+  font: 400 var(--sheet-body) / 1.55 var(--tile-type);
   overflow-wrap: anywhere;
-  scrollbar-color: #ffffff4d transparent;
+  scrollbar-color: var(--sheet-edge) transparent;
   accent-color: var(--glint);
 }
 
@@ -29,298 +33,426 @@
     margin-inline: auto;
     padding: clamp(16px, 4cqi, 28px) var(--page-inset) 32px;
   }
+
+  /* Reading. Keep the page history in reach as a long account scrolls. */
+  .reading {
+    scroll-padding-top: 50px;
+  }
   .reading .reading-nav {
-    padding-block: 5px;
-    border-bottom: 1px solid var(--line);
-    gap: 6px;
+    padding-block: 3px;
+    gap: 4px;
+    background: var(--stock);
+    border-bottom: var(--fine);
   }
   .reading .reading-nav button {
-    min-width: 38px;
+    min-width: 40px;
     min-height: 38px;
-    border-radius: 50%;
-    font: 550 var(--sheet-small) / 1 var(--tile-type);
-  }
-  .reading .reading-nav .page-follow {
-    padding-inline: 12px;
-    border-radius: 20px;
-    background: var(--wash);
-    color: var(--paper);
+    padding-inline: 9px;
+    border-radius: 0;
+    color: var(--subtle);
+    font: 550 var(--sheet-small) / 1.2 var(--tile-type);
   }
   .reading .reading-nav svg {
     width: 18px;
     height: 18px;
-    stroke-width: 2;
   }
-  .reading .reading-nav button:where(:enabled:hover) {
+  .reading .reading-nav .page-follow {
+    padding-inline: 10px 2px;
     color: var(--paper);
-    background: #ffffff20;
+  }
+  .reading .reading-nav [aria-pressed="true"] {
+    color: var(--glint);
   }
   .reading h1,
   #guide h1,
-  #sources summary {
-    margin: 7px 0 13px;
+  #sources summary,
+  .instrument h2 {
+    margin: 7px 0 14px;
     color: var(--paper);
-    font: 650 calc(clamp(25px, 5.6cqi, 34px) * var(--tile-text)) / 1.13 var(--tile-type);
-    letter-spacing: -0.038em;
+    font: 500 var(--sheet-head) / 1.09 var(--serif);
+    letter-spacing: -0.033em;
     text-wrap: balance;
   }
+  #guide h1 {
+    display: block;
+  }
   .reading h2 {
-    font: 630 calc(clamp(18px, 3.6cqi, 21px) * var(--tile-text)) / 1.32 var(--tile-type);
-    letter-spacing: -0.025em;
+    margin-block: 1.15em 0.36em;
+    color: var(--paper);
+    font: 550 calc(clamp(21px, 4cqi, 26px) * var(--tile-text)) / 1.2 var(--serif);
+    letter-spacing: -0.02em;
   }
   .reading p {
-    color: #dedee2;
-    font: 400 calc(clamp(14px, 2.65cqi, 15px) * var(--tile-text)) / 1.65 var(--tile-type);
+    color: var(--paper);
+    font: 400 var(--sheet-prose) / 1.55 var(--serif);
+    text-wrap: pretty;
   }
   .reading article > h1 + p {
     margin: 0 0 18px;
-    color: var(--paper);
-    font-size: calc(clamp(15px, 3.2cqi, 17px) * var(--tile-text));
-    line-height: 1.5;
-    text-wrap: pretty;
+    font-size: calc(clamp(19px, 3.5cqi, 23px) * var(--tile-text));
+    line-height: 1.43;
   }
   .reading .page-field,
   .instrument .instrument-label,
   .instrument h3,
   #date-entry label,
-  #time-range label {
-    font: 600 var(--sheet-label) / 1.35 var(--tile-type);
-    text-transform: none;
-    color: var(--paper);
-    letter-spacing: -0.015em;
-  }
-  .reading .page-field,
-  .instrument .instrument-label {
+  #time-range label,
+  .reading .alliance-date {
     color: var(--subtle);
-    font-size: var(--sheet-small);
-    letter-spacing: 0;
+    font: 650 var(--sheet-caption) / 1.35 var(--tile-type);
+    text-transform: uppercase;
+    letter-spacing: 0.085em;
   }
-  .reading small,
-  #sources small {
-    font: 450 var(--sheet-small) / 1.5 var(--tile-type);
+  .reading .page-field:first-child,
+  .instrument .instrument-label,
+  .reading .alliance-date {
+    color: var(--accent);
+  }
+  :where(#sources, .reading) small {
+    font: 400 var(--sheet-small) / 1.5 var(--tile-type);
     color: var(--subtle);
   }
-  .reading article a,
-  #sources a {
+  :is(.reading article, #sources) a {
     color: var(--glint);
     font-size: var(--sheet-small);
-    text-decoration-color: currentColor;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
     text-underline-offset: 3px;
   }
-  .reading .page-link {
-    padding-block: 13px;
-    font: 550 var(--sheet-label) / 1.35 var(--tile-type);
-    border-color: var(--line);
+  :is(.reading article, #sources) a:hover {
+    text-decoration-color: currentColor;
+  }
+  :is(.reading .page-link, #catalog button) {
+    padding-block: 12px;
+    min-height: 44px;
+    color: var(--paper);
+    background: none;
+    border-top: var(--fine);
+    border-radius: 0;
+    text-align: left;
+    font: 500 var(--sheet-prose) / 1.25 var(--serif);
+  }
+  #page-scroll .page-link[data-download] {
+    font: 550 var(--sheet-body) / 1.4 var(--tile-type);
+  }
+  :is(.reading .page-link, #catalog button)::after {
+    color: var(--glint);
+    font: 400 18px / 1 var(--tile-type);
+  }
+  .reading .reading-nav button:where(:enabled:hover),
+  :is(.reading .page-link, #catalog button):hover {
+    color: var(--glint);
+    background: var(--wash);
   }
 
-  /* The interactive drawings keep a clear area beneath their fine lines. */
+  /* The orbit diagram has fine light strokes. Keep the dark ink behind that plate alone. */
   .reading :is(.seasons, .alliance) {
-    --sun: var(--paper);
-    --sea: var(--glint);
-    --filigree: var(--line);
-    margin-block: 20px 12px;
-    padding: clamp(10px, 3cqi, 20px);
-    font-size: var(--sheet-small);
-    background: #0002;
-    border-radius: 16px;
-  }
-  .reading .alliance-prompt,
-  .reading .alliance strong,
-  .reading .seasons text {
+    margin-block: 22px 12px;
+    font: 400 var(--sheet-body) / 1.5 var(--tile-type);
     color: var(--paper);
-    fill: currentColor;
+  }
+  .reading .seasons {
+    --sea: var(--glint);
+    --sun: var(--accent);
+  }
+  .reading .season-plate,
+  .reading .season-views {
+    background: #172938;
+    color: #f6f4ee;
+  }
+  .reading .season-views {
+    padding-block: 2px 12px;
+    font-size: var(--sheet-caption);
+  }
+  .reading .season-controls {
+    margin: 12px 0;
+  }
+  .reading .seasons button {
+    color: var(--glint);
+    font-size: var(--sheet-small);
+  }
+  .reading .seasons .season-play {
+    border-color: var(--sheet-edge);
+  }
+  .reading .seasons button:where(:hover),
+  .reading .seasons button:where([data-current]) {
+    color: var(--accent);
+  }
+  .reading .season-year input::-webkit-slider-thumb {
+    border-color: var(--stock);
+  }
+  .reading .season-year input::-moz-range-thumb {
+    border-color: var(--stock);
   }
   .reading .seasons figcaption {
+    border-top: var(--fine);
     min-height: 0;
     color: var(--subtle);
   }
   .reading :is(.alliance figcaption, .alliance strong, .seasons figcaption strong) {
     color: var(--paper);
-    font: 600 calc(clamp(16px, 3.4cqi, 19px) * var(--tile-text)) / 1.36 var(--tile-type);
-    letter-spacing: -0.02em;
+    font: 500 var(--sheet-prose) / 1.35 var(--serif);
   }
-  .reading .alliance-date {
-    text-transform: none;
-    font-size: var(--sheet-small);
-    letter-spacing: 0;
+
+  /* Seals and documented stops use the same red as the current date on the timeline. */
+  .reading .alliance {
+    --filigree: var(--sheet-edge);
+    --gold: var(--accent);
+  }
+  .reading .alliance-prompt {
+    color: var(--subtle);
+  }
+  .reading .alliance button {
+    border-radius: 0;
+  }
+  .reading .alliance svg {
+    color: #86633c;
+  }
+  .reading .alliance [aria-pressed="true"] svg {
+    color: #ffe3a7;
   }
   .reading .alliance b {
+    border: 0;
+    background: none;
+    color: var(--glint);
     font-size: var(--sheet-small);
   }
-  .reading :is(.season-views, .season-year button) {
-    font-size: var(--sheet-caption);
+  .reading .alliance :where([aria-pressed="true"]) b {
+    color: var(--accent);
   }
-  .reading .seasons .season-play,
-  .reading .alliance [aria-pressed="true"] svg {
-    color: var(--glint);
-    border-color: var(--line);
+  .reading .alliance button:where(:hover) {
+    background: var(--wash);
+    color: var(--paper);
   }
   .reading :is(.seasons, .alliance) :focus-visible {
     outline: 2px solid var(--glint);
   }
-  .reading :is(.account-stops button, .account-visit, .account-next) {
-    font-size: var(--sheet-small);
+  .reading .account-scene {
+    margin-block: 18px;
+    padding-block: 14px;
+    border-block: var(--fine);
+    background: transparent;
   }
   .reading .account-stops button {
-    min-height: 38px;
+    color: var(--subtle);
+    min-height: 40px;
+    font: 550 var(--sheet-body) / 1.35 var(--tile-type);
   }
-  .reading .account-stops :where(small) {
-    font-size: var(--sheet-caption);
+  .reading .account-stops button::before,
+  .reading .account-stops button::after {
+    background: var(--sheet-edge);
   }
+  .reading .account-stops button:where(:hover),
   .reading .account-next b {
-    font-size: calc(16px * var(--tile-text));
+    color: var(--glint);
+  }
+  .reading .account-stops button[aria-current],
+  .reading .account-next:where(:hover) b {
+    color: var(--accent);
+  }
+  .reading .account-stops small {
+    font-size: var(--sheet-caption);
+    color: inherit;
   }
   .reading .account-stops button[aria-current] i {
     box-shadow: none;
   }
-
-  /* The index and guide share the same measure as the reading. */
-  #library-words,
-  .instrument #when {
-    min-height: 42px;
-    padding: 11px 14px;
-    font: 450 var(--sheet-body) / 1.4 var(--tile-type);
-    color: var(--paper);
-    background: var(--control-fill);
-    border: none;
-    border-radius: 11px;
-    caret-color: var(--glint);
-  }
-  #library-words::placeholder,
-  #when::placeholder {
+  .reading .account-next {
     color: var(--subtle);
+    font-size: var(--sheet-small);
   }
-  #library-words {
-    margin-bottom: 10px;
+  .reading .account-next b {
+    font: 500 var(--sheet-prose) / 1.3 var(--serif);
   }
+}
+
+/* Library index, guide and credits. */
+#pages #tile-body {
   #catalog button {
-    display: block;
+    position: relative;
     width: 100%;
-    text-align: left;
-    padding: 13px 24px 13px 0;
-    font: 550 var(--sheet-label) / 1.38 var(--tile-type);
-    border-radius: 0;
-    border-bottom: 1px solid var(--line);
+    padding-right: 25px;
+    display: block;
+    overflow-wrap: anywhere;
   }
   #catalog small,
   #sources small {
     display: block;
   }
   #catalog small {
-    font: 450 var(--sheet-small) / 1.35 var(--tile-type);
+    margin-bottom: 3px;
     color: var(--subtle);
+    font: 450 var(--sheet-caption) / 1.35 var(--tile-type);
   }
   #catalog button::after {
+    content: "→" / "";
+    position: absolute;
+    right: 4px;
     top: 50%;
     transform: translateY(-50%);
-    color: var(--subtle);
-    font-size: 18px;
   }
   #guide dt {
     padding-top: 14px;
-    border-top: 1px solid var(--line);
+    border-top: var(--fine);
     color: var(--paper);
-    font-weight: 600;
+    font: 550 var(--sheet-prose) / 1.3 var(--serif);
   }
   #guide dd {
-    color: #dedee2;
-  }
-  #sources summary {
-    font-size: calc(clamp(23px, 5.5cqi, 32px) * var(--tile-text));
+    color: var(--subtle);
+    font-size: var(--sheet-label);
   }
   #sources summary::marker {
     color: var(--glint);
-    font-size: 0.62em;
+    font-size: 0.58em;
   }
+  #sources ul {
+    list-style: decimal-leading-zero;
+    padding-left: 2.4em;
+  }
+  #sources li {
+    border-top: var(--fine);
+    padding: 12px 0 14px 6px;
+    font-weight: 550;
+  }
+  #sources li::marker {
+    color: var(--accent);
+    font-size: var(--sheet-caption);
+    font-variant-numeric: tabular-nums;
+  }
+  #sources small {
+    margin-top: 5px;
+  }
+}
 
-  /* Both axes reserve colour for the active position. */
+/* Horizontal time and vertical distance share the ink, ticks and live marker. */
+#pages #tile-body {
   .instrument {
     --blue: var(--subtle);
     --wash: inherit;
-    --edge-ink: var(--line);
+    --edge-ink: var(--sheet-edge);
     font: 450 var(--sheet-body) / 1.45 var(--tile-type);
     font-variant-numeric: tabular-nums;
     padding-top: 14px;
   }
   .instrument h2 {
-    font: 630 calc(clamp(21px, 5cqi, 30px) * var(--tile-text)) / 1.18 var(--tile-type);
-    letter-spacing: -0.025em;
-    margin: 5px 0 0;
-    text-wrap: balance;
+    margin: 3px 0 0;
+    font-size: calc(clamp(24px, 5cqi, 37px) * var(--tile-text));
+    font-variant-numeric: lining-nums tabular-nums;
   }
   .instrument :is(#happens, #scale-subject) {
     color: var(--subtle);
     font-size: var(--sheet-body);
   }
-  .instrument-heading:first-child button[data-world-scale] {
+  .instrument :where(.instrument-heading:first-child) button[data-world-scale] {
     margin-left: auto;
     margin-right: clamp(0px, 2cqi, 12px);
     min-height: 40px;
     color: var(--subtle);
     font: 500 var(--sheet-small) / 1.3 var(--tile-type);
+    background: transparent;
   }
   .instrument button[data-world-scale]::after {
-    width: 32px;
-    height: 19px;
+    width: 30px;
+    height: 18px;
     border-radius: 10px;
-    background: radial-gradient(circle at 9.5px 50%, var(--paper) 6.5px, transparent 7.5px), #ffffff35;
+    background: radial-gradient(circle at 9px 50%, white 6px, transparent 7px), var(--subtle);
   }
   .instrument button[data-world-scale][aria-pressed="true"]::after {
-    background: radial-gradient(circle at 22.5px 50%, #17181a 6.5px, transparent 7.5px), var(--glint);
+    background: radial-gradient(circle at 21px 50%, white 6px, transparent 7px), var(--glint);
   }
-  .instrument
-    :is(.zoom-pair button, #now, #period, #running button, .pace-choice, #flow, #date-entry button) {
-    background: var(--control-fill);
-    border: none;
+  .instrument button[data-world-scale]:is(:hover, [aria-pressed="true"]) {
+    color: var(--glint);
+  }
+  .instrument :is(input, select) {
+    color-scheme: light;
+  }
+  .instrument :is(#now, #period, #running button, .pace-choice, #flow, .zoom-pair button),
+  .instrument #when,
+  #library-words {
+    min-height: 39px;
+    border: 1px solid var(--sheet-edge);
+    border-radius: 3px;
     color: var(--paper);
-    font-size: var(--sheet-small);
-    font-weight: 550;
-    border-radius: 11px;
-    cursor: pointer;
+    background: transparent;
+    font: 550 var(--sheet-small) / 1.3 var(--tile-type);
   }
-  .instrument :is(#now, #period, #flow) {
-    min-height: 38px;
+  #library-words,
+  .instrument #when {
+    padding: 9px 11px;
+    background: #fffdf9;
+    font-size: var(--sheet-body);
+    font-weight: 400;
+    caret-color: var(--glint);
   }
-  .instrument .zoom-pair {
-    gap: 7px;
+  #library-words::placeholder,
+  .instrument #when::placeholder {
+    color: var(--subtle);
   }
-  #side .zoom-pair button {
-    width: 38px;
-    height: 38px;
-    font-size: 21px;
-    border-radius: 50%;
+  .instrument :is(#running, .zoom-pair) {
+    gap: 0;
   }
   .instrument #running {
-    grid-template-columns: minmax(0, 1fr) 40px 42px minmax(0, 1fr);
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) 42px 42px minmax(0, 1fr);
   }
-  .instrument #running button {
+  .instrument :is(#running, .zoom-pair) button {
     height: 40px;
+    border-radius: 0;
   }
-  .instrument #running #back {
-    border-radius: 50%;
+  .instrument :is(#running, .zoom-pair) :where(button) + button {
+    border-left: none;
+  }
+  .instrument #running button:where(:disabled) {
+    opacity: 1;
+    background: var(--wash);
+    color: #788590;
   }
   .instrument .pace-choice {
     min-height: 40px;
+    font-weight: 450;
   }
-  .instrument
-    :is(.zoom-pair, #running, .pace-row, #date-entry, .instrument-heading)
-    :is(button:enabled, select:enabled, .pace-choice):hover {
-    color: var(--paper);
-    background-color: #ffffff24;
+  .instrument :is(#now, #period, #running button, .pace-choice, #flow, .zoom-pair button):enabled:hover,
+  .instrument .pace-choice:hover {
+    color: var(--glint);
+    background: var(--wash);
+  }
+  .reading .account-visit,
+  .instrument #date-entry button,
+  .instrument #running #pause {
+    min-height: 40px;
+    color: white;
+    background: var(--glint);
+    border: none;
+    border-radius: 3px;
+    font: 600 var(--sheet-body) / 1.3 var(--tile-type);
+  }
+  .reading .account-visit {
+    padding: 9px 16px;
+  }
+  .instrument #running #back[aria-pressed="true"] {
+    color: var(--glint);
+    background: #125ca614;
+    box-shadow: inset 0 -2px currentColor;
   }
   .instrument #running #pause {
-    height: 42px;
+    border-radius: 0;
     font-size: 0;
-    border-radius: 50%;
-    background: var(--paper);
-    color: #17181a;
   }
+  .reading .account-visit:hover,
+  .instrument #date-entry button:where(:hover),
   .instrument #running #pause:hover {
-    color: #17181a;
-    background: var(--glint);
+    background: var(--paper);
+    color: white;
   }
-  /* Let a long date at either end grow the row below the track. */
+  .instrument :is(#running, #date-entry) button:where(:focus-visible),
+  .reading .account-visit:focus-visible {
+    outline-color: var(--glint);
+    outline-offset: 2px;
+  }
+  #side .zoom-pair button {
+    width: 40px;
+    font-size: 21px;
+    line-height: 1;
+  }
+  /* End dates can span multiple lines without colliding with playback. */
   #ages {
     height: auto;
     min-height: 75px;
@@ -339,23 +471,24 @@
     top: 9px;
     border-right-color: var(--subtle);
     background:
-      linear-gradient(90deg, var(--glint) var(--gone), #ffffff52 var(--gone)) bottom / 100% 2px no-repeat,
-      repeating-linear-gradient(90deg, #ffffffac 0 1px, transparent 1px 10%) bottom / 100% 100% no-repeat,
-      repeating-linear-gradient(90deg, #ffffff70 0 1px, transparent 1px 2%) bottom / 100% 40% no-repeat;
+      linear-gradient(90deg, var(--glint) var(--gone), var(--sheet-edge) var(--gone)) bottom / 100% 2px
+      no-repeat,
+      repeating-linear-gradient(90deg, var(--subtle) 0 1px, transparent 1px 10%) bottom / 100% 100% no-repeat,
+      repeating-linear-gradient(90deg, #213f5966 0 1px, transparent 1px 2%) bottom / 100% 40% no-repeat;
   }
   #time-pins i::before {
     width: 5px;
     height: 5px;
-    background: var(--subtle);
-    box-shadow: 0 0 0 1px #17181a;
+    background: var(--paper);
+    box-shadow: 0 0 0 1px var(--stock);
   }
   #time-pins i.active::before,
   #date-here::before,
   #width-here::before {
-    background: var(--paper);
+    background: var(--accent);
     box-shadow:
-      0 0 0 2px #17181a,
-      0 0 0 4px var(--glint);
+      0 0 0 2px var(--stock),
+      0 0 0 3px var(--accent);
   }
   #ticks span,
   #ruler-marks span,
@@ -366,11 +499,22 @@
   }
   #scale-hint,
   #steps-around:empty::before {
+    color: var(--subtle);
     font-size: var(--sheet-caption);
+  }
+  #ruler::before,
+  #ruler-marks span::after {
+    background: var(--subtle);
   }
   #ruler-divisions i {
     width: 7px;
-    background: #ffffff6a;
+    background: #213f5966;
+  }
+  #width-target {
+    border-right-color: var(--glint);
+  }
+  #ages:has(#preview-date:not([hidden]))::after {
+    border-left-color: var(--glint);
   }
   /* Leave room for the sticky column’s heading and margins in short tiles. */
   #ruler {
@@ -379,13 +523,14 @@
   #ruler-value,
   #preview-date {
     background: var(--glint);
-    color: #17181a;
+    color: white;
     font: 600 var(--sheet-small) / 1.35 var(--tile-type);
     font-variant-numeric: tabular-nums;
-    border-radius: 7px;
+    border-radius: 2px;
     padding: 4px 8px;
   }
   #ruler-value {
+    background: var(--accent);
     width: max-content;
     max-width: clamp(82px, 30cqi, 132px);
     white-space: normal;
@@ -398,21 +543,37 @@
     padding-block: 10px;
     min-height: 44px;
     border: none;
-    border-radius: 10px;
-    font: 550 var(--sheet-body) / 1.3 var(--tile-type);
+    border-bottom: var(--fine);
+    border-radius: 0;
+    background: transparent;
+    font: 550 var(--sheet-body) / 1.35 var(--tile-type);
+  }
+  .instrument :is(#steps-around, #moments) button::before {
+    top: 16px;
   }
   .instrument :is(#steps-around, #moments) button::after {
     font: 450 var(--sheet-small) / 1.35 var(--tile-type);
     font-variant-numeric: tabular-nums;
+    color: var(--subtle);
   }
-  .instrument
-    :is(#steps-around, #moments)
-    button:is(:hover, :focus-visible, [aria-current], [aria-pressed="true"]) {
-    background: var(--control-fill);
-    color: var(--paper);
+  .instrument :is(#steps-around, #moments) button:is(:hover, :focus-visible) {
+    color: var(--glint);
+    background: var(--wash);
+  }
+  .instrument :is(#steps-around, #moments) button:is([aria-current], [aria-pressed="true"]) {
+    color: var(--accent);
+    background: #b247250a;
   }
   .instrument :is(#steps-around, #moments) button:is([aria-current], [aria-pressed="true"])::before {
-    box-shadow: none;
+    border-color: currentColor;
+    background: currentColor;
+  }
+}
+@container leaf (height > 280px) {
+  #tile-body .reading .reading-nav {
+    position: sticky;
+    top: 0;
+    z-index: 1;
   }
 }
 
@@ -489,9 +650,6 @@
     float: right;
     margin: 0 0 0 10px;
   }
-  #tile-body #side #steps-around button::before {
-    top: 16px;
-  }
 }
 
 @container leaf (max-width: 349px) {
@@ -514,10 +672,10 @@
   }
   #pages #tile-body #side .zoom-pair {
     flex-shrink: 0;
-    gap: 3px;
   }
   #pages #tile-body #side .zoom-pair button {
     width: 34px;
+    min-height: 34px;
     height: 34px;
   }
   #pages #tile-body #ruler-value {
@@ -543,7 +701,7 @@
 
 @container leaf (width < 260px) {
   #pages #tile-body .instrument #running {
-    gap: 3px;
+    grid-template-columns: minmax(0, 1fr) 36px 36px minmax(0, 1fr);
   }
   #tile-body #side .instrument-heading {
     flex-wrap: wrap;

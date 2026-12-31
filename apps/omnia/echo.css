@@ -1,39 +1,114 @@
-.echo-copy {
-  max-width: 680px;
-  margin: auto;
-  padding: 13px var(--gutter) 18px;
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-.echo-copy header,
-#echo-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.echo-copy header {
-  height: 22px;
-}
-#echo-step {
-  color: var(--gold);
-  font: 550 9.5px / 1.45 system-ui;
-  letter-spacing: 0.115em;
-  text-transform: uppercase;
-}
-.echo-copy h1 {
+/* The two experiments share a measure, a running head and a wide illustration.
+   Only the illustration has a dark ground. */
+#tile-body :is(#echo .echo-copy, #daylight .lesson) {
+  --plate-height: clamp(182px, 45cqi, 308px);
+  --plate-gap: clamp(16px, 3.8cqi, 42px);
   display: block;
-  margin: 1px 0 11px;
-  font: 400 clamp(22px, 6.8cqw, 30px) / 1.1 var(--serif);
-  letter-spacing: -0.02em;
+  max-width: 770px;
+  margin-inline: auto;
+  padding: clamp(10px, 2.5cqi, 30px) var(--page-inset) 36px;
+}
+#tile-body :is(#echo, #daylight) {
+  & header,
+  #echo-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: space-between;
+  }
+  & header {
+    min-height: 38px;
+    border-bottom: var(--fine);
+  }
+  & :is(#echo-step, #light-progress) {
+    color: var(--accent);
+    font-size: var(--sheet-caption);
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  & h1 {
+    display: block;
+    margin: 0.46em 0 0.64em;
+    color: var(--paper);
+    font: 500 calc(clamp(28px, 6cqi, 46px) * var(--tile-text)) / 1.07 var(--serif);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  & :is(#light-prompt, #echo-prompt) {
+    margin: 0 0 0.8em;
+    color: var(--paper);
+    font: 450 calc(clamp(18px, 3.35cqi, 23px) * var(--tile-text)) / 1.36 var(--serif);
+    letter-spacing: -0.012em;
+    text-wrap: pretty;
+  }
+  & :is(#echo-scene, .scene) {
+    height: var(--plate-height);
+    margin: 0;
+    border-radius: 3px;
+  }
+  & :is(#echo-tools, .light-time) {
+    margin-bottom: var(--plate-gap);
+    padding-block: 7px;
+    border-bottom: var(--fine);
+    color: var(--subtle);
+  }
+  & :is(#echo-again, #echo-latest, #echo-send, #light-mode, .light-links button) {
+    color: var(--glint);
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+  & :is(#light-choices, #echo-answers) button {
+    border: 1px solid var(--line);
+    background: transparent;
+    border-radius: 5px;
+    &:hover {
+      background: var(--wash);
+    }
+    &[aria-pressed="true"] {
+      color: var(--glint);
+      border-color: currentColor;
+      box-shadow: inset 0 0 0 0.5px;
+      background: var(--wash);
+    }
+  }
+  & :is(#light-feedback, #echo-result, #light-explain) {
+    color: var(--paper);
+    font: 400 calc(17px * var(--tile-text)) / 1.5 var(--serif);
+    text-wrap: pretty;
+  }
+  & :is(#light-next, #echo-next) {
+    width: auto;
+    max-width: 100%;
+    border-radius: 5px;
+    background: var(--glint);
+    color: white;
+    &:hover {
+      background: #0d467c;
+      color: white;
+    }
+  }
+  & .light-note {
+    margin: var(--plate-gap) 0 0;
+    padding-top: 12px;
+    border-top: var(--fine);
+    text-wrap: pretty;
+  }
+}
+
+/* The distance bracket, reflection and input all use the same origin. */
+.echo-copy figure {
+  margin: 0;
+  min-width: 0;
 }
 #echo-scene {
   position: relative;
   isolation: isolate;
-  height: clamp(140px, 45cqw, 315px);
   overflow: hidden;
-  margin-inline: calc(-1 * var(--gutter));
   background: #080e19;
+  color: #fffdf6;
 }
 #echo-sky {
   position: absolute;
@@ -41,23 +116,31 @@
   width: 100%;
   height: 100%;
   z-index: -1;
-  opacity: 0.72;
+  opacity: 0.78;
 }
-#echo-span {
+#tile-body #echo :is(#echo-span, #echo-distance) {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  top: 8%;
-  white-space: nowrap;
-  color: #f7f5ed;
+  width: max-content;
+  max-width: 95%;
+  color: inherit;
+  text-align: center;
   text-shadow: var(--halo);
-  font-size: 11px;
+  font: 500 var(--sheet-small) / 1.32 var(--tile-type);
+  font-variant-numeric: tabular-nums;
+}
+#echo-span {
+  top: 8%;
+}
+#echo-distance {
+  bottom: 7%;
 }
 #echo-path {
   position: absolute;
   left: 9%;
   right: 9%;
-  top: 50%;
+  top: 44%;
   height: 1px;
   background: #d5eeff75;
   box-shadow: 0 1px 4px #000a;
@@ -68,6 +151,34 @@
   inset: -5px 0;
   border-right: 1px solid #d7f2ffae;
   background: repeating-linear-gradient(to right, #d7f2ffae 0 1px, transparent 1px 25%);
+}
+.echo-measure {
+  container: measure / inline-size;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  top: calc(0.19 * var(--plate-height));
+  width: var(--mirror);
+  height: 7px;
+  border-inline: 1px solid;
+  color: #ffe2a2;
+  pointer-events: none;
+}
+.echo-measure::before,
+.echo-measure::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid #ffe2a2b0;
+}
+.echo-measure i {
+  padding-inline: 5px;
+  font: italic calc(18px * var(--tile-text)) / 1 var(--serif);
+  text-shadow: var(--halo);
+}
+@container measure (width < 26px) {
+  .echo-measure i {
+    display: none;
+  }
 }
 #echo-mirror {
   position: absolute;
@@ -118,11 +229,11 @@
   left: 50%;
   transform: translate(-50%, -55%);
   font-size: 22px;
-  color: var(--gold);
+  color: white;
   text-shadow: var(--halo);
 }
 #echo-path:has(:focus-visible) #echo-glass {
-  outline: 1.5px solid var(--gold);
+  outline: 1.5px solid #ffde97;
   outline-offset: 6px;
 }
 #echo-beam {
@@ -155,19 +266,7 @@
 #echo-path[data-return] #echo-pulse {
   box-shadow:
     0 0 6px 3px #9edfff,
-    0 0 22px 6px #80deff80;
-}
-#echo-tools {
-  font-size: 11.5px;
-  border-bottom: var(--fine);
-  min-height: 38px;
-}
-#echo-tools button,
-#echo-again,
-#echo-latest {
-  color: var(--gold);
-  font-size: 11.5px;
-  min-height: 34px;
+    0 0 14px 4px #80deff80;
 }
 #echo-send::before {
   content: "▶";
@@ -176,53 +275,218 @@
 #echo-send[data-playing]::before {
   content: "Ⅱ";
 }
-#echo-prompt {
-  margin: 11px 0;
-  text-wrap: pretty;
+#echo-status {
+  flex: 1;
+  text-align: right;
 }
 #echo-answers {
   display: flex;
   gap: 6px;
 }
-#echo-answers button,
-#echo-next {
+#echo-answers :where(button) {
   flex: 1;
-  font: 500 11px / 1.35 system-ui;
-  border-radius: 8px;
-  min-height: 34px;
-  background: #ffffff0b;
-  border: 1px solid #b6cde236;
-}
-#echo-answers button[aria-pressed="true"] {
-  color: var(--gold);
-  border-color: #ebd79b99;
-}
-#echo-result {
-  font-size: 12px;
-  color: #d2e2f2;
 }
 #echo-result:empty {
   display: none;
 }
-#echo #echo-next {
-  background: var(--gold);
-  color: #0c1824;
-  width: 100%;
+
+/* Native fractions keep the same baseline as the rounded measurements. */
+#echo-equations {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17em), 1fr));
+  gap: 20px 12px;
+  margin-top: var(--plate-gap);
+  padding: 20px 0;
+  border-top: var(--fine);
+  text-align: center;
 }
-@container tile (min-width: 560px) {
-  .echo-copy {
-    padding: 22px var(--gutter);
-    font-size: 15px;
+#echo-equations dt {
+  color: var(--subtle);
+  font: 550 var(--sheet-small) / 1.2 var(--tile-type);
+}
+#echo-equations dd {
+  container-type: inline-size;
+  margin: 10px 0 0;
+}
+#echo-equations math {
+  font-size: min(8.3cqi, 27px * var(--tile-text));
+  color: var(--paper);
+}
+#echo-equations mtext {
+  color: var(--glint);
+  font: 500 min(6.3cqi, 21px * var(--tile-text)) / 1 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+#echo-key {
+  margin: 0;
+  grid-column: 1 / -1;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--subtle);
+}
+#echo-key i {
+  font: italic 1.2em / 1 var(--serif);
+  color: var(--paper);
+}
+
+/* Daylight's companion figure shows both halves of the globe. */
+#tile-body #daylight .light-why {
+  padding-top: var(--plate-gap);
+  margin-top: var(--plate-gap);
+  border-top: var(--fine);
+}
+#tile-body #daylight .light-why h2 {
+  margin: 0;
+  color: var(--paper);
+  font: 500 calc(25px * var(--tile-text)) / 1.2 var(--serif);
+}
+#tile-body #daylight #light-circle {
+  display: block;
+  margin: 14px 0;
+  border-radius: 3px;
+  background: radial-gradient(ellipse at 90% 40%, #17385a, #081221);
+  height: clamp(172px, 58cqi, 290px);
+}
+#tile-body #daylight #light-play {
+  color: white;
+  background: var(--glint);
+}
+#tile-body #daylight #light-play:hover {
+  background: #0d467c;
+}
+#tile-body #daylight .horizon-note {
+  padding-inline: clamp(9px, 3cqi, 20px);
+}
+#tile-body #daylight .light-time {
+  color: var(--paper);
+}
+#tile-body #daylight #light-tuning label {
+  font-size: var(--sheet-body);
+}
+#tile-body #daylight #light-tuning input {
+  background-image:
+    linear-gradient(var(--line), var(--line)),
+    repeating-linear-gradient(90deg, #56657180 0 1px, transparent 1px 8.333%);
+}
+#tile-body #daylight #light-tuning input::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--stock);
+  background: var(--glint);
+}
+@container leaf (width < 450px) and (height < 500px) {
+  #tile-body :is(#echo .echo-copy, #daylight .lesson) {
+    --plate-height: max(155px, 162px * var(--tile-text));
+    --plate-gap: 10px;
+    padding-top: 0;
   }
-  #echo-result,
-  #echo-answers button,
-  #echo-next {
-    font-size: 14px;
+  #tile-body :is(#echo, #daylight) h1 {
+    margin-block: 0.33em 0.45em;
   }
-  #echo-tools {
-    min-height: 48px;
+  #tile-body :is(#echo, #daylight) :is(#echo-tools, .light-time) {
+    padding-block: 3px;
   }
-  #echo-scene {
-    border-radius: 12px;
+}
+@container leaf (width >= 770px) {
+  #tile-body :is(#echo .echo-copy, #daylight .lesson) {
+    max-width: 1160px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 0 var(--plate-gap);
+    align-items: start;
+  }
+  #tile-body :is(#echo .echo-copy, #daylight .lesson) > :is(header, h1, .light-note) {
+    grid-column: 1 / -1;
+  }
+  #tile-body #echo #echo-answers {
+    flex-direction: column;
+  }
+  #tile-body #echo #echo-tools {
+    margin-bottom: 0;
+    border: none;
+  }
+  #tile-body #daylight .light-main {
+    display: contents;
+  }
+  #tile-body #daylight .light-main > :is(header, h1) {
+    grid-column: 1 / -1;
+  }
+  #tile-body #daylight .light-why {
+    grid-column: 2;
+    grid-row: 3 / span 8;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0;
+    margin: 0;
+    border: none;
+  }
+  #tile-body #daylight #light-circle {
+    order: -1;
+    height: var(--plate-height);
+    margin: 0;
+  }
+}
+
+/* Keep the model and its working visible together on a portrait tablet. */
+@container leaf (450px <= width < 770px) and (height <= 750px) {
+  #tile-body :is(#echo .echo-copy, #daylight .lesson) {
+    --plate-height: clamp(170px, 32cqh, 236px);
+    --plate-gap: 13px;
+    padding-top: 5px;
+  }
+  #tile-body :is(#echo, #daylight) h1 {
+    margin-block: 0.38em 0.5em;
+  }
+  #echo-equations {
+    padding-block: 12px;
+  }
+  #echo-equations dd {
+    margin-top: 6px;
+  }
+}
+/* The wide floating Tile puts the question to the right of the figure. */
+@container leaf (width >= 770px) and (height < 525px) {
+  #tile-body :is(#echo .echo-copy, #daylight .lesson) {
+    --plate-height: clamp(181px, 54cqh, 258px);
+    --plate-gap: 21px;
+    padding-top: 4px;
+  }
+  #tile-body :is(#echo, #daylight) h1 {
+    font-size: calc(30px * var(--tile-text));
+    margin-block: 0.3em 0.45em;
+  }
+  #tile-body #echo #echo-answers {
+    flex-direction: row;
+  }
+}
+
+@container leaf (width >= 850px) and (height < 525px) {
+  #tile-body #echo .echo-copy {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+  }
+  #echo figure {
+    grid-area: 3 / 1 / 5 / 2;
+  }
+  #echo-equations {
+    grid-area: 4 / 2;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    padding-block: 11px;
+    margin-top: 14px;
+  }
+  #echo-equations math {
+    font-size: min(11cqi, 23px * var(--tile-text));
+  }
+  #echo-equations mtext {
+    font-size: min(8cqi, 19px * var(--tile-text));
+  }
+}
+/* A time in billions of years is longer than a clock reading. */
+#echo-equations dd:has([data-long]) {
+  math {
+    font-size: min(7.3cqi, 23px * var(--tile-text));
+  }
+  mtext {
+    font-size: min(5.4cqi, 18px * var(--tile-text));
   }
 }
