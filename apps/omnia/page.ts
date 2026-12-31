@@ -3,6 +3,7 @@ import { type ByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
+import { activity } from './activities.ts';
 import { addressOf, askedFor, keepAddress, linkAction, setReadingKey } from './address.ts';
 import type { borderView } from './borders/view.ts';
 import { byId } from './by-id.ts';
@@ -139,7 +140,8 @@ const pages = byId<HTMLButtonElement>('open-pages');
 const historyButton = byId<HTMLButtonElement>('history');
 const requested = new URLSearchParams(location.search);
 async function openPages(id?: string) {
-  if (id === 'daylight') return home.go('daylight');
+  const task = activity(id);
+  if (task) return home.go(task.id);
   try {
     if (id?.startsWith('border/')) await borderCatalogue();
     if (!reader) {
@@ -188,9 +190,9 @@ function loading(id: 'history' | 'borders', words: string, retry?: () => void) {
   }
   page.replaceChildren(note);
 }
-async function openBorders(id?: string, restore?: string) {
+async function openBorders(id?: string, restore?: string, mode: 'page' | 'load' = 'page') {
   if (!calendar || world !== 'cosmos' || !last) return;
-  home.go('borders');
+  if (mode === 'page') home.go('borders');
   const before = moves;
   try {
     if (!borders) {
@@ -211,7 +213,7 @@ async function openBorders(id?: string, restore?: string) {
         borders.shown(last);
       }
     }
-    if (!home.tabs.has('borders')) return;
+    if (mode === 'load' || !home.tabs.has('borders')) return;
     borders.page();
     if (restore) borders.restore(restore);
     else if (id) {
@@ -226,10 +228,10 @@ async function openBorders(id?: string, restore?: string) {
     borderButton.disabled = false;
   }
 }
-async function openHistory(stop?: string, restore = false) {
+async function openHistory(stop?: string, restore = false, mode: 'page' | 'load' = 'page') {
   if (!calendar || world !== 'cosmos' || !last) return;
   // A hand on the world takes priority while the optional module is on its way.
-  home.go('history');
+  if (mode === 'page') home.go('history');
   const before = moves;
   try {
     if (!chronicles) {
@@ -250,7 +252,7 @@ async function openHistory(stop?: string, restore = false) {
         chronicles.shown(last);
       }
     }
-    if (!home.tabs.has('history')) return;
+    if (mode === 'load' || !home.tabs.has('history')) return;
     chronicles.page();
     if (restore) chronicles.restore(stop);
     else if (stop) {
@@ -274,6 +276,8 @@ const [ruler, foot, steps] = [
 const read = (id?: string) => void openPages(id);
 const home = setUpHome({
   read,
+  loadLayer: (id) =>
+    id === 'borders' ? openBorders(undefined, undefined, 'load') : openHistory(undefined, false, 'load'),
   find() {
     finder.open();
   },

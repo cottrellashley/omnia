@@ -1,3 +1,4 @@
+import { activities } from '../activities.ts';
 import { borderEntries, borderEntry } from '../borders/book.ts';
 import { dated, events, sequence, subjects } from '../history/chronicle.ts';
 import { articleFor, collections, pageKey, revolution, startOf } from '../history/collections.ts';
@@ -47,12 +48,7 @@ export function findPages(query: string) {
       field: `${e.place} · ${dated(e)}`,
       words: [subjects.get(e.story)?.title, e.text],
     })),
-    {
-      id: 'daylight',
-      title: 'Catch the midnight Sun',
-      field: 'Interactive lesson',
-      words: ['Earth daylight polar night latitude solstice seasons solar time'],
-    },
+    ...activities.map(({ id, title, kind, keywords }) => ({ id, title, field: kind, words: [keywords] })),
     ...(query.trim() ? borderEntries() : []),
   ];
   return results.filter((item) => {

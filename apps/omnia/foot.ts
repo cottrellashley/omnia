@@ -13,6 +13,7 @@ import { type Period, periodBack, periodLine, periodOf, periodsIn } from './peri
 import { previewDates } from './preview.ts';
 import { stepAt } from './ruler.ts';
 import { lengthInWords, roundLength, speedInWords, whenInWords } from './words.ts';
+import { worldTimeline } from './world-scales.ts';
 
 /* The Time page and the shared readout of the view. */
 
@@ -170,15 +171,18 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
     });
   }
 
-  names.addEventListener('click', ({ target }) => {
-    if (!(target instanceof Element)) return;
-    const button = target.closest('button');
-    const moment = button && drawn?.moments[[...names.children].indexOf(button)];
-    if (!moment) return;
+  function visit(moment: Moment) {
     // Time stands still there, so that somebody can look.
     act({ pace: STILL });
     beforeTime();
     act(meant(moment.date, moment.doubt));
+  }
+  const world = outside && worldTimeline(outside, range, visit);
+  names.addEventListener('click', ({ target }) => {
+    if (!(target instanceof Element)) return;
+    const button = target.closest('button');
+    const moment = button && drawn?.moments[[...names.children].indexOf(button)];
+    if (moment) visit(moment);
   });
 
   const foot: Foot = {
@@ -227,7 +231,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       write(speed, rate);
       if (outside) {
         write(byId('world-time-value'), words);
-        write(byId('world-time-speed'), isStill(view.pace) ? 'Paused' : rate);
+        write(byId('world-time-speed'), rate);
         const play = byId('world-time-play');
         const pause = byId('pause');
         if (play.title !== pause.title) {
@@ -283,6 +287,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
       back.setAttribute('aria-pressed', String(reverse));
       flow.hidden = active ? !reverse : isStill(view.pace) || isByFlow(view.pace);
       back.disabled = isAtEnd(view.date, 'flow back', release);
+      world?.shown();
       byId('now').hidden = compareDates(view.date, release.present) === 0;
       if (!time) return;
       const span = active ? periodLine(time, active) : time;
@@ -318,19 +323,15 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
     if (isOther) setTimeout(() => line.classList.remove('other'), 400);
     const [ages, long] = [agesOf(given), Math.max(1, size.line)];
     // Put every event in the list even when several dates occupy the same pixel.
-    const moments = momentsOn(given, ages, past).toSorted((a, b) => compareDates(a.date, b.date));
+    const ranked = momentsOn(given, ages, past);
+    world?.line(given, ages, dated, ranked);
+    const moments = ranked.toSorted((a, b) => compareDates(a.date, b.date));
     const room = { apart: BESIDE / long, letter: A_LETTER / long, mark: 0 };
     const { ticks: dates } = ticksOn(given, ages, dated, room);
     for (const [at, tick] of fitted(ticks, dates.length, () => document.createElement('span')).entries()) {
       const { share = 0, words = '' } = dates[at] ?? {};
       write(tick, words);
       standAt(tick, share);
-    }
-    if (outside) {
-      write(byId('world-first'), dates[0]?.words ?? '');
-      write(byId('world-last'), dates.at(-1)?.words ?? '');
-      const worldPins = fitted(byId('world-time-pins'), moments.length, () => document.createElement('i'));
-      for (const [at, pin] of worldPins.entries()) standAt(pin, moments[at]?.share ?? 0);
     }
     events.hidden = moments.length === 0;
     write(count, String(moments.length));

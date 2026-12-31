@@ -1,4 +1,7 @@
-import { byId } from './by-id.ts';
+import type { LineOfTime } from '../../engine/act/notices.ts';
+import { type Ages, type Dated, type Moment, ticksOn } from './ages.ts';
+import { byId, fitted, write } from './by-id.ts';
+import { whenInWords } from './words.ts';
 import './world-scales.css';
 
 const kinds = ['time', 'zoom'] as const;
@@ -22,7 +25,7 @@ function intervals(end: number, blocked: Interval[]) {
   return available;
 }
 
-/** Prefer a low, centred timeline and the right edge for zoom. Never draw through an open page. */
+/** Give the timeline a free row near the bottom and prefer the right edge for zoom. */
 export function fitWorldScales(
   width: number,
   height: number,
@@ -31,43 +34,49 @@ export function fitWorldScales(
 ): Partial<Record<Kind, Box>> {
   const result: Partial<Record<Kind, Box>> = {};
   const blocked = [...occupied];
-  const wide = width < 420 ? 84 : 98;
+  const wide = width < 420 ? 88 : width < 700 ? 108 : 146;
   if (enabled.time) {
-    const tall = 70;
-    const rows = [height - GAP - tall, ...blocked.map((box) => box.top - GAP - tall), GAP];
-    for (const top of rows.sort((a, b) => b - a)) {
-      if (top < GAP || top + tall > height - GAP) continue;
+    const edges = [height, ...blocked.map((box) => box.top)];
+    for (const edge of edges.sort((a, b) => b - a)) {
+      // Fold playback into one row above an open tile, leaving the centre of the picture clear.
+      const tall = height < 220 && width < 470 ? 62 : height < 400 ? 82 : edge < height - 80 ? 92 : 134;
+      const top = edge - GAP - tall;
+      if (top < GAP || edge > height) continue;
       const cuts = blocked
         .filter((box) => box.top < top + tall + GAP && box.top + box.height + GAP > top)
         .map<Interval>((box) => [box.left, box.left + box.width]);
       const [best] = intervals(width, cuts).sort(([a, b], [c, d]) => d - c - (b - a));
       if (!best) continue;
-      const [start, edge] = best;
+      const [start, right] = best;
       // A shallow picture may have room for two scales only side by side.
-      const reserve = enabled.zoom && top < 130 && edge - start >= 188 + wide + GAP;
-      const end = reserve ? edge - wide - GAP : edge;
-      const span = Math.min(552, end - start);
-      if (span < 188) continue;
-      const left = Math.max(start, Math.min(end - span, (width - span) / 2));
-      result.time = { left, top, width: span, height: tall };
-      blocked.push(result.time);
-      break;
+      const reserve = enabled.zoom && top < 130 && right - start >= 188 + wide + GAP;
+      const end = reserve ? right - wide - GAP : right;
+      const span = end - start;
+      if (span < 188 || (result.time && result.time.width >= span)) continue;
+      result.time = { left: start, top, width: span, height: tall };
+      // A narrow strip beside the tile may fit the date but lose all the names.
+      if (span >= Math.min(width * 0.75, 900)) break;
     }
+    if (result.time) blocked.push(result.time);
   }
   if (enabled.zoom) {
-    const columns = [width - GAP - wide, GAP];
-    for (const left of columns) {
-      if (left < GAP || left + wide > width - GAP) continue;
+    // A floating tile may leave room for only the abbreviated ruler at either side.
+    const columns = [wide, 88].flatMap((span) => [
+      { left: width - GAP - span, span },
+      { left: GAP, span },
+    ]);
+    for (const { left, span } of columns) {
+      if (left < GAP || left + span > width - GAP) continue;
       const cuts = blocked
-        .filter((box) => box.left < left + wide + GAP && box.left + box.width + GAP > left)
+        .filter((box) => box.left < left + span + GAP && box.left + box.width + GAP > left)
         .map<Interval>((box) => [box.top, box.top + box.height]);
       const [best] = intervals(height, cuts).sort(([a, b], [c, d]) => d - c - (b - a));
       if (!best) continue;
       const [start, end] = best;
-      const tall = Math.min(396, end - start);
+      const tall = Math.min(564, Math.round(height * 0.56) + 66, end - start);
       if (tall < 94 || (result.zoom && tall <= result.zoom.height)) continue;
-      const top = Math.max(start, Math.min(end - tall, (height - tall) / 2));
-      result.zoom = { left, top, width: wide, height: tall };
+      const top = Math.max(start, Math.min(end - tall, Math.round(height * 0.39 - tall / 2)));
+      result.zoom = { left, top, width: span, height: tall };
       if (tall >= 250) break;
     }
   }
@@ -82,6 +91,84 @@ function remembered(kind: Kind): boolean {
   }
 }
 
+/** Fit names in order of importance, independently of the width of the Time page.
+ * A narrower picture turns the less prominent names into diamonds. */
+export function worldTimeline(track: HTMLElement, range: HTMLSelectElement, visit: (when: Moment) => void) {
+  const dates = byId('world-dates');
+  const names = byId('world-time-pins');
+  const period = byId<HTMLSelectElement>('world-period');
+  period.addEventListener('change', () => {
+    range.value = period.value;
+    range.dispatchEvent(new Event('change'));
+  });
+  const buttons = ['back', 'slower', 'faster'].map((id) => {
+    const source = byId<HTMLButtonElement>(id);
+    const button = byId<HTMLButtonElement>(`world-${id}`);
+    button.addEventListener('click', () => source.click());
+    return { source, button };
+  });
+  let draw: (() => void) | undefined;
+  new ResizeObserver(() => draw?.()).observe(track);
+  return {
+    shown() {
+      for (const { source, button } of buttons) {
+        if (button.disabled !== source.disabled) button.disabled = source.disabled;
+      }
+      if (period.hidden !== range.hidden) period.hidden = range.hidden;
+      if (period.hidden) return;
+      if (period.length !== range.length || period.title !== range.title) {
+        period.replaceChildren(...Array.from(range.options, (option) => option.cloneNode(true)));
+        period.title = range.title;
+      }
+      if (period.value !== range.value) period.value = range.value;
+    },
+    line(given: LineOfTime, ages: Ages, dated: Dated, moments: readonly Moment[]) {
+      draw = () => {
+        const width = track.clientWidth;
+        if (!width) return;
+        const room = { apart: 128 / width, letter: 5.5 / width, mark: 16 / width };
+        const { ticks, marks } = ticksOn(given, ages, dated, room, moments);
+        const first = ticks[0];
+        write(byId('world-first'), first?.moment ? '' : (first?.words ?? ''));
+        write(byId('world-last'), ticks.at(-1)?.words ?? '');
+        const other = ticks.slice(1, -1).filter((tick) => !tick.moment);
+        const labels = fitted(dates, other.length, () => document.createElement('span'));
+        for (const [index, label] of labels.entries()) {
+          const tick = other[index];
+          if (!tick) continue;
+          write(label, tick.words);
+          label.style.left = `${tick.share * 100}%`;
+        }
+        const named = ticks.flatMap(({ moment }) => moment ?? []);
+        const offered = [...named, ...marks].sort((a, b) => a.share - b.share);
+        const pins = fitted(names, offered.length, () => document.createElement('button'));
+        for (const [index, pin] of pins.entries()) {
+          const moment = offered[index];
+          if (!moment) continue;
+          const { share, name } = moment;
+          const small = marks.includes(moment);
+          pin.type = 'button';
+          pin.classList.toggle('mark', small);
+          pin.classList.toggle('first', share === 0);
+          pin.style.left = `${share * 100}%`;
+          pin.dataset.name = name;
+          // Near either end of the line, bring the hover label back onto the picture.
+          const half = Math.min(width / 2, name.length * 3.1 + 9);
+          const centre = Math.max(half, Math.min(width - half, width * share));
+          pin.style.setProperty('--offset', `${centre - width * share}px`);
+          pin.setAttribute(
+            'aria-label',
+            `${name}, ${whenInWords(moment.date, dated.release, dated.calendar)}`,
+          );
+          write(pin, small ? '' : name);
+          pin.onclick = () => visit(moment);
+        }
+      };
+      draw();
+    },
+  };
+}
+
 /** The scales are optional views of the same instruments. Neither visibility nor placement moves the world. */
 export function mountWorldScales(): void {
   const universe = byId('universe');
@@ -94,23 +181,34 @@ export function mountWorldScales(): void {
     `
     <section class="world-scale" id="world-time" aria-label="Time scale" data-over-picture hidden>
       <div class="world-readout">
-        <button type="button" id="world-time-play" aria-label="Go on" data-time="still"></button>
-        <span id="world-time-value"></span><span id="world-time-speed"></span>
+        <div id="world-when">
+          <span id="world-time-value"></span><span id="world-time-speed"></span>
+        </div>
+        <select id="world-period" aria-label="Time scale range" hidden></select>
+        <div id="world-transport" role="group" aria-label="Playback on the picture">
+          <button type="button" id="world-back" aria-label="Play backwards" title="Play backwards"></button>
+          <button type="button" id="world-time-play" aria-label="Go on" data-time="still"></button>
+          <button type="button" id="world-slower">Slower</button>
+          <button type="button" id="world-faster">Faster</button>
+        </div>
         <button type="button" class="world-remove" id="world-time-remove" aria-label="Remove time scale" title="Remove time scale"></button>
       </div>
       <div id="world-time-slider" role="slider" tabindex="0" aria-label="Time on the world" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div id="world-time-pins"></div><i></i>
+        <i></i>
         <span id="world-first"></span><span id="world-last"></span>
+        <div id="world-dates"></div>
       </div>
+      <div id="world-time-pins"></div>
     </section>
     <section class="world-scale" id="world-zoom" aria-label="Zoom scale" data-over-picture hidden>
       <button type="button" class="world-remove" id="world-zoom-remove" aria-label="Remove zoom scale" title="Remove zoom scale"></button>
-      <button type="button" id="world-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
       <div id="world-zoom-slider" role="slider" tabindex="0" aria-label="View width on the world"
         aria-orientation="vertical" aria-valuemin="-35" aria-valuemax="27" aria-valuenow="0">
-        <div id="world-zoom-divisions"></div><div id="world-zoom-marks"></div><i><span id="world-zoom-value"></span></i>
+        <div id="world-zoom-divisions"></div><div id="world-zoom-marks"></div>
+        <div id="world-zoom-steps"></div><i><span id="world-zoom-value"></span></i>
       </div>
       <button type="button" id="world-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+      <button type="button" id="world-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
     </section>`,
   );
   const scales = { time: byId('world-time'), zoom: byId('world-zoom') };

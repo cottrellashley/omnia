@@ -1,6 +1,6 @@
 # Where the build stands
 
-Last updated: 30 December 2026.
+Last updated: 31 December 2026.
 
 **[Omnia is the vision](why-omnia.md).** The Block Universe with Views and the independent Pages website together make knowledge explorable. [Where the two meet](handoff/knowledge.md) records what works, what is proposed and what to test. The owner's current assignment leads. [The engineering backlog](handoff/README.md#what-is-unfinished-in-order-of-importance) lists work within the existing route.
 
@@ -28,7 +28,7 @@ Choose [Borders](handoff/borders.md) and **3400 BC** to start in Sumer. In **Fin
 
 [Map a life](handoff/geography.md) in History or open a local file. Try **The changing District** and **Battle at the ford · Fiction**. [Contribution routes](handoff/contributions.md) distinguish a file in one tab, a reviewed publication and a change to physical behaviour. There is no public upload service.
 
-**[Exploring the world](handoff/explorer.md).** The [local Tile](log/2026-12-30-tile-gallery.md) opens with an illustrated row of destinations in **Space** and a timeline in **Time**. Expand the Tile to see the stops in rows. Preview a cover before choosing it. The current subject, width and date open separate tabs in the same frame. **Tile and view options** toggles each world scale. **+** opens search, nearby pages, the library, controls and existing experiments. Press **/** to search or **?** for help.
+**[Exploring the world](handoff/explorer.md).** The [local Tile](log/2026-12-31-tile-home.md) keeps the illustrated **Space** and **Time** scrollers beside the live subject. **Views** offers the ground styles, time and zoom scales, and Earth layers at map scale. **Library** opens readings and existing interactive work in tabs. **Tile and view options** remembers a choice of three text sizes. Press **/** or **+** to search and **?** for help.
 
 [Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Taking the book full screen preserves the size of the view behind it. Four science lessons, Franklin, Saratoga and Alliances share a searchable library. Try the seasons figure or the two seals of the 1778 treaty. From a brick, a History visit pulls back to the map before changing the date.
 

@@ -343,6 +343,58 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     expect(changed.chosen).toBe(FIRST.chosen);
   });
 
+  test('Views uses the actual switches and style. Tile size is a separate, local choice', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.click('#home-open');
+    expect(await page.getAttribute('#pages', 'data-text')).toBe('compact');
+    const size = () =>
+      page.locator('#home-title').evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    const compact = await size();
+    await page.click('#open-views');
+    expect(await page.isVisible('#view-layers')).toBe(false);
+    expect(await page.locator('#style-choices button').count()).toBe(THEMES.length);
+    await page.click('[data-swatch="sunbeam"]');
+    expect(await themeOf(page)).toBe('sunbeam');
+    await page.click('#views #show-zoom');
+    await until(() => page.isVisible('#world-zoom')).toBe(true);
+    await unfold(page);
+    expect(await page.getAttribute('#view-options #show-zoom', 'aria-pressed')).toBe('true');
+    await page.click('#show-zoom');
+    await page.click('[data-size="large"]');
+    await page.click('#view-menu');
+    expect(await page.getAttribute('#views #show-zoom', 'aria-pressed')).toBe('false');
+    await page.click('#tab-home');
+    expect(await size()).toBeGreaterThan(compact);
+    await page.reload();
+    await untilSaid(page, saidOf('one', FIRST));
+    expect(await page.getAttribute('#pages', 'data-text')).toBe('large');
+    await page.click('#home-open');
+    await page.click('#open-views');
+    expect(await page.getAttribute('[data-swatch="sunbeam"]', 'aria-pressed')).toBe('true');
+  });
+
+  test('Library and Explore resume the same simulation without changing the picture', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await untilLinked(page, isAsWide(FIRST.width));
+    const view = new URL(page.url()).hash;
+    await page.click('#home-open');
+    await page.click('#open-library');
+    await page.fill('#library-words', 'mirror');
+    expect(await page.isVisible('[data-activity="daylight"]')).toBe(false);
+    await page.click('[data-activity="echo"]');
+    await page.click('#tab-library');
+    expect(await page.textContent('[data-activity="echo"] small')).toBe('Continue');
+    expect(await page.inputValue('#library-words')).toBe('mirror');
+    await page.click('#new-tab');
+    await page.fill('#find-words', 'simulation mirror');
+    await page.click('#read-results [data-entry="echo"]');
+    expect(await page.locator('#tab-echo').count()).toBe(1);
+    expect(await page.isVisible('#echo')).toBe(true);
+    expect(new URL(page.url()).hash).toBe(view);
+  });
+
   test('the tile menu follows both scales when they are removed from the world', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
@@ -1018,7 +1070,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
       }
     };
     await page.click('#home-open');
-    await check('Home', ['open-pages', 'home-time', 'home-scale']);
+    await check('Home', ['open-pages', 'home-time', 'home-scale', 'open-views', 'open-library']);
     await page.click('#home-time');
     expect(await page.isVisible('#side')).toBe(false);
     await check('Time', [

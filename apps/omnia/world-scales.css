@@ -1,56 +1,69 @@
-/* The dates and widths have the same meaning as in the tile. Only their occupied rectangles intercept a gesture. */
+/* Let the picture through. A feathered shadow keeps pale lettering legible over bright ground. */
 .world-scale {
   position: absolute;
   z-index: 2;
   margin: 0;
-  border: 1px solid #bed4ed2e;
-  border-top-color: #d4e4f04d;
-  border-radius: 13px;
   color: var(--paper);
-  background: linear-gradient(135deg, #152336ce, #080f19c9);
-  backdrop-filter: blur(16px) saturate(1.1);
-  box-shadow: 0 5px 24px #0003;
   font:
-    500 12px / 1.25 system-ui,
+    400 12px / 1.25 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
     sans-serif;
   font-variant-numeric: tabular-nums;
+  text-shadow: var(--halo);
   user-select: none;
   container: scale / size;
+  pointer-events: none;
 }
-.world-scale button {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
+.world-scale::before {
+  position: absolute;
+  z-index: -1;
+  content: "";
+}
+.world-scale :is(button, select, [role="slider"]) {
+  pointer-events: auto;
+}
+.world-scale :is(button, select) {
   flex: none;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
+  width: auto;
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid #dce4ed42;
+  border-radius: 99px;
   font: inherit;
-  font-size: 17px;
   color: var(--paper);
-  background: transparent;
+  background: #060e1b99;
+  cursor: pointer;
 }
-.world-scale button:hover {
-  background: #d0e1fa1f;
+.world-scale :is(button, select):enabled:hover {
+  border-color: var(--gold);
   color: var(--gold);
 }
+.world-scale button:disabled {
+  cursor: default;
+}
 .world-scale .world-remove {
-  position: absolute;
-  top: 2px;
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
   color: var(--ash);
+  background: transparent;
 }
 .world-scale .world-remove::before,
 .world-scale .world-remove::after {
   position: absolute;
   content: "";
-  width: 10px;
-  height: 1.25px;
+  inset: 50% auto auto 50%;
+  width: 11px;
+  height: 1.4px;
   background: currentColor;
-  transform: rotate(45deg);
+  box-shadow: 0 0 5px #060e1b;
+  transform: translate(-50%, -50%) rotate(45deg);
 }
 .world-scale .world-remove::after {
-  transform: rotate(-45deg);
+  transform: translate(-50%, -50%) rotate(-45deg);
 }
 .world-scale [role="slider"] {
   position: absolute;
@@ -60,56 +73,117 @@
   pointer-events: none;
 }
 .world-scale :focus-visible {
-  outline: 1px solid var(--gold);
-  outline-offset: 0;
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 .world-scale [role="slider"] > i {
   position: absolute;
   width: 0;
   height: 0;
+  z-index: 2;
 }
 .world-scale [role="slider"] > i::before {
   content: "";
   position: absolute;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
+  width: 12px;
+  height: 12px;
   background: var(--gold);
   box-shadow:
-    0 0 0 2px #14212f,
-    0 0 0 4px #f2d59a2e;
-  transform: translate(-50%, -50%);
+    0 0 0 2px #0a1421,
+    0 0 12px #f7d19266;
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: auto;
 }
 .world-scale [role="slider"]:is(:hover, :focus-visible) > i::before {
   background: var(--paper);
   box-shadow:
-    0 0 0 2px #14212f,
-    0 0 0 5px #f2d59a55;
+    0 0 0 2px #0a1421,
+    0 0 14px #f7d192bb;
 }
 
-/* The current date, playback and the two ends of the selected period. */
+/* Date, selected period and transport. Empty space between them still belongs to the picture. */
+#world-time::before {
+  inset: -65px -48px -60px;
+  background: linear-gradient(0deg, transparent, #040a14e0 60px, #040a14b8 46%, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 48px, black calc(100% - 48px), transparent);
+}
 .world-readout {
-  display: flex;
-  gap: 9px;
-  padding: 3px 33px 0 6px;
+  position: absolute;
+  inset: 0 8px 47px;
+  display: grid;
+  grid-template:
+    "date period remove" 27px
+    "speed period remove" 19px
+    "transport transport transport" 1fr / max-content 1fr auto;
   align-items: center;
+  column-gap: clamp(8px, 3cqi, 32px);
+}
+#world-when {
+  display: contents;
+}
+#world-when span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#world-time-value {
+  grid-area: date;
+  color: var(--gold);
+  font-size: clamp(14px, 2cqi, 18px);
+  letter-spacing: -0.006em;
+}
+#world-time-speed {
+  grid-area: speed;
 }
 #world-time-remove {
-  right: 3px;
+  grid-area: remove;
+  justify-self: end;
+  margin-right: -6px;
+}
+#world-period {
+  grid-area: period;
+  justify-self: start;
+  align-self: start;
+  max-width: 125px;
+  height: 29px;
+  padding-inline: 8px;
+  color: #c8d3de;
+  font-size: 13px;
+  color-scheme: dark;
+}
+#world-transport {
+  grid-area: transport;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-left: clamp(0px, 100% - 600px, 28%);
+}
+#world-time-play,
+#world-back {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  padding: 0;
 }
 #world-time-play {
-  background: #ead09c1c;
-  color: var(--gold);
+  color: #050b14;
+  background: var(--paper);
 }
 #world-time-play:hover {
-  background: #ead09c33;
+  background: var(--gold);
 }
+#world-back::before,
 #world-time-play::before {
   content: "";
-  width: 10px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   background: currentColor;
   clip-path: polygon(13% 0, 100% 50%, 13% 100%);
+}
+#world-back::before {
+  transform: rotate(180deg);
 }
 #world-time-play[data-time="runs"]::before {
   clip-path: none;
@@ -120,119 +194,277 @@
   height: 16px;
   clip-path: path("M7 0L2 3.5L7 7V4.5A4.5 4.5 0 1 1 3.8 8H2A6.3 6.3 0 1 0 7 2.7Z");
 }
-#world-time span {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-#world-time-value {
-  color: var(--gold);
-}
-#world-time-speed {
-  margin-left: auto;
-  color: var(--ash);
+
+/* The named moments are links to their exact dates. The line and diamond remain scrub targets. */
+#world-time-slider,
+#world-time-pins {
+  --rail: 14px;
+  position: absolute;
+  inset: auto 8px 0;
+  height: 44px;
   font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
 }
 #world-time-slider {
-  inset: 28px 15px 3px;
   cursor: ew-resize;
-  color: var(--ash);
-  font-size: 10px;
+  color: #b9c7d5;
 }
 #world-time-slider::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: 12px;
-  background:
-    linear-gradient(90deg, var(--gold) var(--gone, 100%), #849ab2 var(--gone, 100%)) bottom / 100% 1.5px
-    no-repeat,
-    repeating-linear-gradient(90deg, #b8d7f47a 0 1px, transparent 1px 10%) bottom / 100% 100% no-repeat,
-    repeating-linear-gradient(90deg, #b8d7f45a 0 1px, transparent 1px 2%) bottom / 100% 45% no-repeat;
+  inset: var(--rail) 0 auto;
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--gold) var(--gone, 100%), #8792a38c var(--gone, 100%));
 }
 #world-time-slider > i {
-  top: 11px;
+  top: calc(var(--rail) + 0.75px);
   left: var(--gone, 100%);
 }
-#world-time-pins i {
+#world-time-slider span {
   position: absolute;
-  top: 11px;
-  width: 5px;
-  height: 5px;
-  background: #b0cde6;
-  box-shadow: 0 0 0 1px #0c1421;
-  transform: translate(-50%, -50%) rotate(45deg);
+  top: calc(var(--rail) + 13px);
 }
 #world-first,
 #world-last {
-  position: absolute;
-  bottom: 2px;
-  max-width: 65%;
+  max-width: 72%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #world-last {
   right: 0;
-  max-width: 34%;
+  max-width: 27%;
 }
-@container scale (max-width: 419px) {
+#world-dates span {
+  transform: translateX(-50%);
+}
+#world-dates span::before,
+#world-time-slider::after {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 1px;
+  height: 7px;
+  background: #cad9ed80;
+}
+#world-time-slider::after {
+  top: calc(var(--rail) + 1px);
+  left: 0;
+}
+#world-time-pins button {
+  position: absolute;
+  top: calc(var(--rail) + 7px);
+  padding: 4px 0 0;
+  border: none;
+  height: 23px;
+  background: none;
+  transform: translateX(-50%);
+}
+#world-time-pins button::before {
+  position: absolute;
+  content: "";
+  top: -6.25px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  box-shadow: 0 0 0 2px #0a1421;
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: auto;
+}
+#world-time-pins .first {
+  transform: none;
+  max-width: 75%;
+}
+#world-time-pins .first::before {
+  left: 0;
+}
+#world-time-pins .mark {
+  width: 14px;
+  color: #cad9ed;
+}
+#world-time-pins .mark::before {
+  width: 5px;
+  height: 5px;
+}
+#world-time:has(.mark:is(:hover, :focus-visible))
+  :is(#world-time-slider span, #world-time-pins button:not(.mark)) {
+  opacity: 0.2;
+}
+#world-time-pins .mark:is(:hover, :focus-visible) {
+  z-index: 1;
+  color: var(--gold);
+}
+#world-time-pins .mark:is(:hover, :focus-visible)::after {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  padding: 3px 7px;
+  color: var(--gold);
+  content: attr(data-name);
+  background: #060e1be6;
+  max-width: calc(100cqi - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateX(calc(-50% + var(--offset)));
+  border-radius: 4px;
+  pointer-events: none;
+}
+@container scale (max-width: 480px) {
+  .world-readout {
+    grid-template:
+      "date date remove" 25px
+      "speed period period" 27px
+      "transport transport transport" 1fr / minmax(0, 1fr) auto auto;
+  }
+  #world-period {
+    justify-self: end;
+    height: 25px;
+    font-size: 12px;
+  }
+  #world-transport {
+    align-self: end;
+  }
+}
+@container scale (max-height: 100px) {
+  .world-readout {
+    grid-template: "date period transport remove" 1fr / minmax(0, 1fr) auto auto auto;
+    column-gap: 6px;
+  }
+  #world-period {
+    align-self: center;
+  }
   #world-time-speed {
     display: none;
   }
-}
-@container scale (max-width: 279px) {
-  .world-readout {
-    gap: 5px;
-    padding-right: 27px;
+  #world-transport {
+    padding: 0;
   }
-  #world-time-value {
-    font-size: 10.5px;
+}
+@container scale (min-height: 90px) and (max-height: 100px) and (min-width: 700px) {
+  .world-readout {
+    grid-template:
+      "date period transport remove" 25px
+      "speed period transport remove" 19px / max-content 1fr minmax(230px, 42%) auto;
+    column-gap: clamp(12px, 2cqi, 32px);
+  }
+  #world-time-speed {
+    display: block;
+  }
+}
+@container scale (max-width: 270px) or ((max-height: 100px) and (max-width: 615px)) {
+  #world-slower,
+  #world-faster {
+    display: none;
+  }
+}
+@container scale (max-height: 100px) and (max-width: 465px) {
+  #world-period {
+    display: none;
+  }
+}
+@container scale (max-height: 100px) and (max-width: 330px) {
+  #world-back {
+    display: none;
+  }
+  #world-when #world-time-value {
+    font-size: 12px;
+    line-height: 14px;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+@container scale (max-height: 65px) {
+  .world-readout {
+    bottom: 34px;
+    column-gap: 3px;
+  }
+  #world-time-play,
+  #world-back,
+  #world-time-remove {
+    width: 28px;
+    height: 28px;
+  }
+  #world-time-slider,
+  #world-time-pins {
+    height: 34px;
+    --rail: 7px;
   }
 }
 
-/* Width grows towards the top of this logarithmic scale. */
-#world-zoom-remove {
-  left: 2px;
+/* Width grows towards the top. Gold notches mark journeys through the current line of sight. */
+#world-zoom::before {
+  inset: -60px -64px -50px -110px;
+  background: linear-gradient(90deg, transparent, #040a14a6 48%, #040a14cd 79%, transparent);
+  mask-image: linear-gradient(transparent, black 16%, black 84%, transparent);
 }
+@container universe (max-height: 275px) {
+  #world-zoom::before {
+    inset: -16px -30px -16px -10px;
+  }
+}
+#world-zoom-remove,
 #world-zoom-out,
 #world-zoom-in {
   position: absolute;
-  right: 3px;
+  bottom: 0;
+  right: 4px;
 }
+#world-zoom-in,
 #world-zoom-out {
-  top: 2px;
+  font-size: 21px;
+  font-weight: 300;
+  line-height: 1;
+  padding: 0;
+  width: 34px;
 }
 #world-zoom-in {
-  bottom: 2px;
+  right: 46px;
+}
+#world-zoom-remove {
+  right: 86px;
 }
 #world-zoom-slider {
-  inset: 34px 0;
+  position: absolute;
+  inset: 14px 0 52px;
   cursor: ns-resize;
-  font-size: 10px;
+  font-size: 11px;
+  line-height: 13px;
+  color: #dce4ed;
 }
 #world-zoom-slider::before {
   position: absolute;
   content: "";
-  inset: 0 15.5px 0 auto;
+  inset: 0 20px 0 auto;
   width: 1px;
-  background: linear-gradient(#809ab5 var(--at, 0%), var(--gold) var(--at, 0%));
+  background: #cad9ed5c;
 }
 #world-zoom-slider > i,
+#world-zoom-steps i,
 #world-zoom-divisions i,
 #world-zoom-marks span {
-  right: 16px;
+  right: 20.5px;
   position: absolute;
 }
 #world-zoom-slider > i {
   top: var(--at, 0%);
 }
 #world-zoom-divisions i {
-  width: 4px;
+  width: 3px;
   height: 1px;
-  background: #b0caeb70;
+  background: #cad9ed3d;
+}
+#world-zoom-steps i {
+  right: 17px;
+  width: 7px;
+  height: 1.5px;
+  background: var(--gold);
+  transform: translateY(-50%);
 }
 #world-zoom-marks span {
-  padding-right: 12px;
-  color: var(--ash);
+  padding-right: 14px;
+  white-space: nowrap;
   transform: translateY(-50%);
 }
 #world-zoom-marks span::after {
@@ -241,37 +473,72 @@
   top: 50%;
   right: 0;
   height: 1px;
-  width: 8px;
-  background: #adc0d6b5;
+  width: 7px;
+  background: #cad9ed66;
 }
 #world-zoom-marks .under {
   visibility: hidden;
 }
 #world-zoom-value {
   position: absolute;
-  right: 10px;
+  right: 14px;
+  padding: 3px 7px;
+  background: #08121fe6;
+  border-radius: 3px;
   transform: translateY(-50%);
   font-style: normal;
-  font-weight: 600;
+  font-size: 12px;
+  line-height: 15px;
   color: var(--gold);
   white-space: nowrap;
 }
-@container scale (max-width: 90px) {
-  #world-zoom-slider {
-    font-size: 9px;
+@container scale (min-width: 140px) {
+  #world-zoom-marks span {
+    font-size: 0;
+  }
+  #world-zoom-marks span::before {
+    content: attr(data-length);
+    font-size: 11px;
   }
 }
-@container scale (max-height: 210px) {
-  #world-zoom-divisions i:not(:nth-child(5n)) {
+@container scale (max-width: 120px) {
+  #world-zoom-remove {
+    right: 0;
+    top: 0;
+    bottom: auto;
+  }
+  #world-zoom-slider {
+    inset-block-start: 41px;
+    font-size: 10.5px;
+  }
+  #world-zoom-value {
+    padding: 2px 3px;
+    right: 11px;
+    font-size: 11px;
+  }
+}
+@container scale (max-height: 270px) {
+  #world-zoom-divisions {
     display: none;
   }
 }
-@container scale (max-height: 145px) {
+@container scale (max-height: 165px) {
   #world-zoom-slider {
-    inset-block: 26px;
+    inset-block: 11px 42px;
   }
-  #world-zoom-out,
+  #world-zoom-remove,
+  #world-zoom-in,
+  #world-zoom-out {
+    width: 28px;
+    height: 28px;
+    bottom: 0;
+    top: auto;
+    right: 0;
+  }
   #world-zoom-in {
-    height: 22px;
+    right: 30px;
+  }
+  #world-zoom-remove {
+    right: 60px;
   }
 }

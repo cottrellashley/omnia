@@ -1,7 +1,7 @@
 /* Home keeps its title and instruments still while the visitor browses. */
 #tile-body #home:not([hidden]) {
   display: grid;
-  grid-template-columns: clamp(235px, 26cqw, 350px) minmax(0, 1fr);
+  grid-template-columns: clamp(176px, 22cqw, 275px) minmax(0, 1fr) clamp(137px, 17cqw, 216px);
   grid-template-rows: minmax(0, 1fr);
   align-items: center;
   position: relative;
@@ -15,14 +15,14 @@
   transform: translateY(-50%);
   width: min(68%, 720px);
   height: min(450px, 140%);
-  opacity: 0.31;
+  opacity: 0.44;
   filter: blur(48px) saturate(1.6);
   mask-image: linear-gradient(90deg, black 38%, transparent);
   pointer-events: none;
 }
 #readout {
   position: relative;
-  margin: 0 0 12px 26px;
+  margin: 0 0 10px 25px;
   min-width: 0;
   letter-spacing: -0.012em;
 }
@@ -32,7 +32,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   color: #d4d8e0;
-  font-size: 13px;
+  font-size: calc(13px * var(--tile-text));
 }
 #attention-label,
 #verb {
@@ -46,9 +46,9 @@
   gap: 7px;
   max-width: 100%;
   width: fit-content;
-  min-height: 38px;
+  min-height: 32px;
   color: var(--paper);
-  font: 660 clamp(29px, 3.5cqw, 40px) / 1.14 var(--tile-type);
+  font: 660 calc(clamp(26px, 3.18cqw, 37px) * var(--tile-text)) / 1.14 var(--tile-type);
   letter-spacing: -0.032em;
   text-align: left;
 }
@@ -77,7 +77,7 @@
 #destination #stop-value {
   display: block;
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--tile-text));
 }
 #verb {
   color: var(--paper);
@@ -92,7 +92,7 @@
   overflow: hidden;
 }
 #readout [data-long] {
-  font-size: clamp(21px, 2.5cqw, 29px);
+  font-size: calc(clamp(21px, 2.5cqw, 29px) * var(--tile-text));
   letter-spacing: -0.03em;
 }
 #open-pages svg {
@@ -104,7 +104,7 @@
 #field {
   grid-area: 1 / 2;
   margin-left: 7px;
-  font-size: 12px;
+  font-size: calc(12px * var(--tile-text));
 }
 #home:not([data-attending]) :is(#attention-label, #field),
 #readout:has(#destination:not([hidden])) :is(#attention, #instruments) {
@@ -123,7 +123,7 @@
   gap: 8px;
   min-height: clamp(26px, 22cqh, 33px);
   max-width: 100%;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--tile-text));
   font-weight: 500;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -138,6 +138,17 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   flex: none;
+}
+/* A narrow readout drops whole components, keeping the complete date for speech and the tooltip. */
+#date-abbr {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.29em;
+  line-height: 1.4;
+  max-height: 1.4em;
+}
+#date-abbr > :empty {
+  display: none;
 }
 #home-speed {
   color: var(--gold);
@@ -177,8 +188,8 @@
   place-items: center;
   position: relative;
   flex: none;
-  height: min(calc(100% - 16px), clamp(90px, 14.6cqw, 168px));
-  width: clamp(116px, 18.9cqw, 216px);
+  height: min(calc(100% - 16px), clamp(80px, 16.7cqw, 168px));
+  width: clamp(105px, 19cqw, 216px);
   color: white;
 }
 #space-stops .cover {
@@ -186,7 +197,7 @@
   align-items: end;
   position: relative;
   height: 100%;
-  width: calc(100% - 12px);
+  width: calc(100% - 10px);
   overflow: clip;
   border-radius: clamp(12px, 13cqh, 20px);
   background: linear-gradient(140deg, #45454f, #18181b);
@@ -213,8 +224,8 @@
 #space-stops :where(.cover) span {
   position: relative;
   z-index: 1;
-  padding: 0 11px 11px;
-  font-size: clamp(13px, 10.6cqh, 16px);
+  padding: 0 8px 9px;
+  font-size: calc(clamp(13px, 10.2cqh, 15px) * var(--tile-text));
   font-weight: 635;
   line-height: 1.12;
   text-align: left;
@@ -259,12 +270,12 @@
 }
 #time-stops small {
   color: #b8c8dc;
-  font-size: 13px;
+  font-size: calc(13px * var(--tile-text));
   font-weight: 520;
   letter-spacing: -0.01em;
 }
 #time-stops span {
-  font-size: 16px;
+  font-size: calc(16px * var(--tile-text));
   line-height: 1.18;
   font-weight: 620;
   letter-spacing: -0.021em;
@@ -317,21 +328,21 @@
   }
   #instruments button {
     min-height: 24px;
-    font-size: 13px;
+    font-size: calc(13px * var(--tile-text));
   }
   #open-pages,
   #stop-name {
-    min-height: 31px;
-    font-size: 28px;
+    min-height: 28px;
+    font-size: calc(26px * var(--tile-text));
   }
   #readout [data-long] {
-    font-size: 20px;
+    font-size: calc(20px * var(--tile-text));
   }
 }
-@container leaf (width < 540px) or ((width < 678px) and (height > 144px)) {
+@container leaf (width < 678px) {
   #tile-body #home:not([hidden]) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 57px minmax(0, 1fr);
+    grid-template-rows: 76px minmax(0, 1fr);
   }
   #finder {
     grid-area: 2 / 1;
@@ -342,17 +353,18 @@
   }
   #readout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 8px;
-    margin: 0 17px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    margin: 0 127px 0 18px;
   }
   #instruments {
     margin-top: 0;
-    max-width: 50cqw;
+    max-width: 100%;
+    flex-direction: row;
+    gap: 9px;
   }
   #instruments button {
-    font-size: 12px;
+    font-size: calc(12px * var(--tile-text));
     min-height: 26px;
     gap: 6px;
   }
@@ -362,47 +374,47 @@
   }
   #open-pages,
   #stop-name {
-    font-size: 27px;
+    font-size: calc(24px * var(--tile-text));
     gap: 4px;
     min-height: 32px;
   }
   #readout [data-long] {
-    font-size: 18px;
+    font-size: calc(18px * var(--tile-text));
   }
   #destination {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
   }
   #destination #stop-name {
     grid-column: 1;
-    font-size: 18px;
+    font-size: calc(18px * var(--tile-text));
     margin: 0;
     min-height: 0;
   }
   #destination #stop-value {
-    grid-area: 1 / 2 / 3 / 3;
-    max-width: 39cqw;
-    font-size: 13px;
+    grid-area: 3 / 1;
+    max-width: 100%;
+    font-size: calc(13px * var(--tile-text));
   }
   #field {
     display: none;
   }
   #verb,
   #attention-label {
-    font-size: 12px;
+    font-size: calc(12px * var(--tile-text));
   }
 }
 @container leaf (width < 354px) {
   #readout {
-    margin-inline: 13px;
+    margin-inline: 15px 113px;
   }
   #instruments svg {
     display: none;
   }
   #open-pages,
   #stop-name {
-    font-size: 23px;
+    font-size: calc(23px * var(--tile-text));
   }
 }
 @container finder (height < 125px) {
@@ -411,14 +423,14 @@
     gap: 4px;
   }
   #time-stops span {
-    font-size: 14px;
+    font-size: calc(14px * var(--tile-text));
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     overflow: hidden;
   }
   #time-stops small {
-    font-size: 12px;
+    font-size: calc(12px * var(--tile-text));
   }
   #time-stops {
     padding-bottom: 27px;
@@ -447,10 +459,9 @@
   }
   #readout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 8px;
-    margin: 0 6px 10px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    margin: 0 clamp(125px, 19cqw, 240px) 10px 6px;
   }
   #destination {
     display: block;
@@ -458,7 +469,7 @@
   }
   #open-pages,
   #destination #stop-name {
-    font-size: clamp(28px, 4.25cqw, 51px);
+    font-size: calc(clamp(27px, 3.9cqw, 41px) * var(--tile-text));
   }
   #open-pages svg {
     width: 21px;
@@ -466,18 +477,20 @@
   }
   #readout [data-long],
   #destination #stop-name[data-long] {
-    font-size: clamp(18px, 3cqw, 38px);
+    font-size: calc(clamp(18px, 3cqw, 38px) * var(--tile-text));
   }
   #instruments {
     margin: 0;
+    flex-direction: row;
+    gap: 14px;
   }
   #instruments button {
     min-height: 30px;
-    font-size: clamp(12px, 1.6cqw, 16px);
+    font-size: calc(clamp(12px, 1.6cqw, 16px) * var(--tile-text));
   }
   #destination #stop-value {
     max-width: 100%;
-    font-size: 14px;
+    font-size: calc(14px * var(--tile-text));
   }
   #finder {
     grid-area: 2 / 1;
@@ -509,7 +522,7 @@
     border-radius: clamp(13px, 2cqw, 20px);
   }
   #space-stops :where(.cover) span {
-    font-size: clamp(13px, 1.9cqw, 18px);
+    font-size: calc(clamp(13px, 1.9cqw, 18px) * var(--tile-text));
     padding: clamp(10px, 1.3cqw, 16px);
   }
   #time-stops {

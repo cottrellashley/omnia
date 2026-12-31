@@ -51,6 +51,10 @@ export function makeTabs(changed: () => void) {
   }
   const position = placement(host, byId('page-handle'), layout);
   function showOptions(on: boolean) {
+    // Views and settings share the actual switches so they can never disagree.
+    const scales = byId('on-world');
+    if (selected === 'views' && !on) byId('view-tools').append(scales);
+    else if (!options.contains(scales)) byId('layouts').before(scales);
     options.hidden = !on;
     body.inert = on;
     menu.setAttribute('aria-expanded', String(on));
@@ -151,6 +155,7 @@ export function makeTabs(changed: () => void) {
     } else {
       const current = pages.get(selected);
       if (current && !host.hidden) reveal(current);
+      changed();
     }
   }
   function add(id: string, panel: HTMLElement, close: () => void): Page {

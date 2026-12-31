@@ -110,7 +110,7 @@
               </button>
               <button id="home-time" type="button" aria-controls="time-page" title="Adjust time">
                 <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M9 4.5V9l3 1.7"/></svg>
-                <span id="home-date"></span><span id="date-abbr" aria-hidden="true"></span><span id="home-speed"></span>
+                <span id="home-date"></span><span id="date-abbr" aria-hidden="true"><span id="date-day"></span><span id="date-hour"></span><span id="date-zone"></span></span><span id="home-speed"></span>
               </button>
             </div>
           </div>
@@ -119,6 +119,50 @@
             <nav id="time-stops" class="stops" aria-label="Travel by date" hidden></nav>
             <input type="range" id="time-window" aria-label="Browse moments" aria-controls="time-stops" min="0" value="0" hidden/>
           </div>
+          <nav id="home-apps" aria-label="Workspace">
+            <button type="button" id="open-views" data-go="views" aria-controls="views">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                  <linearGradient id="water" x2=".3" y2="1"><stop stop-color="#69ede5"/><stop offset=".52" stop-color="#199ef5"/><stop offset="1" stop-color="#2753d5"/></linearGradient>
+                  <linearGradient id="land" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#ccfff6"/></linearGradient>
+                </defs>
+                <path fill="url(#water)" d="M0 0h64v64H0z"/>
+                <g stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.8" fill="none">
+                  <path opacity=".68" d="m11 39 19 11q2 1 4 0l19-11"/>
+                  <path opacity=".93" d="m11 30 19 11q2 1 4 0l19-11"/>
+                </g>
+                <path fill="url(#land)" d="M29 11q3-1.7 6 0l18 10q3 1.8 0 3.5L35 35q-3 1.7-6 0L11 24.5q-3-1.7 0-3.5Z"/>
+              </svg>
+              Views
+            </button>
+            <button type="button" id="open-library" data-go="library" aria-controls="library">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                  <linearGradient id="saffron" x2=".15" y2="1"><stop stop-color="#ffe189"/><stop offset=".48" stop-color="#ffa135"/><stop offset="1" stop-color="#fc5a34"/></linearGradient>
+                  <linearGradient id="page-fold"><stop stop-color="#fff"/><stop offset=".85" stop-color="#fff8ef"/><stop offset="1" stop-color="#ffdfb9"/></linearGradient>
+                </defs>
+                <path fill="url(#saffron)" d="M0 0h64v64H0z"/>
+                <g id="book-half">
+                  <path fill="#fff" opacity=".8" d="M10 21h2v20q0 2 2 2 10-3 16 4l2 2Q23 44 11 47q-2 0-2-2V23q0-2 1-2"/>
+                  <path fill="url(#page-fold)" d="M31 21v25q-7-7-16-5-1 0-1-2V18q0-2 2-2 9-2 15 5"/>
+                </g>
+                <use href="#book-half" transform="translate(64 0) scale(-1 1)"/>
+              </svg>
+              Library
+            </button>
+          </nav>
+        </section>
+        <section id="views" hidden>
+          <header class="shelf-title"><h1>Views</h1><span id="view-subject"></span></header>
+          <div id="view-tools">
+            <div id="view-layers" hidden>
+              <h2>Earth layers</h2>
+              <div id="layer-choices"></div>
+            </div>
+          </div>
+          <h2>Ground style</h2>
+          <fieldset id="style-choices" aria-label="Ground style"></fieldset>
+          <p id="style-note">Styles appear as you zoom in to the ground.</p>
         </section>
         <section id="find" hidden>
           <div class="query">
@@ -158,7 +202,12 @@
           <p id="none-found" role="status" hidden>No matches. Try a shorter name.</p>
         </section>
         <section id="library" hidden>
-          <input id="library-words" type="search" placeholder="Search all pages" aria-label="Search Pages" autocomplete="off" />
+          <header class="shelf-title">
+            <h1>Library</h1>
+            <input id="library-words" type="search" placeholder="Search library" aria-label="Search Pages" autocomplete="off" />
+          </header>
+          <div id="activities"></div>
+          <h2 id="reading-title">Read</h2>
           <div id="catalog"></div>
         </section>
         <section id="echo" hidden></section>
@@ -207,6 +256,12 @@
           <select id="themes"></select>
           <button id="copy" type="button">Copy view link</button>
         </div>
+        <fieldset id="type-size" aria-label="Tile text size">
+          <legend>Text size</legend>
+          <button type="button" data-size="compact" aria-label="Compact text" title="Compact">A</button>
+          <button type="button" data-size="standard" aria-label="Standard text" title="Standard">A</button>
+          <button type="button" data-size="large" aria-label="Large text" title="Large">A</button>
+        </fieldset>
         <div class="reference">
           <button type="button" data-go="guide">How to explore</button>
           <button type="button" data-go="credits">Sources and credits</button>

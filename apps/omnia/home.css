@@ -84,6 +84,7 @@
 /* A single material for Home, the page index and workspace. */
 #pages,
 #home-open {
+  --tile-text: 0.92;
   --tile-type: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --type: var(--tile-type);
   --figures: Menlo, Consolas, monospace;
@@ -104,7 +105,7 @@
   --bevel: none;
   position: fixed;
   color: var(--paper);
-  background: linear-gradient(#28282bee, #19191cf2);
+  background: linear-gradient(150deg, #28282cf0, #1b1b20ed);
   box-shadow:
     inset 0 1px 1px #ffffff14,
     0 8px 30px #0005;
@@ -112,9 +113,17 @@
   border-radius: 28px;
   overflow: clip;
   z-index: 12;
-  font: 500 14px / 1.4 var(--tile-type);
+  font: 500 calc(14px * var(--tile-text)) / 1.4 var(--tile-type);
   font-variant-numeric: normal;
   -webkit-font-smoothing: antialiased;
+}
+#pages[data-text="standard"],
+#home-open[data-text="standard"] {
+  --tile-text: 1;
+}
+#pages[data-text="large"],
+#home-open[data-text="large"] {
+  --tile-text: 1.16;
 }
 #home-open {
   top: var(--top);
@@ -144,8 +153,8 @@
 }
 #pages {
   display: grid;
-  --bar: clamp(46px, 6.5vh, 54px);
-  backdrop-filter: blur(30px) saturate(1.4);
+  --bar: clamp(44px, 6vh, 50px);
+  backdrop-filter: blur(36px) saturate(1.5);
   grid-template-rows: var(--bar) minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   container: tile / inline-size;
@@ -281,7 +290,7 @@
   height: 30px;
   width: 80px;
   border-radius: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--tile-text));
   font-weight: 580;
 }
 #dimensions button:where([aria-pressed="true"], :hover) {
@@ -336,12 +345,12 @@
   min-width: 0;
   height: 36px;
   padding-inline: 9px;
-  font-size: 13px;
+  font-size: calc(13px * var(--tile-text));
   font-weight: 550;
 }
 #tab-home {
   color: var(--paper);
-  font-size: 17px;
+  font-size: calc(17px * var(--tile-text));
   font-weight: 650;
   letter-spacing: -0.04em;
 }
@@ -358,7 +367,7 @@
   background: #ffffff22;
 }
 #other-tabs [data-close] {
-  font-size: 16px;
+  font-size: calc(16px * var(--tile-text));
   min-width: 26px;
 }
 #other-tabs [aria-selected="false"] + [data-close] {
@@ -430,7 +439,7 @@
     }
     & #other-tabs [role="tab"] {
       padding-left: 11px;
-      font-size: 14px;
+      font-size: calc(14px * var(--tile-text));
       height: 40px;
     }
     & #other-tabs [data-close] {
@@ -452,7 +461,7 @@
     }
     & .explore-title {
       display: inline;
-      font-size: 13px;
+      font-size: calc(13px * var(--tile-text));
     }
   }
 }
@@ -497,7 +506,7 @@
     max-width: 32cqw;
   }
   #other-tabs [role="tab"] {
-    font-size: 12px;
+    font-size: calc(12px * var(--tile-text));
     padding-inline: 6px;
   }
 }
@@ -536,7 +545,7 @@
 #pages:has(#view-options:not([hidden])) #tile-body {
   visibility: hidden;
 }
-#view-options fieldset#on-world {
+#pages #on-world {
   border: none;
   margin: 0;
   padding: 0;
@@ -560,13 +569,13 @@
 #visit {
   display: block;
   color: var(--ash);
-  font: 620 13px / 16px var(--type);
+  font: 620 calc(13px * var(--tile-text)) / 1.3 var(--type);
   margin: 0 0 5px;
   padding: 0;
 }
 #view-options button,
 #view-options #themes {
-  font-size: 13px;
+  font-size: calc(13px * var(--tile-text));
   display: flex;
   gap: 6px;
   align-items: center;
@@ -588,9 +597,9 @@
 @container tile (width >= 678px) {
   #pages[data-home] #view-options {
     padding: 5px 3%;
-    grid-template-columns: 1fr 1.37fr 1fr 1.2fr;
+    grid-template-columns: 1fr 1.44fr 1.1fr 0.96fr 1.1fr;
     align-items: center;
-    gap: 8px 3%;
+    gap: 8px 2%;
   }
   #pages:not([data-home]) #view-options {
     inset: 0 0 0 var(--left);
@@ -598,7 +607,7 @@
   }
 }
 #pages .waiting {
-  font-size: 12px;
+  font-size: calc(12px * var(--tile-text));
   color: var(--ash);
   padding: 14px;
 }
@@ -612,7 +621,7 @@
   padding: clamp(16px, 4cqw, 30px);
   max-width: 780px;
   margin: auto;
-  font: 500 14px / 1.35 var(--type);
+  font: 500 calc(14px * var(--tile-text)) / 1.35 var(--type);
 }
 .query {
   display: flex;
@@ -630,7 +639,7 @@
 }
 #find #find-words {
   width: 100%;
-  font: 500 16px / 1.3 var(--type);
+  font: 500 calc(16px * var(--tile-text)) / 1.3 var(--type);
   padding: 10px 0;
   border: 0;
   background: none;
@@ -647,7 +656,7 @@
 #index button,
 #experiments summary {
   width: 100%;
-  font-size: 14px;
+  font-size: calc(14px * var(--tile-text));
   min-height: 38px;
   text-align: left;
   border-bottom: var(--fine);
@@ -678,7 +687,7 @@
   border-radius: 11px;
   padding: 10px 0;
   gap: 5px;
-  font-size: 13px;
+  font-size: calc(13px * var(--tile-text));
   font-weight: 550;
   box-shadow: var(--bevel);
 }
@@ -709,9 +718,9 @@
   padding-block: 10px;
 }
 #read-results button::before {
-  content: "Read";
+  content: attr(data-action);
   color: var(--gold);
-  font-size: 12px;
+  font-size: calc(12px * var(--tile-text));
 }
 #found [role="option"] {
   display: flex;
@@ -720,14 +729,14 @@
   gap: 3px 8px;
   cursor: pointer;
   padding: 9px 5px;
-  font-size: 12px;
+  font-size: calc(12px * var(--tile-text));
   color: var(--ash);
   border-bottom: var(--fine);
 }
 #found strong {
   font-weight: 550;
   color: var(--paper);
-  font-size: 14px;
+  font-size: calc(14px * var(--tile-text));
 }
 #found time {
   margin-left: auto;
@@ -766,11 +775,12 @@
   color: var(--gold);
   font-weight: 600;
 }
-#view-options #on-world button {
+#pages #on-world button {
   justify-content: space-between;
   width: 100%;
 }
-#view-options #on-world button::after {
+#pages #on-world button::after,
+.layer-switch::after {
   content: "";
   width: 32px;
   height: 19px;
@@ -778,6 +788,7 @@
   background: radial-gradient(circle at 9.5px 50%, white 7px, transparent 7.5px), #646468;
   box-shadow: inset 0 1px 2px #0003;
 }
-#view-options #on-world button[aria-pressed="true"]::after {
+#pages #on-world button[aria-pressed="true"]::after,
+.layer-switch[aria-pressed="true"]::after {
   background: radial-gradient(circle at 22.5px 50%, white 7px, transparent 7.5px), #3083ec;
 }

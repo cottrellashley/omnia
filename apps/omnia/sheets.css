@@ -2,13 +2,19 @@
 #tile-body {
   --page-inset: clamp(14px, 4.8cqi, 34px);
   --control-fill: #ffffff16;
+  /* Share the text scale across pages without shrinking their targets or artwork. */
+  --sheet-caption: calc(12px * var(--tile-text));
+  --sheet-small: calc(13px * var(--tile-text));
+  --sheet-body: calc(14px * var(--tile-text));
+  --sheet-label: calc(15px * var(--tile-text));
 }
 
 #tile-body > :is(.reading, #library, #credits, #guide, #time-page, #scale-page) {
   color-scheme: dark;
   color: var(--paper);
   background: transparent;
-  font: 450 14px / 1.55 var(--tile-type);
+  font: 450 var(--sheet-body) / 1.55 var(--tile-type);
+  overflow-wrap: anywhere;
   scrollbar-color: #ffffff4d transparent;
   accent-color: var(--glint);
 }
@@ -32,7 +38,7 @@
     min-width: 38px;
     min-height: 38px;
     border-radius: 50%;
-    font: 550 13px / 1 var(--tile-type);
+    font: 550 var(--sheet-small) / 1 var(--tile-type);
   }
   .reading .reading-nav .page-follow {
     padding-inline: 12px;
@@ -54,22 +60,22 @@
   #sources summary {
     margin: 7px 0 13px;
     color: var(--paper);
-    font: 650 clamp(25px, 5.6cqi, 34px) / 1.13 var(--tile-type);
+    font: 650 calc(clamp(25px, 5.6cqi, 34px) * var(--tile-text)) / 1.13 var(--tile-type);
     letter-spacing: -0.038em;
     text-wrap: balance;
   }
   .reading h2 {
-    font: 630 clamp(18px, 3.6cqi, 21px) / 1.32 var(--tile-type);
+    font: 630 calc(clamp(18px, 3.6cqi, 21px) * var(--tile-text)) / 1.32 var(--tile-type);
     letter-spacing: -0.025em;
   }
   .reading p {
     color: #dedee2;
-    font: 400 clamp(14px, 2.65cqi, 15px) / 1.65 var(--tile-type);
+    font: 400 calc(clamp(14px, 2.65cqi, 15px) * var(--tile-text)) / 1.65 var(--tile-type);
   }
   .reading article > h1 + p {
     margin: 0 0 18px;
     color: var(--paper);
-    font-size: clamp(15px, 3.2cqi, 17px);
+    font-size: calc(clamp(15px, 3.2cqi, 17px) * var(--tile-text));
     line-height: 1.5;
     text-wrap: pretty;
   }
@@ -78,7 +84,7 @@
   .instrument h3,
   #date-entry label,
   #time-range label {
-    font: 600 15px / 1.35 var(--tile-type);
+    font: 600 var(--sheet-label) / 1.35 var(--tile-type);
     text-transform: none;
     color: var(--paper);
     letter-spacing: -0.015em;
@@ -86,24 +92,24 @@
   .reading .page-field,
   .instrument .instrument-label {
     color: var(--subtle);
-    font-size: 13px;
+    font-size: var(--sheet-small);
     letter-spacing: 0;
   }
   .reading small,
   #sources small {
-    font: 450 13px / 1.5 var(--tile-type);
+    font: 450 var(--sheet-small) / 1.5 var(--tile-type);
     color: var(--subtle);
   }
   .reading article a,
   #sources a {
     color: var(--glint);
-    font-size: 13px;
+    font-size: var(--sheet-small);
     text-decoration-color: currentColor;
     text-underline-offset: 3px;
   }
   .reading .page-link {
     padding-block: 13px;
-    font: 550 15px / 1.35 var(--tile-type);
+    font: 550 var(--sheet-label) / 1.35 var(--tile-type);
     border-color: var(--line);
   }
 
@@ -114,6 +120,7 @@
     --filigree: var(--line);
     margin-block: 20px 12px;
     padding: clamp(10px, 3cqi, 20px);
+    font-size: var(--sheet-small);
     background: #0002;
     border-radius: 16px;
   }
@@ -129,13 +136,19 @@
   }
   .reading :is(.alliance figcaption, .alliance strong, .seasons figcaption strong) {
     color: var(--paper);
-    font: 600 clamp(16px, 3.4cqi, 19px) / 1.36 var(--tile-type);
+    font: 600 calc(clamp(16px, 3.4cqi, 19px) * var(--tile-text)) / 1.36 var(--tile-type);
     letter-spacing: -0.02em;
   }
   .reading .alliance-date {
     text-transform: none;
-    font-size: 13px;
+    font-size: var(--sheet-small);
     letter-spacing: 0;
+  }
+  .reading .alliance b {
+    font-size: var(--sheet-small);
+  }
+  .reading :is(.season-views, .season-year button) {
+    font-size: var(--sheet-caption);
   }
   .reading .seasons .season-play,
   .reading .alliance [aria-pressed="true"] svg {
@@ -145,15 +158,28 @@
   .reading :is(.seasons, .alliance) :focus-visible {
     outline: 2px solid var(--glint);
   }
-  .reading :where(#page-scroll) .account-stops button[aria-current] i {
+  .reading :is(.account-stops button, .account-visit, .account-next) {
+    font-size: var(--sheet-small);
+  }
+  .reading .account-stops button {
+    min-height: 38px;
+  }
+  .reading .account-stops :where(small) {
+    font-size: var(--sheet-caption);
+  }
+  .reading .account-next b {
+    font-size: calc(16px * var(--tile-text));
+  }
+  .reading .account-stops button[aria-current] i {
     box-shadow: none;
   }
 
   /* The index and guide share the same measure as the reading. */
   #library-words,
   .instrument #when {
+    min-height: 42px;
     padding: 11px 14px;
-    font: 450 14px / 1.4 var(--tile-type);
+    font: 450 var(--sheet-body) / 1.4 var(--tile-type);
     color: var(--paper);
     background: var(--control-fill);
     border: none;
@@ -168,13 +194,20 @@
     margin-bottom: 10px;
   }
   #catalog button {
+    display: block;
+    width: 100%;
+    text-align: left;
     padding: 13px 24px 13px 0;
-    font: 550 15px / 1.38 var(--tile-type);
+    font: 550 var(--sheet-label) / 1.38 var(--tile-type);
     border-radius: 0;
     border-bottom: 1px solid var(--line);
   }
+  #catalog small,
+  #sources small {
+    display: block;
+  }
   #catalog small {
-    font: 450 13px / 1.35 var(--tile-type);
+    font: 450 var(--sheet-small) / 1.35 var(--tile-type);
     color: var(--subtle);
   }
   #catalog button::after {
@@ -193,7 +226,7 @@
     color: #dedee2;
   }
   #sources summary {
-    font-size: clamp(23px, 5.5cqi, 32px);
+    font-size: calc(clamp(23px, 5.5cqi, 32px) * var(--tile-text));
   }
   #sources summary::marker {
     color: var(--glint);
@@ -205,26 +238,26 @@
     --blue: var(--subtle);
     --wash: inherit;
     --edge-ink: var(--line);
-    font: 450 14px / 1.45 var(--tile-type);
+    font: 450 var(--sheet-body) / 1.45 var(--tile-type);
     font-variant-numeric: tabular-nums;
     padding-top: 14px;
   }
   .instrument h2 {
-    font: 630 clamp(21px, 5cqi, 30px) / 1.18 var(--tile-type);
+    font: 630 calc(clamp(21px, 5cqi, 30px) * var(--tile-text)) / 1.18 var(--tile-type);
     letter-spacing: -0.025em;
     margin: 5px 0 0;
     text-wrap: balance;
   }
   .instrument :is(#happens, #scale-subject) {
     color: var(--subtle);
-    font-size: 14px;
+    font-size: var(--sheet-body);
   }
   .instrument-heading:first-child button[data-world-scale] {
     margin-left: auto;
     margin-right: clamp(0px, 2cqi, 12px);
     min-height: 40px;
     color: var(--subtle);
-    font: 500 13px / 1.3 var(--tile-type);
+    font: 500 var(--sheet-small) / 1.3 var(--tile-type);
   }
   .instrument button[data-world-scale]::after {
     width: 32px;
@@ -240,7 +273,7 @@
     background: var(--control-fill);
     border: none;
     color: var(--paper);
-    font-size: 13px;
+    font-size: var(--sheet-small);
     font-weight: 550;
     border-radius: 11px;
     cursor: pointer;
@@ -287,6 +320,20 @@
     color: #17181a;
     background: var(--glint);
   }
+  /* Let a long date at either end grow the row below the track. */
+  #ages {
+    height: auto;
+    min-height: 75px;
+  }
+  #ticks {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 43px;
+  }
+  #ticks :is(.first, .last) {
+    position: static;
+    transform: none;
+  }
   #time-track {
     height: 24px;
     top: 9px;
@@ -313,9 +360,13 @@
   #ticks span,
   #ruler-marks span,
   #moment-count {
-    font: 500 12px / 1.25 var(--tile-type);
+    font: 500 var(--sheet-caption) / 1.25 var(--tile-type);
     font-variant-numeric: tabular-nums;
     color: var(--subtle);
+  }
+  #scale-hint,
+  #steps-around:empty::before {
+    font-size: var(--sheet-caption);
   }
   #ruler-divisions i {
     width: 7px;
@@ -329,14 +380,14 @@
   #preview-date {
     background: var(--glint);
     color: #17181a;
-    font: 600 13px / 1.35 var(--tile-type);
+    font: 600 var(--sheet-small) / 1.35 var(--tile-type);
     font-variant-numeric: tabular-nums;
     border-radius: 7px;
     padding: 4px 8px;
   }
   #ruler-value {
     width: max-content;
-    max-width: max(74px, 23cqi);
+    max-width: clamp(82px, 30cqi, 132px);
     white-space: normal;
     text-align: right;
   }
@@ -348,10 +399,10 @@
     min-height: 44px;
     border: none;
     border-radius: 10px;
-    font: 550 14px / 1.3 var(--tile-type);
+    font: 550 var(--sheet-body) / 1.3 var(--tile-type);
   }
   .instrument :is(#steps-around, #moments) button::after {
-    font: 450 13px / 1.35 var(--tile-type);
+    font: 450 var(--sheet-small) / 1.35 var(--tile-type);
     font-variant-numeric: tabular-nums;
   }
   .instrument
@@ -362,6 +413,15 @@
   }
   .instrument :is(#steps-around, #moments) button:is([aria-current], [aria-pressed="true"])::before {
     box-shadow: none;
+  }
+}
+
+@container leaf (width < 550px) {
+  #tile-body #guide dl {
+    display: block;
+  }
+  #tile-body #guide dd {
+    margin-block: 4px 14px;
   }
 }
 
@@ -439,11 +499,11 @@
     gap: 6px;
   }
   #pages #tile-body .instrument .instrument-label {
-    font-size: 12px;
+    font-size: var(--sheet-caption);
   }
   #pages #tile-body .instrument #now,
   #pages #tile-body .instrument .instrument-heading:first-child button[data-world-scale] {
-    font-size: 12px;
+    font-size: var(--sheet-caption);
     gap: 5px;
     flex-shrink: 0;
     margin-right: 0;
@@ -453,6 +513,7 @@
     padding-inline: 8px;
   }
   #pages #tile-body #side .zoom-pair {
+    flex-shrink: 0;
     gap: 3px;
   }
   #pages #tile-body #side .zoom-pair button {
@@ -460,11 +521,37 @@
     height: 34px;
   }
   #pages #tile-body #ruler-value {
-    padding-inline: 5px;
+    padding: 3px 4px;
   }
   #pages #tile-body #ruler-value,
   #pages #tile-body #ruler-marks span,
   #pages #tile-body #ticks span {
-    font: 500 11.5px / 1.25 var(--tile-type);
+    font: 500 calc(11.5px * var(--tile-text)) / 1.25 var(--tile-type);
+  }
+}
+
+@container leaf (width < 286px) {
+  /* Keep all four month buttons separate even on a very narrow page. */
+  #tile-body .reading .season-controls {
+    flex-direction: column;
+    gap: 4px;
+  }
+  #tile-body .reading .season-year {
+    align-self: stretch;
+  }
+}
+
+@container leaf (width < 260px) {
+  #pages #tile-body .instrument #running {
+    gap: 3px;
+  }
+  #tile-body #side .instrument-heading {
+    flex-wrap: wrap;
+  }
+  #tile-body #side .instrument-label {
+    flex-basis: 100%;
+  }
+  #pages #tile-body #side .instrument-heading button[data-world-scale] {
+    margin-left: 0;
   }
 }

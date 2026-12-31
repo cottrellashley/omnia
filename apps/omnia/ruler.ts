@@ -56,6 +56,7 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
     byId('ruler-steps'),
   ];
   const outside = document.getElementById('world-zoom-slider');
+  const notches = outside ? [steps, byId('world-zoom-steps')] : [steps];
   const tracks = [{ axis: line, marks: byId('ruler-marks'), divisions: byId('ruler-divisions'), height: 0 }];
   if (outside) {
     tracks.push({
@@ -88,13 +89,12 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
   let shares: readonly number[] = [];
   let ruler: Ruler | undefined;
   let share = 0;
-  const fitLabels = ({ axis, marks, height }: (typeof tracks)[number]) => {
+  const fitLabels = ({ marks, height }: (typeof tracks)[number]) => {
     if (!height) return;
     let previous = -Infinity;
     for (const [at, mark] of [...marks.children].entries()) {
       const row = (shares[at] ?? 0) * height;
-      const crowded =
-        row - previous < (axis === outside ? 29 : UNDER) || Math.abs(row - share * height) < UNDER;
+      const crowded = row - previous < UNDER || Math.abs(row - share * height) < UNDER;
       mark.classList.toggle('under', crowded);
       if (!crowded) previous = row;
     }
@@ -175,6 +175,7 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
         for (const [at, mark] of all.entries()) {
           const length = lengths[at] ?? largest;
           write(mark, shortLength(length));
+          if (axis === outside) mark.dataset.length = lengthInWords(length);
           place(mark, length);
         }
       }
@@ -202,8 +203,10 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
         if (outside) write(byId('world-zoom-value'), label);
       }
       const under = underMiddle(around);
-      for (const [at, notch] of fitted(steps, under.length, () => document.createElement('i')).entries()) {
-        place(notch, under[at]?.width ?? width);
+      for (const group of notches) {
+        for (const [at, notch] of fitted(group, under.length, () => document.createElement('i')).entries()) {
+          place(notch, under[at]?.width ?? width);
+        }
       }
     },
   };

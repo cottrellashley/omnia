@@ -1,5 +1,6 @@
 import { isStill } from '../../contract/time/pace.ts';
 import type { Shown } from '../../engine/act/notices.ts';
+import { activity } from './activities.ts';
 import { coordinates } from './attention.ts';
 import { byId, write } from './by-id.ts';
 import { destinations } from './destinations.ts';
@@ -7,10 +8,12 @@ import { echoLesson } from './echo.ts';
 import { daylightLesson } from './lesson.ts';
 import type { Look } from './look.ts';
 import { nearbyReadings, tileFocus } from './tile-state.ts';
+import { activityShelf, chooseType, type LoadLayer, viewShelf } from './workspace.ts';
 import './light.css';
 import './tile.css';
 import './sheets.css';
 import './special-pages.css';
+import './workspace.css';
 import { makeTabs } from './tabs.ts';
 
 const tools = {
@@ -22,11 +25,13 @@ const tools = {
   borders: 'Borders',
   find: 'Explore',
   library: 'Library',
+  views: 'Views',
   guide: 'Guide',
   credits: 'Sources',
 };
 type Tool = keyof typeof tools;
 interface Actions {
+  loadLayer: LoadLayer;
   read(id?: string): void;
   find(): void;
   changed(lesson: boolean): void;
@@ -35,25 +40,40 @@ interface Actions {
 
 /** The overview, instruments, and articles share one window. Only the overview always tracks the picture. */
 export function setUpHome(actions: Actions) {
+  chooseType();
+  const views = viewShelf(actions.loadLayer);
   const travel = destinations();
   const echo = echoLesson();
   const lesson = daylightLesson(actions.read);
+  const library = byId<HTMLInputElement>('library-words');
+  const list = byId('catalog');
+  const shelf = activityShelf(go, (id) => tabs.has(id));
   const tabs = makeTabs(() => {
     const active = !byId('daylight').hidden && !byId('pages').hidden;
     if (!active) lesson.pause();
     if (byId('echo').hidden || byId('pages').hidden) echo.pause();
+    if (!byId('views').hidden) views.sync();
+    if (!byId('library').hidden) shelf(library.value);
     actions.changed(active);
   });
   let subject = '';
-  const library = byId<HTMLInputElement>('library-words');
-  const list = byId('catalog');
+  let nearby: string[] = [];
+  let first: string[] = [];
   async function browse() {
+    const query = library.value;
+    const found = shelf(query);
     const pages = await import('./pages/library.ts').catch(() => undefined);
+    if (library.value !== query) return;
     if (!pages) {
       list.textContent = 'The library could not load. Check your connection and try again.';
       return;
     }
-    const entries = pages.findPages(library.value);
+    const entries = pages.findPages(query).filter((item) => !activity(item.id));
+    if (!query.trim()) {
+      const rank = (id: string) => (first.includes(id) ? first.indexOf(id) : first.length);
+      entries.sort((a, b) => rank(a.id) - rank(b.id));
+    }
+    byId('reading-title').hidden = !entries.length;
     list.replaceChildren(
       ...entries.map(({ id, title, field }) => {
         const item = entry(id, title, actions.read);
@@ -63,21 +83,19 @@ export function setUpHome(actions: Actions) {
         return item;
       }),
     );
-    if (!entries.length) list.textContent = 'No pages match this search.';
+    if (!entries.length && !found) list.textContent = 'No pages match this search.';
   }
   library.addEventListener('input', () => void browse());
   function go(id: Tool) {
     const panel = byId(['history', 'borders', 'time', 'scale'].includes(id) ? `${id}-page` : id);
+    // Give the current subject first place on entry. Keep the order still while someone reads.
+    if (id === 'library') first = [subject, ...nearby];
     tabs.open(id, tools[id], panel, () => actions.leave(id));
     if (id === 'daylight') lesson.start();
     if (id === 'echo') echo.open();
     if (id === 'find') actions.find();
     if (id === 'credits') byId<HTMLDetailsElement>('sources').open = true;
-    if (id === 'library') {
-      void browse();
-      library.focus();
-      library.select();
-    }
+    if (id === 'library') void browse();
   }
   byId('new-tab').onclick = () => go('find');
   byId('home-time').onclick = () => go('time');
@@ -118,16 +136,22 @@ export function setUpHome(actions: Actions) {
   const home = byId('home');
   const title = byId('home-title');
   const date = byId('home-date');
-  const abbreviated = byId('date-abbr');
+  const day = byId('date-day');
+  const hour = byId('date-hour');
+  const zone = byId('date-zone');
   const related = byId('connections');
   let previous = '';
   function shown(notice: Shown, look: Look) {
+    views.shown(notice, look);
     for (const [from, to] of fields) {
       const value = from.textContent || '—';
       if (value === to.textContent) continue;
       write(to, value);
       if (to === date) {
-        write(abbreviated, value.replace(/^(\d+ [A-Za-z]{3})[a-z]+ /, '$1 ').replace(', ', ' '));
+        const [when, time] = value.split(', ');
+        write(day, (when ?? value).replace(/^(\d+ [A-Za-z]{3})[a-z]+ /, '$1 '));
+        write(hour, time?.replace(/ UTC$/, '') ?? '');
+        write(zone, time?.endsWith(' UTC') ? 'UTC' : '');
         byId('home-time').title = `Adjust time · ${value}`;
       }
     }
@@ -166,6 +190,7 @@ export function setUpHome(actions: Actions) {
     const key = JSON.stringify(readings);
     if (key === previous) return;
     previous = key;
+    nearby = readings.map(([id]) => id);
     byId('context').hidden = !readings.length;
     related.replaceChildren(...readings.map(([key, label]) => entry(key, label, actions.read)));
   }

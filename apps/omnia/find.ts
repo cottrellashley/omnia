@@ -13,6 +13,7 @@ import {
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Found, Shown } from '../../engine/act/notices.ts';
+import { activity } from './activities.ts';
 import type { Dated } from './ages.ts';
 import { byId, fitted, write } from './by-id.ts';
 import { meant } from './meant.ts';
@@ -131,6 +132,7 @@ export function makeFinder(
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.entry = id;
+        button.dataset.action = activity(id)?.kind ?? 'Read';
         button.textContent = title;
         button.onclick = () => read(id);
         return button;
