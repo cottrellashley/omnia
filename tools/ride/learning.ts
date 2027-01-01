@@ -271,7 +271,9 @@ async function directLesson(page: Page, address: string) {
   assert.equal(new URL(page.url()).searchParams.get('idea'), idea);
   await page.locator('#open-learn').click();
   await child.locator('.ka-now').waitFor();
+  await page.waitForURL((url) => !url.searchParams.has('idea') && url.hash === world);
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('#world-play:enabled').waitFor({ state: 'attached' });
   await child.locator('[data-era="5"]').click();
   await back.click();
   await child.locator('.ka-now[aria-pressed=true]').waitFor();

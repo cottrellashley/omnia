@@ -157,6 +157,7 @@ const makeOmniaReader = function createReader({
     address = '';
   let context: PickedView | undefined;
   let resume: string | undefined;
+  let braking = false;
   let announced: string | undefined;
   const back: string[] = [];
   type DrawPath = (route: { nodes: string[] } | null) => void;
@@ -182,6 +183,7 @@ const makeOmniaReader = function createReader({
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
     if (kept && typeof kept === 'object') {
+      braking = 'braking' in kept && kept.braking === true;
       if ('attempted' in kept && Array.isArray(kept.attempted))
         for (const id of valid(kept.attempted)) attempted.add(id);
       if ('visited' in kept && Array.isArray(kept.visited))
@@ -197,7 +199,7 @@ const makeOmniaReader = function createReader({
     try {
       localStorage.setItem(
         storageKey,
-        JSON.stringify({ path, resume, attempted: [...attempted], visited: [...visited] }),
+        JSON.stringify({ path, resume, braking, attempted: [...attempted], visited: [...visited] }),
       );
       saved = true;
     } catch {
@@ -387,7 +389,7 @@ const makeOmniaReader = function createReader({
           ? `<div class="lr-deep">${link('plate-geometry', 'Explore Geometry & topology →')}<p>Start with ${link('topological-spaces')}, follow ${link('invariants')} to ${link('homotopy')}, or choose a node on the map.</p></div>`
           : '';
     const labels: Record<string, string> = {
-      earth: 'Visit Earth at the world date',
+      earth: 'Visit Earth',
       solar: 'Explore the Solar System',
       moon: 'Explore the Moon',
       galaxy: 'Explore the Milky Way',
@@ -399,7 +401,7 @@ const makeOmniaReader = function createReader({
       ? [item.target, lens]
           .map((action) =>
             action && Object.hasOwn(labels, action)
-              ? `<button class="lr-view" data-request="${action}">${labels[action]} ↗</button>`
+              ? `<button class="lr-view" data-request="${action}">${labels[action]} →</button>`
               : '',
           )
           .join('')
@@ -408,14 +410,14 @@ const makeOmniaReader = function createReader({
       embedded && (id === 'first-light' || id === 'first-daylight')
         ? btn(
             key === 'physics' ? 'echo' : 'daylight',
-            key === 'physics' ? 'Try a light echo ↗' : 'Try the midnight Sun ↗',
+            key === 'physics' ? 'Try a light echo →' : 'Try the midnight Sun →',
           )
         : '';
     main.innerHTML = `<article class="lr-book">
    <div class="lr-kicker">${link(`map--${key}`, field)} / ${link(`plates--${subject}`, must(byId.get(subject), subject).name)}</div>
    <h1>${esc(item.title)}</h1>${id === 'kinetic-energy' ? '' : `<p class="lr-question">${esc(question)}</p>`}
    ${actions(id, view)}
-   ${embedded && item.target === 'earth' ? '<p class="lr-fine">A visit keeps the world date. The impact is a demonstration within a Page.</p>' : ''}
+   ${embedded && item.target === 'earth' ? '<p class="lr-fine" data-visit-note>A visit keeps the world date. The impact is a demonstration within a Page.</p>' : ''}
    <div id="first-demo"></div>
    <span class="lr-fine" data-attempt>${attempted.has(id) ? 'Question attempted' : ''}</span>
    <div class="lr-tools">${btn('understood', complete(id) ? '✓ Understood' : 'Mark understood', `aria-pressed="${complete(id)}"`)} ${simulation} <span data-steps="${id}"></span></div>
@@ -436,10 +438,13 @@ const makeOmniaReader = function createReader({
       save();
     });
     if (id === 'kinetic-energy') {
+      releaseFigure?.();
       releaseFigure = window.omniaEnergy(host, address === 'kinetic-energy--brakes' ? 'brakes' : 'impact');
       host.addEventListener('energy-example', (event) => {
         const brakes = (event as CustomEvent<unknown>).detail === 'brakes';
         address = brakes ? 'kinetic-energy--brakes' : 'kinetic-energy';
+        braking = brakes;
+        save();
         history.replaceState(history.state, '', `#${address}`);
         reportPage();
       });
@@ -597,6 +602,7 @@ const makeOmniaReader = function createReader({
     const key = byField.has(id) ? id : (diagram.points[id]?.field ?? byId.get(id)?.in ?? '');
     const recent = first();
     const here = recent.back ? fieldFor(recent.id) : '';
+    const bicycle = recent.id === 'kinetic-energy' && braking;
     return window.omniaChart({
       changed: reportPage,
       main,
@@ -606,7 +612,12 @@ const makeOmniaReader = function createReader({
       sheets: diagram.sheets,
       route: path.map(fieldFor),
       question: (k: string) => must(byField.get(k), k),
-      entry: { ...recent, name: nameOf(recent.id), question: lessons.get(recent.id)?.question ?? '' },
+      entry: {
+        ...recent,
+        id: bicycle ? 'kinetic-energy--brakes' : recent.id,
+        name: nameOf(recent.id),
+        question: bicycle ? 'Why do bicycle brakes get hot?' : (lessons.get(recent.id)?.question ?? ''),
+      },
       subjectCount: byId.size,
       picture: worldPicture,
       modules: (place: string) =>
@@ -737,7 +748,7 @@ const makeOmniaReader = function createReader({
     <h2>Questions from this view</h2>
     ${ids[0] === 'daylight' ? door('collision') + door('kinetic-energy') : ids[0] === 'light' ? door('light-time') : ''}
     ${ids.map((id) => door(`first-${id}`)).join('')}
-    <div class="lr-tools">${btn(ids[0] === 'daylight' ? 'daylight' : 'echo', ids[0] === 'daylight' ? 'Try the midnight Sun ↗' : 'Try a light echo ↗')} ${link('ideas', 'All fields')}</div>
+    <div class="lr-tools">${btn(ids[0] === 'daylight' ? 'daylight' : 'echo', ids[0] === 'daylight' ? 'Try the midnight Sun →' : 'Try a light echo →')} ${link('ideas', 'All fields')}</div>
     <details><summary>What Omnia reports</summary><dl class="lr-observations"></dl></details>
     <p class="lr-fine">This page follows the world. Open a lesson to keep it in place while you travel. The diagram’s timeline and the experiments have their own clocks.</p></article>`;
       element(main, 'article').dataset.world = key;
@@ -766,6 +777,7 @@ const makeOmniaReader = function createReader({
     }
     address = hash;
     if (view === 'kinetic-energy') {
+      braking = sub === 'brakes';
       const example = sub === 'brakes' ? 'brakes' : 'impact';
       main
         .querySelector<HTMLButtonElement>(`.ke:not([data-entry="${example}"]) [data-ke-entry="${example}"]`)
@@ -820,6 +832,8 @@ const makeOmniaReader = function createReader({
       } else go(data.id);
     }
     if (data.type === 'omnia:context') {
+      if (context?.world !== data.world)
+        document.body.toggleAttribute('data-no-cosmos', data.world !== 'cosmos');
       context = data;
       announce();
     }

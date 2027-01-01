@@ -118,7 +118,7 @@ window.omniaChart = (model) => {
   const location = lookup(here);
   const alongside = window.parent !== window;
   const visit = (id: string, title: string) =>
-    alongside ? `<button type="button" data-request="${id}">${title} ↗</button>` : '';
+    alongside ? `<button type="button" data-request="${id}">${title} →</button>` : '';
   function cover() {
     const resume = entry.back && location;
     return `<div class="ka-eyebrow">${areas.length} fields · ${model.subjectCount} subjects</div>
@@ -128,13 +128,13 @@ window.omniaChart = (model) => {
    ${
      resume
        ? `<div class="ka-eyebrow">Continue · ${esc(entry.name)}</div>
-     <h2>${link(entry.id)} →</h2>
+     <h2>${link(entry.id, entry.title)} →</h2>
      <p>${esc(entry.question)}</p>${link(`map--${here}`, `Map of ${resume.name}`)}`
        : `<a class="ka-impact" href="#collision" aria-label="Experiment with a collision">${window.impactPreview()}</a>
     <div class="ka-eyebrow">Physics · Collision</div>
     <h2>${link('collision', 'Where does motion go?')} →</h2>`
    }
-   <div class="ka-jumps">${link('kinetic-energy--brakes', 'Why do bicycle brakes get hot?')} ${visit('earth', 'Explore Earth')}</div></div>
+   <div class="ka-jumps">${entry.id === 'kinetic-energy--brakes' ? link('collision', 'Where does motion go?') : link('kinetic-energy--brakes', 'Why do bicycle brakes get hot?')} ${visit('earth', 'Explore Earth')}</div></div>
    ${shelf}`;
   }
   function destinations(key: string) {

@@ -17,7 +17,10 @@ if (!standalone && !process.argv.includes('--reader')) {
   writeFileSync(marker, '');
   writeFileSync(
     home,
-    readFileSync(home, 'utf8').replace('<head>', '<head><meta name="omnia-tile" content="2">'),
+    readFileSync(home, 'utf8').replace(
+      '<head>',
+      '<head><link rel="icon" href="data:,"><meta name="omnia-tile" content="2">',
+    ),
   );
 }
 if (!standalone && !existsSync(marker)) throw new Error('Run the sample build first without --reader.');

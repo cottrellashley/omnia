@@ -679,3 +679,8 @@ section.ka-sheet.ka-paused * {
     margin-top: 0;
   }
 }
+
+/* A test world can still show distances without pretending to contain Earth. */
+[data-no-cosmos] :is([data-visit-note], button[data-request]:not([data-request="light-time"])) {
+  display: none;
+}

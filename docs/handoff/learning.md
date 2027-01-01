@@ -78,7 +78,7 @@ OMNIA_CHROMIUM=/usr/bin/chromium node tools/ride/panel.ts film/panel --capture
 OMNIA_CHROMIUM=/usr/bin/chromium node tools/ride/panel.ts film/reader --book-only
 ```
 
-The sample keeps progress in its own browser storage keys. Reuse the same origin and port. Notes, path, attempts and understanding survive reload. A trial lasts for the open reader. Back closes search or the location map first. An open menu pauses the lesson without dropping the idea from its link. A world visit changes the world fragment. Return restores the saved world. Back from Views restores the reading.
+The sample keeps progress in its own browser storage keys. Reuse the same origin and port. Notes, path, attempts and understanding survive reload. Continue remembers which kinetic energy example you chose. The trial values last for the open reader. A world without the cosmos hides the Earth visit and sunlight controls in the reader. Back closes search or the location map first. An open menu pauses the lesson without dropping the idea from its link. A world visit changes the world fragment. Return restores the saved world. Back from Views restores the reading.
 
 ## Follow motion into heat
 

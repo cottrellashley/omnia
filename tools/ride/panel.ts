@@ -24,8 +24,13 @@ try {
       faults.push(e.message);
     });
     page.on('console', (m) => {
-      if (m.type() === 'error') faults.push(m.text().slice(0, 240));
+      if (m.type() === 'error') {
+        console.error(m.location().url, m.text().slice(0, 240));
+        faults.push(m.text().slice(0, 240));
+      }
     });
+    if (process.argv.includes('--panel-only') && process.argv.includes('--book-only'))
+      throw new Error('Choose either the panel or the book, or omit both flags to run both checks.');
     if (!process.argv.includes('--panel-only')) await book(page);
     if (!process.argv.includes('--book-only')) await panel(page);
     assert.deepEqual(faults, []);
@@ -115,6 +120,10 @@ async function book(p: Page) {
   await p.locator('.om-locate[open] .om-stops [aria-current]').click();
   assert.equal(new URL(p.url()).hash, '#kinetic-energy--brakes');
   assert.equal(await joules('total'), 4000);
+  await p.locator('[data-nav=map]').click();
+  await p.locator('.ka-resume h2 a[href="#kinetic-energy--brakes"]').click();
+  await p.locator('.ke[data-entry=brakes]').waitFor();
+  assert.equal(await joules('total'), 4000);
   await p.locator('[data-nav=my-path]').click();
   for (const [id, state] of [
     ['collision', 'Attempted'],
@@ -173,7 +182,7 @@ async function book(p: Page) {
 }
 
 async function panel(p: Page) {
-  await p.goto(`${server.address}omnia/`);
+  await p.goto(`${server.address}omnia/`, { waitUntil: 'domcontentloaded' });
   console.log('Waiting for the world to settle.');
   await p.waitForURL((u) => !!u.hash, { timeout: 240000 });
   const world = new URL(p.url()).hash;
@@ -205,10 +214,11 @@ async function panel(p: Page) {
   await p.waitForSelector('#lens-ink[data-lens=sunlight]');
   await p.waitForURL((u) => u.hash !== world);
   await shot(p, 'sunlight');
+  const sunlight = new URL(p.url()).hash;
   const when = await p.locator('#world-date').innerText();
   await p.locator('#panel-time').press('ArrowLeft');
   await p.waitForFunction((s) => document.querySelector('#world-date')?.textContent !== s, when);
-  await p.waitForURL((u) => u.hash !== world);
+  await p.waitForURL((u) => u.hash !== sunlight);
   console.log('Sunlight followed the changed world date.');
   await p.click('[data-show=light-time]');
   await p.waitForSelector('#lens-ink[data-lens=light-time]', { timeout: 180000 });
@@ -238,5 +248,5 @@ async function panel(p: Page) {
   await child.locator('.lr-door[href="#kinetic-energy"]').click();
   await child.locator('.ke').waitFor();
   await shot(p, 'mobile-lesson');
-  console.log('Pill, teaching time, direct lesson, locator, View switch, scale, Return and draft passed.');
+  console.log('Pill, teaching time, direct lesson, locator, View switch, scale, Return and trial passed.');
 }
