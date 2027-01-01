@@ -73,7 +73,7 @@ export function setUpHome(actions: Actions) {
     if (!byId('views').hidden) views.sync();
     if (!byId('library').hidden) shelf(library.value);
     const reading = !!learning && !byId('learn').hidden && !byId('pages').hidden;
-    learning?.changed(reading && !covered);
+    learning?.changed(reading, covered);
     actions.changed(active, reading);
   });
   let subject = '';

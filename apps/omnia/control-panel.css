@@ -23,7 +23,7 @@
   text-decoration: underline;
 }
 #world-knobs,
-#visit:not([hidden]) {
+#world-visit:not([hidden]) {
   display: flex;
   align-items: center;
   gap: 18px;
@@ -73,16 +73,17 @@
   background: #fffcf7;
 }
 #world-knobs #world-toggle,
-#visit button {
+#world-visit button {
   padding: 6px 10px;
   border: 1px solid #83989980;
   border-radius: 6px;
 }
-#visit:not([hidden]) {
+#world-visit:not([hidden]) {
+  flex-wrap: wrap;
   background: #dfebe5;
   gap: 9px;
 }
-#visit strong {
+#world-visit strong {
   margin-right: auto;
 }
 #study-views {
@@ -138,7 +139,7 @@
 }
 @container tile (width < 670px) {
   #world-knobs,
-  #visit:not([hidden]) {
+  #world-visit:not([hidden]) {
     gap: 10px;
     padding: 5px 12px;
   }
@@ -154,11 +155,11 @@
 }
 @container tile (width < 400px) {
   #world-knobs,
-  #visit:not([hidden]) {
+  #world-visit:not([hidden]) {
     gap: 6px;
     padding-inline: 6px;
   }
-  #visit button {
+  #world-visit button {
     padding: 6px;
   }
   #pages[data-panel] #page-handle button {

@@ -78,9 +78,11 @@ export function learningPanel(actions: Actions) {
   function publish() {
     if (!panelEdition) return;
     panel.dataset.reading = idea === 'map' || idea.startsWith('map--') ? 'map' : 'page';
-    setReadingKey('idea', visible && idea !== 'map' ? idea : undefined);
+    setReadingKey('idea', selected && idea !== 'map' ? idea : undefined);
   }
   let ready = false;
+  // A menu pauses the reader without changing the address being shared.
+  let selected = false;
   let visible = false;
   let canBack = false;
   let wantsSearch = false;
@@ -164,11 +166,15 @@ export function learningPanel(actions: Actions) {
       current = { shown, look, focus, date };
       schedule();
     },
-    changed(on: boolean) {
+    changed(reading: boolean, covered: boolean) {
+      const on = reading && !covered;
+      if (selected !== reading) {
+        selected = reading;
+        publish();
+      }
       backTitle(on);
       if (visible === on) return;
       visible = on;
-      publish();
       if (visible && !frame) {
         frame = document.createElement('iframe');
         frame.title = 'Theory Space learning map and lessons';
@@ -201,7 +207,8 @@ export function learningPanel(actions: Actions) {
       idea = 'map';
       destination = '';
       title = '';
-      ready = visible = canBack = wantsSearch = false;
+      ready = selected = visible = canBack = wantsSearch = false;
+      publish();
     },
   };
 }

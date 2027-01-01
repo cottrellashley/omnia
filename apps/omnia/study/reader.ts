@@ -152,6 +152,22 @@ const makeOmniaReader = function createReader({
   let drawPath: DrawPath | undefined;
   let choosing = false;
   let pageTitle = 'Context map';
+  let searching = false;
+  const overlay = () =>
+    document.querySelector<HTMLDialogElement>('dialog.om-locate[open], dialog.ka-guide[open]');
+  function reportPage() {
+    const canBack =
+      searching || !!overlay() || (current === 'map' && !!main.querySelector('.ka-past')) || back.length > 0;
+    send('page', { address, title: pageTitle, canBack });
+  }
+  // Direct links have no previous lesson. Back still belongs to an open map or guide.
+  document.addEventListener(
+    'toggle',
+    (event) => {
+      if (event.target instanceof HTMLDialogElement) reportPage();
+    },
+    true,
+  );
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(local) ?? 'null');
     if (kept && typeof kept === 'object') {
@@ -379,7 +395,7 @@ const makeOmniaReader = function createReader({
         const brakes = (event as CustomEvent<unknown>).detail === 'brakes';
         address = brakes ? 'kinetic-energy--brakes' : 'kinetic-energy';
         history.replaceState(history.state, '', `#${address}`);
-        send('page', { title: pageTitle, address, canBack: !!back.length });
+        reportPage();
       });
     } else if (id === 'light-time') window.omniaTransit(host);
     else window.renderCore(host, id.slice(6));
@@ -536,6 +552,7 @@ const makeOmniaReader = function createReader({
     const recent = first();
     const here = recent.back ? fieldFor(recent.id) : '';
     return window.omniaChart({
+      changed: reportPage,
       main,
       key,
       here,
@@ -720,7 +737,7 @@ const makeOmniaReader = function createReader({
     const name = title(view) || maps.find((p) => `plate-${p.id}` === view)?.name || labels[view] || 'Learn';
     pageTitle = name;
     document.title = `${name} · Omnia`;
-    send('page', { address, title: name, canBack: !!back.length });
+    queueMicrotask(reportPage);
   }
   function announce() {
     if (!context) return;
@@ -767,17 +784,15 @@ const makeOmniaReader = function createReader({
       document.dispatchEvent(new Event('visibilitychange'));
       if (data.visible) window.dispatchEvent(new Event('resize'));
     }
-    const dialog = document.querySelector<HTMLDialogElement>('dialog.om-locate[open], dialog.ka-guide[open]');
+    const dialog = overlay();
     if (dialog && (data.type === 'omnia:find' || data.type === 'omnia:back')) {
       dialog.close();
       if (data.type === 'omnia:back') return;
     }
-    if (data.type === 'omnia:back' && current === 'map' && main.querySelector('.ka-past')) {
-      main.querySelector<HTMLButtonElement>('.ka-now')?.click();
-      return;
-    }
     if (data.type === 'omnia:back') {
       if (find.isOpen) find.close();
+      else if (current === 'map' && main.querySelector('.ka-past'))
+        main.querySelector<HTMLButtonElement>('.ka-now')?.click();
       else if (back.length) go(must(back.at(-1), 'previous page'));
     }
     if (data.type === 'omnia:find' && !find.isOpen) find.open();
@@ -785,7 +800,7 @@ const makeOmniaReader = function createReader({
   document.addEventListener('keydown', (event) => {
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
       event.preventDefault();
-      document.querySelector<HTMLDialogElement>('dialog.om-locate[open], dialog.ka-guide[open]')?.close();
+      overlay()?.close();
       if (!find.isOpen) find.open();
     }
   });
@@ -863,7 +878,8 @@ const makeOmniaReader = function createReader({
     unplace,
     worldPicture,
     searching(open: boolean) {
-      send('page', { address, title: pageTitle, canBack: open || back.length > 0 });
+      searching = open;
+      reportPage();
     },
     bindPlate(draw: DrawPath) {
       drawPath = draw;

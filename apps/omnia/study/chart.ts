@@ -23,6 +23,7 @@ interface ChartModel {
   loops(): string;
   esc(text: string): string;
   go(to: string): void;
+  changed(): void;
 }
 declare global {
   interface Window {
@@ -251,6 +252,7 @@ window.omniaChart = (model) => {
     era = Math.min(rows, Math.max(0, next));
     playing = run && era > 0;
     draw();
+    model.changed();
     schedule();
   }
   function preview(target: EventTarget | null) {

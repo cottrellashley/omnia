@@ -44,6 +44,10 @@ Given on 29 December 2026. These refine R1, R3, R21 to R26 and R67 to R70. The e
 | R99 | Integrate the strongest parts of the space work with the current world. As the first stars light, watch dispersed matter move into the cosmic web. Keep the freedom to interrupt, rewind and change scale throughout, through the birth of galaxies, systems and moons. Recheck the strengths of main. Given on 30 December 2026 |
 | R91 | Preserve inflation and the size of the observable region while moving through galaxy clusters. A simulation boundary must stay out of sight. The Milky Way should feel full and three-dimensional on the way inside. Precompute detail and adapt the work to the view. Given on 29 December 2026 |
 
+### Control Panel follow-up to R98
+
+Keep the learning edition usable for development without the private book. Connect collision, kinetic energy and thermal transfer in Physics. Bicycle braking and an impact share the kinetic energy landmark. Keep a trial through a reading detour. Distinguish a visit, an attempted question and a reader’s own judgement of understanding. The world date, an illustrative teaching date and an experiment’s clock are independent. Changing an idea never commands travel. Keep the [catalogue handoff](handoff/learning.md) for future authors.
+
 ## The core
 
 | No. | Requirement |

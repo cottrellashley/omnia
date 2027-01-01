@@ -43,7 +43,7 @@ export function controlPanel(
   const ink = mountLenses(universe);
   const strip = document.createElement('div');
   strip.id = 'world-controls';
-  strip.innerHTML = `<div id="visit" hidden>
+  strip.innerHTML = `<div id="world-visit" hidden>
     <strong id="visit-title"></strong>
     <button id="reframe" hidden>Find Earth</button>
     <button id="end-view" title="Remove the View and stay here">Turn off</button>
@@ -75,7 +75,7 @@ export function controlPanel(
     read.onclick = () => home.study(lesson);
   }
 
-  const visit = byId('visit');
+  const visit = byId('world-visit');
   const toggle = byId('world-toggle');
   const time = byId<HTMLInputElement>('panel-time');
   const scale = byId<HTMLInputElement>('world-scale');

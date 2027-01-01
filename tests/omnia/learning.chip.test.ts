@@ -56,16 +56,17 @@ afterEach(async () => {
 });
 afterAll(() => browser?.close());
 
-async function withLessons(query = '') {
+async function withLessons(query = '', edition = '') {
   const { page } = opened;
-  await page.addInitScript(() => {
+  await page.addInitScript((version) => {
     document.addEventListener('readystatechange', () => {
       if (window.parent !== window || document.readyState !== 'interactive') return;
       const meta = document.createElement('meta');
       meta.name = 'omnia-tile';
+      meta.content = version;
       document.head.append(meta);
     });
-  });
+  }, edition);
   await page.goto(address + query);
   await page.waitForSelector('#open-learn');
   return page.frameLocator('#learn iframe');
@@ -169,4 +170,47 @@ test('the small Tile can expand, hide and resume a lesson without losing a draft
   await page.click('#home-open');
   await expect.poll(() => lesson.locator('body').getAttribute('data-visible')).toBe('true');
   expect(await lesson.locator('#draft').inputValue()).toBe('Which path?');
+});
+
+test('a direct lesson keeps its address under menus and during a narrow View visit', async () => {
+  const { page } = opened;
+  await page.setViewportSize({ width: 320, height: 680 });
+  const idea = 'kinetic-energy--brakes';
+  const lesson = await withLessons(`&page=learn&idea=${idea}`, '2');
+  await lesson.locator('body[data-context]').waitFor();
+  expect(await lesson.locator('body').evaluate(() => location.hash)).toBe(`#${idea}`);
+  await lesson.locator('#draft').fill('Keep this question');
+  for (const menu of ['#tasks', '#view-menu']) {
+    await page.click(menu);
+    await lesson.locator('body[data-visible=false]').waitFor({ state: 'attached' });
+    expect(new URL(page.url()).searchParams.get('idea')).toBe(idea);
+    await page.click(menu);
+  }
+  await page.click('#open-views');
+  expect(new URL(page.url()).searchParams.has('idea')).toBe(false);
+  await page.click('[data-show=light-time]');
+  await page.waitForSelector('#world-visit');
+  for (const selector of ['#page-handle', '#world-visit', '#world-knobs']) {
+    const row = page.locator(selector);
+    expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth), selector).toBe(true);
+  }
+  await page.waitForURL((url) => !!url.hash);
+  const world = new URL(page.url()).hash;
+  await page.locator('#world-scale').press('ArrowLeft');
+  await page.waitForURL((url) => url.hash !== world);
+  await page.click('#return-world');
+  await page.waitForURL((url) => url.hash === world);
+  await page.click('[data-show=light-time]');
+  await page.locator('#world-scale').press('ArrowLeft');
+  await page.waitForURL((url) => url.hash !== world);
+  const changed = new URL(page.url()).hash;
+  await page.click('#end-view');
+  expect(await page.isVisible('#world-visit')).toBe(false);
+  expect(new URL(page.url()).hash).toBe(changed);
+  await page.click('#return-page');
+  expect(await lesson.locator('#draft').inputValue()).toBe('Keep this question');
+  expect(new URL(page.url()).searchParams.get('idea')).toBe(idea);
+  await page.click('#tasks');
+  await page.click('[data-close=learn]');
+  expect(new URL(page.url()).searchParams.has('idea')).toBe(false);
 });

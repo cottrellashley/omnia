@@ -253,6 +253,32 @@ async function followPath(page: Page) {
   console.log('Reordering, undo, prerequisites, saved notes, progress, reload and path navigation passed.');
 }
 
+async function directLesson(page: Page, address: string) {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const idea = 'kinetic-energy--brakes';
+  await page.goto(`${address}omnia/?page=learn&idea=${idea}`, { waitUntil: 'domcontentloaded' });
+  const child = page.frameLocator('#learn iframe');
+  await child.locator('.ke[data-entry=brakes]').waitFor();
+  await page.locator('#world-play:enabled').waitFor({ state: 'attached' });
+  await page.waitForURL((url) => !!url.hash);
+  const world = new URL(page.url()).hash;
+  assert.ok(world);
+  await child.locator('.om-open:visible,.om-dock:visible').first().click();
+  const back = page.locator('#return-page[title="Back within Theory Space"]');
+  await back.click();
+  await child.locator('.om-locate[open]').waitFor({ state: 'hidden' });
+  await child.locator('.ke[data-entry=brakes]').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('idea'), idea);
+  await page.locator('#open-learn').click();
+  await child.locator('.ka-now').waitFor();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await child.locator('[data-era="5"]').click();
+  await back.click();
+  await child.locator('.ka-now[aria-pressed=true]').waitFor();
+  assert.equal(new URL(page.url()).hash, world);
+  await page.setViewportSize({ width: 1370, height: 880 });
+}
+
 async function panelJourney(page: Page) {
   const child = page.frameLocator('#learn iframe');
   await page.locator('#open-learn').click();
@@ -269,6 +295,8 @@ async function panelJourney(page: Page) {
   await page.waitForURL((url) => url.searchParams.get('idea') === 'kinetic-energy--brakes');
   assert.equal(await note.inputValue(), 'What happens to the other energy?');
   await page.locator('#open-views').click();
+  await page.waitForURL((url) => !!url.hash);
+  const world = new URL(page.url()).hash;
   await page.locator('[data-show=sunlight]').click();
   await page.locator('#lens-ink[data-lens=sunlight]').waitFor();
   await page.locator('[data-show=light-time]').click();
@@ -276,6 +304,7 @@ async function panelJourney(page: Page) {
   assert.equal(await page.locator('#study-views [aria-pressed=true]').count(), 1);
   await page.locator('#return-world').click();
   await page.locator('#lens-ink').waitFor({ state: 'hidden' });
+  await page.waitForURL((url) => url.hash === world);
   await page.locator('#return-page').click();
   await child.locator('.ke[data-entry=brakes]').waitFor();
   assert.equal(await note.inputValue(), 'What happens to the other energy?');
@@ -336,6 +365,7 @@ try {
     await geometry(page);
     await followPath(page);
     page.setDefaultTimeout(45000);
+    await directLesson(page, server.address);
     await live(page, server.address);
     await panelJourney(page);
     assert.deepEqual(faults, []);
