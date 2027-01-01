@@ -18,6 +18,8 @@ import { worldTimeline } from './world-scales.ts';
 /* The Time page and the shared readout of the view. */
 
 export interface Foot {
+  share(): number;
+  seek(share: number, across: number): void;
   period(): Period | undefined;
   beforeTime(): void;
   opened(dated: Dated): void;
@@ -186,6 +188,12 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void, rese
   });
 
   const foot: Foot = {
+    share: () => (drawn && date ? drawn.ages.shareOf(date) : 0),
+    seek(share, across) {
+      if (!drawn) return;
+      beginSeek();
+      act(meantOn(drawn.ages, share, 1 / Math.max(1, across)));
+    },
     period: () => active,
     beforeTime,
     opened(given) {

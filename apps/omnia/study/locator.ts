@@ -24,6 +24,7 @@ interface StudyPosition {
   overview(): string;
   around: LocatorStop[];
   steps: string[];
+  visited?: string[];
   edges?: [string, string][];
   width?: number | undefined;
   height?: number | undefined;
@@ -41,6 +42,8 @@ window.omniaLocator = (position) => {
   const atlas = field ? `#map--${field}` : '#map';
   const local = moduleId ? `#plate-${moduleId}` : subject ? `#plates--${subject}` : '#plates';
   const label = moduleName || subjectName || 'Subject index';
+  const visited = new Set(position.visited);
+  visited.delete(node);
   const here = around.find((entry) => entry.id === node);
   const rail = main.querySelector('.rail-loc');
   const book = main.querySelector('.lr-book');
@@ -57,6 +60,10 @@ window.omniaLocator = (position) => {
     const item = el('a', 'om-link', text);
     item.href = href;
     return item;
+  }
+  function markVisit(item: HTMLElement) {
+    item.classList.add('om-visited');
+    item.setAttribute('aria-description', 'Previously visited');
   }
   function world() {
     const item = el('span', 'om-world');
@@ -79,7 +86,14 @@ window.omniaLocator = (position) => {
     for (const area of full.querySelectorAll('a[data-field]')) {
       const href = area.getAttribute('href');
       const text = area.querySelector('.ka-name')?.textContent;
-      if (text && href) list.append(link(href, text));
+      if (text && href) {
+        const row = link(href, text);
+        if (area.hasAttribute('data-visited')) markVisit(row);
+        list.append(row);
+      }
+    }
+    if (full.querySelector('[data-visited]') || around.some((stop) => visited.has(stop.id))) {
+      full.append(el('span', 'om-visit-key', 'Previously visited'));
     }
     if (list.childElementCount) {
       fields.append(el('summary', '', `All ${list.childElementCount} fields`), list);
@@ -120,6 +134,7 @@ window.omniaLocator = (position) => {
       const dot = interactive && stop.href !== location.hash ? link(stop.href, '') : el('span', '');
       dot.className = 'om-dot';
       if (stop === here) dot.classList.add('om-current');
+      else if (visited.has(stop.id)) markVisit(dot);
       dot.dataset.stop = stop.id;
       if (position.steps.includes(stop.id)) dot.classList.add('om-chosen');
       dot.style.left = `${(100 * p.x) / w}%`;
@@ -148,6 +163,7 @@ window.omniaLocator = (position) => {
       const row = link(stop.href, stop.title);
       row.dataset.stop = stop.id;
       if (stop === here) row.setAttribute('aria-current', 'page');
+      else if (visited.has(stop.id)) markVisit(row);
       const index = position.steps.indexOf(stop.id);
       if (index >= 0) row.append(el('small', 'om-saved', `Step ${index + 1}`));
       else if (!lessons && stop.kind) row.append(el('small', '', stop.kind));
@@ -156,7 +172,8 @@ window.omniaLocator = (position) => {
     if (figure.childElementCount) {
       const highlight = (id?: string) => {
         const stop = around.find((entry) => entry.id === id) ?? here;
-        caption.textContent = stop?.title ?? title;
+        caption.textContent =
+          stop && visited.has(stop.id) ? `${stop.title} · Visited` : (stop?.title ?? title);
         for (const item of nav.querySelectorAll<HTMLElement>('[data-stop]')) {
           item.classList.toggle('om-lit', item.dataset.stop === id);
         }

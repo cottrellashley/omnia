@@ -2,7 +2,15 @@
 
 ## A first visit
 
-Open **Learn** in the [Tile](explorer.md). The Context map is the front page. Select Mathematics and try **A loop round a hole**. Change the radius until the circle touches the puncture, then move through it. Watch the count change. A curve through the missing point has no winding number about that point.
+The [Tile](explorer.md) is the [Control Panel](../why-omnia.md#the-control-panel). In the local learning edition, open the pill at the top left to see Home beside the world. Open `/omnia/?page=learn` for the full map. Use the sliders to move the world in time and scale. Selecting either label opens its detailed controls. Scroll up on the map itself to leaf through earlier time sheets. Drag, use the date control or select a date directly. The sheets have a separate clock.
+
+Select Physics. Explore the Solar System to travel, open a subject to go deeper, or select **Kinetic energy** to try an experiment. Compare the impact with the bicycle. Hold mass fixed and double speed. The energy quadruples. The fraction converted to heat is an assumption you can vary. Both examples share one position, path step and note. Teal rings mark earlier visits.
+
+In **Views**, try **Latitude & sunlight**, open its lesson and adjust time. Switch to **Light travel time** and change scale. **Turn off** removes the drawing at the current location. **Return** restores the original place, date and scale. The [panel](../../apps/omnia/control-panel.ts) resolves named requests from the visible reader. The [drawings](../../apps/omnia/lenses.ts) follow the reported picture. Other map layers are hidden while a study View is active. The latitude diagram uses the daylight lesson’s orbit approximation. The rings use vacuum propagation in the picture plane.
+
+Open `/omnia/?page=learn&idea=kinetic-energy--brakes` to start with the bicycle. The page address travels in the query next to the world’s own fragment. A link omits drafts, slider values and temporary overlays. The reader alone at `/tile/` works without the host.
+
+Return Home. Select Mathematics and try **A loop round a hole**. Change the radius until the circle touches the puncture, then move through it. Watch the count change. A curve through the missing point has no winding number about that point.
 
 Open **Geometry & topology**. A click on a node opens its lesson. **Choose steps** changes the map to a path editor. Pick Topological spaces, Topological invariants and Homology. The numbers are your order. Choose a node again to remove it. Leave selection mode to read.
 
@@ -31,7 +39,7 @@ In a lesson, select the world miniature in the margin or in the bar. The same la
 - The name beside the circle opens questions about the current view. The observation page follows Omnia. Suggestions use the subject, its kind and the width of the picture. The date describes the picture. It does not date a mathematical assertion. Selecting a lesson keeps it open as the world changes. Daylight and Light echo open as separate activities.
 - The [bridge](../../apps/omnia/learning.ts) sends version 1 messages only between the same origin and the expected panel. It publishes the latest observation outside the drawing loop, at most ten times a second while the page is visible. Read the reported view, focus, pick, pointer, surface, layers and labels as separate observations. A label is not a catalogue of every visible object. Do not guess a location from a retained angle.
 - Opening or closing a lesson never issues a travel command. Each figure has its own controls. The time sheets are a teaching diagram and their spacing is illustrative. Text size, Search, Back and page visibility pass between the retained page and its host. The embedded book can ask for an existing activity. It cannot run an arbitrary command.
-- Paths, notes, understanding and the last lesson use local browser storage for this origin. Reopen on the same host and port. A request for another site or another browser does not carry them over. Short exercise feedback and figure settings are local to the open lesson.
+- Paths, notes, visited lessons, understanding and the last lesson use local browser storage for this origin. Reopen on the same host and port. A request for another site or another browser does not carry them over. Short exercise feedback and figure settings are local to the open lesson.
 
 ## Rebuild this edition
 

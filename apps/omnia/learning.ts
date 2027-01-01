@@ -1,9 +1,14 @@
 import type { Shown } from '../../engine/act/notices.ts';
+import { setReadingKey } from './address.ts';
 import { byId } from './by-id.ts';
 import type { Look } from './look.ts';
 import type { tileFocus } from './tile-state.ts';
 import { lengthInWords } from './words.ts';
 
+export const panelEdition =
+  typeof document !== 'undefined' && document.querySelector('meta[name="omnia-tile"][content="2"]') !== null;
+const valid = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,149}$/.test(value);
 type Focus = ReturnType<typeof tileFocus>;
 interface Reading {
   shown: Shown;
@@ -51,11 +56,12 @@ export function learningContext({ shown, look, focus, date }: Reading) {
 interface Actions {
   open(id: 'library' | 'daylight' | 'echo'): void;
   home(): void;
+  request?(id: string): void;
   title(name: string): void;
 }
 
 /** The optional plate owns its lesson history and experiments. The shell owns the
- * window, discovery and presentation. None of the incoming messages can travel. */
+ * window, discovery and presentation. The shell resolves a small set of named requests. */
 export function learningPanel(actions: Actions) {
   const panel = byId('learn');
   const pages = byId('pages');
@@ -66,6 +72,14 @@ export function learningPanel(actions: Actions) {
   let frame: HTMLIFrameElement | undefined;
   let current: Reading | undefined;
   let title = '';
+  const start = new URLSearchParams(location.search).get('idea');
+  let idea = panelEdition && valid(start) ? start : 'map';
+  let destination = '';
+  function publish() {
+    if (!panelEdition) return;
+    panel.dataset.reading = idea === 'map' || idea.startsWith('map--') ? 'map' : 'page';
+    setReadingKey('idea', visible && idea !== 'map' ? idea : undefined);
+  }
   let ready = false;
   let visible = false;
   let canBack = false;
@@ -97,6 +111,10 @@ export function learningPanel(actions: Actions) {
       textSize: pages.dataset.text ?? 'compact',
     });
     schedule();
+    if (active() && destination) {
+      post({ type: 'omnia:navigate', version: 1, id: destination });
+      destination = '';
+    }
     if (active() && wantsSearch) {
       wantsSearch = false;
       post({ type: 'omnia:find', version: 1 });
@@ -124,9 +142,15 @@ export function learningPanel(actions: Actions) {
         return;
       title = data.title.trim().slice(0, 160) || 'Theory Space';
       canBack = data.canBack;
+      if ('address' in data && valid(data.address)) {
+        idea = data.address;
+        publish();
+      }
       actions.title(title);
       backTitle(visible);
     } else if (ready && active()) {
+      if (panelEdition && data.type === 'omnia:request' && 'id' in data && valid(data.id))
+        actions.request?.(data.id);
       if (data.type === 'omnia:close') actions.home();
       if (data.type === 'omnia:library') actions.open('library');
       if (data.type === 'omnia:activity' && 'id' in data && (data.id === 'daylight' || data.id === 'echo'))
@@ -144,12 +168,18 @@ export function learningPanel(actions: Actions) {
       backTitle(on);
       if (visible === on) return;
       visible = on;
+      publish();
       if (visible && !frame) {
         frame = document.createElement('iframe');
         frame.title = 'Theory Space learning map and lessons';
-        frame.src = '/tile/index.html';
+        frame.src = `/tile/index.html${idea === 'map' ? '' : `#${idea}`}`;
         panel.append(frame);
       }
+      visibility();
+    },
+    navigate(id: string) {
+      if (!valid(id)) return;
+      destination = id;
       visibility();
     },
     find() {
@@ -168,6 +198,8 @@ export function learningPanel(actions: Actions) {
       pending = undefined;
       frame?.remove();
       frame = undefined;
+      idea = 'map';
+      destination = '';
       title = '';
       ready = visible = canBack = wantsSearch = false;
     },

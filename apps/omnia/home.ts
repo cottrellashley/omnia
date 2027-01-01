@@ -5,7 +5,7 @@ import { coordinates } from './attention.ts';
 import { byId, write } from './by-id.ts';
 import { destinations } from './destinations.ts';
 import { echoLesson } from './echo.ts';
-import { learningPanel } from './learning.ts';
+import { learningPanel, panelEdition } from './learning.ts';
 import { daylightLesson } from './lesson.ts';
 import type { Look } from './look.ts';
 import { nearbyReadings, tileFocus } from './tile-state.ts';
@@ -37,6 +37,7 @@ interface Actions {
   loadLayer: LoadLayer;
   read(id?: string): void;
   find(): void;
+  request?(id: string): void;
   changed(lesson: boolean, learning: boolean): void;
   leave(id: Tool): void;
 }
@@ -58,6 +59,7 @@ export function setUpHome(actions: Actions) {
   const learning = activity('learn')
     ? learningPanel({
         open: go,
+        request: (id) => actions.request?.(id),
         title: (title) => tabs.rename('learn', title),
         home: () => tabs.open('home', 'Home', byId('home'), () => {}),
       })
@@ -142,6 +144,11 @@ export function setUpHome(actions: Actions) {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-go]')) {
     button.onclick = () => go(button.dataset.go as Tool);
   }
+  function study(id: string) {
+    go('learn');
+    learning?.navigate(id);
+  }
+  if (panelEdition) byId('open-learn').onclick = () => study('map');
   document.addEventListener('keydown', (event) => {
     if (
       event.defaultPrevented ||
@@ -242,7 +249,7 @@ export function setUpHome(actions: Actions) {
     byId('context').hidden = !readings.length;
     related.replaceChildren(...readings.map(([key, label]) => entry(key, label, actions.read)));
   }
-  return { tabs, go, shown, overview: () => tabs.open('home', 'Home', byId('home'), () => {}) };
+  return { tabs, go, study, shown, overview: () => tabs.open('home', 'Home', byId('home'), () => {}) };
 }
 
 function entry(id: string, title: string, read: (id: string) => void) {

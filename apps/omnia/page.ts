@@ -8,6 +8,7 @@ import { addressOf, askedFor, keepAddress, linkAction, setReadingKey } from './a
 import type { borderView } from './borders/view.ts';
 import { byId } from './by-id.ts';
 import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
+import { controlPanel } from './control-panel.ts';
 import { type Ends, stopOrGoOnFrom } from './ends.ts';
 import { makeFinder } from './find.ts';
 import { makeFoot } from './foot.ts';
@@ -15,6 +16,7 @@ import { followHands } from './hand.ts';
 import type { historyView } from './history/view.ts';
 import { setUpHome } from './home.ts';
 import { mountInstruments } from './instruments.ts';
+import { panelEdition } from './learning.ts';
 import { followLook } from './look.ts';
 import { makeNames } from './names.ts';
 import { openNewer } from './newer.ts';
@@ -275,6 +277,7 @@ const [ruler, foot, steps] = [
 ];
 const read = (id?: string) => void openPages(id);
 const home = setUpHome({
+  request: (id) => controls?.request(id),
   read,
   loadLayer: (id) =>
     id === 'borders' ? openBorders(undefined, undefined, 'load') : openHistory(undefined, false, 'load'),
@@ -295,6 +298,17 @@ const home = setUpHome({
     if (id === 'find') byId<HTMLInputElement>('find-words').value = '';
   },
 });
+const controls = panelEdition ? controlPanel(home, foot, act, stopOrGoOn, world === 'cosmos') : undefined;
+if (controls && !['page', 'borders', 'history'].some((key) => requested.has(key))) {
+  home.tabs.minimise();
+  const pill = byId('home-open');
+  const resume = pill.onclick;
+  pill.onclick = (e) => {
+    pill.onclick = resume;
+    if (home.tabs.has('learn')) resume?.call(pill, e);
+    else home.go('learn');
+  };
+}
 // A reading can open before the first picture, even on a machine without a graphics chip.
 const startLearning = requested.get('page') === 'learn' && !!activity('learn');
 if (startLearning) {
@@ -318,7 +332,7 @@ followHands(place, {
   stopOrGoOn,
   pointAt: look.pointAt,
   click(x, y) {
-    if (borders?.click(x, y)) return true;
+    if (!controls?.active() && borders?.click(x, y)) return true;
     const sampled = look.click(x, y);
     const thing = sampled ? undefined : names.hitAt(x, y);
     const pick = thing ?? 'nothing';
@@ -351,6 +365,7 @@ function hear(notice: Notice): void {
     ends = opened;
     panel.opened(opened);
     ruler.opened(opened.ruler);
+    controls?.opened(opened.ruler);
     const dated = { release: opened, calendar: calendarIn(opened) };
     calendar = dated.calendar;
     foot.opened(dated);
@@ -391,6 +406,7 @@ function hear(notice: Notice): void {
     for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps, finder.shown])
       shown(notice);
     look.shown(notice);
+    controls?.shown(notice);
     if (first && requested.get('page') === 'daylight') home.go('daylight');
     if (notice.settled !== 'not here yet') nameOnPicture();
     reader?.shown(notice);

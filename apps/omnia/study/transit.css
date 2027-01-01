@@ -1,0 +1,108 @@
+.lt {
+  container-type: inline-size;
+}
+.lt figure {
+  margin: 1em 0;
+  font: 500 0.91rem / 1.42 var(--controls);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--rule);
+}
+.lt svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lt-labels {
+  font: 520 19px var(--controls);
+  stroke: #08172a;
+  stroke-width: 6px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+.lt-reading,
+.lt label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.62rem;
+}
+.lt-reading {
+  background: #101f32;
+  color: #e1ecf3;
+  border-top: 1px solid #a7d9ec45;
+  padding: 0.66rem 1rem;
+}
+.lt-reading strong {
+  color: #ffda90;
+  font-size: 1.25rem;
+  font-weight: 560;
+}
+.lt label {
+  margin-top: 1rem;
+}
+.lt [data-lt-time] {
+  color: var(--accent);
+}
+.lt input[type="range"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 2.5rem;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.lt .lr-tools {
+  gap: 0.45rem;
+  margin: 0.25rem 0 0.85rem;
+}
+.lt figcaption {
+  margin-bottom: 1rem;
+  font: 400 1.04rem / 1.48 var(--f-ui);
+  color: var(--ink-2);
+}
+.lt .lt-equation {
+  font: 400 1.4rem / 1.48 var(--f-body);
+  text-align: center;
+  padding: 0.7rem;
+  background: var(--accent-wash);
+}
+.lt .lt-equation span {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.lt-check {
+  border-left: 2px solid var(--flow);
+  padding-left: 1rem;
+  margin: 1.4em 0;
+}
+.lt-reply {
+  font: 400 0.93rem / 1.5 var(--controls);
+  color: var(--flow);
+}
+.lt-reply[data-correct="true"] {
+  color: var(--good);
+}
+.lt-links a {
+  color: var(--accent);
+}
+@container (max-width: 30rem) {
+  .lt-labels {
+    font-size: 26px;
+  }
+  .lt figure .lr-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lt .lr-tools button {
+    padding-inline: 0.3rem;
+  }
+  .lt-reading {
+    padding: 0.6rem;
+    font-size: 0.83rem;
+  }
+  .lt-reading strong {
+    font-size: 1rem;
+  }
+}

@@ -32,6 +32,9 @@ def shell(page):
     page = once(page, '</head>', '''<link rel="stylesheet" href="domains.css">
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="chart.css">
+<link rel="stylesheet" href="turn.css">
+<link rel="stylesheet" href="energy.css">
+<link rel="stylesheet" href="transit.css">
 <link rel="stylesheet" href="field.css">
 <link rel="stylesheet" href="era.css">
 <link rel="stylesheet" href="locator.css">
@@ -41,6 +44,9 @@ def shell(page):
 <script src="atlas.js"></script>
 <script src="field.js"></script>
 <script src="era.js"></script>
+<script src="turn.js"></script>
+<script src="energy.js"></script>
+<script src="transit.js"></script>
 <script src="chart.js"></script>
 <script src="locator.js"></script>
 <script src="reader.js"></script>
@@ -126,14 +132,14 @@ def assemble(archive, dest):
             (dest / name).write_bytes(book.read(name))
     run(['node', str(HERE / 'relief.ts'), str(dest)], check=True)
     # Classic scripts attach the typed additions to the supplied reader.
-    for name in ['reader', 'domains', 'geometry', 'atlas', 'chart', 'field', 'locator', 'era']:
+    for name in ['reader', 'domains', 'geometry', 'atlas', 'chart', 'field', 'locator', 'era', 'energy', 'transit', 'turn']:
         result = run(['node', '--no-warnings', '--input-type=module', '-e',
                       "import {stripTypeScriptTypes} from 'node:module';"
                       "import {readFileSync} from 'node:fs';"
                       "process.stdout.write(stripTypeScriptTypes(readFileSync(0, 'utf8')));"],
                      input=(STUDY / (name + '.ts')).read_bytes(), capture_output=True, check=True)
         (dest / (name + '.js')).write_bytes(result.stdout)
-    for name in ['reader.css', 'domains.css', 'chart.css', 'field.css', 'locator.css', 'era.css']:
+    for name in ['reader.css', 'domains.css', 'chart.css', 'field.css', 'locator.css', 'era.css', 'energy.css', 'transit.css', 'turn.css']:
         copyfile(STUDY / name, dest / name)
     run([executable, '-B', str(HERE / 'geometry.py'), str(dest)], check=True)
     (dest / 'geometry.js').unlink()
@@ -156,7 +162,7 @@ def assemble(archive, dest):
     figures.write_text(text.replace('(exact ${mdl.', '(${mdl.d === 3 ? "estimated" : "exact"} ${mdl.'))
     host = dest.parent / 'omnia' / 'index.html'
     if host.exists() and 'name="omnia-tile"' not in host.read_text():
-        host.write_text(once(host.read_text(), '<head>', '<head><meta name="omnia-tile" content="1">'))
+        host.write_text(once(host.read_text(), '<head>', '<head><meta name="omnia-tile" content="2">'))
 
 
 if __name__ == '__main__':

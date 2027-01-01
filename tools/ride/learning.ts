@@ -43,7 +43,7 @@ async function atlas(page: Page) {
     await chart.locator('.kf-node').first().waitFor();
     assert.equal(await page.locator('.ka-inset image').getAttribute('href'), stamp);
     const links = await chart
-      .locator('.kf-node:not(.kf-first)')
+      .locator('.kf-node:not(.kf-first,.kf-experiment)')
       .evaluateAll((nodes) => nodes.map((a) => a.getAttribute('href')));
     for (const href of links) {
       assert.ok(href && /^#(plates--|plate-)/.test(href));
@@ -253,6 +253,37 @@ async function followPath(page: Page) {
   console.log('Reordering, undo, prerequisites, saved notes, progress, reload and path navigation passed.');
 }
 
+async function panelJourney(page: Page) {
+  const child = page.frameLocator('#learn iframe');
+  await page.locator('#open-learn').click();
+  await child.locator('.ka-stage [data-field="physics"]').click();
+  await child.locator('.kf-experiment[href="#kinetic-energy"]').click();
+  const joules = async () => Number(await child.locator('[data-ke-total]').getAttribute('data-joules'));
+  const initial = await joules();
+  assert.ok(initial > 0);
+  await child.locator('[data-ke-double]').click();
+  assert.equal(await joules(), initial * 4);
+  const note = child.locator('#note-kinetic-energy');
+  await note.fill('What happens to the other energy?');
+  await child.locator('[data-ke-entry=brakes]').click();
+  await page.waitForURL((url) => url.searchParams.get('idea') === 'kinetic-energy--brakes');
+  assert.equal(await note.inputValue(), 'What happens to the other energy?');
+  await page.locator('#open-views').click();
+  await page.locator('[data-show=sunlight]').click();
+  await page.locator('#lens-ink[data-lens=sunlight]').waitFor();
+  await page.locator('[data-show=light-time]').click();
+  await page.locator('#lens-ink[data-lens=light-time]').waitFor();
+  assert.equal(await page.locator('#study-views [aria-pressed=true]').count(), 1);
+  await page.locator('#return-world').click();
+  await page.locator('#lens-ink').waitFor({ state: 'hidden' });
+  await page.locator('#return-page').click();
+  await child.locator('.ke[data-entry=brakes]').waitFor();
+  assert.equal(await note.inputValue(), 'What happens to the other energy?');
+  console.log(
+    'Both kinetic energy examples share a note. Views switch exclusively and return to the reading.',
+  );
+}
+
 async function live(page: Page, address: string) {
   await page.goto(`${address}omnia/?page=learn`, { waitUntil: 'domcontentloaded' });
   const child = page.frameLocator('#learn iframe');
@@ -306,6 +337,7 @@ try {
     await followPath(page);
     page.setDefaultTimeout(45000);
     await live(page, server.address);
+    await panelJourney(page);
     assert.deepEqual(faults, []);
   } finally {
     await browser.close();

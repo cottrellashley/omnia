@@ -8,6 +8,36 @@ Imagine coming back to that forest centuries later and finding a town. Who lived
 
 This is the experience we are building towards. [What works today](handoff/knowledge.md#what-works-today) is smaller.
 
+## The Control Panel
+
+**The Tile is Omnia’s Control Panel.** It is where the visitor learns their way around human knowledge. The Block Universe supplies a place to look and a reason to ask a question. The panel lets that question grow into a journey through ideas. The whole experience lives on the web. A single link should bring someone straight to a place, a moment or an idea.
+
+Imagine learning your way around physics as you would learn a city. At first you follow directions. One day you turn a corner in an unfamiliar neighbourhood and recognise the square ahead. Two parts of the city have just fitted together in your mind.
+
+You open Omnia. Earth hangs in darkness. The only control is a small pill in the top left. You wind back time to the formation of Earth. A rocky body strikes the young planet. Why does an impact produce so much heat?
+
+Open the pill. **Home is the map of knowledge.** The map connects collisions to kinetic energy and heat. You open kinetic energy, hold mass fixed and double the incoming speed. The energy quadruples. What fraction heats the rock? Which evidence would let us estimate it? You can follow the mathematics or return to the collision. The panel can float, resize, dock on either side, take the screen or fold back into the pill.
+
+Weeks later you ask why the brakes on your bicycle get hot. Following the answer brings you back to kinetic energy. You recognise where you are. Both journeys passed through one idea, at the same address.
+
+### Five responsibilities
+
+| Part | What the visitor can rely on |
+|---|---|
+| Block Universe | Explore what exists at a place, time and scale. A convincing reconstruction may rest on thin evidence. Inspect the sources, inferences and alternatives. |
+| Knowledge map | Each idea has a stable address. Related ideas form recognisable regions. A region can have a rich interior even where it has no physical location. Lessons can cross regions and share landmarks. |
+| Page | Read, ask, take notes, examine evidence and test an explanation. A small map at the top left locates this idea among its neighbours and in the whole. Recognise earlier visits and open the wider map without losing an experiment. |
+| View | Ask the world to show a relationship that would otherwise be invisible. See what it means, where it applies, which assumptions it makes and how to turn it off. |
+| Control Panel | Bring these parts together. Keep search, the current world, time, scale, active Views and the way back within reach. The visitor decides when reading becomes travel. |
+
+**Explore, go deeper and learn are different choices.** Explore visits a relevant place in the Block Universe. Go deeper reveals the subjects and ideas within a region. Learn opens a specific Page. The same map supplies the overview and the mini-map. Scrolling through its time sheets should feel continuous. Its teaching clock, the clock of a simulation and the date of the world have distinct jobs. Turning a page should never silently move the world.
+
+A **View** can be introduced by a visitor, a lesson or a guided process. Imagine following English common law over time. Show which courts applied which rules, allow overlapping jurisdictions and explain uncertainty along a boundary. Set aside present-day borders while they would confuse the account. To study evolution, follow lineages as the date moves through millions of years. At other scales draw the field around a magnet or the path of light between stars. A View can supply its own geometry, annotations, interactions, sources and links back to Pages. It is present for the inquiry. Replacing it or ending the inquiry should be simple, with a way back to the previous environment.
+
+**The landmarks stay put.** A teacher, a friend or an AI can suggest a different route or adapt an explanation to what you know. Your route and your memories belong to you. The address of kinetic energy belongs to everyone.
+
+This is the product vision. [The current learning edition](handoff/learning.md) records which journeys are available today.
+
 ## Two parts of one experience
 
 1. **The Block Universe, with Views.** Where are we, when, how big is this, what exists here and what changes? Travel from the observable universe to the Planck length, from the Big Bang to the present. Move time at any scale. Stay with a galaxy as the Earth forms, then arrive at the Earth as it is on the date you chose. A View draws attention to something you could otherwise miss, such as the range of a species, a life, the course of a battle or where a law applied. Its meaning depends on place, time and scale.

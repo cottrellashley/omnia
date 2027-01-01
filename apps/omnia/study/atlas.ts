@@ -6,6 +6,7 @@ interface AtlasOptions {
   fields: AtlasField[];
   here: string;
   stops: string[];
+  visited?: string[];
   mini?: boolean;
   era?: number;
 }
@@ -50,7 +51,7 @@ declare global {
     return `<g class="ka-flag" stroke="#fffdf2" stroke-width="5" stroke-linejoin="round"><path fill="${color}" d="M0 0C-6 -12 -21 -24 -21 -39A21 21 0 1 1 21 -39C21 -24 6 -12 0 0Z"/><circle cy="-39" r="7" fill="#fffdf2" stroke="none"/></g>`;
   }
 
-  window.omniaAtlas = ({ fields, here, stops, mini = false, era = 0 }) => {
+  window.omniaAtlas = ({ fields, here, stops, visited = [], mini = false, era = 0 }) => {
     const arc = (a: Landmark, b: Landmark) => window.omniaTrail(a, b, fields, 610, true);
     const byKey = new Map(fields.map((f) => [f.key, f]));
     // Keep repeated visits in the reader's list. On the world sheet a connection
@@ -78,7 +79,7 @@ declare global {
         : fields
             .map(
               (f) =>
-                `<g class="ka-links${f.key === (here || 'mathematics') && !stops.length ? ' ka-origin' : ''}" data-from="${f.key}" stroke="${f.color}" fill="none" pointer-events="none">${f.related
+                `<g class="ka-links${f.key === (here || 'physics') && !stops.length ? ' ka-origin' : ''}" data-from="${f.key}" stroke="${f.color}" fill="none" pointer-events="none">${f.related
                   .map((k) => {
                     const b = byKey.get(k);
                     if (!b) return '';
@@ -99,20 +100,27 @@ declare global {
       .map(({ key, name, x, y, color }) => {
         const stop = stops.indexOf(key);
         const marked = here === key;
+        // The current pin takes precedence. An open ring stays clear of
+        // the path number and encircles the field dot in a miniature.
+        const seen = !era && !marked && visited.includes(key);
+        const ring = seen
+          ? `<g class="ka-visited" transform="${mini ? 'scale(2.3)' : 'translate(-34 -8)'}" fill="none"><circle r="9" stroke="#fffdf2" stroke-width="8"/><circle r="9" stroke="#076862" stroke-width="4.5"/></g>`
+          : '';
         const point = `<g transform="translate(${x} ${y})">`;
         if (mini)
-          return `${point}<circle fill="${stop >= 0 ? '#ac3915' : color}" r="${marked ? 18 : 10}" stroke="#fffdf1" stroke-width="5"/></g>`;
+          return `${point}${ring}<circle fill="${stop >= 0 ? '#ac3915' : color}" r="${marked ? 18 : 10}" stroke="#fffdf1" stroke-width="5"/></g>`;
         const reach = Math.min(
           94,
           ...active.filter((f) => f.key !== key).map((f) => Math.hypot(f.x - x, f.y - y) / 2),
         );
-        return `<a href="#map--${key}" class="ka-land" data-field="${key}" aria-label="${name}${marked ? ', your location' : ''}" ${marked ? 'aria-current="location"' : ''}>
+        return `<a href="#map--${key}" class="ka-land" data-field="${key}" ${seen ? 'data-visited="true"' : ''} aria-label="${name}${marked ? ', your location' : seen ? ', previously visited' : ''}" ${marked ? 'aria-current="location"' : ''}>
      ${point}<ellipse class="ka-hit" rx="${reach}" ry="54" fill="transparent"/>
      <g class="ka-symbol" stroke-linejoin="round" stroke-linecap="round" stroke="${color}" stroke-width="2.45">
       <ellipse cy="1" rx="23" ry="3" opacity=".21" fill="${color}" stroke="none"/>
       ${marked ? flag('#af3719') : `<path d="${cuts[key] ?? ''}" stroke="#fffcf1" stroke-width="6" fill="#fffdf3"/><path d="${cuts[key] ?? ''}" fill="${key === 'physics' ? 'none' : '#fffdf2'}"/>`}
      </g>
      <text class="ka-name" y="33" text-anchor="middle" fill="#162937" stroke="#fffdf0" stroke-width="6" stroke-linejoin="round" paint-order="stroke">${name}</text>
+     ${ring}
      ${stop >= 0 && !era ? `<g transform="translate(32 -32)"><circle r="14" fill="#9b3b21" stroke="#fffcf1" stroke-width="2"/><text y="6" text-anchor="middle" fill="white" font-size="17" font-family="system-ui">${stop + 1}</text></g>` : ''}
      </g></a>`;
       })

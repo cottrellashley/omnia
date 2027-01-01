@@ -133,7 +133,9 @@ export function placement(
   // A direct link may start in reading mode. Leave the remembered layout alone
   // until the visitor explicitly chooses a size.
   let reading = false;
+  let visiting = false;
   function mode(): Mode {
+    if (visiting && (reading || choice.mode === 'full' || choice.mode === 'tile')) return 'right';
     if (host.dataset.current !== 'learn') return choice.mode;
     if (reading) return 'full';
     return choice.mode === 'tile' ? 'right' : choice.mode;
@@ -164,6 +166,7 @@ export function placement(
   }
 
   function set(mode: Mode) {
+    visiting = false;
     reading = false;
     choice.mode = mode;
     if (mode !== 'full') choice.restore = mode;
@@ -238,6 +241,10 @@ export function placement(
     expand,
     mode,
     resize,
+    beside(on: boolean) {
+      visiting = on;
+      resize();
+    },
     readFull: () => {
       reading = true;
       resize();

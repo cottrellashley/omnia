@@ -91,8 +91,9 @@ window.omniaChart = (model) => {
    <h2>Reading the map</h2>
    <p>Each landmark opens a field. Its subjects lead to a lesson map or an outline with reading suggestions. Try the first idea for an experiment.</p>
    <p>Hover or focus a landmark to see questions that connect it to other fields. On a touch screen, open the field to find those connections.</p>
-   <p>The red pin marks your last lesson. Dashes show connections from the suggested first idea until you choose a path. Add lessons to My path to trace your own route. A number marks the first step you chose in each field.</p>
+   <p>The red pin marks your last lesson. A teal ring marks a field you’ve visited. Dashes show connections from the suggested first idea until you choose a path. Add lessons to My path to trace your own route. A number marks the first step you chose in each field.</p>
    <p>Read from small to large across the page, and from matter up to culture. Each landmark gives a field a familiar place. A field can span many scales. Abstract ideas in the upper left have no physical size.</p>
+   <p>Scroll up over the map for earlier dates and down for later ones. You can also drag the map, choose a date or focus the time slider and use the arrow keys.</p>
    <p>Time shows selected examples from the history of the universe. Dates are approximate. A field appears when its example enters the story. Spacing and land area are illustrative.</p>
    <p>${link('ideas', 'All first ideas')} · ${link('plates', 'Subject index')}</p>
   </dialog>`;
@@ -114,22 +115,40 @@ window.omniaChart = (model) => {
    <a href="#my-path">My path <small>${route.length ? route.length + (route.length === 1 ? ' step' : ' steps') : 'Create a path →'}</small></a>
   </nav>`;
   const location = lookup(here);
+  const alongside = window.parent !== window;
+  const visit = (id: string, title: string) =>
+    alongside ? `<button type="button" data-request="${id}">${title} ↗</button>` : '';
   function cover() {
+    const resume = entry.back && location;
     return `<div class="ka-eyebrow">${areas.length} fields · ${model.subjectCount} subjects</div>
    <h1>Map of knowledge</h1>
-   <p>Choose a landmark to explore its subjects, or turn a page of time.</p>
+   <p>Choose a field, or scroll up on the map to travel into the past.</p>
    <div class="ka-resume">
-   ${entry.id === 'first-winding' ? model.loops() : ''}
-   <div class="ka-eyebrow">${entry.back ? 'Continue' : 'Try a first idea'} · ${esc(entry.name)}</div>
-   <h2>${link(entry.id)} <span>→</span></h2>
-   <p>${esc(entry.question)}</p>
-   ${entry.back && location ? link(`map--${here}`, `Map of ${location.name}`) : link('plate-geometry', 'Explore Geometry & topology')}</div>
+   ${
+     resume
+       ? `<div class="ka-eyebrow">Continue · ${esc(entry.name)}</div>
+     <h2>${link(entry.id)} →</h2>
+     <p>${esc(entry.question)}</p>${link(`map--${here}`, `Map of ${resume.name}`)}`
+       : `<a class="ka-impact" href="#kinetic-energy" aria-label="Experiment with a collision">${window.impactPreview()}</a>
+    <div class="ka-eyebrow">Physics · Kinetic energy</div>
+    <h2>${link('kinetic-energy', 'Why do impacts get hot?')} →</h2>`
+   }
+   <div class="ka-jumps">${link('kinetic-energy--brakes', 'Why do bicycle brakes get hot?')} ${visit('earth', 'Explore Earth')}</div></div>
    ${shelf}`;
+  }
+  function destinations(key: string) {
+    if (key === 'physics')
+      return `${link('kinetic-energy', 'Kinetic energy')} ${link('light-time', 'Light travel time')} ${visit('solar', 'Explore the Solar System')}`;
+    if (key === 'earth')
+      return `${visit('earth', 'Explore Earth')} ${visit('sunlight', 'Show latitude & sunlight')}`;
+    if (key === 'life' || key === 'history' || key === 'society') return visit('earth', 'Explore Earth');
+    return '';
   }
   function closeUp(area: ChartField) {
     const q = question(area.key);
     return `<a class="ka-inset" href="#map" aria-label="See all fields">${picture(area.key, true)}<span>← All fields</span></a>
    <h1>${esc(area.name)}</h1>
+   <div class="ka-jumps">${destinations(area.key)}</div>
    <div class="ka-eyebrow">First idea</div>
    <h2>${link(q.id)} →</h2>
    <p>${esc(q.question)}</p>
@@ -162,7 +181,13 @@ window.omniaChart = (model) => {
     people: 'Tools and fossils help us reconstruct the lives of early members of our species.',
     cities: 'Large settlements grow. How do thousands of people share resources and make decisions together?',
   };
-  function draw() {
+  function page(index: number) {
+    if (!index && current) return `<div class="ka-field">${model.detail(current.key)}</div>`;
+    const sheet = sheets[index];
+    const event = index >= 3 && sheet ? `<div class="ka-event">${window.omniaEra(sheet.id)}</div>` : '';
+    return `<div class="ka-paper">${picture(here, false, index)}${event}</div>`;
+  }
+  function draw(entering = false) {
     const sheet = sheets[era];
     if (!sheet) return;
     const focus = era ? undefined : current;
@@ -181,22 +206,21 @@ window.omniaChart = (model) => {
     zoom.setAttribute('aria-pressed', 'false');
     zoom.textContent = 'Enlarge map';
     zoom.hidden = !!focus || past;
-    const illustration = past ? window.omniaEra(sheet.id) : '';
-    const onMap = era >= 3;
-    stage.innerHTML = focus
-      ? `<div class="ka-field">${model.detail(focus.key)}</div>`
-      : `<div class="ka-paper">${picture(here, false, era)}${onMap ? `<div class="ka-event">${illustration}</div>` : ''}</div>`;
+    stage.innerHTML = page(era);
     if (focus) leaf.innerHTML = closeUp(focus);
     else if (!past) leaf.innerHTML = cover();
     else {
-      const q = question(ageLesson[sheet.id] ?? 'physics');
+      const q =
+        sheet.id === 'earth'
+          ? { id: 'kinetic-energy', question: 'Why does an impact produce heat?' }
+          : question(ageLesson[sheet.id] ?? 'physics');
       leaf.innerHTML = `<div class="ka-eyebrow">${esc(sheet.when)}</div><h1>${esc(label)}</h1>
-    ${onMap ? '' : illustration}<p>${esc(captions[sheet.id] ?? sheet.say)}</p>
+    ${era >= 3 ? '' : window.omniaEra(sheet.id)}<p>${esc(captions[sheet.id] ?? sheet.say)}</p>
     <div class="ka-resume"><div class="ka-eyebrow">Explore a question</div><h2>${link(q.id)} →</h2><p>${esc(q.question)}</p></div>
     <div class="ka-steer"><button data-turn="1" ${era >= rows ? 'disabled' : ''}>← Earlier</button><button data-turn="-1">Later →</button></div>`;
     }
     stage.scrollLeft = 0;
-    if (focus && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    if (entering && focus && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       const at = window.omniaPlaces[focus.key];
       if (at && stage.offsetWidth >= 560) {
         const veil = document.createElement('div');
@@ -293,10 +317,12 @@ window.omniaChart = (model) => {
   };
   const home = document.querySelector('[data-nav="map"]');
   home?.addEventListener('click', backToMap);
-  draw();
+  draw(true);
+  const stopTurning = window.omniaTurn(section, { read: () => era, choose: turn, last: rows, preview: page });
   schedule();
   document.addEventListener('visibilitychange', schedule);
   return () => {
+    stopTurning();
     window.clearTimeout(timer);
     document.removeEventListener('visibilitychange', schedule);
     home?.removeEventListener('click', backToMap);

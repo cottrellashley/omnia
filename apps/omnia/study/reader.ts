@@ -2,6 +2,7 @@
 // The world supplies observations. Only a reader action changes the current lesson.
 type PickedView = ReturnType<typeof import('../learning.ts').learningContext>;
 type PanelMessage =
+  | { type: 'omnia:navigate'; version: 1; id: string }
   | PickedView
   | { type: 'omnia:visibility'; version: 1; textSize: string; visible: boolean }
   | { type: 'omnia:back' | 'omnia:find'; version: 1 };
@@ -101,14 +102,43 @@ const makeOmniaReader = function createReader({
   }));
   const byField = new Map(core.map((x) => [x.key, x]));
   const lessons = new Map<string, BookNode | Starter>(nodes);
-  for (const item of core) lessons.set(item.id, item);
+  const investigations: Starter[] = [
+    {
+      id: 'kinetic-energy',
+      key: 'physics',
+      field: 'Physics',
+      subject: 'mechanics',
+      title: 'Kinetic energy',
+      question: 'Why does a collision produce heat?',
+      keywords:
+        'collision brakes bicycle bike braking hot impact earth formation kinetic energy speed velocity mass thermal friction meteor',
+      related: ['light-time', 'first-light', 'first-daylight'],
+    },
+    {
+      id: 'light-time',
+      key: 'physics',
+      field: 'Physics',
+      subject: 'waves',
+      title: 'Light travel time',
+      question: 'How far does light travel while you blink?',
+      keywords: 'vacuum speed light time distance solar system sun scale speed photons light-years',
+      related: ['first-light', 'first-daylight', 'kinetic-energy'],
+    },
+  ];
+  const starters = [...core, ...investigations];
+  for (const item of starters) lessons.set(item.id, item);
+  let releaseFigure: (() => void) | undefined;
   const embedded = window.parent !== window;
-  const send = (type: 'page' | 'ready' | 'activity', data: Record<string, string | boolean> = {}) => {
+  const send = (
+    type: 'request' | 'page' | 'ready' | 'activity',
+    data: Record<string, string | boolean> = {},
+  ) => {
     if (embedded) window.parent.postMessage({ type: `omnia:${type}`, version: 1, ...data }, location.origin);
   };
   const local = 'omnia.learn.path.v1';
   const valid = (ids: unknown[]) =>
     [...new Set(ids)].filter((id): id is string => typeof id === 'string' && lessons.has(id));
+  const visited = new Set<string>();
   let path: string[] = [];
   let saved = true;
   let undo: string[] | undefined;
@@ -125,6 +155,8 @@ const makeOmniaReader = function createReader({
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(local) ?? 'null');
     if (kept && typeof kept === 'object') {
+      if ('visited' in kept && Array.isArray(kept.visited))
+        for (const id of valid(kept.visited)) visited.add(id);
       if ('path' in kept && Array.isArray(kept.path)) path = valid(kept.path);
       if ('resume' in kept && typeof kept.resume === 'string' && lessons.has(kept.resume))
         resume = kept.resume;
@@ -134,7 +166,7 @@ const makeOmniaReader = function createReader({
   }
   function save() {
     try {
-      localStorage.setItem(local, JSON.stringify({ path, resume }));
+      localStorage.setItem(local, JSON.stringify({ path, resume, visited: [...visited] }));
       saved = true;
     } catch {
       saved = false;
@@ -144,7 +176,7 @@ const makeOmniaReader = function createReader({
   const complete = (id: string) => store.state(id) === 'got';
   function first() {
     const recent = resume ?? store.last();
-    const id = recent && lessons.has(recent) ? recent : 'first-winding';
+    const id = recent && lessons.has(recent) ? recent : 'kinetic-energy';
     return { id, title: title(id), back: id === recent };
   }
   const btn = (action: string, label: string, extra = '') =>
@@ -303,8 +335,8 @@ const makeOmniaReader = function createReader({
      )
      .join('')}</div></article>`;
   }
-  function actions(id: string) {
-    return `<div class="lr-tools">${add(id)} <span data-steps="${id}"></span></div>`;
+  function actions(id: string, extra = '') {
+    return `<div class="lr-tools">${add(id)} <span data-steps="${id}"></span>${extra}</div>`;
   }
   function firstLesson(item: Starter) {
     const { id, field, key, subject, question, related } = item;
@@ -312,8 +344,20 @@ const makeOmniaReader = function createReader({
     const follow = math
       ? `<div class="lr-deep">${link('plate-geometry', 'Explore Geometry & topology →')}<p>Start with ${link('topological-spaces')}, follow ${link('invariants')} to ${link('homotopy')}, or choose a node on the map.</p></div>`
       : '';
+    const request =
+      id === 'light-time'
+        ? ['light-time', 'Show light travel time']
+        : id === 'first-daylight' || id === 'first-light'
+          ? ['sunlight', 'Show latitude & sunlight']
+          : id === 'kinetic-energy'
+            ? ['earth', 'Explore Earth']
+            : undefined;
+    const view =
+      embedded && request
+        ? `<button class="lr-view" data-request="${request[0]}">${request[1]} ↗</button>`
+        : '';
     const simulation =
-      embedded && (key === 'physics' || key === 'earth')
+      embedded && (id === 'first-light' || id === 'first-daylight')
         ? btn(
             key === 'physics' ? 'echo' : 'daylight',
             key === 'physics' ? 'Try a light echo ↗' : 'Try the midnight Sun ↗',
@@ -321,14 +365,24 @@ const makeOmniaReader = function createReader({
         : '';
     main.innerHTML = `<article class="lr-book">
    <div class="lr-kicker">${link(`map--${key}`, field)} / ${link(`plates--${subject}`, must(byId.get(subject), subject).name)}</div>
-   <h1>${esc(item.title)}</h1><p class="lr-question">${esc(question)}</p>
-   ${actions(id)}
+   <h1>${esc(item.title)}</h1>${id === 'kinetic-energy' ? '' : `<p class="lr-question">${esc(question)}</p>`}
+   ${actions(id, view)}
    <div id="first-demo"></div>
    <div class="lr-tools">${btn('understood', complete(id) ? '✓ Understood' : 'Mark understood', `aria-pressed="${complete(id)}"`)} ${simulation} <span data-steps="${id}"></span></div>
    ${follow}<h2>Where next?</h2>${related.map(door).join('')}
    <p class="lr-more">${link(`map--${key}`, `Map of ${field}`)} · ${link(`plates--${subject}`, 'Further reading')}</p>
    </article>`;
-    window.renderCore(element(main, '#first-demo'), id.slice(6));
+    const host = element(main, '#first-demo');
+    if (id === 'kinetic-energy') {
+      releaseFigure = window.omniaEnergy(host, address === 'kinetic-energy--brakes' ? 'brakes' : 'impact');
+      host.addEventListener('energy-example', (event) => {
+        const brakes = (event as CustomEvent<unknown>).detail === 'brakes';
+        address = brakes ? 'kinetic-energy--brakes' : 'kinetic-energy';
+        history.replaceState(history.state, '', `#${address}`);
+        send('page', { title: pageTitle, address, canBack: !!back.length });
+      });
+    } else if (id === 'light-time') window.omniaTransit(host);
+    else window.renderCore(host, id.slice(6));
     element(main, 'article').append(notes(id));
   }
   function door(id: string) {
@@ -338,6 +392,7 @@ const makeOmniaReader = function createReader({
   function enhance(view: string) {
     if (lessons.has(view)) {
       resume = view;
+      visited.add(view);
       save();
       if (nodes.has(view)) main.querySelector('.l-idea')?.insertAdjacentHTML('afterend', actions(view));
     }
@@ -410,7 +465,14 @@ const makeOmniaReader = function createReader({
     return item ? ('key' in item ? item.key : item.plate.subject.in) : '';
   };
   function worldPicture(here: string, mini = true, era = 0) {
-    return window.omniaAtlas({ fields: areas, here, mini, era, stops: path.map(fieldFor) });
+    return window.omniaAtlas({
+      fields: areas,
+      here,
+      mini,
+      era,
+      visited: [...visited].map(fieldFor),
+      stops: path.map(fieldFor),
+    });
   }
   function subjectLink(id: string) {
     const firstMap = maps.find((m) => m.drawn && m.subject.id === id);
@@ -433,7 +495,24 @@ const makeOmniaReader = function createReader({
       needs: Object.keys(p.needs),
       live: maps.some((m) => m.drawn && m.subject.id === p.id),
     }));
-    const chart = window.omniaField({ key, name, color, subjects, first, current: currentId });
+    const experiments = investigations.filter((i) => i.key === key);
+    for (const lesson of experiments)
+      subjects.push({
+        id: lesson.id,
+        title: lesson.title,
+        href: `#${lesson.id}`,
+        needs: [lesson.subject],
+        live: false,
+      });
+    const chart = window.omniaField({
+      key,
+      name,
+      color,
+      subjects,
+      experiments: experiments.map((i) => i.id),
+      first,
+      current: currentId,
+    });
     const places = [first, ...subjects];
     const around = chart.points.map((p) => ({
       ...must(
@@ -441,8 +520,9 @@ const makeOmniaReader = function createReader({
         p.id,
       ),
       ...p,
-      kind:
-        p.id === item.id
+      kind: experiments.some((i) => i.id === p.id)
+        ? 'Experiment'
+        : p.id === item.id
           ? 'First idea'
           : subjects.find((x) => x.id === p.id)?.live
             ? 'Lesson map'
@@ -546,6 +626,7 @@ const makeOmniaReader = function createReader({
       mini: () => worldPicture(field),
       overview: () => worldPicture(field, false),
       ...local,
+      visited: [...visited].map((id) => (module?.drawn ? id : (nodes.get(id)?.plate.subject.id ?? id))),
       steps: path.map((id) => (module?.drawn ? id : (nodes.get(id)?.plate.subject.id ?? id))),
     });
   }
@@ -591,6 +672,7 @@ const makeOmniaReader = function createReader({
     <div class="lr-kicker" id="lr-focus"></div><h1 id="lr-subject"></h1>
     <p id="lr-now"></p>
     <h2>Questions from this view</h2>
+    ${ids[0] === 'daylight' ? door('kinetic-energy') : ids[0] === 'light' ? door('light-time') : ''}
     ${ids.map((id) => door(`first-${id}`)).join('')}
     <div class="lr-tools">${btn(ids[0] === 'daylight' ? 'daylight' : 'echo', ids[0] === 'daylight' ? 'Try the midnight Sun ↗' : 'Try a light echo ↗')} ${link('ideas', 'All fields')}</div>
     <details><summary>What Omnia reports</summary><dl class="lr-observations"></dl></details>
@@ -607,6 +689,8 @@ const makeOmniaReader = function createReader({
   }
   function arrive(view: string, sub?: string | null) {
     if (current !== view) {
+      releaseFigure?.();
+      releaseFigure = undefined;
       choosing = false;
       drawPath = undefined;
     }
@@ -618,6 +702,12 @@ const makeOmniaReader = function createReader({
       if (back.length > 80) back.shift();
     }
     address = hash;
+    if (view === 'kinetic-energy') {
+      const example = sub === 'brakes' ? 'brakes' : 'impact';
+      main
+        .querySelector<HTMLButtonElement>(`.ke:not([data-entry="${example}"]) [data-ke-entry="${example}"]`)
+        ?.click();
+    }
     const labels: Record<string, string> = {
       map: diagram.fields[sub ?? '']?.name || 'Context map',
       ideas: 'First ideas',
@@ -630,7 +720,7 @@ const makeOmniaReader = function createReader({
     const name = title(view) || maps.find((p) => `plate-${p.id}` === view)?.name || labels[view] || 'Learn';
     pageTitle = name;
     document.title = `${name} · Omnia`;
-    send('page', { title: name, canBack: !!back.length });
+    send('page', { address, title: name, canBack: !!back.length });
   }
   function announce() {
     if (!context) return;
@@ -654,6 +744,18 @@ const makeOmniaReader = function createReader({
     if (!embedded || event.source !== parent || event.origin !== location.origin || event.data?.version !== 1)
       return;
     const data = event.data;
+    if (
+      data.type === 'omnia:navigate' &&
+      typeof data.id === 'string' &&
+      (data.id === 'map' || lessons.has(data.id))
+    ) {
+      document.querySelector<HTMLDialogElement>('dialog[open]')?.close();
+      if (find.isOpen) find.close();
+      if (data.id === 'map' && address === 'map') {
+        main.querySelector<HTMLButtonElement>('.ka-now')?.click();
+        window.scrollTo(0, 0);
+      } else go(data.id);
+    }
     if (data.type === 'omnia:context') {
       context = data;
       announce();
@@ -689,6 +791,11 @@ const makeOmniaReader = function createReader({
   });
   main.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
+    const action = event.target.closest<HTMLButtonElement>('button[data-request]')?.dataset.request;
+    if (action) {
+      send('request', { id: action });
+      return;
+    }
     const button = event.target.closest<HTMLButtonElement>('button[data-add],button[data-learn]');
     if (!button) return;
     const { add: id, learn: a } = button.dataset;
@@ -756,7 +863,7 @@ const makeOmniaReader = function createReader({
     unplace,
     worldPicture,
     searching(open: boolean) {
-      send('page', { title: pageTitle, canBack: open || back.length > 0 });
+      send('page', { address, title: pageTitle, canBack: open || back.length > 0 });
     },
     bindPlate(draw: DrawPath) {
       drawPath = draw;
@@ -768,38 +875,48 @@ const makeOmniaReader = function createReader({
     },
     handles: (id: string) => special.includes(id) || (lessons.has(id) && !nodes.has(id)),
     draw(view: string) {
-      navOn(special.includes(view) ? view : 'ideas');
+      navOn(special.includes(view) ? view : '');
       if (view === 'ideas') firstIdeas();
       else if (view === 'my-path') pathPage();
       else if (view === 'in-view-now') world();
       else
         firstLesson(
           must(
-            core.find((item) => item.id === view),
+            starters.find((item) => item.id === view),
             view,
           ),
         );
     },
     index(norm: (text: string) => string) {
-      return core.flatMap((x) => [
+      const records = starters.map((x) => ({
+        id: x.id,
+        kind: 'core',
+        title: x.title,
+        sub: x.question,
+        a: norm([x.title, x.id, x.question, x.keywords].join(' ')),
+        b: norm([x.key, x.field, x.keywords, x.question].join(' ')),
+        href: `#${x.id}`,
+      }));
+      return [
+        ...records,
         {
-          id: x.id,
+          id: 'kinetic-energy',
           kind: 'core',
-          title: x.title,
-          sub: x.question,
-          a: norm([x.title, x.id.slice(6), x.question].join(' ')),
-          b: norm([x.key, x.field, x.keywords, x.question].join(' ')),
-          href: `#${x.id}`,
+          title: 'Why do bicycle brakes get hot?',
+          sub: 'Kinetic energy · braking',
+          a: norm('braking bicycle brakes bike hot'),
+          b: norm('physics thermal friction energy'),
+          href: '#kinetic-energy--brakes',
         },
-        {
+        ...core.map((x) => ({
           kind: 'domain',
           title: x.field,
           sub: must(diagram.fields[x.key], x.key).say,
           a: norm(x.field),
           b: norm(x.key),
           href: `#map--${x.key}`,
-        },
-      ]);
+        })),
+      ];
     },
     suggestions<T extends { id?: string }>(index: T[]) {
       const picks = valid([

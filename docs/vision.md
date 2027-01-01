@@ -1,6 +1,6 @@
 # The Block Universe at every scale
 
-**[Omnia is the vision](why-omnia.md).** One place to explore all human knowledge. A visitor can travel through the Block Universe with Views and follow ideas in Pages. Together they connect a question with the world it concerns. The engine makes the journey possible.
+**[Omnia is the vision](why-omnia.md).** One place to explore all human knowledge. A visitor can travel through the Block Universe with Views and follow ideas in Pages. Together they connect a question with the world it concerns. The [Control Panel](why-omnia.md#the-control-panel) gives the visitor a stable map of ideas, Pages for investigating them and a way to introduce or remove a View at any scale. The engine makes the journey possible.
 
 This is the detailed tour of the Block Universe. It goes through every scale in order, from the observable universe down to a material and below. It says how time behaves, what is stored or made by rule, and how one scale hands over to the next. [How the world and knowledge fit together](handoff/knowledge.md) describes the other direction, from an idea into the world.
 

@@ -9,6 +9,7 @@ interface StudyField {
   subjects: (FieldPlace & { needs: string[]; live: boolean })[];
   first: FieldPlace & { subject: string };
   current: string;
+  experiments: string[];
 }
 declare global {
   interface Window {
@@ -50,16 +51,18 @@ declare global {
     information: [876, 449],
 
     'start-physics': [364, 67],
-    mechanics: [147, 202],
-    waves: [371, 207],
+    mechanics: [147, 183],
+    'kinetic-energy': [147, 280],
+    'light-time': [392, 298],
+    waves: [371, 187],
     em: [607, 77],
     relativity: [857, 51],
-    quantum: [584, 229],
-    statmech: [336, 342],
+    quantum: [616, 241],
+    statmech: [328, 397],
     fluids: [129, 67],
     atoms: [594, 373],
-    condensed: [138, 378],
-    materials: [198, 514],
+    condensed: [115, 405],
+    materials: [198, 528],
     instruments: [744, 509],
     stars: [462, 500],
     cosmology: [861, 362],
@@ -337,7 +340,7 @@ declare global {
       '<path d="M0-11L9 0L0 11L-9 0ZM-14 0H-9M9 0H14M0-15V-11M0 11V15"/><path d="M0-4L3.5 0L0 4L-3.5 0Z"/>',
   };
 
-  window.omniaField = ({ key, name, color, subjects, first, current }) => {
+  window.omniaField = ({ key, name, color, subjects, experiments, first, current }) => {
     const all = [{ ...first, live: false, needs: [] }, ...subjects];
     const points = all.map(({ id }, i) => {
       const [x, y] = places[i ? id : `start-${key}`] ?? [130 + (i % 4) * 245, 70 + Math.floor(i / 4) * 143];
@@ -357,13 +360,14 @@ declare global {
       const phone = positions.get(id);
       if (!normal || !phone) return '';
       const type = i === 0 ? 'first' : live ? 'live' : 'outline';
-      const tag = i === 0 ? 'First idea' : live ? 'Lesson map' : 'Outline';
+      const experiment = experiments.includes(id);
+      const tag = experiment ? 'Experiment' : i === 0 ? 'First idea' : live ? 'Lesson map' : 'Outline';
       const style = `--x:${normal.x / 10}%;--y:${normal.y / 6.1}%;--mx:${phone.x / 10}%;--my:${(phone.y * 100) / small.height}%`;
       const before = needs.flatMap((n) => local.get(n) ?? []);
       const note = before.length ? `Builds on ${escapeText(list.format(before))}.` : '';
-      return `<a class="kf-node kf-${type} kf-point-${i}"${note ? ` title="${note}"` : ''} href="${escapeText(href)}" style="${style}" aria-label="${escapeText(title)}, ${tag}"${current === id ? ' aria-current="location"' : ''}>
-        <svg viewBox="-20 -20 40 40" aria-hidden="true">${flags[type]}</svg>
-        ${type === 'outline' ? '' : `<small>${tag}</small>`}<span>${escapeText(title)}</span>
+      return `<a class="kf-node kf-${experiment ? 'experiment' : type} kf-point-${i}"${note ? ` title="${note}"` : ''} href="${escapeText(href)}" style="${style}" aria-label="${escapeText(title)}, ${tag}"${current === id ? ' aria-current="location"' : ''}>
+        <svg viewBox="-20 -20 40 40" aria-hidden="true">${flags[experiment ? 'live' : type]}</svg>
+        ${type === 'outline' && !experiment ? '' : `<small>${tag}</small>`}<span>${escapeText(title)}</span>
       </a>`;
     });
     // Give the keyboard and pointer the same way to trace a connection.

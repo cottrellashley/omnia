@@ -1,4 +1,5 @@
 import { byId, write } from './by-id.ts';
+import { panelEdition } from './learning.ts';
 import { type Mode, placement, STACK_AT, stacked, WIDE_AT } from './pages/placement.ts';
 
 interface Page {
@@ -30,7 +31,14 @@ export function makeTabs(changed: () => void) {
     const shortcuts = document.createElement('nav');
     shortcuts.id = 'page-shortcuts';
     shortcuts.setAttribute('aria-label', 'Explore Omnia');
-    shortcuts.append(byId('open-library'), byId('open-views'));
+    if (panelEdition) {
+      host.dataset.panel = '';
+      const learn = byId('open-learn');
+      learn.querySelector('span')?.replaceChildren('Home');
+      learn.querySelector('path')?.setAttribute('d', 'M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17');
+      home.querySelector('span')?.replaceChildren('World');
+      shortcuts.append(home, byId('open-library'));
+    } else shortcuts.append(byId('open-library'), byId('open-views'));
     drawer.prepend(shortcuts);
   }
   const pages = new Map<string, Page>();
@@ -326,11 +334,16 @@ export function makeTabs(changed: () => void) {
   });
   byId('page-close').onclick = minimise;
   resume.onclick = () => select(selected);
-  open('home', 'Home', byId('home'), () => {}, false);
+  open('home', panelEdition ? 'World' : 'Home', byId('home'), () => {}, false);
   if (innerHeight < 550 || (innerWidth >= STACK_AT && innerWidth < WIDE_AT && innerHeight < 650)) minimise();
   return {
     open,
     rename,
+    minimise,
+    beside(on: boolean) {
+      position.beside(on);
+      layout(position.mode());
+    },
     full: position.readFull,
     remove,
     active,
