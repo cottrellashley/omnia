@@ -15,13 +15,13 @@ const views = {
     name: 'Latitude & sunlight',
     scope: 'Earth',
     lesson: 'first-daylight',
-    why: 'Where is the Sun overhead? Move through the year to follow it between the tropics. The estimate assumes a circular orbit and mean solar time. The overhead point is available from 1583.',
+    why: 'Where is the Sun overhead? Move through the year to follow it between the tropics. The estimate assumes a circular orbit and mean solar time. The daylight model estimates the overhead point from 1583. Find Earth centres the globe at the current date.',
   },
   'light-time': {
     name: 'Light travel time',
     scope: 'Any scale',
     lesson: 'light-time',
-    why: 'How far can light travel in a second? Zoom to compare distances in the plane through the centre of the picture. Assumes a vacuum and ignores depth and cosmic expansion.',
+    why: 'How far can light travel in a second? Zoom to compare distances in the plane through the centre of the picture. Uses the SI speed of light in vacuum (299,792,458 m/s). Ignores depth and cosmic expansion.',
   },
 } as const;
 const destinations = {
@@ -44,7 +44,7 @@ export function controlPanel(
   const strip = document.createElement('div');
   strip.id = 'world-controls';
   strip.innerHTML = `<div id="world-visit" hidden>
-    <strong id="visit-title"></strong>
+    <div class="visit-name"><strong id="visit-title"></strong><small id="visit-scope" role="status"></small></div>
     <button id="reframe" hidden>Find Earth</button>
     <button id="end-view" title="Remove the View and stay here">Turn off</button>
     <button id="return-world" title="Restore the previous place, date and scale">Return</button>
@@ -97,6 +97,23 @@ export function controlPanel(
     const noon = overheadSun(last.view.date)?.[0] ?? 0;
     act({ fly: { place: { on: destinations.earth.to, at: [noon, 0], width: 22e6 } } });
   }
+  const scope = byId('visit-scope');
+  function explain() {
+    fit.hidden = active !== 'sunlight' || !last || lensAvailable(active, last);
+    if (!active || !last) return write(scope, '');
+    if (!lensAvailable(active, last))
+      return write(
+        scope,
+        last.settled === 'not here yet'
+          ? 'Waiting for the world'
+          : 'Outside the globe view · Earth, 6,000–32,000 km across',
+      );
+    if (active === 'light-time') return write(scope, 'Vacuum model · picture plane');
+    write(
+      scope,
+      overheadSun(last.view.date) ? 'Estimated · circular orbit' : 'Latitude only · Sun estimate from 1583',
+    );
+  }
   function display(id: Lens | undefined) {
     active = id;
     ink.show(id);
@@ -108,7 +125,7 @@ export function controlPanel(
     }
     visit.hidden = !saved;
     off.hidden = !id;
-    fit.hidden = id !== 'sunlight' || !last || lensAvailable(id, last);
+    explain();
     pages.toggleAttribute('data-visiting', !!saved);
     if (id) write(heading, views[id].name);
     home.tabs.beside(!!saved);
@@ -188,7 +205,7 @@ export function controlPanel(
     shown(notice: Shown) {
       last = notice;
       ink.shown(notice);
-      if (active === 'sunlight') fit.hidden = lensAvailable(active, notice);
+      if (active) explain();
       if (run.disabled) {
         run.disabled = false;
         for (const choice of choices.values()) choice.disabled = false;

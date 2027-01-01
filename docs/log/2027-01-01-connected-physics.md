@@ -1,0 +1,9 @@
+# A local Control Panel and a path through Physics
+
+The [local sample](../handoff/learning.md#run-without-the-supplied-book) uses the shared reader and the real panel without the supplied book. The sample has its own storage and a smaller index. The archive adapter and the standard build remain separate.
+
+Follow [motion into heat](../handoff/learning.md#follow-motion-into-heat) from a collision or a bicycle. Collision and Thermal transfer have their own addresses, experiments, checks and references. A kinetic energy trial retains the chosen speed, mass, heating share and moment through a lesson detour. The bicycle comparison carries the energy assigned to heating into an isolated pad and rim model. The location map recognises the bicycle as the same stop. My path distinguishes visiting, trying a question and marking understanding.
+
+The active View describes its model and when it is outside its scope. Return keeps the original destination across switches. Turn off leaves the world where it is.
+
+The [interaction checks](../../tools/ride/panel.ts) use the local site. The standalone run passed in installed Chromium, including keyboard travel, the energy budget, notes, the locator and four widths from 320 to 1280 pixels. The [test world check](../../tests/omnia/learning.chip.test.ts) also passed separately in installed Chromium for the new menu, link and View journey. Pinned Chrome could not be fetched in Cloud. No photograph approvals, speed claims or milestone changes. The private edition still needs its own walkthrough.

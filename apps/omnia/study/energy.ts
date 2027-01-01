@@ -3,6 +3,7 @@ type EnergyExample = 'impact' | 'brakes';
 declare global {
   interface Window {
     impactPreview(): string;
+    brakeHeating?: number;
     omniaEnergy(host: HTMLElement, entry: EnergyExample): () => void;
   }
 }
@@ -288,6 +289,9 @@ declare global {
     },
   };
 
+  // Retain both trials for the life of the reader. A shared URL only names the example.
+  const settings = { impact: { ...start.impact }, brakes: { ...start.brakes } };
+  const moments = { impact: 0, brakes: 0 };
   let instance = 0;
   window.omniaEnergy = (host, entry) => {
     const id = `ke${++instance}-`;
@@ -302,7 +306,7 @@ declare global {
         <div class="ke-time"><button type="button" data-ke-play></button>
           <input type="range" min="0" max="1000" value="0" name="time" aria-label="Moment in the illustration">
           <span data-ke-phase></span></div>
-        <figcaption>Illustrative values, rounded for display. Choose a heating share and try doubling the speed.</figcaption>
+        <figcaption>Demonstration with illustrative values. The world date stays separate. Choose a heating share and try doubling the speed.</figcaption>
         <div class="ke-inputs">
           ${slider('mass', 'Mass')}${slider('speed', 'Speed')}
           <div class="lr-tools"><button type="button" data-ke-double>Double speed</button>
@@ -345,7 +349,6 @@ declare global {
         <a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/2210.01814">Kegerreis and colleagues · One model of a giant impact</a>
       </div>`;
     host.replaceChildren(root);
-    const settings = { impact: { ...start.impact }, brakes: { ...start.brakes } };
     const examples = root.querySelectorAll<HTMLButtonElement>('[data-ke-entry]');
     const timeline = get<HTMLInputElement>(root, '[name=time]');
     const play = get(root, '[data-ke-play]');
@@ -365,6 +368,7 @@ declare global {
     let t = 0;
     let playing = false;
     function show() {
+      moments[entry] = t;
       const names = text[entry].phases;
       const label = entry === 'impact' ? (t < 0.56 ? 0 : t < 0.63 ? 1 : 2) : t === 0 ? 0 : t === 1 ? 2 : 1;
       const current = names[label] ?? '';
@@ -437,6 +441,7 @@ declare global {
       const thermal = (total * heat) / 100;
       const other = (total * (100 - heat)) / 100;
       amount('total', total);
+      if (!big) window.brakeHeating = thermal;
       amount('thermal', thermal);
       amount('other', other);
       get(root, '.ke-bar div').style.width = `${heat}%`;
@@ -475,7 +480,7 @@ declare global {
         .replaceAll('id="ke-', `id="${id}`)
         .replaceAll('#ke-', `#${id}`);
       draw = movement(svg, entry);
-      t = 0;
+      t = moments[entry];
       schedule(false);
       update();
     }
@@ -498,6 +503,7 @@ declare global {
     };
     get(root, '[data-ke-reset]').onclick = () => {
       settings[entry] = { ...start[entry] };
+      moments[entry] = 0;
       select(entry);
     };
     const answers = root.querySelectorAll<HTMLButtonElement>('[data-ke-answer]');

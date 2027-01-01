@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-surface="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Learn · Omnia</title>
+<script src="/tile/places.js"></script>
+<script type="module" src="./sample.ts"></script>
+</head>
+<body>
+<header class="bar"><div class="bar-in"><span id="here" hidden></span><nav class="nav">
+<a href="#map" data-nav="map">Map</a>
+<a href="#ideas" data-nav="ideas">First ideas</a>
+<a href="#my-path" data-nav="my-path">My path<span id="path-count"></span></a>
+<a id="in-view" hidden href="#in-view-now">In view</a>
+<button type="button" id="find-open">Search</button>
+</nav></div></header>
+<main class="page" tabindex="-1"></main>
+<dialog id="search" aria-label="Search ideas">
+<form method="dialog"><button type="submit">Close</button><label>Search ideas<input type="search" id="q" autocomplete="off"></label></form>
+<div id="results"></div>
+</dialog>
+</body></html>

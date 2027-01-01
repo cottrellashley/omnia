@@ -60,3 +60,49 @@ node tools/ride/learning.ts film/learning
 ## Add an idea
 
 Start from a question a reader can test. The [field lessons](../../apps/omnia/study/domains.ts) declare a question, a subject key, search words, a diagram that changes, a check with explanations, a source and the next questions. Reuse an existing subject key from the supplied plate index. The [reader](../../apps/omnia/study/reader.ts) keeps suggestions separate from prerequisites. When extending a deeper map, match a node to its [lesson](../../apps/omnia/study/geometry.html), [figure](../../apps/omnia/study/geometry.ts) and references. Check the [lesson join](../../tools/build/learning/geometry.py). Add a path from the first experiment, test the drawing where a mathematical quantity ceases to exist and make sure Back returns to a useful place.
+
+## Run without the supplied book
+
+The [local sample](../../tools/build/learning/sample.ts) uses repository sources only. It shares the Control Panel, reader, atlas, mini-map, first ideas, investigations and Views. Its [small site](../../apps/omnia/study/sample/sample.ts) supplies an original subject index, example dates, local notes, search and routing. It has 14 regions, 16 subject outlines and four Physics investigations in addition to the 14 first ideas. The supplied book remains the place to test its 116 subjects and deep lesson maps.
+
+After `npm ci`, run these commands from the repository root. The first cooks the tracked cosmos and test world from scratch without fetching packs. It can take a while. Output is local to `film/panel`. A rebuild replaces that generated site.
+
+```sh
+node --max-old-space-size=10000 --max-semi-space-size=128 tools/build/learning/sample.ts --serve
+```
+
+Open the printed address. For changes inside the reader, add `--reader` to reuse the cooked site. For the standalone sample alone use `node tools/build/learning/sample.ts --book-only --serve`. This builds `film/reader` and needs no world. The [walkthrough](../../tools/ride/panel.ts) defaults to pinned Chrome. To use installed Chromium for interactions on Cloud, run the matching command in another shell.
+
+```sh
+OMNIA_CHROMIUM=/usr/bin/chromium node tools/ride/panel.ts film/panel --capture
+OMNIA_CHROMIUM=/usr/bin/chromium node tools/ride/panel.ts film/reader --book-only
+```
+
+The sample keeps progress in its own browser storage keys. Reuse the same origin and port. Notes, path, attempts and understanding survive reload. A trial lasts for the open reader. Back closes search or the location map first. An open menu pauses the lesson without dropping the idea from its link. A world visit changes the world fragment. Return restores the saved world. Back from Views restores the reading.
+
+## Follow motion into heat
+
+Select the Earth formation sheet and open Collision. Two carts stick. Compare their shared speed with the incoming speed. Follow the question into Kinetic energy. Change the heating share, double speed and choose Bicycle brakes. In Thermal transfer compare the brake energy from that trial with a pad and rim in contact. Return to check the same sliders and illustration. My path offers the three steps together. A visit, answering a check and marking a Page understood are separate actions.
+
+A cart collision illustrates how forward kinetic energy can change even as momentum is conserved. A heat fraction is an assumption. The isolated pad and rim predict a final temperature under stated assumptions. The comparison treats the pad as receiving the entire brake share first. No model here reconstructs an event on Earth. The Earth button visits the world at its own date. The dates on the fan describe examples. They do not date a discipline, a discovery or the truth of a statement.
+
+The direct links use `/omnia/?page=learn&idea=` followed by `collision`, `kinetic-energy`, `kinetic-energy--brakes` or `thermal-transfer`. The suffix selects a demonstration. Both kinetic energy links share one note, path step and map node.
+
+### Add a connected investigation
+
+1. In [domains.ts](../../apps/omnia/study/domains.ts) add a unique, lowercase ID to `investigations`. Use an existing subject ID in both editions. Its subject determines the region. Keep the same ID for future revisions. Add a question, search terms, source with section and URL, an explicit model limit, controls, a labelled figure and a check with feedback. Use the shared figure functions. Keep executable code out of data modules.
+2. Use `related` for onward Page IDs and `connects` for lines to nearby IDs on the same sheet. Neither makes a prerequisite. Add a return link from a neighbour. Give the new node an unused fixed position in [field.ts](../../apps/omnia/study/field.ts). The reader uses those coordinates again in the locator. Search, notes, attempts and path controls use the same Page ID.
+3. Optionally set `target` to an existing destination such as `earth`, or `view` to `light-time` or `sunlight`. Omit both for an abstract idea. Only a deliberate click requests a named action. The [host](../../apps/omnia/control-panel.ts) resolves it. A Page cannot supply a camera or a script. State what the drawing assumes and when it applies.
+4. Test the direct link, edge, mini-map, trial, budget or other invariant, keyboard and phone. Check the supplied edition separately whenever its archive is available.
+
+## Earlier catalogue continuity
+
+The owner reports a separate local-only branch `change/0037-knowledge-catalog` at `a42b33d3`. It is outside this checkout. Nothing here imports it.
+
+OKF 0.2 Markdown uses YAML `x-omnia-entry` and `x-omnia-contribution`. Preserve earlier files byte for byte. A correction appends a complete revision with the same ID and kind, a later recorded UTC time and a reason. Keep multiple parents, aliases, Page and world IDs. Claims cite a source ID, revision and locator with qualifiers, original units, terms and upstream inputs. Keep observed, reconstructed, estimated, illustrative and counterfactual evidence distinct. Keep alternatives separate. Markdown `omniaModule.path`, `kind`, `subjects` and `claims` use `id@revision` pins for references.
+
+A future crosswalk should connect the earlier collections and 17 fields to the 14 learning regions by stable ID. Keep a region such as `cities/nyc` or `epochs/earth-formation` distinct from a recurring phenomenon such as `phenomena/lightning`, an occurrence such as `events/sandy` (45 analysed fixes), or an abstract study such as `guides/beauty`. One honest example can explain a recurring class. Source records are leads. They do not count as authored lessons. No catalogue data or crosswalk is bundled here.
+
+### Sources
+
+The owner identified these references on the earlier local branch only. The references there are `top/knowledge/README.md`, `apps/omnia/knowledge/{types,modules}.ts` and `docs/handoff/{catalog,catalog-modules,reference-library}.md`.

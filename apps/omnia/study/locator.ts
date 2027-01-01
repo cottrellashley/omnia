@@ -131,7 +131,8 @@ window.omniaLocator = (position) => {
     for (const stop of around) {
       const p = points.get(stop.id);
       if (!p) continue;
-      const dot = interactive && stop.href !== location.hash ? link(stop.href, '') : el('span', '');
+      const dot =
+        interactive && stop !== here && stop.href !== location.hash ? link(stop.href, '') : el('span', '');
       dot.className = 'om-dot';
       if (stop === here) dot.classList.add('om-current');
       else if (visited.has(stop.id)) markVisit(dot);
@@ -160,7 +161,7 @@ window.omniaLocator = (position) => {
     const caption = el('span', 'om-caption');
     const stops = el('div', 'om-stops');
     for (const stop of around) {
-      const row = link(stop.href, stop.title);
+      const row = link(stop === here ? location.hash : stop.href, stop.title);
       row.dataset.stop = stop.id;
       if (stop === here) row.setAttribute('aria-current', 'page');
       else if (visited.has(stop.id)) markVisit(row);

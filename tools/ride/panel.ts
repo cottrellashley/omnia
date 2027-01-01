@@ -1,0 +1,242 @@
+// Local interaction checks. This never approves or compares engine photographs.
+import assert from 'node:assert/strict';
+import { join, resolve } from 'node:path';
+import { chromium, type Page } from 'playwright-core';
+import { FLAGS } from '../browser/browser.ts';
+import { pinnedChrome } from '../browser/chrome.ts';
+import { serveSite } from '../build/site.ts';
+
+const root = resolve(import.meta.dirname, '../..');
+const folder = resolve(process.argv[2] ?? 'film/panel');
+const server = await serveSite(root, folder);
+try {
+  const browser = await chromium.launch({
+    executablePath: process.env.OMNIA_CHROMIUM || (await pinnedChrome()),
+    args: process.argv.includes('--book-only') ? ['--disable-gpu'] : FLAGS,
+  });
+  try {
+    console.log('Browser', browser.version());
+    const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, reducedMotion: 'reduce' });
+    const faults: string[] = [];
+    page.setDefaultTimeout(60000);
+    page.on('pageerror', (e) => {
+      console.error(e.message);
+      faults.push(e.message);
+    });
+    page.on('console', (m) => {
+      if (m.type() === 'error') faults.push(m.text().slice(0, 240));
+    });
+    if (!process.argv.includes('--panel-only')) await book(page);
+    if (!process.argv.includes('--book-only')) await panel(page);
+    assert.deepEqual(faults, []);
+    console.log('Panel checks passed.');
+  } finally {
+    await browser.close();
+  }
+} finally {
+  await server.close();
+}
+
+async function shot(p: Page, name: string) {
+  if (process.argv.includes('--capture')) await p.screenshot({ path: join(root, 'film', `${name}.png`) });
+}
+async function book(p: Page) {
+  const open = async (id: string) => {
+    await p.goto(`${server.address}tile/#${id}`);
+    await p.locator('main > :is(article,section)').first().waitFor();
+  };
+  await open('map');
+  assert.equal(await p.locator('.ka-stage [data-field]').count(), 14);
+  const dial = p.locator('.ka-scroll input');
+  await dial.press('Home');
+  await p.locator('[data-era="9"][aria-pressed=true]').waitFor();
+  for (let i = 8; i >= 0; i--) {
+    await dial.press('ArrowRight');
+    await p.locator(`[data-era="${i}"][aria-pressed=true]`).waitFor();
+  }
+  const stage = p.locator('.ka-stage');
+  await stage.hover();
+  await p.mouse.wheel(0, -120);
+  await p.locator('[data-era="1"][aria-pressed=true]').waitFor();
+  const box = await stage.boundingBox();
+  assert.ok(box);
+  await p.mouse.move(box.x + 80, box.y + 160);
+  await p.mouse.down();
+  await p.mouse.move(box.x + 80, box.y + 48, { steps: 6 });
+  await p.mouse.up();
+  await p.locator('.ka-now[aria-pressed=true]').waitFor();
+  await p.locator('.ka-stage [data-field=physics]').press('Enter');
+  await p.locator('.kf-experiment[href="#collision"]').press('Enter');
+  await p.locator('[data-add=collision]').click();
+  const result = p.locator('.omd figcaption');
+  assert.match(await result.innerText(), /3.00 m\/s.*9.00 J/);
+  await p.getByLabel('Parked mass').press('End');
+  assert.match(await result.innerText(), /1.00 m\/s.*15.00 J/);
+  await p.locator('.omd-check button').first().click();
+  await p.locator('.lr-door[href="#kinetic-energy"]').click();
+  await p.locator('[data-add=kinetic-energy]').click();
+  const note = p.locator('#note-kinetic-energy');
+  await note.fill('Where did the energy go?');
+  const joules = async (key: string) =>
+    Number(await p.locator(`[data-ke-${key}]`).getAttribute('data-joules'));
+  const before = await joules('total');
+  assert.ok(before > 0);
+  await p.locator('[data-ke-double]').click();
+  assert.equal(await joules('total'), before * 4);
+  for (const [key, share] of [
+    ['End', 0.95],
+    ['Home', 0.05],
+    ['ArrowRight', 0.1],
+  ] as const) {
+    await p.locator('[name=heat]').press(key);
+    const heat = await joules('thermal');
+    assert.ok(Math.abs(heat / (before * 4) - share) < 1e-12);
+    assert.ok(Math.abs((heat + (await joules('other'))) / (before * 4) - 1) < 1e-12);
+  }
+  await p.locator('[name=time]').press('End');
+  await p.locator('.lr-door[href="#thermal-transfer"]').click();
+  await p.locator('[data-add=thermal-transfer]').click();
+  assert.match(await result.innerText(), /4000 J.*40.0 °C/);
+  await p.getByLabel('Rim capacity').press('End');
+  assert.match(await result.innerText(), /5000 J.*30.0 °C/);
+  await p.locator('.omd-check button').last().click();
+  await p.locator('[data-learn=understood]').click();
+  await p.locator('.lr-door[href="#kinetic-energy"]').click();
+  assert.equal(await joules('total'), before * 4);
+  assert.equal(await p.locator('[name=heat]').inputValue(), '10');
+  assert.equal(await p.locator('[name=time]').inputValue(), '1000');
+  await p.locator('[data-ke-entry=brakes]').click();
+  assert.equal(new URL(p.url()).hash, '#kinetic-energy--brakes');
+  assert.equal(await note.inputValue(), 'Where did the energy go?');
+  assert.equal(await joules('total'), 1000);
+  await p.locator('[data-ke-double]').click();
+  assert.equal(await joules('total'), 4000);
+  await p.keyboard.press('m');
+  await p.locator('.om-locate[open] .om-stops [aria-current]').click();
+  assert.equal(new URL(p.url()).hash, '#kinetic-energy--brakes');
+  assert.equal(await joules('total'), 4000);
+  await p.locator('[data-nav=my-path]').click();
+  for (const [id, state] of [
+    ['collision', 'Attempted'],
+    ['kinetic-energy', 'Visited'],
+    ['thermal-transfer', 'Understood'],
+  ] as const)
+    assert.ok(
+      (await p.locator(`[data-step="${id}"] small`).innerText()).toLowerCase().includes(state.toLowerCase()),
+    );
+  assert.equal(await p.locator('[data-step]').count(), 3);
+  await p.locator('#find-open').click();
+  await p.locator('#q').fill('thermal transfer');
+  await p.locator('#q').press('Enter');
+  await p.locator('[data-add=thermal-transfer]').waitFor();
+  assert.match(await result.innerText(), /3600.0 J.*26.0 °C/);
+  await p.keyboard.press('m');
+  await p.locator('.om-locate[open] .om-stops [data-stop=kinetic-energy]').click();
+  await note.waitFor();
+  assert.equal(await joules('total'), 4 * before);
+  await p.reload();
+  assert.equal(await note.inputValue(), 'Where did the energy go?');
+  await open('ideas');
+  const first = await p
+    .locator('.lr-entry a[href^="#first-"]')
+    .evaluateAll((list) => list.map((a) => a.getAttribute('href')?.slice(1)));
+  assert.equal(new Set(first).size, 14);
+  for (const id of first) {
+    assert.ok(id);
+    await open(id);
+    await p.locator('.omd figure svg').waitFor();
+    assert.ok(await p.locator('.omd-source a').getAttribute('href'));
+    assert.equal(await p.locator('.omd-check button').count(), 2);
+  }
+  for (const width of [320, 390, 560, 1280]) {
+    await p.setViewportSize({ width, height: 840 });
+    for (const id of [
+      'map',
+      'map--physics',
+      'collision',
+      'kinetic-energy',
+      'thermal-transfer',
+      'first-winding',
+      'my-path',
+    ]) {
+      await open(id);
+      await p.waitForFunction((id) => document.title.includes('Omnia') && location.hash === `#${id}`, id);
+      await p.evaluate(
+        () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+      );
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${id}`);
+    }
+  }
+  console.log(
+    'Ten sheets, keyboard, Physics, trial retention, budget, search, path, notes and widths passed.',
+  );
+}
+
+async function panel(p: Page) {
+  await p.goto(`${server.address}omnia/`);
+  console.log('Waiting for the world to settle.');
+  await p.waitForURL((u) => !!u.hash, { timeout: 240000 });
+  const world = new URL(p.url()).hash;
+  assert.ok(await p.isVisible('#home-open'));
+  console.log('First world address', world.slice(0, 70));
+  await shot(p, 'earth');
+  await p.click('#home-open');
+  const child = p.frameLocator('#learn iframe');
+  await child.locator('.ka-stage').waitFor();
+  await p.click('#enlarge');
+  await child.locator('[data-era="6"]').click();
+  await child.locator('.ka-aside a[href="#collision"]').click();
+  await child.locator('.lr-door[href="#kinetic-energy"]').click();
+  await child.locator('[data-ke-entry=brakes]').click();
+  await p.waitForURL((u) => u.searchParams.get('idea') === 'kinetic-energy--brakes');
+  assert.equal(new URL(p.url()).hash, world);
+
+  await p.reload();
+  await child.locator('.ke[data-entry=brakes]').waitFor();
+  await child.locator('.om-open:visible,.om-dock:visible').first().click();
+  await p.locator('#return-page[title="Back within Theory Space"]').click();
+  await child.locator('.om-locate[open]').waitFor({ state: 'hidden' });
+  await child.locator('[data-ke-double]').click();
+  await child.locator('.lr-door[href="#light-time"]').click();
+  await child.locator('[data-request=light-time]').click();
+  await p.waitForSelector('#lens-ink[data-lens=light-time]', { timeout: 180000 });
+  await p.click('#open-views');
+  await p.click('[data-show=sunlight]');
+  await p.waitForSelector('#lens-ink[data-lens=sunlight]');
+  await p.waitForURL((u) => u.hash !== world);
+  await shot(p, 'sunlight');
+  const when = await p.locator('#world-date').innerText();
+  await p.locator('#panel-time').press('ArrowLeft');
+  await p.waitForFunction((s) => document.querySelector('#world-date')?.textContent !== s, when);
+  await p.waitForURL((u) => u.hash !== world);
+  console.log('Sunlight followed the changed world date.');
+  await p.click('[data-show=light-time]');
+  await p.waitForSelector('#lens-ink[data-lens=light-time]', { timeout: 180000 });
+  assert.equal(await p.locator('[data-show][aria-pressed=true]').count(), 1);
+  const scale = await p.locator('#world-width').textContent();
+  await p.locator('#world-scale').press('ArrowLeft');
+  await p.waitForFunction((s) => document.querySelector('#world-width')?.textContent !== s, scale);
+  await p.click('#return-world');
+  await p.waitForURL((u) => u.hash === world);
+  await p.click('#return-page');
+  await child.locator('[data-request=light-time]').waitFor();
+  await p.click('#return-page');
+  await child.locator('.ke[data-entry=brakes]').waitFor();
+  assert.equal(await child.locator('[data-ke-total]').getAttribute('data-joules'), '4000');
+  await p.click('#open-learn');
+  await child.locator('.ka-stage').waitFor();
+  await shot(p, 'atlas');
+  await child.locator('.ka-stage [data-field=physics]').click();
+  await child.locator('.kf-experiment[href="#collision"]').click();
+  await child.locator('.omd').waitFor();
+  await shot(p, 'collision');
+  await p.setViewportSize({ width: 360, height: 780 });
+  await child.locator('.om-dock').click();
+  await child.locator('.om-locate[open]').waitFor();
+  await shot(p, 'mobile-map');
+  await p.keyboard.press('Escape');
+  await child.locator('.lr-door[href="#kinetic-energy"]').click();
+  await child.locator('.ke').waitFor();
+  await shot(p, 'mobile-lesson');
+  console.log('Pill, teaching time, direct lesson, locator, View switch, scale, Return and draft passed.');
+}

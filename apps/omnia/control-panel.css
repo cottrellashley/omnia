@@ -83,8 +83,17 @@
   background: #dfebe5;
   gap: 9px;
 }
-#world-visit strong {
-  margin-right: auto;
+.visit-name {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+#visit-scope {
+  display: block;
+  font-size: 0.9em;
+  color: #395858;
+}
+#world-visit button {
+  white-space: nowrap;
 }
 #study-views {
   display: grid;

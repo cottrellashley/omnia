@@ -834,10 +834,118 @@
     },
   ];
 
+  // Investigations can share a field with a first idea. Map edges are suggestions.
+  const investigations = [
+    {
+      id: 'collision',
+      field: 'Physics',
+      subject: 'mechanics',
+      title: 'Collision',
+      question: 'When two bodies stick together, where does their motion go?',
+      keywords: 'impact collision momentum sticking accretion formation earth inelastic',
+      related: ['kinetic-energy', 'thermal-transfer', 'first-light'],
+      idea: 'A moving cart hits a stationary cart and the two lock together. Momentum is shared between both carts, so the pair moves more slowly. Can the lost motion tell us how much energy became available for deformation, sound and warming?',
+      task: 'Keep the incoming cart at 1 kg. Add mass to the parked cart and compare the speeds.',
+      controls: [range('Incoming speed', 1, 10, 6, ' m/s'), range('Parked mass', 1, 5, 1, ' kg')],
+      plot([speed, mass]) {
+        const after = speed / (1 + mass);
+        const initial = speed ** 2 / 2;
+        const retained = initial / (1 + mass);
+        const cart = (x: number, y: number, m: number, c: string) =>
+          rect(x, y, 62, 32, c) +
+          label(x + 31, y + 22, `${m} kg`, paper) +
+          dot(x + 12, y + 36, 5) +
+          dot(x + 50, y + 36, 5);
+        const arrow = (x: number, y: number, v: number) =>
+          line(x, y, x + v * 12, y, blue, 3) + path(`M${x + v * 12 - 6} ${y - 5}l6 5-6 5`, blue, 3);
+        return [
+          label(6, 30, 'Before', ink, 'start') +
+            cart(90, 8, 1, blue) +
+            arrow(161, 24, speed) +
+            cart(340, 8, mass, gold) +
+            label(6, 98, 'After', ink, 'start') +
+            cart(90, 76, 1, blue) +
+            cart(152, 76, mass, gold) +
+            arrow(225, 92, after) +
+            rect(10, 137, 440, 18, gold) +
+            rect(10, 137, (440 * retained) / initial, 18, blue) +
+            label(10, 183, `Motion ${retained.toFixed(2)} J`, blue, 'start') +
+            label(450, 183, `Other ${(initial - retained).toFixed(2)} J`, gold, 'end'),
+          `Together at ${after.toFixed(2)} m/s. Of the original ${initial} J, ${(initial - retained).toFixed(2)} J leave forward motion.`,
+        ];
+      },
+      result:
+        'Divide the incoming momentum by the combined mass to get the final speed. This demonstration assumes no outside push and perfectly sticking carts. A planetary impact also involves gravity, spin and escaping debris. The carts cannot tell us the fraction that heated Earth.',
+      check: [
+        'Two identical carts stick. The second starts at rest. How much kinetic energy remains in forward motion?',
+        ['Half', 'All'],
+        0,
+        'The mass doubles and speed halves. Twice the mass times a quarter of the speed squared gives half the energy.',
+      ],
+      source: [
+        'OpenStax · University Physics I, §9.4, Types of Collisions',
+        'https://openstax.org/books/university-physics-volume-1/pages/9-4-types-of-collisions',
+      ],
+      target: 'earth',
+      connects: ['mechanics'],
+    },
+    {
+      id: 'thermal-transfer',
+      field: 'Physics',
+      subject: 'statmech',
+      title: 'Thermal transfer',
+      question: 'How much does a hot brake warm a cooler wheel?',
+      keywords: 'heat warming specific heat capacity brake rim conduction equilibrium temperature',
+      related: ['kinetic-energy', 'collision', 'first-atoms'],
+      idea: 'Friction raises the internal energy of a brake. Once the bicycle stops, energy can still flow from the hotter pad to the cooler rim. This transfer caused by a temperature difference is heat.',
+      task: 'Start the rim at 20 °C. Increase its heat capacity. Does the pad give up more energy or less?',
+      controls: [
+        range('Pad temperature', 20, 120, 80, ' °C', 5),
+        range('Rim capacity', 100, 500, 200, ' J/K', 50),
+      ],
+      plot([hot, capacity]) {
+        const end = 20 + ((hot - 20) * 100) / (capacity + 100);
+        const transfer = (hot - end) * 100;
+        const brake = window.brakeHeating;
+        const comparison =
+          brake === undefined
+            ? ''
+            : ` Your bicycle trial assigned ${brake.toFixed(1)} J to heating. If all of it stayed in this pad before contact, a pad starting at 20 °C would reach ${(20 + brake / 100).toFixed(1)} °C. With this rim they would settle at ${(20 + brake / (100 + capacity)).toFixed(1)} °C.`;
+        const bar = (y: number, name: string, t: number, c: string) =>
+          label(4, y + 18, name, ink, 'start') +
+          rect(105, y, 235, 22, wash) +
+          rect(105, y, (235 * t) / 120, 22, c) +
+          label(452, y + 18, `${t.toFixed(1)} °C`, c, 'end');
+        return [
+          bar(15, 'Pad', hot, gold) +
+            bar(61, 'Rim', 20, blue) +
+            line(4, 105, 450, 105, faint) +
+            bar(121, 'Together', end, ink) +
+            label(230, 184, `${transfer.toFixed(0)} J transferred`, ink),
+          `The pad gives up ${transfer.toFixed(0)} J. The rim gains the same amount. Both reach ${end.toFixed(1)} °C.${comparison}`,
+        ];
+      },
+      result:
+        'Each degree the pad cools releases 100 J in this example. Each degree the rim warms takes the capacity you chose. Balance those amounts to find the common temperature. These illustrative capacities stay constant. We ignore losses to air and predict the endpoint, not the cooling time.',
+      check: [
+        'The pad and rim reach the same temperature. What happens next in this isolated pair?',
+        ['The pad keeps heating the rim', 'Net heat transfer stops'],
+        1,
+        'With no temperature difference there is no net heat flow, even if the two heat capacities differ.',
+      ],
+      source: [
+        'OpenStax · University Physics II, §1.4, Heat Transfer, Specific Heat, and Calorimetry',
+        'https://openstax.org/books/university-physics-volume-2/pages/1-4-heat-transfer-specific-heat-and-calorimetry',
+      ],
+      connects: ['kinetic-energy', 'statmech'],
+    },
+  ] satisfies (Lesson & { target?: string; view?: string; connects: string[] })[];
+
+  const trials = new Map<string, Values>();
   // Only the hand-authored vocabulary above is used for figure markup.
   // Answers are kept local to each mount. They never affect what a reader may explore.
   function renderCore(host: HTMLElement, id: string) {
-    const lesson = lessons.find((item) => item.id === id);
+    const lesson = [...lessons, ...investigations].find((item) => item.id === id);
     if (!lesson) throw new RangeError('Unknown core lesson');
     const values: Values = [0, 0, 0];
     const [question, answers, correct, explanation] = lesson.check;
@@ -886,18 +994,20 @@
     for (const [index, control] of lesson.controls.entries()) {
       const row = document.createElement('div');
       row.className = 'omd-row';
-      values[index] = control.start;
+      const initial = trials.get(id)?.[index] ?? control.start;
+      values[index] = initial;
       function change(n: number) {
         values[index] = n;
+        trials.set(id, values);
         redraw();
       }
       if ('options' in control) {
         row.innerHTML = `<span>${control.name}</span><div class="omd-options" role="group" aria-label="${control.name}"></div>`;
-        buttons(element(row, '.omd-options'), control.options, control.start, change);
+        buttons(element(row, '.omd-options'), control.options, initial, change);
       } else {
         row.innerHTML = `<label><span>${control.name}</span>
-          <input type="range" min="${control.min}" max="${control.max}" value="${control.start}" step="${control.step}" aria-label="${control.name}">
-          <span class="omd-number">${control.start}${control.unit}</span></label>`;
+          <input type="range" min="${control.min}" max="${control.max}" value="${initial}" step="${control.step}" aria-label="${control.name}">
+          <span class="omd-number">${initial}${control.unit}</span></label>`;
         const slider = element<HTMLInputElement>(row, 'input');
         slider.addEventListener('input', () => {
           element(row, '.omd-number').textContent = slider.value + control.unit;
@@ -924,5 +1034,5 @@
     keywords,
     related,
   }));
-  Object.assign(window, { omniaCore, renderCore });
+  Object.assign(window, { omniaCore, renderCore, omniaInvestigations: investigations });
 })();

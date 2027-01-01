@@ -52,7 +52,9 @@ declare global {
 
     'start-physics': [364, 67],
     mechanics: [147, 183],
+    collision: [262, 235],
     'kinetic-energy': [147, 280],
+    'thermal-transfer': [752, 403],
     'light-time': [392, 298],
     waves: [371, 187],
     em: [607, 77],

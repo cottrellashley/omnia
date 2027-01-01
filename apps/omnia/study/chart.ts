@@ -123,23 +123,23 @@ window.omniaChart = (model) => {
     const resume = entry.back && location;
     return `<div class="ka-eyebrow">${areas.length} fields · ${model.subjectCount} subjects</div>
    <h1>Map of knowledge</h1>
-   <p>Choose a field, or scroll up on the map to travel into the past.</p>
+   <p>Choose a field, or scroll up on the map to see earlier examples. The world date stays separate.</p>
    <div class="ka-resume">
    ${
      resume
        ? `<div class="ka-eyebrow">Continue · ${esc(entry.name)}</div>
      <h2>${link(entry.id)} →</h2>
      <p>${esc(entry.question)}</p>${link(`map--${here}`, `Map of ${resume.name}`)}`
-       : `<a class="ka-impact" href="#kinetic-energy" aria-label="Experiment with a collision">${window.impactPreview()}</a>
-    <div class="ka-eyebrow">Physics · Kinetic energy</div>
-    <h2>${link('kinetic-energy', 'Why do impacts get hot?')} →</h2>`
+       : `<a class="ka-impact" href="#collision" aria-label="Experiment with a collision">${window.impactPreview()}</a>
+    <div class="ka-eyebrow">Physics · Collision</div>
+    <h2>${link('collision', 'Where does motion go?')} →</h2>`
    }
    <div class="ka-jumps">${link('kinetic-energy--brakes', 'Why do bicycle brakes get hot?')} ${visit('earth', 'Explore Earth')}</div></div>
    ${shelf}`;
   }
   function destinations(key: string) {
     if (key === 'physics')
-      return `${link('kinetic-energy', 'Kinetic energy')} ${link('light-time', 'Light travel time')} ${visit('solar', 'Explore the Solar System')}`;
+      return `${visit('solar', 'Explore the Solar System')} ${link('plates--mechanics', 'Go deeper into mechanics')} ${link('collision', 'Try a collision')} ${link('kinetic-energy', 'Kinetic energy')} ${link('thermal-transfer', 'Thermal transfer')} ${link('light-time', 'Light travel time')}`;
     if (key === 'earth')
       return `${visit('earth', 'Explore Earth')} ${visit('sunlight', 'Show latitude & sunlight')}`;
     if (key === 'life' || key === 'history' || key === 'society') return visit('earth', 'Explore Earth');
@@ -213,7 +213,10 @@ window.omniaChart = (model) => {
     else {
       const q =
         sheet.id === 'earth'
-          ? { id: 'kinetic-energy', question: 'Why does an impact produce heat?' }
+          ? {
+              id: 'collision',
+              question: 'What happens to motion in an impact? Try a demonstration with two carts.',
+            }
           : question(ageLesson[sheet.id] ?? 'physics');
       leaf.innerHTML = `<div class="ka-eyebrow">${esc(sheet.when)}</div><h1>${esc(label)}</h1>
     ${era >= 3 ? '' : window.omniaEra(sheet.id)}<p>${esc(captions[sheet.id] ?? sheet.say)}</p>
@@ -240,7 +243,7 @@ window.omniaChart = (model) => {
         reveal.onfinish = () => veil.remove();
       }
     }
-    play.innerHTML = playing ? 'Ⅱ  Pause' : era ? '▶  Play to today' : '▶  Play from the Big Bang';
+    play.innerHTML = playing ? 'Ⅱ  Pause' : era ? '▶︎  Play to today' : '▶︎  Play from the Big Bang';
   }
   function schedule() {
     window.clearTimeout(timer);
