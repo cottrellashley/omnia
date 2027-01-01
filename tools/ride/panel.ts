@@ -1,7 +1,7 @@
 // Local interaction checks. This never approves or compares engine photographs.
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
-import { chromium, type Page } from 'playwright-core';
+import { type Browser, chromium, type Page } from 'playwright-core';
 import { FLAGS } from '../browser/browser.ts';
 import { pinnedChrome } from '../browser/chrome.ts';
 import { serveSite } from '../build/site.ts';
@@ -31,7 +31,10 @@ try {
     });
     if (process.argv.includes('--panel-only') && process.argv.includes('--book-only'))
       throw new Error('Choose either the panel or the book, or omit both flags to run both checks.');
-    if (!process.argv.includes('--panel-only')) await book(page);
+    if (!process.argv.includes('--panel-only')) {
+      await book(page);
+      await touch(browser);
+    }
     if (!process.argv.includes('--book-only')) await panel(page);
     assert.deepEqual(faults, []);
     console.log('Panel checks passed.');
@@ -179,6 +182,54 @@ async function book(p: Page) {
   console.log(
     'Ten sheets, keyboard, Physics, trial retention, budget, search, path, notes and widths passed.',
   );
+}
+
+// Real touch input lets Chromium decide whether the fan or the document takes a swipe.
+async function touch(browser: Browser) {
+  const p = await browser.newPage({
+    viewport: { width: 320, height: 560 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+  });
+  try {
+    await p.goto(`${server.address}tile/`);
+    const input = await p.context().newCDPSession(p);
+    const stage = p.locator('.ka-stage');
+    await stage.waitFor();
+    async function swipe(distance: number) {
+      const box = await stage.boundingBox();
+      assert.ok(box);
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (let step = 1; step <= 8; step++)
+        await input.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x, y: y + (distance * step) / 8 }],
+        });
+      await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+    await swipe(110);
+    await p.locator('[data-era="1"][aria-pressed=true]').waitFor({ state: 'attached' });
+    await swipe(-110);
+    await p.locator('.ka-now[aria-pressed=true]').waitFor();
+    await swipe(-85);
+    await p.waitForFunction(() => scrollY > 0);
+    await p.locator('.ka-dates').tap();
+    await p.locator('[data-era="5"]').tap();
+    await p.locator('[data-era="5"][aria-pressed=true]').waitFor();
+    await p.locator('.ka-dates').tap();
+    await p.locator('.ka-scroll input').press('Home');
+    await p.locator('.ka-frame[data-edge=first]').waitFor();
+    await p.evaluate(() => scrollTo(0, 90));
+    await swipe(80);
+    await p.waitForFunction(() => scrollY < 90);
+    await p.locator('.ka-frame[data-edge=first]').waitFor();
+    console.log('Touch turned the map and released scrolling at both ends.');
+  } finally {
+    await p.close();
+  }
 }
 
 async function panel(p: Page) {
