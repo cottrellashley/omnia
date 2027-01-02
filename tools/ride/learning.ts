@@ -13,7 +13,7 @@ if (!folder || !existsSync(join(folder, 'tile/index.html')))
 
 async function atlas(page: Page) {
   const chart = page.locator('.ka-stage');
-  const fields = chart.locator('.ka-land');
+  const fields = chart.locator('.ka-land:visible');
   await fields.first().waitFor();
   const all = await fields.evaluateAll((items) => items.map((el) => el.getAttribute('data-field')));
   assert.equal(new Set(all).size, 14);
@@ -230,14 +230,14 @@ async function followPath(page: Page) {
   await page.locator('[data-learn=theme-1]').click();
   const compass = page.locator('.lr-compass');
   await compass.locator('summary').click();
-  const journey = compass.locator('.ka-journey');
+  const journey = compass.locator('.ka-journey').first();
   const before = await journey.getAttribute('d');
   assert.ok(before);
   await page.locator('[data-step=first-perspective] [data-learn=up]').click();
   await journey.waitFor();
   assert.notEqual(await journey.getAttribute('d'), before);
   await page.locator('[data-nav=map]').click();
-  await page.locator('.ka-stage .ka-journey').waitFor();
+  await page.locator('.ka-stage .ka-journey').first().waitFor();
   await page.locator('.ka-land[data-field=mathematics]').click();
   await page.locator('.kf-node[href="#plates--algebra"]').click();
   await page.locator('.om-dock').waitFor();

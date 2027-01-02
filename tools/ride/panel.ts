@@ -48,64 +48,79 @@ try {
 async function shot(p: Page, name: string) {
   if (process.argv.includes('--capture')) await p.screenshot({ path: join(root, 'film', `${name}.png`) });
 }
-// Stop mid-gesture. The paper, its title and the age must move together.
+// Dates change membership in one drawing, including during a drag.
 async function sheets(p: Page) {
   await p.emulateMedia({ reducedMotion: 'no-preference' });
   const stage = p.locator('.ka-stage');
   const dial = p.locator('.ka-scroll input');
-  const lip = (index: number) => p.locator(`[data-sheet="${index}"]`);
+  const world = await stage.locator('.ka-world').elementHandle();
+  const physics = await stage.locator('[data-field="physics"]').elementHandle();
   const box = await stage.boundingBox();
-  const start = await lip(1).boundingBox();
-  const rail = await dial.boundingBox();
-  assert.ok(box && start && rail && start.width < box.width);
+  const place = await physics.boundingBox();
+  assert.ok(box && place);
+  const check = async (era: number) => {
+    await p.locator(`[data-era="${era}"][aria-pressed=true]`).waitFor();
+    assert.deepEqual(await world.boundingBox(), box);
+    assert.deepEqual(await physics.boundingBox(), place);
+    assert.equal(await stage.locator('.ka-world').count(), 1);
+    assert.equal(await stage.locator('.ka-example:visible').count(), 10 - era);
+    assert.equal(
+      await stage.evaluate((el, date) => {
+        const layers = Array.from(el.querySelectorAll<SVGElement>('[data-since]'));
+        return (
+          layers.every((node) => node.getClientRects().length > 0 === Number(node.dataset.since) >= date) &&
+          el.getAnimations({ subtree: true }).length === 0
+        );
+      }, era),
+      true,
+    );
+    return stage
+      .locator('.ka-land:visible')
+      .evaluateAll((items) => items.map((i) => i.getAttribute('data-field')));
+  };
   const x = box.x + 44,
     y = box.y + 50;
   await p.mouse.move(x, y);
   await p.mouse.down();
-  await p.mouse.move(x, y + 56, { steps: 4 });
-  const middle = await lip(1).boundingBox();
-  const front = await lip(0).boundingBox();
-  const art = await stage.locator('.ka-front').boundingBox();
-  assert.ok(middle && front && art && start.width < middle.width && middle.width < box.width);
-  assert.ok(Math.abs(front.y + front.height - art.y) < 1);
-  assert.deepEqual(await dial.boundingBox(), rail);
-  await shot(p, 'turn');
+  await p.mouse.move(x, y + 64, { steps: 4 });
+  await check(1);
   await p.mouse.move(x, y, { steps: 4 });
   await p.mouse.up();
-  assert.deepEqual(await lip(1).boundingBox(), start);
-  await lip(1).click();
-  await p.locator('[data-era="1"][aria-pressed=true]').waitFor();
-  await p.locator('.ka-turning').waitFor({ state: 'detached' });
-  const opened = await lip(1).boundingBox();
-  assert.ok(
-    opened && Math.abs(opened.width - box.width) < 1 && Math.abs(opened.y + opened.height - box.y) < 1,
-  );
-  assert.deepEqual(await dial.boundingBox(), rail);
+  await check(0);
+  await p.locator('[data-sheet="1"]').click();
+  await check(1);
   await p.locator('.ka-now').click();
-  await p.locator('.ka-now[aria-pressed=true]').waitFor();
-  await p.locator('.ka-turning').waitFor({ state: 'detached' });
+  await check(0);
   await p.locator('.ka-zoom').click();
-  await p.locator('.ka-enlarged').waitFor();
+  const enlarged = await world.boundingBox();
+  assert.ok(enlarged && enlarged.width > box.width);
   await dial.press('ArrowLeft');
-  await p.locator('[data-era="1"][aria-pressed=true]').waitFor();
-  await p.locator('.ka-turning,.ka-enlarged').waitFor({ state: 'detached' });
-  await p.emulateMedia({ reducedMotion: 'reduce' });
-  // Keep the pointer over the back pages even as the pile empties.
-  const tail = await lip(9).boundingBox();
-  assert.ok(tail);
-  await p.mouse.move(box.x + box.width / 2, tail.y + 2);
+  assert.deepEqual(await world.boundingBox(), enlarged);
+  await p.locator('.ka-zoom').click();
+  await check(1);
+  await p.mouse.move(x, y);
+  let previous = await check(1);
   for (let i = 2; i <= 9; i++) {
     await p.mouse.wheel(0, -120);
-    await p.locator(`[data-era="${i}"][aria-pressed=true]`).waitFor();
+    const fields = await check(i);
+    assert.ok(fields.every((field) => previous.includes(field)));
+    previous = fields;
   }
-  assert.equal(await p.locator('.ka-lip:not([inert])').count(), 1);
-  await p.locator('.ka-now').click();
+  assert.deepEqual(previous, ['physics']);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  for (let i = 8; i >= 0; i--) {
+    await p.mouse.wheel(0, 120);
+    const fields = await check(i);
+    assert.ok(previous.every((field) => fields.includes(field)));
+    previous = fields;
+  }
+  assert.equal(previous.length, 14);
   await p.locator('.ka-play').click();
   await p.locator('.ka-play[aria-label="Pause"]').waitFor();
   await dial.press('ArrowRight');
   await p.locator('.ka-play[aria-label="Play to today"]').waitFor();
   await dial.press('End');
-  console.log('Half turn, reversal, open tab, stationary wheel and playback interruption passed.');
+  console.log('Fixed landmarks, cumulative dates, drag reversal, zoom and playback interruption passed.');
 }
 
 async function book(p: Page) {
@@ -135,6 +150,11 @@ async function book(p: Page) {
   await p.mouse.up();
   await p.locator('.ka-now[aria-pressed=true]').waitFor();
   await p.locator('.ka-stage [data-field=physics]').press('Enter');
+  await p.locator('.kf-experiment[href="#collision"]').waitFor();
+  await p.locator('[data-sheet="1"]').click();
+  await p.locator('.ka-stage [data-field=physics]').press('Enter');
+  await p.locator('.kf-experiment[href="#collision"]').waitFor();
+  assert.ok(await dial.evaluate((el) => document.activeElement === el));
   await p.locator('.kf-experiment[href="#collision"]').press('Enter');
   await p.locator('[data-add=collision]').click();
   const result = p.locator('.omd figcaption');

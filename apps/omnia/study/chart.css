@@ -13,7 +13,7 @@
 }
 .ka-frame {
   --step: clamp(31px, 4.2vh, 44px);
-  --fan: calc(2.76 * var(--step) + 20px);
+  --fan: calc(3 * var(--step) + 20px);
   --binding: calc(var(--step) + 10px);
   --patina: color-mix(in srgb, var(--ink) 80%, #25857e);
   position: relative;
@@ -97,16 +97,10 @@
 .ka-time .ka-lip {
   position: absolute;
   box-sizing: border-box;
-  inset-inline: calc(var(--inset) * var(--spread));
-  top: calc(
-    var(--fan) -
-    var(--step) *
-    var(--rise) -
-    3px *
-    var(--edges) +
-    var(--passed) *
-    (100% - var(--fan))
-  );
+  --size: calc(1 - 0.065 * var(--depth));
+  --shade: calc(3% * var(--depth));
+  inset-inline: calc((var(--depth) * 5% + var(--edges) * 1.5%) * var(--spread));
+  top: calc(var(--fan) - var(--step) * var(--depth) - 3px * var(--edges));
   height: var(--binding);
   display: flex;
   align-items: center;
@@ -125,8 +119,8 @@
   pointer-events: none;
   box-shadow: none;
 }
-.ka-lip > * {
-  opacity: var(--label);
+.ka-lip[inert] > * {
+  visibility: hidden;
 }
 .ka-lip > svg,
 .ka-index-dates svg {
@@ -227,7 +221,7 @@
 }
 .ka-enlarged {
   overflow: auto;
-  max-height: 68dvh;
+  max-height: min(61cqw, 68dvh);
 }
 .ka-world {
   display: block;
@@ -269,13 +263,6 @@
 }
 .ka-world:not(:has(.ka-land:is(:hover, :focus-visible))) .ka-origin {
   opacity: 0.83;
-  --tracing: running;
-}
-.ka-approach {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
 }
 .ka-pocket {
   display: none;
@@ -456,18 +443,6 @@
 .ka-links-out .ka-eyebrow {
   margin-bottom: 0.8em;
 }
-.ka-event {
-  position: absolute;
-  pointer-events: none;
-  inset: 0 0 47%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(ellipse closest-side, #fcf9ee 35%, #faf8eee8 66%, transparent 135%);
-}
-.ka-event .omnia-era {
-  position: absolute;
-  width: 52%;
-}
 .ka-steer {
   display: flex;
   justify-content: space-between;
@@ -499,53 +474,6 @@
 }
 .ka-guide::backdrop {
   background: #101b2c66;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ka-symbol,
-  .ka-links {
-    transition:
-      transform 0.25s,
-      opacity 0.25s;
-  }
-  .ka-land:is(:hover, :focus-visible) .ka-symbol {
-    transform: translateY(-5px) scale(1.15);
-  }
-  .ka-thread,
-  .ka-journey {
-    animation: ka-travel 4.5s linear infinite;
-    animation-play-state: var(--tracing, paused);
-  }
-  .ka-journey {
-    animation-duration: 3.2s;
-    animation-play-state: running;
-  }
-  .ka-field,
-  .ka-event,
-  .ka-aside .omnia-era {
-    animation: ka-unfold 0.5s ease-out;
-  }
-  .ka-land .ka-flag {
-    animation: ka-flag 3.1s ease-in-out infinite;
-  }
-}
-section.ka-sheet.ka-paused * {
-  animation-play-state: paused;
-}
-@keyframes ka-travel {
-  to {
-    stroke-dashoffset: -156;
-  }
-}
-@keyframes ka-unfold {
-  from {
-    opacity: 0.35;
-    transform: translateY(5px);
-  }
-}
-@keyframes ka-flag {
-  50% {
-    transform: translateY(-5px);
-  }
 }
 @media (max-width: 980px) {
   .ka-sheet {
@@ -677,4 +605,24 @@ section.ka-sheet.ka-paused * {
 /* A test world can still show distances without pretending to contain Earth. */
 [data-no-cosmos] :is([data-visit-note], button[data-request]:not([data-request="light-time"])) {
   display: none;
+}
+
+.ka-time .ka-lip[hidden],
+.ka-stage [hidden] {
+  display: none;
+}
+.ka-example {
+  stroke: #355465;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: #fffdf2;
+  cursor: help;
+}
+.ka-example path:first-of-type {
+  stroke: #fffdf2;
+  stroke-width: 4;
+}
+.ka-aside .omnia-era * {
+  animation: none;
 }

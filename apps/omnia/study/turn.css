@@ -58,7 +58,6 @@
 .ka-frame[data-edge="first"] :is(.ka-stage:not(.ka-enlarged), .ka-lip, .ka-time) {
   touch-action: pan-up pinch-zoom;
 }
-.ka-frame[data-edge]:has(.ka-enlarged) .ka-lip,
 .ka-detail .ka-frame .ka-stage:not(.ka-enlarged) {
   touch-action: auto;
 }
@@ -68,33 +67,4 @@
 .ka-grip,
 .ka-grip * {
   cursor: grabbing;
-}
-.ka-neighbour {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: var(--paper);
-}
-.ka-turning {
-  isolation: isolate;
-  overflow: visible;
-  clip-path: inset(calc(-1 * var(--step)) 0 0);
-}
-.ka-turning > * {
-  pointer-events: none;
-  will-change: transform;
-}
-.ka-turning .omnia-era * {
-  animation-play-state: paused;
-}
-.ka-turning > .ka-front,
-.ka-turning:has(.ka-neighbour:not(.ka-front)) > :first-child {
-  box-shadow:
-    0 -1px var(--rule-2),
-    0 -5px 14px #13212c38;
-}
-.ka-unfolded .ka-event,
-.ka-neighbour .ka-event,
-.ka-turning .ka-field {
-  animation: none;
 }

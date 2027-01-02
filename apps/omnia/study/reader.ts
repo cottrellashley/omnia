@@ -531,12 +531,11 @@ const makeOmniaReader = function createReader({
     const item = lessons.get(id);
     return item ? ('key' in item ? item.key : item.plate.subject.in) : '';
   };
-  function worldPicture(here: string, mini = true, era = 0) {
+  function worldPicture(here: string, mini = true) {
     return window.omniaAtlas({
       fields: areas,
       here,
       mini,
-      era,
       visited: [...visited].map(fieldFor),
       stops: path.map(fieldFor),
     });

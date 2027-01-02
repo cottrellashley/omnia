@@ -16,7 +16,7 @@ interface ChartModel {
   subjectCount: number;
   modules(key: string): { id: string; name: string; count: number }[];
   question(key: string): { id: string; title: string; question: string };
-  picture(key: string, mini: boolean, era?: number): string;
+  picture(key: string, mini: boolean): string;
   detail(key: string): string;
   count(key: string): number;
   link(to: string, title?: string): string;
@@ -61,6 +61,7 @@ window.omniaChart = (model) => {
     pairs.map(([x, v]) => `<i style="${side}:${x}%">${v}</i>`).join('');
   // The pictograms stay with their sheets, including in the direct date index.
   const marks: Record<string, string> = {
+    today: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 6v6l5 3',
     cities: 'M2 20h20M4 20V9l5-4v15m0-9h6V7l3-4 3 4v13M6 12v2m11-4h2m-2 4h2',
     people: 'M9 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M4 20c0-10 16-10 16 0z',
     dinosaurs: 'M10 20Q9 15 4 12Q0 7 5 9l5 3Q7 2 11 2t2 10q8-9 7-3l-5 7-1 5z',
@@ -69,7 +70,7 @@ window.omniaChart = (model) => {
     earth: 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M6 5l5 4-2 3 5 2-3 7M17 4l-2 5 6 2',
     stars: 'M9 4Q9 13 1 13q8 0 8 9 0-9 8-9-8 0-8-9ZM18 2v8m-4-4h8',
     atoms: 'M4 4C-3 11 13 26 20 20S11-3 4 4ZM20 4C13-3-3 13 4 20S27 11 20 4ZM11 12h2',
-    bang: 'M12 1v6m0 10v6M1 12h6m10 0h6M4 4l5 5m6 6 5 5M4 20l5-5m6-6 5-5',
+    bang: 'M12 1l2 7 6-4-4 6 7 2-7 2 4 6-6-4-2 7-2-7-6 4 4-6-7-2 7-2-4-6 6 4Z',
   };
   const icon = (d: string) =>
     `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`;
@@ -119,7 +120,7 @@ window.omniaChart = (model) => {
    <p>The red pin marks your last lesson. A teal ring marks a field you’ve visited. Dashes show connections from the suggested first idea until you choose a path. Add lessons to My path to trace your own route. A number marks the first step you chose in each field.</p>
    <p>Read from small to large across the page, and from matter up to culture. Each landmark gives a field a familiar place. A field can span many scales. Abstract ideas in the upper left have no physical size.</p>
    <p>Scroll up over the map for earlier dates and down for later ones. You can also drag the map, choose a date or focus the time slider and use the arrow keys.</p>
-   <p>Time shows selected examples from the history of the universe. Dates are approximate. A field appears when its example enters the story. Spacing and land area are illustrative.</p>
+   <p>Time shows selected examples from the history of the universe. Dates are approximate. Small drawings mark examples that have entered the story. A field appears with its earliest example. Spacing and land area are illustrative.</p>
    <p>${link('ideas', 'All first ideas')} · ${link('plates', 'Subject index')}</p>
   </dialog>`;
   main.append(section);
@@ -147,7 +148,7 @@ window.omniaChart = (model) => {
     const resume = entry.back && location;
     return `<div class="ka-eyebrow">${areas.length} fields · ${model.subjectCount} subjects</div>
    <h1>Map of knowledge</h1>
-   <p>Choose a field or scroll up to open an earlier sheet. The world date stays separate.</p>
+   <p>Choose a field or scroll up to see earlier examples. The world date stays separate.</p>
    <div class="ka-resume">
    ${
      resume
@@ -206,12 +207,38 @@ window.omniaChart = (model) => {
     people: 'Tools and fossils help us reconstruct the lives of early members of our species.',
     cities: 'Large settlements grow. How do thousands of people share resources and make decisions together?',
   };
-  function page(index: number) {
-    if (!index && current) return `<div class="ka-field">${model.detail(current.key)}</div>`;
-    const sheet = sheets[index];
-    const event = index >= 3 && sheet ? `<div class="ka-event">${window.omniaEra(sheet.id)}</div>` : '';
-    return `<div class="ka-paper">${picture(here, false, index)}${event}</div>`;
+  // A date adds an example even if its field is already present. These
+  // positions are part of the illustration, independent of the date order.
+  const sites: Record<string, [number, number]> = {
+    today: [936, 215],
+    cities: [861, 268],
+    people: [601, 156],
+    dinosaurs: [644, 385],
+    animals: [610, 448],
+    cells: [306, 410],
+    earth: [817, 506],
+    stars: [910, 530],
+    atoms: [161, 510],
+    bang: [545, 568],
+  };
+  const paper = document.createElement('div');
+  paper.className = 'ka-paper';
+  paper.innerHTML = picture(here, false);
+  const globe = paper.querySelector('svg');
+  for (const [i, sheet] of sheets.entries()) {
+    const site = sites[sheet.id];
+    const mark = marks[sheet.id];
+    if (!site || !mark) continue;
+    const [x, y] = site;
+    globe?.insertAdjacentHTML(
+      'beforeend',
+      `<g class="ka-example" data-since="${i}" transform="translate(${x - 22} ${y - 22}) scale(1.83)"><title>${esc(sheet.what)} · ${esc(sheet.when)}</title><path d="${mark}"/><path d="${mark}"/></g>`,
+    );
   }
+  const layers = paper.querySelectorAll<SVGElement>('[data-since]');
+  stage.append(paper);
+  if (current)
+    stage.insertAdjacentHTML('beforeend', `<div class="ka-field">${model.detail(current.key)}</div>`);
   function fitMap() {
     stage.classList.remove('ka-enlarged');
     zoom.setAttribute('aria-pressed', 'false');
@@ -219,7 +246,7 @@ window.omniaChart = (model) => {
     stage.scrollLeft = 0;
     stage.scrollTop = 0;
   }
-  function draw(entering = false) {
+  function draw() {
     const sheet = sheets[era];
     if (!sheet) return;
     const trigger = document.activeElement;
@@ -227,6 +254,16 @@ window.omniaChart = (model) => {
     const focus = era ? undefined : current;
     const label = sheet.what[0]?.toUpperCase() + sheet.what.slice(1);
     const past = era > 0;
+    // Keep keyboard focus in the figure if this date closes the local map,
+    // its return link, or the example the reader was pointing at.
+    if (
+      trigger &&
+      !step &&
+      (leaf.contains(trigger) ||
+        caption.contains(trigger) ||
+        (focus ? paper.contains(trigger) : trigger.closest('.ka-field')))
+    )
+      part('.ka-scroll input').focus({ preventScroll: true });
     section.classList.toggle('ka-detail', !!focus);
     section.classList.toggle('ka-past', past);
     caption.innerHTML = focus
@@ -236,9 +273,16 @@ window.omniaChart = (model) => {
       b.setAttribute('aria-pressed', String(Number(b.dataset.era) === era));
     for (const b of section.querySelectorAll<HTMLElement>('.ka-index-dates [data-jump]'))
       b.setAttribute('aria-current', String(Number(b.dataset.jump) === era));
-    fitMap();
-    zoom.hidden = !!focus || past;
-    stage.innerHTML = page(era);
+    if (focus) fitMap();
+    zoom.hidden = !!focus;
+    paper.hidden = !!focus;
+    if (current) part('.ka-field').hidden = !focus;
+    for (const layer of layers) {
+      const hidden = Number(layer.dataset.since) < era;
+      if (hidden && layer.contains(document.activeElement))
+        part('.ka-scroll input').focus({ preventScroll: true });
+      layer.toggleAttribute('hidden', hidden);
+    }
     if (focus) leaf.innerHTML = closeUp(focus);
     else if (!past) leaf.innerHTML = cover();
     else {
@@ -250,28 +294,9 @@ window.omniaChart = (model) => {
             }
           : question(ageLesson[sheet.id] ?? 'physics');
       leaf.innerHTML = `<div class="ka-eyebrow">${esc(sheet.when)} ago</div><h1>${esc(label)}</h1>
-    ${era >= 3 ? '' : window.omniaEra(sheet.id)}<p>${esc(captions[sheet.id] ?? sheet.say)}</p>
+    ${window.omniaEra(sheet.id)}<p>${esc(captions[sheet.id] ?? sheet.say)}</p>
     <div class="ka-resume"><div class="ka-eyebrow">Explore a question</div><h2>${link(q.id)}</h2><p>${esc(q.question)}</p></div>
     <div class="ka-steer"><button data-turn="1" ${era >= rows ? 'disabled' : ''}>← Earlier</button><button data-turn="-1">Later →</button></div>`;
-    }
-    if (entering && focus && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
-      const at = window.omniaPlaces[focus.key];
-      if (at && stage.offsetWidth >= 560) {
-        const veil = document.createElement('div');
-        veil.className = 'ka-approach';
-        veil.inert = true;
-        veil.innerHTML = picture(focus.key, true);
-        stage.append(veil);
-        const center = `${at.x / 10}% ${at.y / 6.1}%`;
-        const reveal = veil.animate(
-          [
-            { opacity: 1, transform: 'scale(1)', transformOrigin: center },
-            { opacity: 0, transform: 'scale(3.5)', transformOrigin: center },
-          ],
-          { duration: 540, easing: 'ease-out' },
-        );
-        reveal.onfinish = () => veil.remove();
-      }
     }
     if (step)
       (leaf.querySelector<HTMLButtonElement>(`[data-turn="${step}"]:enabled`) ?? play).focus({
@@ -293,7 +318,6 @@ window.omniaChart = (model) => {
   function schedule() {
     window.clearTimeout(timer);
     const hidden = document.hidden || !!window.omniaPaused;
-    section.classList.toggle('ka-paused', hidden);
     if (playing && !hidden) timer = window.setTimeout(() => sheetsControl.open(era - 1, true), 3300);
   }
   function turn(next: number, run = false) {
@@ -328,7 +352,7 @@ window.omniaChart = (model) => {
         !e.ctrlKey
       ) {
         e.preventDefault();
-        turn(0);
+        sheetsControl.open(0);
       }
       return;
     }
@@ -338,7 +362,7 @@ window.omniaChart = (model) => {
     }
     if (control.dataset.jump !== undefined) {
       control.closest('dialog')?.close();
-      turn(Number(control.dataset.jump));
+      sheetsControl.open(Number(control.dataset.jump));
     }
     if (control.dataset.era !== undefined) {
       const choice = Number(control.dataset.era);
@@ -348,7 +372,14 @@ window.omniaChart = (model) => {
     if (control.dataset.turn) sheetsControl.open(era + Number(control.dataset.turn));
     if (control === play) {
       if (playing) pause();
-      else turn(era || rows, true);
+      else {
+        playing = true;
+        if (!era) sheetsControl.open(rows, true);
+        else {
+          player();
+          schedule();
+        }
+      }
     }
     if (control === zoom) {
       if (stage.classList.contains('ka-enlarged')) fitMap();
@@ -365,18 +396,16 @@ window.omniaChart = (model) => {
     }
   });
   const backToMap = () => {
-    if (!current && era) turn(0);
+    if (!current && era) sheetsControl.open(0);
   };
   const home = document.querySelector('[data-nav="map"]');
   home?.addEventListener('click', backToMap);
-  draw(true);
+  draw();
   const sheetsControl = window.omniaTurn(section, {
     read: () => era,
     choose: (index) => turn(index, playing),
-    fitMap,
     pause,
     last: rows,
-    preview: page,
   });
   schedule();
   document.addEventListener('visibilitychange', schedule);
