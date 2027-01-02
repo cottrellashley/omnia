@@ -2,17 +2,22 @@
 // over the one behind it. Only the selected sheet can receive focus.
 interface TimeSheets {
   read(): number;
+  pause(): void;
+  fitMap(): void;
   choose(era: number): void;
   preview(era: number): string;
   last: number;
 }
 declare global {
   interface Window {
-    omniaTurn(section: HTMLElement, sheets: TimeSheets): () => void;
+    omniaTurn(
+      section: HTMLElement,
+      sheets: TimeSheets,
+    ): { open(era: number, playing?: boolean): void; stop(): void };
   }
 }
 
-window.omniaTurn = (section, { read, choose, preview, last }) => {
+window.omniaTurn = (section, { read, choose, pause, fitMap, preview, last }) => {
   const part = (selector: string) => {
     const node = section.querySelector<HTMLElement>(selector);
     if (!node) throw new Error(selector);
@@ -23,7 +28,7 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
   const stage = part('.ka-stage');
   const cue = document.createElement('label');
   cue.className = 'ka-scroll';
-  cue.innerHTML = '<span>Scroll through time</span>';
+  cue.innerHTML = '<span>Eras</span>';
   const dial = document.createElement('input');
   dial.type = 'range';
   dial.max = String(last);
@@ -31,16 +36,8 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
   dial.style.setProperty('--dates', String(last));
   dial.title = 'Scroll up for earlier dates, down for later dates. Or drag the map.';
   cue.append(dial);
-  const expand = document.createElement('button');
-  expand.type = 'button';
-  expand.className = 'ka-dates';
-  expand.textContent = 'Dates';
-  expand.setAttribute('aria-expanded', 'false');
-  fan.append(cue, expand);
-  expand.addEventListener('click', () => {
-    expand.setAttribute('aria-expanded', String(fan.classList.toggle('ka-open')));
-  });
-
+  part('.ka-rail').prepend(cue);
+  dial.setAttribute('aria-label', 'Eras on the map');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (n: number) => Math.max(0, Math.min(last, n));
   let selected = read();
@@ -51,9 +48,38 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
   let release = 0;
   let then = 0;
 
+  const lips = Array.from(fan.querySelectorAll<HTMLElement>('[data-sheet]'));
+  for (const [i, lip] of lips.entries()) lip.style.zIndex = String(last + 1 - i);
+  // Every lip reaches the binding at depth zero. Each exposed strip above it
+  // is shorter than the one in front. Only the edges of distant pages show.
+  function stack(value: number) {
+    for (const [i, lip] of lips.entries()) {
+      const d = i - value;
+      const depth = Math.max(0, d);
+      const layers = Math.min(depth, 3);
+      const rise = layers - 0.08 * Math.max(0, layers - 1) - 0.08 * Math.max(0, layers - 2);
+      const passed = Math.min(1, Math.max(0, -d));
+      const inset = layers * (3.4 + i * 0.42) + Math.max(0, depth - 3) * 1.65;
+      lip.style.setProperty('--inset', `${inset}%`);
+      lip.style.setProperty('--rise', String(rise));
+      lip.style.setProperty('--edges', String(Math.max(0, depth - 3)));
+      lip.style.setProperty('--passed', String(passed));
+      lip.style.setProperty('--shade', `${Math.min(11, depth * 3.6)}%`);
+      lip.style.setProperty('--size', String(1 - 0.08 * layers));
+      lip.style.setProperty('--label', String(Math.min(1, Math.max(0, 4 - depth))));
+      const concealed = d <= -1 || depth > 3;
+      if (concealed && lip.contains(document.activeElement)) dial.focus({ preventScroll: true });
+      lip.inert = concealed;
+    }
+  }
+  stack(position);
   function announce() {
     const button = section.querySelector<HTMLElement>(`[data-era="${selected}"]`);
-    const label = button ? Array.from(button.childNodes, (n) => n.textContent).join(', ') : '';
+    const label = button
+      ? Array.from(button.childNodes, (n) => n.textContent)
+          .filter(Boolean)
+          .join(', ')
+      : '';
     dial.setAttribute('aria-valuetext', label);
     dial.valueAsNumber = last - selected;
     frame.dataset.edge = selected === 0 ? 'today' : selected === last ? 'first' : '';
@@ -72,6 +98,7 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
       if (page instanceof HTMLElement) {
         page.style.removeProperty('transform');
         page.style.removeProperty('z-index');
+        page.style.removeProperty('clip-path');
       }
     }
   }
@@ -84,6 +111,7 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
       choose(era);
       announce();
     }
+    stack(reduced.matches ? era : value);
     dial.valueAsNumber = last - value;
     if (reduced.matches || value === era) {
       clear();
@@ -106,10 +134,15 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
     // shorter distance, like the narrow strips still visible in the fan.
     const fraction = value - Math.floor(value);
     const [front, back] = next > era ? [page, neighbour] : [neighbour, page];
-    front.style.transform = `translateY(${100 * fraction}%)`;
+    front.style.transform = `translateY(calc((100% + var(--binding)) * ${fraction}))`;
     front.style.zIndex = '1';
-    back.style.transform = `translateY(${(fraction - 1) * 12}%)`;
+    front.style.removeProperty('clip-path');
+    back.style.transform = `translateY(calc(var(--step) * ${fraction - 1}))`;
     back.style.zIndex = '0';
+    // Reveal the back page right up to its own tab. Clip the sides to the
+    // tab's width without stretching the landmarks.
+    const inset = lips[Math.ceil(value)]?.style.getPropertyValue('--inset');
+    back.style.clipPath = `inset(0 calc(${inset} * var(--spread)) 0)`;
   }
 
   function step(now: number) {
@@ -118,9 +151,9 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
     then = now;
     const gap = target - position;
     paint(
-      Math.abs(gap) < 0.004 || elapsed > 240 || reduced.matches
+      Math.abs(gap) < 0.004 || reduced.matches
         ? target
-        : target - gap * Math.exp(-elapsed / 50),
+        : target - gap * Math.exp(-Math.min(elapsed, 80) / 78),
     );
     if (target !== position) frameId = requestAnimationFrame(step);
   }
@@ -136,10 +169,13 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
     clearTimeout(release);
     release = 0;
   }
-  function stop() {
+  function interrupt() {
     cancelAnimationFrame(frameId);
     endWheel();
     frameId = 0;
+  }
+  function stop() {
+    interrupt();
     clear();
   }
   // A date button, Today, or the player takes over immediately, even while
@@ -148,19 +184,23 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
     if (read() === selected && !stage.classList.contains('ka-enlarged')) return;
     stop();
     selected = target = position = read();
+    stack(position);
     announce();
   });
   observer.observe(stage, { childList: true, attributeFilter: ['class'] });
 
   dial.addEventListener('input', () => {
-    endWheel();
+    interrupt();
+    if (enlarged()) fitMap();
+    pause();
     target = last - dial.valueAsNumber;
     paint(target);
   });
   dial.addEventListener('change', () => move(Math.round(target)));
   const enlarged = () => stage.classList.contains('ka-enlarged');
   frame.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || enlarged()) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (enlarged() && e.target !== dial)) return;
+    if (!(e.target instanceof Element && e.target.closest('.ka-scroll,.ka-year,.ka-now,.ka-stage'))) return;
     const base = Math.round(target);
     const keys: Record<string, number> = {
       ArrowUp: base + 1,
@@ -173,9 +213,11 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
       End: 0,
     };
     const date = keys[e.key];
-    if (date === undefined) return;
+    if (date === undefined || (e.target !== dial && clamp(date) === base)) return;
+    pause();
     e.preventDefault();
     endWheel();
+    if (enlarged()) fitMap();
     dial.focus({ preventScroll: true });
     move(date);
   });
@@ -198,6 +240,7 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
       const to = clamp(target - shift);
       if (target === to) return;
       e.preventDefault();
+      pause();
       if (!release) origin = Math.round(target);
       move(to);
       clearTimeout(release);
@@ -219,7 +262,7 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
       !accepts(e.target) ||
       !e.isPrimary ||
       e.button !== 0 ||
-      (e.target instanceof Element && e.target.closest('input,.ka-play,.ka-dates,.ka-date'))
+      (e.target instanceof Element && e.target.closest('input,button:not(.ka-year),.ka-pocket,.ka-caption a'))
     )
       return;
     grip = { id: e.pointerId, x: e.clientX, y: e.clientY, start: position };
@@ -237,8 +280,9 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
     const dy = e.clientY - grip.y;
     if (!grip.axis) {
       if (Math.hypot(dx, dy) < 7) return;
+      pause();
+      interrupt();
       grip.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-      endWheel();
       frame.setPointerCapture(e.pointerId);
       frame.classList.add('ka-grip');
     }
@@ -262,21 +306,34 @@ window.omniaTurn = (section, { read, choose, preview, last }) => {
   frame.addEventListener(
     'click',
     (e) => {
-      if (e.target instanceof Element && e.target.closest('[data-era],.ka-play,.ka-zoom')) {
-        stop();
-        position = target = selected;
-        announce();
-      }
       if (dragged && e.detail) {
         e.preventDefault();
         e.stopPropagation();
         dragged = false;
+        return;
+      }
+      if (e.target instanceof Element && e.target.closest('[data-era],.ka-play,.ka-zoom,.ka-dates')) {
+        stop();
+        position = target = selected;
+        stack(position);
+        announce();
       }
     },
     true,
   );
-  return () => {
-    observer.disconnect();
-    stop();
+  return {
+    open(index: number, playing = false) {
+      if (!playing) pause();
+      endWheel();
+      if (Math.abs(index - position) > 3 || enlarged()) {
+        stop();
+        target = clamp(index);
+        paint(target);
+      } else move(index);
+    },
+    stop() {
+      observer.disconnect();
+      stop();
+    },
   };
 };

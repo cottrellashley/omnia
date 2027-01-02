@@ -50,7 +50,7 @@ export function controlPanel(
     <button id="return-world" title="Restore the previous place, date and scale">Return</button>
   </div><div id="world-knobs">
     <button id="world-play" aria-label="Play time" disabled>▶</button>
-    <div><button id="adjust-time">Time <span id="world-date">…</span></button><input id="panel-time" type="range" min="0" max="10000" aria-label="Time in the Block Universe" disabled></div>
+    <div><button id="adjust-time">World time <span id="world-date">…</span></button><input id="panel-time" type="range" min="0" max="10000" aria-label="Time in the Block Universe" disabled></div>
     <div><button id="adjust-scale">Scale <span id="world-width">…</span></button><input id="world-scale" type="range" min="0" max="10000" aria-label="Scale in the Block Universe" disabled></div>
     <button id="world-toggle" title="Switch between the map and a view beside the world">Show world</button>
   </div>`;

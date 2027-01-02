@@ -1,22 +1,24 @@
 /* The two axes and the fan of time sheets frame a single fixed projection. */
 .ka-sheet {
-  --step: clamp(15px, 1.93vh, 21px);
   --margin: clamp(60px, 6.2vw, 100px);
   --side: clamp(250px, 24vw, 400px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--side);
   gap: clamp(20px, 2.5vw, 52px);
-  max-width: min(2080px, calc((100dvh - 220px - 9 * var(--step)) * 1.86 + var(--side) + var(--margin)));
+  max-width: min(2080px, calc((100dvh - 382px) * 1.86 + var(--side) + var(--margin)));
   min-width: min(100%, 1060px);
   margin: auto;
   padding: clamp(16px, 2.8vh, 36px) clamp(16px, 2.5vw, 60px);
   line-height: 1.24;
 }
 .ka-frame {
-  align-self: start;
-  --fan: calc(9 * var(--step));
+  --step: clamp(31px, 4.2vh, 44px);
+  --fan: calc(2.76 * var(--step) + 20px);
+  --binding: calc(var(--step) + 10px);
+  --patina: color-mix(in srgb, var(--ink) 80%, #25857e);
   position: relative;
-  margin: 0 9.5% 75px var(--margin);
+  align-self: start;
+  margin: 0 2% 76px var(--margin);
   min-width: 0;
   container: atlas / inline-size;
 }
@@ -24,134 +26,187 @@
   padding: 0;
   border: 0;
   background: none;
+  cursor: pointer;
 }
-.ka-time {
-  position: relative;
-  height: var(--fan);
+.ka-rail,
+.ka-rail button,
+.ka-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.ka-diagonal {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 40.5%;
-  height: 100%;
-  z-index: 2;
-  pointer-events: none;
+.ka-rail {
+  gap: clamp(8px, 2.5cqw, 22px);
+  margin: 0 0 10px;
+  color: var(--patina);
+  font: 520 14px / 1 var(--controls);
 }
-.ka-sheet .ka-year {
-  position: absolute;
-  left: calc(var(--i) * 4.5%);
-  right: calc(var(--i) * -1.06%);
-  top: calc((9 - var(--i)) * var(--step));
-  height: var(--step);
-  background:
-    linear-gradient(0deg, color-mix(in srgb, var(--ink) 9%, var(--paper)), var(--paper) var(--step)) top /
-    100% var(--step) repeat-y;
-  border: 1px solid color-mix(in srgb, var(--ink) 35%, var(--paper));
-  box-shadow: 1px 2px 3px #28241914;
-  text-align: left;
-  font: italic clamp(12px, calc(var(--step) * 0.87), 18px) / 1 var(--f-ui);
-  color: var(--ink-2);
+.ka-rail button {
+  min-height: 36px;
+  color: inherit;
+  font: inherit;
 }
-.ka-year span {
-  position: absolute;
-  top: 0;
-  line-height: calc(var(--step) - 1px);
-  white-space: nowrap;
-  left: 1%;
+.ka-rail svg {
+  width: 16px;
+  height: 16px;
 }
-.ka-year :where(span) + span {
-  left: auto;
-  right: 1%;
-  font-style: normal;
+.ka-rail .ka-play {
+  width: 36px;
+  justify-content: center;
+  border: 1px solid var(--rule-2);
+  border-radius: 50%;
 }
-.ka-sheet .ka-year:is(:hover, :focus-visible, [aria-pressed="true"]) {
-  background: var(--hi);
-  color: var(--hl-ink);
+.ka-rail .ka-now {
+  margin-right: auto;
 }
-.ka-sheet .ka-year:focus-visible {
-  outline-offset: -2px;
+.ka-rail .ka-now[aria-pressed="true"] {
+  color: var(--muted);
 }
-.ka-time-label {
-  position: absolute;
-  left: 0;
-  bottom: 6px;
-  transform-origin: left bottom;
-  transform: rotate(atan2(calc(-1 * var(--fan)), 40.5cqw));
-  font: 400 3.7cqw / 1 var(--f-display);
+.ka-rail button:hover,
+.ka-settings button:hover,
+.ka-now:hover {
+  color: var(--flow);
 }
 .ka-frame em,
 .ka-body i {
   font: italic 1.82cqw / 1 var(--f-ui);
   color: var(--ink-2);
 }
-.ka-sheet .ka-play {
-  position: absolute;
-  left: calc(-0.78 * var(--margin));
-  top: -5px;
-  font: 500 clamp(13px, 1.72cqw, 20px) / 1.2 var(--controls);
-  padding: 7px 3px;
-  color: var(--accent);
-}
-.ka-sheet .ka-play:hover,
-.ka-settings :where(button:hover) {
-  text-decoration: underline;
-}
 .ka-folio {
   position: relative;
-  z-index: 1;
-  background: var(--paper);
-  border: 1px solid var(--rule-2);
-  box-shadow: 4px 5px 12px #15202b15;
+  --spread: 1;
+  margin-top: calc(var(--fan) + 10px);
+  padding-top: var(--binding);
+  isolation: isolate;
+  box-shadow: 0 8px 22px -10px #18383638;
 }
-.ka-folio::before {
+.ka-time {
+  position: absolute;
+  inset: calc(-1 * var(--fan)) 0 0;
+  z-index: 2;
+  overflow: clip;
+  pointer-events: none;
+}
+.ka-time::before {
   content: "";
   position: absolute;
-  left: 100%;
-  top: 0;
-  height: 95%;
-  width: 9.7%;
-  background: repeating-linear-gradient(
-    to right,
-    var(--paper),
-    var(--rule) 9%,
-    var(--rule-2) 10%,
-    var(--paper) 11%
-  );
-  clip-path: polygon(0 0, 100% 0, 100% 67%, 0 100%);
-  z-index: -1;
+  inset: 0 0 auto;
+  height: var(--fan);
+  pointer-events: auto;
 }
-.ka-date {
+.ka-time .ka-lip {
+  position: absolute;
+  box-sizing: border-box;
+  inset-inline: calc(var(--inset) * var(--spread));
+  top: calc(
+    var(--fan) -
+    var(--step) *
+    var(--rise) -
+    3px *
+    var(--edges) +
+    var(--passed) *
+    (100% - var(--fan))
+  );
+  height: var(--binding);
   display: flex;
-  min-height: 4.5cqw;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 1.4%;
-  border-bottom: 1px solid var(--rule-2);
-  gap: 4px;
+  gap: 10px;
+  padding: 0 2.7cqw calc((1 - var(--size)) * 72px);
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--patina) var(--shade), var(--panel));
+  border: 1px solid color-mix(in srgb, var(--patina) 22%, var(--paper));
+  border-radius: 12px 12px 0 0;
+  color: var(--ink);
+  box-shadow: 0 -3px 8px -4px #233a4230;
+  font: 400 calc(clamp(18px, 3.4cqw, 25px) * var(--size)) / 1 var(--f-display);
+  text-align: left;
+}
+.ka-time .ka-lip[inert] {
+  pointer-events: none;
+  box-shadow: none;
+}
+.ka-lip > * {
+  opacity: var(--label);
+}
+.ka-lip > svg,
+.ka-index-dates svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  color: var(--patina);
+}
+.ka-lip small,
+.ka-index-dates small {
+  margin-left: auto;
+  color: var(--ink-2);
+  white-space: nowrap;
+  font: 450 clamp(12px, 2.15cqw, 16px) / 1 var(--controls);
+  font-variant-numeric: tabular-nums;
+}
+.ka-time button:focus-visible {
+  outline-offset: -4px;
+}
+.ka-year:where(:hover) span,
+.ka-index-dates button:hover {
+  color: var(--flow);
 }
 .ka-caption {
-  font: italic clamp(13px, 2.05cqw, 21px) / 1.14 var(--f-ui);
-  color: var(--ink-2);
+  flex: 1;
 }
 .ka-caption a {
-  font: 550 0.82em / 1.2 var(--controls);
+  font: 550 0.78em / 1.2 var(--controls);
   margin-right: 1em;
   color: var(--accent);
   text-decoration: none;
 }
-.ka-now {
-  font: 400 clamp(18px, 3.1cqw, 32px) / 1.1 var(--f-display);
+.ka-sheet .ka-index-dates {
+  padding: 18px;
+  max-height: 90dvh;
 }
-.ka-sheet .ka-now[aria-pressed="true"],
-.ka-now:hover {
-  background: linear-gradient(transparent 56%, var(--hi) 56% 92%, transparent 92%);
+.ka-index-dates button[data-jump] {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  font: 400 1rem / 1.2 var(--f-display);
+  color: var(--ink);
 }
-:root[data-surface="board"] .ka-sheet .ka-now[aria-pressed="true"] {
-  background: none;
-  color: var(--hi);
+.ka-index-dates :where([aria-current="true"]) span {
+  font-weight: bold;
 }
-:root[data-surface="board"] .ka-sheet .ka-year:is(:hover, :focus-visible, [aria-pressed="true"]) {
-  color: var(--paper);
+@container atlas (width < 460px) {
+  .ka-folio {
+    --spread: 0.6;
+  }
+  .ka-time .ka-lip {
+    gap: 5px;
+    font-size: calc(18px * var(--size));
+    border-radius: 9px 9px 0 0;
+  }
+  .ka-rail .ka-dates {
+    gap: 2px;
+    padding-left: 8px;
+    background: linear-gradient(var(--rule), var(--rule)) left center / 1px 16px no-repeat;
+  }
+  .ka-rail {
+    gap: 7px;
+    font-size: 13px;
+  }
+  .ka-lip small {
+    font-size: 11px;
+  }
+}
+@container atlas (width < 350px) {
+  .ka-time .ka-lip {
+    font-size: calc(16px * var(--size));
+    padding-inline: 7px;
+  }
+  .ka-year svg {
+    display: none;
+  }
 }
 .ka-body {
   position: relative;
@@ -225,45 +280,17 @@
 .ka-pocket {
   display: none;
 }
-.ka-date {
-  position: relative;
-}
-.ka-time::before {
-  content: "";
-  position: absolute;
-  inset: 0 -9.6% 0 100%;
-  background: repeating-linear-gradient(
-    to right,
-    var(--paper),
-    var(--rule) 9%,
-    var(--rule-2) 10%,
-    var(--paper) 11%
-  );
-}
-.ka-folio::before {
-  top: -2px;
-}
 @media (max-width: 980px) {
   .ka-pocket {
     display: block;
-    width: 15%;
+    width: 14%;
     flex: none;
   }
-  .ka-past .ka-pocket {
-    display: none;
-  }
-  .ka-detail .ka-date {
-    position: sticky;
-    top: var(--bar-h);
-    z-index: 4;
-    background: var(--paper);
-    padding: 3px;
-  }
-  .ka-detail .ka-caption {
-    flex: 1;
+  .ka-pocket svg {
+    width: 100%;
+    height: auto;
   }
 }
-
 .ka-x,
 .ka-y {
   position: absolute;
@@ -276,13 +303,13 @@
   left: -1px;
   bottom: -1px;
   height: 100%;
-  border-left: 2px solid;
+  border-left: 1px solid;
 }
 .ka-x {
   left: -1px;
   bottom: -1px;
   width: calc(100% + 2px);
-  border-top: 2px solid;
+  border-top: 1px solid;
 }
 .ka-y::before,
 .ka-x::after {
@@ -362,6 +389,11 @@
 }
 .ka-aside a {
   color: var(--accent);
+}
+.ka-resume h2 a::after {
+  content: "\00a0→";
+  font-size: 0.78em;
+  color: var(--flow);
 }
 .ka-aside :where(h2) a {
   color: var(--ink);
@@ -522,11 +554,9 @@ section.ka-sheet.ka-paused * {
     padding: 18px;
   }
   .ka-frame {
-    margin: 0 8.5% 80px 7.5%;
+    margin: 0 1% 80px 8.5%;
   }
-  .ka-sheet .ka-play {
-    left: -6cqw;
-  }
+
   .ka-aside {
     max-width: 34em;
     margin: auto;
@@ -546,36 +576,13 @@ section.ka-sheet.ka-paused * {
 }
 @media (max-width: 670px) {
   .ka-sheet {
-    --step: 22px;
     padding: 12px;
   }
-  .ka-sheet .ka-play {
-    position: relative;
-    display: block;
-    left: -5.8cqw;
-    font-size: 13px;
-    top: -32px;
-  }
-  .ka-time {
-    margin-top: 32px;
-  }
-  .ka-time-label {
-    font-size: 6cqw;
-  }
-  .ka-time-label em {
-    font-size: 3.2cqw;
-  }
   .ka-frame {
-    margin-bottom: 62px;
+    margin-bottom: 70px;
   }
-  .ka-frame .ka-year {
-    font-size: clamp(10px, 2.9vw, 14px);
-  }
-  .ka-date {
-    padding: 3px 4px;
-  }
-  .ka-caption {
-    font-size: clamp(11px, 3.05vw, 15px);
+  .ka-detail .ka-caption {
+    font-size: clamp(13px, 3.4vw, 16px);
   }
   .ka-total {
     display: none;
@@ -584,12 +591,10 @@ section.ka-sheet.ka-paused * {
     font-size: 1em;
     margin-right: 4px;
   }
-  .ka-date .ka-now {
-    font-size: 16px;
-  }
+
   .ka-x span,
   .ka-y span {
-    font-size: 4.1cqw;
+    font-size: max(13px, 4.1cqw);
   }
   .ka-frame em,
   .ka-body i {
@@ -604,14 +609,15 @@ section.ka-sheet.ka-paused * {
   .ka-x span {
     top: 4cqw;
   }
-  .ka-x span em {
+  .ka-frame em {
     display: none;
   }
   .ka-settings {
-    font-size: 12px;
+    top: calc(100% + max(20px, 5cqw));
+    font-size: 13px;
   }
   .ka-settings :where(button) {
-    padding-top: 0;
+    padding-block: 7px;
   }
   .ka-aside {
     padding: 6px;
@@ -621,21 +627,9 @@ section.ka-sheet.ka-paused * {
     letter-spacing: -1px;
   }
   .ka-detail .ka-frame {
-    margin-bottom: 48px;
-  }
-  .ka-detail .ka-folio::before {
-    height: 20%;
+    margin-bottom: 70px;
   }
 }
-@media (max-width: 400px) {
-  .ka-time span + span {
-    font-size: clamp(9px, 2.93vw, 11.5px);
-  }
-  .ka-frame .ka-year {
-    font-size: clamp(9px, 2.93vw, 11.5px);
-  }
-}
-
 .ka-impact {
   display: block;
 }

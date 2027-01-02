@@ -23,7 +23,8 @@ async function atlas(page: Page) {
   assert.equal(await time.count(), 10);
   let previous = 0;
   for (let i = 9; i > 0; i--) {
-    await page.locator(`[data-era="${i}"]`).click();
+    await page.locator('.ka-dates').click();
+    await page.locator(`.ka-index-dates [data-jump="${i}"]`).click();
     const visible = await fields.count();
     assert.ok(visible >= previous && visible <= 14);
     previous = visible;
@@ -275,8 +276,8 @@ async function directLesson(page: Page, address: string) {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('#world-play:enabled').waitFor({ state: 'attached' });
   await child.locator('.ka-stage').waitFor();
-  if (await child.locator('.ka-dates').isVisible()) await child.locator('.ka-dates').click();
-  await child.locator('[data-era="5"]').click();
+  await child.locator('.ka-dates').click();
+  await child.locator('.ka-index-dates [data-jump="5"]').click();
   await back.click();
   await child.locator('.ka-now[aria-pressed=true]').waitFor();
   assert.equal(new URL(page.url()).hash, world);

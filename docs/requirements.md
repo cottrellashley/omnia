@@ -46,6 +46,8 @@ Given on 29 December 2026. These refine R1, R3, R21 to R26 and R67 to R70. The e
 
 ### Control Panel follow-up to R98
 
+Scrolling through time opens the sheets themselves. As you go deeper the stack gets smaller. Keep the date tabs, sliders and panels quiet and legible. A moving highlight on a fixed list cannot show that journey.
+
 Keep the learning edition usable for development without the private book. Connect collision, kinetic energy and thermal transfer in Physics. Bicycle braking and an impact share the kinetic energy landmark. Keep a trial through a reading detour. Distinguish a visit, an attempted question and a reader’s own judgement of understanding. The world date, an illustrative teaching date and an experiment’s clock are independent. Changing an idea never commands travel. Keep the [catalogue handoff](handoff/learning.md) for future authors.
 
 ## The core

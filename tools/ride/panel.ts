@@ -48,12 +48,73 @@ try {
 async function shot(p: Page, name: string) {
   if (process.argv.includes('--capture')) await p.screenshot({ path: join(root, 'film', `${name}.png`) });
 }
+// Stop mid-gesture. The paper, its title and the age must move together.
+async function sheets(p: Page) {
+  await p.emulateMedia({ reducedMotion: 'no-preference' });
+  const stage = p.locator('.ka-stage');
+  const dial = p.locator('.ka-scroll input');
+  const lip = (index: number) => p.locator(`[data-sheet="${index}"]`);
+  const box = await stage.boundingBox();
+  const start = await lip(1).boundingBox();
+  const rail = await dial.boundingBox();
+  assert.ok(box && start && rail && start.width < box.width);
+  const x = box.x + 44,
+    y = box.y + 50;
+  await p.mouse.move(x, y);
+  await p.mouse.down();
+  await p.mouse.move(x, y + 56, { steps: 4 });
+  const middle = await lip(1).boundingBox();
+  const front = await lip(0).boundingBox();
+  const art = await stage.locator('.ka-front').boundingBox();
+  assert.ok(middle && front && art && start.width < middle.width && middle.width < box.width);
+  assert.ok(Math.abs(front.y + front.height - art.y) < 1);
+  assert.deepEqual(await dial.boundingBox(), rail);
+  await shot(p, 'turn');
+  await p.mouse.move(x, y, { steps: 4 });
+  await p.mouse.up();
+  assert.deepEqual(await lip(1).boundingBox(), start);
+  await lip(1).click();
+  await p.locator('[data-era="1"][aria-pressed=true]').waitFor();
+  await p.locator('.ka-turning').waitFor({ state: 'detached' });
+  const opened = await lip(1).boundingBox();
+  assert.ok(
+    opened && Math.abs(opened.width - box.width) < 1 && Math.abs(opened.y + opened.height - box.y) < 1,
+  );
+  assert.deepEqual(await dial.boundingBox(), rail);
+  await p.locator('.ka-now').click();
+  await p.locator('.ka-now[aria-pressed=true]').waitFor();
+  await p.locator('.ka-turning').waitFor({ state: 'detached' });
+  await p.locator('.ka-zoom').click();
+  await p.locator('.ka-enlarged').waitFor();
+  await dial.press('ArrowLeft');
+  await p.locator('[data-era="1"][aria-pressed=true]').waitFor();
+  await p.locator('.ka-turning,.ka-enlarged').waitFor({ state: 'detached' });
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  // Keep the pointer over the back pages even as the pile empties.
+  const tail = await lip(9).boundingBox();
+  assert.ok(tail);
+  await p.mouse.move(box.x + box.width / 2, tail.y + 2);
+  for (let i = 2; i <= 9; i++) {
+    await p.mouse.wheel(0, -120);
+    await p.locator(`[data-era="${i}"][aria-pressed=true]`).waitFor();
+  }
+  assert.equal(await p.locator('.ka-lip:not([inert])').count(), 1);
+  await p.locator('.ka-now').click();
+  await p.locator('.ka-play').click();
+  await p.locator('.ka-play[aria-label="Pause"]').waitFor();
+  await dial.press('ArrowRight');
+  await p.locator('.ka-play[aria-label="Play to today"]').waitFor();
+  await dial.press('End');
+  console.log('Half turn, reversal, open tab, stationary wheel and playback interruption passed.');
+}
+
 async function book(p: Page) {
   const open = async (id: string) => {
     await p.goto(`${server.address}tile/#${id}`);
     await p.locator('main > :is(article,section)').first().waitFor();
   };
   await open('map');
+  await sheets(p);
   assert.equal(await p.locator('.ka-stage [data-field]').count(), 14);
   const dial = p.locator('.ka-scroll input');
   await dial.press('Home');
@@ -214,12 +275,23 @@ async function touch(browser: Browser) {
     await p.locator('[data-era="1"][aria-pressed=true]').waitFor({ state: 'attached' });
     await swipe(-110);
     await p.locator('.ka-now[aria-pressed=true]').waitFor();
+    // A tap during inertial scrolling only stops the fling. Let the browser
+    // finish moving the document before trying to open Dates.
+    await p.evaluate(() => {
+      document.addEventListener(
+        'scrollend',
+        () => {
+          document.body.dataset.scrolled = 'yes';
+        },
+        { once: true },
+      );
+    });
     await swipe(-85);
-    await p.waitForFunction(() => scrollY > 0);
+    await p.waitForFunction(() => scrollY > 0 && document.body.dataset.scrolled === 'yes');
     await p.locator('.ka-dates').tap();
-    await p.locator('[data-era="5"]').tap();
+    await p.locator('.ka-index-dates [data-jump="5"]').tap();
     await p.locator('[data-era="5"][aria-pressed=true]').waitFor();
-    await p.locator('.ka-dates').tap();
+    await p.locator('.ka-index-dates').waitFor({ state: 'hidden' });
     await p.locator('.ka-scroll input').press('Home');
     await p.locator('.ka-frame[data-edge=first]').waitFor();
     await p.evaluate(() => scrollTo(0, 90));
@@ -244,7 +316,10 @@ async function panel(p: Page) {
   const child = p.frameLocator('#learn iframe');
   await child.locator('.ka-stage').waitFor();
   await p.click('#enlarge');
-  await child.locator('[data-era="6"]').click();
+  await shot(p, 'overview');
+  await child.locator('.ka-dates').click();
+  await child.locator('.ka-index-dates [data-jump="6"]').click();
+  await shot(p, 'formation');
   await child.locator('.ka-aside a[href="#collision"]').click();
   await child.locator('.lr-door[href="#kinetic-energy"]').click();
   await child.locator('[data-ke-entry=brakes]').click();

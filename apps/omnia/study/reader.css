@@ -401,3 +401,53 @@
 #lr-picked a {
   color: var(--accent);
 }
+
+/* The rails are fine lines. The input itself keeps its full touch area. */
+@media (forced-colors: none) {
+  .lr-book :is(.omd, .lt, .ke) input[type="range"] {
+    --grip: #206460;
+    --face: var(--paper);
+    --rail: linear-gradient(color-mix(in srgb, var(--ink) 53%, var(--paper)) 0 0);
+    --ring: inset 0 0 0 3px var(--face);
+    appearance: none;
+    padding: 0;
+    border: none;
+    background:
+      var(--rail) left 7px center / 1px 7px no-repeat,
+      var(--rail) right 7px center / 1px 7px no-repeat,
+      var(--rail) center / calc(100% - 14px) 2px no-repeat;
+    touch-action: pan-y pinch-zoom;
+  }
+  :where([data-surface="board"]) .lr-book :is(.omd, .lt, .ke) input[type="range"] {
+    --grip: var(--accent);
+  }
+  .lr-book .ke input[type="range"][name="heat"] {
+    --grip: var(--flow);
+  }
+  .lr-book .ke .ke-time input[type="range"] {
+    --grip: #ffda93;
+    --face: #132635;
+    --rail: linear-gradient(#8c9ba5 0 0);
+  }
+  .lr-book :is(.omd, .lt, .ke) input[type="range"]:is(:hover, :active, :focus-visible) {
+    --ring: inset 0 0 0 2px var(--face), 0 0 0 4px color-mix(in srgb, var(--grip) 15%, transparent);
+  }
+  .lr-book :is(.omd, .lt, .ke) input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--grip);
+    border-radius: 50%;
+    background: var(--grip);
+    box-shadow: var(--ring);
+  }
+  .lr-book :is(.omd, .lt, .ke) input[type="range"]::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--grip);
+    border-radius: 50%;
+    background: var(--grip);
+    box-shadow: var(--ring);
+  }
+}
