@@ -11,38 +11,35 @@ const folder = process.argv[2];
 if (!folder || !existsSync(join(folder, 'tile/index.html')))
   throw new Error('Give the folder of an assembled learning edition containing tile/index.html.');
 
+// The supplied book draws Home and handles its own dates. Exercise its public
+// links, including a cold start on a field. The sample's date controls have
+// separate coverage in panel.ts.
+async function openField(page: Page, key: string, reload = false) {
+  await page.evaluate((field) => {
+    location.hash = `map--${field}`;
+  }, key);
+  if (reload) await page.reload();
+  const explore = page.locator(`:is(.lr-leaf, .lr-compact) a[href="#region-${key}"]:visible`).first();
+  await explore.focus();
+  await explore.press('Enter');
+  await page.waitForURL((url) => url.hash === `#region-${key}`);
+  await page.locator('.ka-stage .kf-node').first().waitFor();
+  await page.locator(`.ka-inset omnia-inset[data-here="${key}"] .om-native-picture`).waitFor();
+}
+
 async function atlas(page: Page) {
   const chart = page.locator('.ka-stage');
-  const fields = chart.locator('.ka-land:visible');
+  const intro = page.locator('a[href="#region-physics"]:visible').first();
+  await intro.waitFor();
+  await page.locator('a[href="#collision"]:visible').first().waitFor();
+  await page.locator('[data-nav=ideas]').click();
+  const fields = page.locator('.lr-entry a[href^="#map--"]');
   await fields.first().waitFor();
-  const all = await fields.evaluateAll((items) => items.map((el) => el.getAttribute('data-field')));
+  const all = await fields.evaluateAll((items) => items.map((el) => el.getAttribute('href')?.slice(6) ?? ''));
   assert.equal(new Set(all).size, 14);
-  const stamp = await chart.locator('image').getAttribute('href');
-  assert.ok(stamp);
-  const time = page.locator('[data-era]');
-  assert.equal(await time.count(), 10);
-  let previous = 0;
-  for (let i = 9; i > 0; i--) {
-    await page.locator('.ka-dates').click();
-    await page.locator(`.ka-index-dates [data-jump="${i}"]`).click();
-    const visible = await fields.count();
-    assert.ok(visible >= previous && visible <= 14);
-    previous = visible;
-    assert.equal(await page.locator('.studies .omnia-era').count(), 1);
-  }
-  await page.locator('.ka-now').click();
-  await page.locator('.ka-play').click();
-  assert.equal(await page.locator('[data-era="9"]').getAttribute('aria-pressed'), 'true');
-  await page.locator('.ka-play').click();
-  await page.locator('.ka-now').click();
   const subjects = new Set<string>();
   for (const key of all) {
-    const place = chart.locator(`[data-field="${key}"]`);
-    await place.focus();
-    assert.match(await page.locator('.ka-caption').innerText(), /subjects/);
-    await place.press('Enter');
-    await chart.locator('.kf-node').first().waitFor();
-    assert.equal(await page.locator('.ka-inset image').getAttribute('href'), stamp);
+    await openField(page, key, key === 'mathematics');
     const links = await chart
       .locator('.kf-node:not(.kf-first,.kf-experiment)')
       .evaluateAll((nodes) => nodes.map((a) => a.getAttribute('href')));
@@ -51,11 +48,11 @@ async function atlas(page: Page) {
       subjects.add(href);
     }
     await page.locator('.ka-caption a').click();
-    await fields.first().waitFor();
+    await intro.waitFor();
   }
   assert.equal(subjects.size, 116);
   assert.ok(subjects.has('#plate-geometry') && subjects.has('#plate-integral'));
-  await chart.locator('[data-field="mathematics"]').click();
+  await openField(page, 'mathematics');
   await chart.locator('.kf-first').click();
   const input = page.locator('#first-demo input[type=range]').first();
   await input.press('End');
@@ -67,6 +64,8 @@ async function atlas(page: Page) {
   await inspect.click();
   const dialog = page.locator('dialog.om-locate[open]');
   await dialog.waitFor();
+  await dialog.locator('.om-overview .om-native-picture').waitFor();
+  assert.equal(await dialog.locator('.om-fields a').count(), 14);
   assert.equal(await dialog.locator('.ka-land[aria-current]').getAttribute('data-field'), 'mathematics');
   assert.equal(await dialog.locator('.om-stops [aria-current]').getAttribute('data-stop'), 'first-winding');
   await page.keyboard.press('Escape');
@@ -75,21 +74,22 @@ async function atlas(page: Page) {
   assert.equal(await input.inputValue(), radius);
   assert.equal(await note.inputValue(), 'A thought in progress');
   await inspect.click();
-  await dialog.locator('[data-field="life"]').click();
+  await dialog.locator('[data-field="life"] .om-pin').click();
   await chart.locator('.kf-first[href="#first-ancestry"]').waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await chart.locator('.kf-first').click();
   await page.locator('.om-dock').click();
-  await dialog.locator('[data-field="physics"]').click();
+  await dialog.locator('.om-fields summary').click();
+  await dialog.locator('.om-fields a[href="#region-physics"]').click();
   await chart.locator('.kf-live').click();
   await page.locator('.pl-page').waitFor();
   assert.ok(page.url().endsWith('#plate-integral'));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.setViewportSize({ width: 1370, height: 880 });
   await page.locator('[data-nav=map]').click();
-  await fields.first().waitFor();
+  await intro.waitFor();
   console.log(
-    'Ten time sheets, fourteen field maps, 116 subjects, desktop and phone locators, notes and experiment state passed.',
+    'Native Home, fourteen field maps, 116 subjects, desktop and phone locators, notes and experiment state passed.',
   );
 }
 
@@ -236,9 +236,10 @@ async function followPath(page: Page) {
   await page.locator('[data-step=first-perspective] [data-learn=up]').click();
   await journey.waitFor();
   assert.notEqual(await journey.getAttribute('d'), before);
-  await page.locator('[data-nav=map]').click();
-  await page.locator('.ka-stage .ka-journey').first().waitFor();
-  await page.locator('.ka-land[data-field=mathematics]').click();
+  const route = await journey.getAttribute('d');
+  await compass.locator('.om-native-picture').waitFor();
+  await compass.locator('.ka-land[data-field=mathematics] .om-pin').click();
+  assert.equal(await page.locator('.ka-inset .ka-journey').getAttribute('d'), route);
   await page.locator('.kf-node[href="#plates--algebra"]').click();
   await page.locator('.om-dock').waitFor();
   await page.keyboard.press('m');
@@ -271,15 +272,17 @@ async function directLesson(page: Page, address: string) {
   await child.locator('.ke[data-entry=brakes]').waitFor();
   assert.equal(new URL(page.url()).searchParams.get('idea'), idea);
   await page.locator('#open-learn').click();
-  await child.locator('.ka-now').waitFor();
+  const resume = child.locator(`a[href="#${idea}"]:visible`).first();
+  await resume.waitFor();
   await page.waitForURL((url) => !url.searchParams.has('idea') && url.hash === world);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('#world-play:enabled').waitFor({ state: 'attached' });
-  await child.locator('.ka-stage').waitFor();
-  await child.locator('.ka-dates').click();
-  await child.locator('.ka-index-dates [data-jump="5"]').click();
+  await resume.click();
+  await child.locator('.ke[data-entry=brakes]').waitFor();
+  await page.waitForURL((url) => url.searchParams.get('idea') === idea);
   await back.click();
-  await child.locator('.ka-now[aria-pressed=true]').waitFor();
+  await resume.waitFor();
+  await page.waitForURL((url) => !url.searchParams.has('idea'));
   assert.equal(new URL(page.url()).hash, world);
   await page.setViewportSize({ width: 1370, height: 880 });
 }
@@ -287,7 +290,7 @@ async function directLesson(page: Page, address: string) {
 async function panelJourney(page: Page) {
   const child = page.frameLocator('#learn iframe');
   await page.locator('#open-learn').click();
-  await child.locator('.ka-stage [data-field="physics"]').click();
+  await child.locator('a[href="#region-physics"]:visible').first().click();
   await child.locator('.kf-experiment[href="#kinetic-energy"]').click();
   const joules = async () => Number(await child.locator('[data-ke-total]').getAttribute('data-joules'));
   const initial = await joules();

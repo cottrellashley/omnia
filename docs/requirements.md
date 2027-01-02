@@ -46,7 +46,7 @@ Given on 29 December 2026. These refine R1, R3, R21 to R26 and R67 to R70. The e
 
 ### Control Panel follow-up to R98
 
-On the mini-map, follow Theory Space. Keep one space in the same box. Scroll forward to add assets and back to remove them. Preserve the positions of everything that remains. No animated page turns or travelling highlight. Keep the date tabs, sliders and panels quiet and legible. This direction concerns the map alone.
+On the mini-map, follow Theory Space. Keep one space in the same box. Scroll forward to add assets and back to remove them. Preserve the positions of everything that remains. No animated page turns or travelling highlight. Keep the date tabs, sliders and panels quiet and legible. This direction concerns the map alone. Redesign the whole map. Keeping the old relief and making icons appear on it misses the point. Keep the supplied drawing, its layout and the way it works when joining Theory Space to the site. Adapt the contents and theme within that space.
 
 Keep the learning edition usable for development without the private book. Connect collision, kinetic energy and thermal transfer in Physics. Bicycle braking and an impact share the kinetic energy landmark. Keep a trial through a reading detour. Distinguish a visit, an attempted question and a reader’s own judgement of understanding. The world date, an illustrative teaching date and an experiment’s clock are independent. Changing an idea never commands travel. Keep the [catalogue handoff](handoff/learning.md) for future authors.
 

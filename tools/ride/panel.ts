@@ -52,18 +52,18 @@ async function shot(p: Page, name: string) {
 async function sheets(p: Page) {
   await p.emulateMedia({ reducedMotion: 'no-preference' });
   const stage = p.locator('.ka-stage');
-  const dial = p.locator('.ka-scroll input');
+  const dial = p.locator('.ka-dates');
   const world = await stage.locator('.ka-world').elementHandle();
   const physics = await stage.locator('[data-field="physics"]').elementHandle();
   const box = await stage.boundingBox();
   const place = await physics.boundingBox();
   assert.ok(box && place);
   const check = async (era: number) => {
-    await p.locator(`[data-era="${era}"][aria-pressed=true]`).waitFor();
+    await p.locator(`.ka-dates[data-current="${era}"]`).waitFor();
     assert.deepEqual(await world.boundingBox(), box);
     assert.deepEqual(await physics.boundingBox(), place);
     assert.equal(await stage.locator('.ka-world').count(), 1);
-    assert.equal(await stage.locator('.ka-example:visible').count(), 10 - era);
+    assert.equal(await stage.locator('[data-impression]:visible').count(), 10 - era);
     assert.equal(
       await stage.evaluate((el, date) => {
         const layers = Array.from(el.querySelectorAll<SVGElement>('[data-since]'));
@@ -78,6 +78,28 @@ async function sheets(p: Page) {
       .locator('.ka-land:visible')
       .evaluateAll((items) => items.map((i) => i.getAttribute('data-field')));
   };
+  const ink = stage.locator('[data-impression]');
+  assert.deepEqual(
+    await ink.evaluateAll((items) => items.map((item) => item.getAttribute('data-impression'))),
+    ['bang', 'atoms', 'stars', 'earth', 'cells', 'animals', 'dinosaurs', 'people', 'cities', 'today'],
+  );
+  assert.equal(await stage.locator('image').count(), 0);
+  // A drawing must lead to the field it depicts, including on a touch screen.
+  const checkHits = async () => {
+    const missed = await stage.locator('.ka-land').evaluateAll((links) =>
+      links
+        .filter((link) => {
+          const box = link.querySelector('.ka-hit')?.getBoundingClientRect();
+          return (
+            !box ||
+            document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('a') !== link
+          );
+        })
+        .map((el) => el.getAttribute('data-field')),
+    );
+    assert.deepEqual(missed, []);
+  };
+  await checkHits();
   const x = box.x + 44,
     y = box.y + 50;
   await p.mouse.move(x, y);
@@ -120,6 +142,23 @@ async function sheets(p: Page) {
   await dial.press('ArrowRight');
   await p.locator('.ka-play[aria-label="Play to today"]').waitFor();
   await dial.press('End');
+  await dial.click();
+  await p.locator('[data-jump="6"]').click();
+  await check(6);
+  await p.locator('.ka-aside [href="#collision"]').waitFor();
+  await p.locator('.ka-later').click();
+  await check(5);
+  await p.locator('.ka-earlier').click();
+  await check(6);
+  await p.locator('.ka-now').click();
+  await check(0);
+  await p.setViewportSize({ width: 320, height: 720 });
+  await checkHits();
+  await p.locator('.ka-fauna').click();
+  await p.locator('.ka-field .kf-first[href="#first-ancestry"]').waitFor();
+  await p.locator('.ka-caption a').click();
+  await p.setViewportSize({ width: 1280, height: 860 });
+  await stage.locator('.ka-land').first().waitFor();
   console.log('Fixed landmarks, cumulative dates, drag reversal, zoom and playback interruption passed.');
 }
 
@@ -131,26 +170,30 @@ async function book(p: Page) {
   await open('map');
   await sheets(p);
   assert.equal(await p.locator('.ka-stage [data-field]').count(), 14);
-  const dial = p.locator('.ka-scroll input');
+  const dial = p.locator('.ka-dates');
   await dial.press('Home');
-  await p.locator('[data-era="9"][aria-pressed=true]').waitFor();
+  await p.locator('.ka-dates[data-current="9"]').waitFor();
   for (let i = 8; i >= 0; i--) {
     await dial.press('ArrowRight');
-    await p.locator(`[data-era="${i}"][aria-pressed=true]`).waitFor();
+    await p.locator(`.ka-dates[data-current="${i}"]`).waitFor();
   }
   const stage = p.locator('.ka-stage');
   await stage.hover();
   await p.mouse.wheel(0, -120);
-  await p.locator('[data-era="1"][aria-pressed=true]').waitFor();
+  await p.locator('.ka-dates[data-current="1"]').waitFor();
   const box = await stage.boundingBox();
   assert.ok(box);
   await p.mouse.move(box.x + 80, box.y + 160);
   await p.mouse.down();
   await p.mouse.move(box.x + 80, box.y + 48, { steps: 6 });
   await p.mouse.up();
-  await p.locator('.ka-now[aria-pressed=true]').waitFor();
+  await p.locator('.ka-dates[data-current="0"]').waitFor();
   await p.locator('.ka-stage [data-field=physics]').press('Enter');
   await p.locator('.kf-experiment[href="#collision"]').waitFor();
+  const contours = (parent: string) =>
+    p.locator(`${parent} .kf-wide path`).evaluateAll((paths) => paths.map((path) => path.getAttribute('d')));
+  const physics = await contours('.kf-map');
+  assert.ok(physics.some((d) => d?.includes(' Q')));
   await p.locator('[data-sheet="1"]').click();
   await p.locator('.ka-stage [data-field=physics]').press('Enter');
   await p.locator('.kf-experiment[href="#collision"]').waitFor();
@@ -201,6 +244,8 @@ async function book(p: Page) {
   await p.locator('[data-ke-double]').click();
   assert.equal(await joules('total'), 4000);
   await p.keyboard.press('m');
+  await p.locator('.om-locate[open] .om-local .kf-trail.om-near').first().waitFor({ state: 'attached' });
+  assert.deepEqual(await contours('.om-locate[open] .om-local'), physics);
   await p.locator('.om-locate[open] .om-stops [aria-current]').click();
   assert.equal(new URL(p.url()).hash, '#kinetic-energy--brakes');
   assert.equal(await joules('total'), 4000);
@@ -292,9 +337,9 @@ async function touch(browser: Browser) {
       await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     }
     await swipe(110);
-    await p.locator('[data-era="1"][aria-pressed=true]').waitFor({ state: 'attached' });
+    await p.locator('.ka-dates[data-current="1"]').waitFor({ state: 'attached' });
     await swipe(-110);
-    await p.locator('.ka-now[aria-pressed=true]').waitFor();
+    await p.locator('.ka-dates[data-current="0"]').waitFor();
     // A tap during inertial scrolling only stops the fling. Let the browser
     // finish moving the document before trying to open Dates.
     await p.evaluate(() => {
@@ -310,9 +355,9 @@ async function touch(browser: Browser) {
     await p.waitForFunction(() => scrollY > 0 && document.body.dataset.scrolled === 'yes');
     await p.locator('.ka-dates').tap();
     await p.locator('.ka-index-dates [data-jump="5"]').tap();
-    await p.locator('[data-era="5"][aria-pressed=true]').waitFor();
+    await p.locator('.ka-dates[data-current="5"]').waitFor();
     await p.locator('.ka-index-dates').waitFor({ state: 'hidden' });
-    await p.locator('.ka-scroll input').press('Home');
+    await p.locator('.ka-dates').press('Home');
     await p.locator('.ka-frame[data-edge=first]').waitFor();
     await p.evaluate(() => scrollTo(0, 90));
     await swipe(80);

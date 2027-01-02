@@ -32,22 +32,16 @@ def shell(page):
     page = once(page, '</head>', '''<link rel="stylesheet" href="domains.css">
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="chart.css">
-<link rel="stylesheet" href="turn.css">
 <link rel="stylesheet" href="energy.css">
 <link rel="stylesheet" href="transit.css">
 <link rel="stylesheet" href="field.css">
-<link rel="stylesheet" href="era.css">
 <link rel="stylesheet" href="locator.css">
 </head>''')
     page = once(page, '<script src="app.js">', '''<script src="domains.js"></script>
-<script src="places.js"></script>
-<script src="atlas.js"></script>
+<script src="book-map.js"></script>
 <script src="field.js"></script>
-<script src="era.js"></script>
-<script src="turn.js"></script>
 <script src="energy.js"></script>
 <script src="transit.js"></script>
-<script src="chart.js"></script>
 <script src="locator.js"></script>
 <script src="reader.js"></script>
 <script src="app.js">''')
@@ -64,43 +58,35 @@ def shell(page):
     return page
 
 
+def join_map(app):
+    # Leave layout, animation and the map's hit testing with the original drawing.
+    app = between(app, '      const b = o.begin && o.begin();', '    },\n    field({ id', '''      return reader.bookMap.intro(figure);
+''')
+    app = once(app, 'inner.innerHTML = write[next.kind](next).map', 'inner.innerHTML = reader.bookMap.leaf(next, write[next.kind](next)).map')
+    app = once(app, '      a.href = "#" + n.id; a.textContent = n.title;', '''      const intro = reader.bookMap.start();
+      row.querySelector(".lead").textContent = intro.back ? "Continue" : "Try";
+      a.href = "#" + intro.id; a.textContent = intro.title;''')
+    app = between(app, '  else if (!chartSeen && !still.matches', '  chartSeen = chartSeen || !!reel;', '')
+    app = once(app, ' : F ? `<span>${F.door ?', ' : F && reader.bookMap.compact(at) ? reader.bookMap.compact(at) : F ? `<span>${F.door ?')
+    return app
+
+
 def join(app):
     app = once(app, '  function route() {', '  let reader;\n  function route() {')
     app = once(app, '      prepare(data, lessons, worlds, list);', '''      prepare(data, lessons, worlds, list);
       reader = window.omniaReader({ main:$main, nodes:NODES, fields:LIST.data.fields, diagram:WORLDS.data,
-        maps:PLATES, store:Store, routes:ROUTES, esc, go, notes:buildNotes,
+        miniature: at => miniature(WORLDS.data, at), maps:PLATES, store:Store, routes:ROUTES, esc, go, notes:buildNotes,
         find:Find, navOn, byId:SUBJECTS });''')
     app = once(app, '    const view = id === "library"', '    const view = reader.handles(id) || id === "library"')
     app = once(app, '    // an old address is rewritten', '    reader.arrive(view, sub);\n    // an old address is rewritten')
     app = once(app, '      if (view === "map") { navOn', '      if (reader.handles(view)) reader.draw(view);\n      else if (view === "map") { navOn')
     app = once(app, '      else renderLesson(view);', '''      else renderLesson(view);
       reader.enhance(view);''')
-    # Replace the front drawing and all its miniatures together. Keep the
-    # supplied subject index, lesson maps, route selector and their lifecycle.
-    app = between(app, '  /* ---------------- the front page: scale,', '  const shadow = (cls, text)', '')
-    app = between(app, '  // the reader\'s place in the address', '  /* ---------------- the plates: every subject', '''  function renderFront(sub) {
-    document.body.classList.add("one-picture");
-    const release = reader.atlas(sub);
-    onDispose(() => { release(); document.body.classList.remove("one-picture"); });
-  }
-  function thumbnail(key) {
-    const el = h("span", { class: "ka-thumb" });
-    el.innerHTML = reader.worldPicture(key);
-    const pos = window.omniaPlaces[key];
-    return { el, spot: pos && [pos.x / 1000, pos.y / 610], fit() {}, destroy() {} };
-  }
-''')
-    app = once(app, 'miniature(WORLDS.data, p.at)', 'thumbnail(p.in)')
-    app = once(app, 'miniature(WORLDS.data, pl.subject.at, { px })', 'thumbnail(pl.subject.in)')
-    app = between(app, '  /* The plates travel with the reader:', '  function powers(str)', '')
-    app = between(app, '    if (own && (from === "map"', '    if (!Move.can()', '')
-    app = between(app, '      else if (view === "map") { if (sub != null)', '      else if (sub != null) jump',
-                  '      else if (view === "map") { draw(view, sub); window.scrollTo(0, 0); }\n')
+    app = join_map(app)
     app = once(app, '    if (disposeView) { try {', '    reader.unplace();\n    if (disposeView) { try {')
     app = once(app, 'subjects.choose(sub); setBearing();', 'subjects.choose(sub); reader.locate(view, sub);')
     app = between(app, '    setBearing();\n  }\n  /* The bearing,', '  function jump(view, sub, instant)',
                   '    reader.locate(view, sub);\n  }\n')
-    app = once(app, 'if (current === "map") { if (front) front.onward(); return; }', 'if (current === "map") return;')
     app = once(app, '    if (!n.planned) tail.push(["ask", "Ask about this page", buildAsk(n, rawText)]);', '')
     app = once(app, '    Store.connect();', '    reader.ready();')
     app = once(app, '      index = [];', '      index = reader.index(norm);')
@@ -108,10 +94,10 @@ def join(app):
     app = once(app, 'return s + (e.kind === "idea"', 'return s + (e.kind === "core" || e.kind === "domain" ? 4 : e.kind === "idea"')
     app = once(app, 'e.kind === "idea" || e.kind === "map" ? 2 : e.kind === "plate"', 'e.kind === "map" ? 3 : e.kind === "idea" ? 2 : e.kind === "plate"')
     app = between(app, '        res.append(h("div", { class: "find-k", text: "Ready next"', '      } else if (!hits.length)', '        hits = reader.suggestions(index);\n')
-    app = once(app, 'if (e.key === "m") openMap();', 'if (reader.step(e.key, current)) e.preventDefault();\n    else if (e.key === "m") openMap();')
-    app = once(app, '    else go("map");', '''    else {
+    app = once(app, 'if (e.key === "m") openMap();', '''if (reader.step(e.key, current)) e.preventDefault();
+    else if (e.key === "m") {
       const locate = Array.from(document.querySelectorAll(".om-open, .om-dock")).find(el => el.offsetWidth);
-      if (locate) locate.click(); else go("map");
+      if (locate) locate.click(); else openMap();
     }''')
     app = once(app, '      choose(drawnNow());', '      choose(drawnNow()); reader.bindPlate(plate.drawRoute);')
     app = once(app, 'const open = () => { fromNode = { id: n.id,', 'const open = () => { if (reader.pick(n.id)) return; fromNode = { id: n.id,')
@@ -130,16 +116,15 @@ def assemble(archive, dest):
     with ZipFile(BytesIO(raw)) as book:
         for name in FILES:
             (dest / name).write_bytes(book.read(name))
-    run(['node', str(HERE / 'relief.ts'), str(dest)], check=True)
     # Classic scripts attach the typed additions to the supplied reader.
-    for name in ['reader', 'domains', 'geometry', 'atlas', 'chart', 'field', 'locator', 'era', 'energy', 'transit', 'turn']:
+    for name in ['reader', 'domains', 'geometry', 'book-map', 'field', 'locator', 'energy', 'transit']:
         result = run(['node', '--no-warnings', '--input-type=module', '-e',
                       "import {stripTypeScriptTypes} from 'node:module';"
                       "import {readFileSync} from 'node:fs';"
                       "process.stdout.write(stripTypeScriptTypes(readFileSync(0, 'utf8')));"],
                      input=(STUDY / (name + '.ts')).read_bytes(), capture_output=True, check=True)
         (dest / (name + '.js')).write_bytes(result.stdout)
-    for name in ['reader.css', 'domains.css', 'chart.css', 'field.css', 'locator.css', 'era.css', 'energy.css', 'transit.css', 'turn.css']:
+    for name in ['reader.css', 'domains.css', 'chart.css', 'field.css', 'locator.css', 'energy.css', 'transit.css']:
         copyfile(STUDY / name, dest / name)
     run([executable, '-B', str(HERE / 'geometry.py'), str(dest)], check=True)
     (dest / 'geometry.js').unlink()
@@ -156,6 +141,11 @@ def assemble(archive, dest):
     text = text.replace('for 50,000 years', 'for tens of thousands of years')
     text = text.replace('the first cells', 'early life').replace('Life begins, and copies itself.', 'The date of the earliest life is uncertain.')
     text = text.replace("the first people", "early Homo sapiens").replace('for 300,000 years', 'origins uncertain')
+    text = once(text, '</style>', """
+    .lr-compact a, .lr-leaf a, .lr-leaf button {display:inline-block;margin-inline-end:1em}
+    .lr-leaf button {font:inherit;border:0;padding:0;background:none;color:var(--accent);cursor:pointer}
+    .lr-leaf a:first-child {font-weight:600}
+    </style>""")
     studies.write_text(text)
     figures = dest / 'sims.js'
     text = once(figures.read_text(), 'TS.subs("exact K_c")', 'TS.subs(mdl.d === 3 ? "estimated K_c" : "exact K_c")')

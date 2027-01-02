@@ -23,18 +23,7 @@ window.omniaTurn = (section, { read, choose, pause, last }) => {
   const frame = part('.ka-frame');
   const fan = part('.ka-time');
   const stage = part('.ka-stage');
-  const cue = document.createElement('label');
-  cue.className = 'ka-scroll';
-  cue.innerHTML = '<span>Eras</span>';
-  const dial = document.createElement('input');
-  dial.type = 'range';
-  dial.max = String(last);
-  dial.step = 'any';
-  dial.style.setProperty('--dates', String(last));
-  dial.title = 'Scroll up for earlier dates, down for later dates. Or drag the map.';
-  cue.append(dial);
-  part('.ka-rail').prepend(cue);
-  dial.setAttribute('aria-label', 'Eras on the map');
+  const dial = part('.ka-dates');
   const clamp = (n: number) => Math.max(0, Math.min(last, n));
   let selected = read();
   let target = selected;
@@ -42,23 +31,12 @@ window.omniaTurn = (section, { read, choose, pause, last }) => {
   const lips = Array.from(fan.querySelectorAll<HTMLElement>('[data-sheet]'));
   function announce() {
     for (const [i, lip] of lips.entries()) {
-      const depth = i - selected;
-      const concealed = depth < 0 || depth > 3;
-      if (concealed && lip.contains(document.activeElement)) dial.focus({ preventScroll: true });
-      lip.inert = concealed;
-      lip.hidden = depth < 0;
-      lip.style.zIndex = String(last + 1 - i);
-      lip.style.setProperty('--depth', String(Math.min(3, Math.max(0, depth))));
-      lip.style.setProperty('--edges', String(Math.max(0, depth - 3)));
+      const depth = i + 1 - selected;
+      if (depth <= 0 && lip.contains(document.activeElement)) dial.focus({ preventScroll: true });
+      lip.style.setProperty('--layer', String(depth));
+      lip.hidden = depth <= 0;
     }
-    const button = section.querySelector<HTMLElement>(`[data-era="${selected}"]`);
-    const label = button
-      ? Array.from(button.childNodes, (n) => n.textContent)
-          .filter(Boolean)
-          .join(', ')
-      : '';
-    dial.setAttribute('aria-valuetext', label);
-    dial.valueAsNumber = last - selected;
+    dial.dataset.current = String(selected);
     frame.dataset.edge = selected === 0 ? 'today' : selected === last ? 'first' : '';
   }
   announce();
@@ -71,18 +49,11 @@ window.omniaTurn = (section, { read, choose, pause, last }) => {
       choose(index);
       announce();
     }
-    dial.valueAsNumber = last - target;
   }
   function endWheel() {
     clearTimeout(release);
     release = 0;
   }
-  dial.addEventListener('input', () => {
-    endWheel();
-    pause();
-    move(last - dial.valueAsNumber);
-  });
-  dial.addEventListener('change', () => move(Math.round(target)));
   const enlarged = () => stage.classList.contains('ka-enlarged');
   frame.addEventListener('keydown', (e) => {
     if (
@@ -93,7 +64,7 @@ window.omniaTurn = (section, { read, choose, pause, last }) => {
       (enlarged() && e.target instanceof Element && stage.contains(e.target))
     )
       return;
-    if (!(e.target instanceof Element && e.target.closest('.ka-scroll,.ka-year,.ka-now,.ka-stage'))) return;
+    if (!(e.target instanceof Element && e.target.closest('.ka-rail,.ka-year,.ka-stage'))) return;
     const base = Math.round(target);
     const keys: Record<string, number> = {
       ArrowUp: base + 1,

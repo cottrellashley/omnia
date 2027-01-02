@@ -1,6 +1,6 @@
 # Where the build stands
 
-Last updated: 31 December 2026.
+Last updated: 2 January 2027.
 
 **[Omnia is the vision](why-omnia.md).** The Block Universe with Views and the independent Pages website together make knowledge explorable. [Where the two meet](handoff/knowledge.md) records what works, what is proposed and what to test. The owner's current assignment leads. [The engineering backlog](handoff/README.md#what-is-unfinished-in-order-of-importance) lists work within the existing route.
 
@@ -10,7 +10,7 @@ Last updated: 31 December 2026.
 
 ## Now
 
-**[Learning in the Tile](handoff/learning.md).** The [local learning edition](log/2026-12-31-learning-tile.md) uses [one map](log/2026-12-31-context-map.md) from the front page down to each lesson. The location map shows the current field and the nearby steps without closing the page. Choose an experiment in any of fourteen fields, follow a question from the current view or build a personal path on a subject map. Geometry and topology and field theory have detailed lesson maps. The [Control Panel](log/2026-12-31-control-panel.md) opens from a pill. Home has the world clock, scale controls and a [fixed map with ten dates](log/2027-01-02-fixed-map.md). Two optional Views show sunlight on Earth and light travel times across scales. [Collision and thermal transfer](handoff/learning.md#follow-motion-into-heat) connect two starting questions through one kinetic energy lesson. A local sample can run without the supplied archive. Views is on the toolbar. World and Library are in Pages. The standard build uses the controls below.
+**[Learning in the Tile](handoff/learning.md).** The [local learning edition](log/2026-12-31-learning-tile.md) uses [one map](log/2026-12-31-context-map.md) from the front page down to each lesson. The location map shows the current field and the nearby steps without closing the page. Choose an experiment in any of fourteen fields, follow a question from the current view or build a personal path on a subject map. Geometry and topology and field theory have detailed lesson maps. The [Control Panel](log/2026-12-31-control-panel.md) opens from a pill. Home has the world clock, scale controls and a [map with ten dates](log/2027-01-02-book-map.md). Two optional Views show sunlight on Earth and light travel times across scales. [Collision and thermal transfer](handoff/learning.md#follow-motion-into-heat) connect two starting questions through one kinetic energy lesson. The adapter keeps the book’s own front drawing. The local sample has a separate illustrated plate and runs without the archive. The latest join still needs a walkthrough with the supplied book. Views is on the toolbar. World and Library are in Pages. The standard build uses the controls below.
 
 **[One sky](log/2026-12-30-one-sky.md)** integrates the early thermal volume, the moving web, assembling galaxies, the Moon-forming encounter and a saved destination that can wait through a rewind. The branch is under review. See [deep space](handoff/deep-space.md) for inspection routes and the distinction between prepared fields and illustrative motion.
 

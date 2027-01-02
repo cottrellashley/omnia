@@ -22,6 +22,7 @@ interface StudyPosition {
   title: string;
   mini(): string;
   overview(): string;
+  inset?: string;
   around: LocatorStop[];
   steps: string[];
   visited?: string[];
@@ -115,18 +116,28 @@ window.omniaLocator = (position) => {
     const w = position.width || (moduleId ? Math.max(...coords.map((p) => p.x)) + 50 : 1000);
     const h = position.height || (moduleId ? Math.max(...coords.map((p) => p.y)) + 50 : 610);
     figure.style.setProperty('--om-ratio', String(w / h));
-    const lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    lines.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    lines.setAttribute('aria-hidden', 'true');
-    figure.append(lines);
-    for (const [from, to] of position.edges ?? []) {
-      const a = points.get(from);
-      const b = points.get(to);
-      if (!a || !b) continue;
-      const path = document.createElementNS(lines.namespaceURI, 'path');
-      path.setAttribute('d', `M${a.x} ${a.y}L${b.x} ${b.y}`);
-      if (node === from || node === to) path.classList.add('om-near');
-      lines.append(path);
+    // A field already has a drawing. Reuse its curves, including any detours
+    // around other ideas. Detailed modules keep the book's own coordinates.
+    if (position.inset) {
+      figure.innerHTML = position.inset;
+      if (here) {
+        for (const trail of figure.querySelectorAll(`.kf-way-${around.indexOf(here)}`))
+          trail.classList.add('om-near');
+      }
+    } else {
+      const lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      lines.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      lines.setAttribute('aria-hidden', 'true');
+      figure.append(lines);
+      for (const [from, to] of position.edges ?? []) {
+        const a = points.get(from);
+        const b = points.get(to);
+        if (!a || !b) continue;
+        const path = document.createElementNS(lines.namespaceURI, 'path');
+        path.setAttribute('d', `M${a.x} ${a.y}L${b.x} ${b.y}`);
+        if (node === from || node === to) path.classList.add('om-near');
+        lines.append(path);
+      }
     }
     for (const stop of around) {
       const p = points.get(stop.id);

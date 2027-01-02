@@ -49,6 +49,136 @@
 .om-overview > svg {
   border-radius: 4px;
 }
+/* The live book drawing supplies the height. Use its exact bounds for
+   normalized route coordinates, even when the native aspect ratio changes. */
+omnia-inset {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  width: 100%;
+  border-radius: 4px;
+}
+omnia-inset > .om-native-picture {
+  display: block;
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  margin: 0;
+}
+omnia-inset > svg:has(> .ka-journey) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+omnia-inset > .ka-land,
+omnia-inset > .om-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+omnia-inset > .ka-land {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  text-decoration: none;
+  outline: none;
+}
+omnia-inset .om-pin {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #fff9e9;
+  border-radius: 50%;
+  background: #99381c;
+  color: white;
+  font:
+    650 12px / 1 system-ui,
+    sans-serif;
+  box-shadow: 0 0 0 1px #192735;
+}
+omnia-inset .om-pin:empty {
+  width: 12px;
+  height: 12px;
+  background: #192735;
+}
+omnia-inset [data-visited] .om-pin,
+omnia-inset .om-pin[data-visited] {
+  box-shadow:
+    0 0 0 2px var(--om-ring, #076862),
+    0 0 0 3px #fff9e9;
+}
+omnia-inset > [aria-current] {
+  z-index: 1;
+}
+omnia-inset [aria-current] .om-pin,
+omnia-inset .om-pin[aria-current] {
+  width: 24px;
+  height: 24px;
+  background: #ffdc80;
+  border-color: #192735;
+  color: #192735;
+  box-shadow: 0 0 0 2px #fff9e9;
+}
+omnia-inset [aria-current] .om-pin:where(:empty),
+omnia-inset .om-pin[aria-current]:where(:empty) {
+  width: 17px;
+  height: 17px;
+  background: #192735;
+  box-shadow:
+    inset 0 0 0 4px #ffdc80,
+    0 0 0 2px #fff9e9;
+}
+.om-world omnia-inset .om-pin {
+  width: 15px;
+  height: 15px;
+  border-width: 1px;
+  font-size: 10px;
+}
+.om-dock omnia-inset .om-pin {
+  width: 4px;
+  height: 4px;
+  font-size: 0;
+  box-shadow: none;
+}
+.om-dock omnia-inset .om-pin[data-visited] {
+  box-shadow: 0 0 0 1px var(--om-ring, #076862);
+}
+.om-dock omnia-inset .om-pin[aria-current] {
+  width: 9px;
+  height: 9px;
+  background: #192735;
+  box-shadow:
+    inset 0 0 0 2px #ffdc80,
+    0 0 0 1px white;
+}
+omnia-inset .ka-land:is(:hover, :focus-visible) {
+  z-index: 2;
+}
+omnia-inset .ka-land:is(:hover, :focus-visible) .om-pin {
+  outline: 3px solid #132c53;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 8px white;
+}
+.om-unplaced {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+.om-unplaced .ka-name {
+  font: inherit;
+  letter-spacing: normal;
+}
+.om-unplaced [aria-current] {
+  font-weight: 700;
+}
 .om-link {
   display: block;
   text-decoration: none;
@@ -409,12 +539,27 @@ html:has(.om-locate[open]) {
 .om-graph:empty {
   display: none;
 }
-.om-graph path {
+.om-graph .kf-wide {
+  --field: var(--om-color);
+  --pigment: var(--om-ink);
+  --rubric: var(--accent);
+  --width: 3;
+  --dash: 3 9;
+  border-radius: 4px;
+}
+.om-graph .kf-hills {
+  stroke-width: 1.7;
+}
+.om-graph .kf-trail.om-near {
+  --width: 4.5;
+  --dash: 7 8;
+}
+.om-graph > svg > path {
   vector-effect: non-scaling-stroke;
   stroke: var(--rule-2);
   stroke-width: 0.88px;
 }
-.om-graph .om-near {
+.om-graph > svg > path.om-near {
   stroke: var(--om-ink);
   stroke-width: 1.55px;
 }

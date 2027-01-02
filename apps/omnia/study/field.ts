@@ -20,7 +20,7 @@ declare global {
       height: number,
       world?: boolean,
     ): string;
-    omniaField(args: StudyField): { html: string; points: FieldPoint[]; edges: FieldEdge[] };
+    omniaField(args: StudyField): { html: string; inset: string; points: FieldPoint[]; edges: FieldEdge[] };
   }
 }
 
@@ -376,12 +376,13 @@ declare global {
     const trace = points
       .map((_, i) => `.kf-map:has(.kf-point-${i}:is(:hover,:focus-visible)) .kf-way-${i}`)
       .join(',');
+    const inset = terrain(points, 610, edges, order);
     const html = `<nav class="kf-map" aria-label="${escapeText(name)} subjects" style="--field:${escapeText(color)};--rows:${small.height / 253}">
       <style>${trace}{--route:var(--rubric);--width:3;--dash:6 4;opacity:1}</style>
-      ${terrain(points, 610, edges, order)}
+      ${inset}
       ${terrain(small.points, small.height, edges, order)}
       ${links.join('')}
     </nav>`;
-    return { html, points, edges };
+    return { html, inset, points, edges };
   };
 })();

@@ -44,60 +44,56 @@ window.omniaChart = (model) => {
   section.className = 'studies ka-sheet';
   section.setAttribute('aria-label', 'Map of knowledge');
   const scale = [
-    [15.8, 'atom'],
-    [31.5, 'cell'],
-    [51.4, 'hand'],
-    [63, 'person'],
-    [80.8, 'city'],
-    [94.3, 'galaxy'],
+    [11, 'atom'],
+    [28, 'cell'],
+    [45, 'hand'],
+    [61, 'person'],
+    [78, 'city'],
+    [94, 'galaxy'],
   ];
   const complexity = [
-    [14, 'culture'],
-    [43, 'minds'],
-    [67, 'life'],
-    [87, 'matter'],
+    [18, 'culture'],
+    [58, 'life'],
+    [83, 'matter'],
   ];
   const ticks = (pairs: (number | string)[][], side: string) =>
     pairs.map(([x, v]) => `<i style="${side}:${x}%">${v}</i>`).join('');
-  // The pictograms stay with their sheets, including in the direct date index.
-  const marks: Record<string, string> = {
-    today: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 6v6l5 3',
-    cities: 'M2 20h20M4 20V9l5-4v15m0-9h6V7l3-4 3 4v13M6 12v2m11-4h2m-2 4h2',
-    people: 'M9 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M4 20c0-10 16-10 16 0z',
-    dinosaurs: 'M10 20Q9 15 4 12Q0 7 5 9l5 3Q7 2 11 2t2 10q8-9 7-3l-5 7-1 5z',
-    animals: 'M2 12Q9 2 17 10l5-4v12l-5-4Q9 22 2 12zM8 11h.6M12 7q-4 5 0 10',
-    cells: 'M4 10C-1 18 8 24 14 18l6-6C26 3 15-1 10 4zM7 14a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 9l2-2',
-    earth: 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M6 5l5 4-2 3 5 2-3 7M17 4l-2 5 6 2',
-    stars: 'M9 4Q9 13 1 13q8 0 8 9 0-9 8-9-8 0-8-9ZM18 2v8m-4-4h8',
-    atoms: 'M4 4C-3 11 13 26 20 20S11-3 4 4ZM20 4C13-3-3 13 4 20S27 11 20 4ZM11 12h2',
-    bang: 'M12 1l2 7 6-4-4 6 7 2-7 2 4 6-6-4-2 7-2-7-6 4 4-6-7-2 7-2-4-6 6 4Z',
+  const short: Record<string, string> = {
+    cities: 'Cities',
+    people: 'People',
+    cells: 'Cells',
+    earth: 'Earth',
+    stars: 'Stars',
+    atoms: 'Atoms',
   };
   const icon = (d: string) =>
     `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`;
   const tab = (sheet: ChartModel['sheets'][number]) =>
-    `${icon(marks[sheet.id] ?? 'M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16')}<span>${esc(sheet.what)}</span><small>${esc(sheet.when)}</small>`;
+    `<span>${esc(sheet.what)}</span><small>${esc(sheet.when)}</small>`;
   section.innerHTML = `<div class="ka-frame">
    <div class="ka-rail">
-     <button class="ka-now" type="button" data-era="0">Today</button>
-     <button class="ka-dates" type="button" aria-haspopup="dialog">Dates ${icon('M6 10l6 6 6-6')}</button>
+     <span class="ka-scroll">Time</span>
+     <button type="button" class="ka-earlier" aria-label="Earlier" data-turn="1">${icon('M15 5l-7 7 7 7')}</button>
+     <button class="ka-dates" type="button" aria-haspopup="dialog" aria-label="Choose a date"><span></span>${icon('M6 10l6 6 6-6')}</button>
+     <button type="button" class="ka-later" aria-label="Later" data-turn="-1">${icon('M9 5l7 7-7 7')}</button>
      <button class="ka-play" type="button"></button>
-
+     <button class="ka-now" type="button" data-era="0">Today</button>
+     <span class="ka-caption"></span>
    </div>
    <div class="ka-folio">
     <div class="ka-time">
-     <div class="ka-date ka-lip" data-sheet="0">${current ? `<a class="ka-pocket" href="#map" aria-label="Return to all fields">${picture(current.key, true)}</a>` : ''}<span class="ka-caption"></span></div>
      ${sheets
        .slice(1)
        .map(
          (sheet, i) =>
-           `<button type="button" class="ka-year ka-lip" data-sheet="${i + 1}" data-era="${i + 1}">${tab(sheet)}</button>`,
+           `<button type="button" class="ka-year ka-lip" data-sheet="${i + 1}" data-era="${i + 1}" aria-label="${esc(sheet.what)} · ${esc(sheet.when)} ago" title="${esc(sheet.when)} ago"><span>${esc(short[sheet.id] ?? sheet.what)}</span></button>`,
        )
        .join('')}
     </div>
     <div class="ka-body">
-      <div class="ka-y" aria-hidden="true"><span>Complexity <em>how organised a thing is</em></span>${ticks(complexity, 'top')}</div>
+      <div class="ka-y" aria-hidden="true"><span>Complexity</span>${ticks(complexity, 'top')}</div>
       <div class="ka-stage"></div>
-      <div class="ka-x" aria-hidden="true"><span>Scale <em>how large a thing is</em></span>${ticks(scale, 'left')}</div>
+      <div class="ka-x" aria-hidden="true"><span>Scale</span>${ticks(scale, 'left')}</div>
     </div>
    </div>
    <div class="ka-settings">
@@ -117,10 +113,10 @@ window.omniaChart = (model) => {
    <h2>Reading the map</h2>
    <p>Each landmark opens a field. Its subjects lead to a lesson map or an outline with reading suggestions. Try the first idea for an experiment.</p>
    <p>Hover or focus a landmark to see questions that connect it to other fields. On a touch screen, open the field to find those connections.</p>
-   <p>The red pin marks your last lesson. A teal ring marks a field you’ve visited. Dashes show connections from the suggested first idea until you choose a path. Add lessons to My path to trace your own route. A number marks the first step you chose in each field.</p>
+   <p>The red pin marks your last lesson. A teal ring marks a field you’ve visited. Dashes follow related questions when you point at a field. Add lessons to My path to trace your own route. A number marks the first step you chose in each field.</p>
    <p>Read from small to large across the page, and from matter up to culture. Each landmark gives a field a familiar place. A field can span many scales. Abstract ideas in the upper left have no physical size.</p>
-   <p>Scroll up over the map for earlier dates and down for later ones. You can also drag the map, choose a date or focus the time slider and use the arrow keys.</p>
-   <p>Time shows selected examples from the history of the universe. Dates are approximate. Small drawings mark examples that have entered the story. A field appears with its earliest example. Spacing and land area are illustrative.</p>
+   <p>Scroll up over the map for earlier dates and down for later ones. You can also drag the map, choose a date or focus the date and use the arrow keys.</p>
+   <p>Time shows selected examples from the history of the universe. Dates are approximate. Each date adds examples. Older examples stay in place. The drawings locate subjects, not discoveries. They are not to scale. The atomic loops are schematic. The globe compares the molten past with the present.</p>
    <p>${link('ideas', 'All first ideas')} · ${link('plates', 'Subject index')}</p>
   </dialog>`;
   main.append(section);
@@ -148,15 +144,14 @@ window.omniaChart = (model) => {
     const resume = entry.back && location;
     return `<div class="ka-eyebrow">${areas.length} fields · ${model.subjectCount} subjects</div>
    <h1>Map of knowledge</h1>
-   <p>Choose a field or scroll up to see earlier examples. The world date stays separate.</p>
+   <p>Open a field to explore its subjects. Scroll up on the map to look further back in time.</p>
    <div class="ka-resume">
    ${
      resume
        ? `<div class="ka-eyebrow">Continue · ${esc(entry.name)}</div>
      <h2>${link(entry.id, entry.title)}</h2>
      <p>${esc(entry.question)}</p>${link(`map--${here}`, `Map of ${resume.name}`)}`
-       : `<a class="ka-impact" href="#collision" aria-label="Experiment with a collision">${window.impactPreview()}</a>
-    <div class="ka-eyebrow">Physics · Collision</div>
+       : `<div class="ka-eyebrow">Try an experiment · Physics</div>
     <h2>${link('collision', 'Where does motion go?')}</h2>`
    }
    <div class="ka-jumps">${entry.id === 'kinetic-energy--brakes' ? link('collision', 'Where does motion go?') : link('kinetic-energy--brakes', 'Why do bicycle brakes get hot?')} ${visit('earth', 'Explore Earth')}</div></div>
@@ -197,7 +192,8 @@ window.omniaChart = (model) => {
   };
   const captions: Record<string, string> = {
     bang: 'In a hot, dense universe light scatters off free electrons. What will let it travel freely?',
-    atoms: 'Electrons settle into neutral atoms. Light can now travel great distances without scattering.',
+    atoms:
+      'About 380,000 years after the Big Bang, nuclei capture electrons. Neutral atoms form and light can travel much farther without scattering.',
     stars: 'Gravity gathers gas into stars. Stars forge heavier elements that later become part of planets.',
     earth: 'Dust and rock orbit a young Sun. Collisions gather them into larger bodies, including Earth.',
     cells:
@@ -207,34 +203,9 @@ window.omniaChart = (model) => {
     people: 'Tools and fossils help us reconstruct the lives of early members of our species.',
     cities: 'Large settlements grow. How do thousands of people share resources and make decisions together?',
   };
-  // A date adds an example even if its field is already present. These
-  // positions are part of the illustration, independent of the date order.
-  const sites: Record<string, [number, number]> = {
-    today: [936, 215],
-    cities: [861, 268],
-    people: [601, 156],
-    dinosaurs: [644, 385],
-    animals: [610, 448],
-    cells: [306, 410],
-    earth: [817, 506],
-    stars: [910, 530],
-    atoms: [161, 510],
-    bang: [545, 568],
-  };
   const paper = document.createElement('div');
   paper.className = 'ka-paper';
   paper.innerHTML = picture(here, false);
-  const globe = paper.querySelector('svg');
-  for (const [i, sheet] of sheets.entries()) {
-    const site = sites[sheet.id];
-    const mark = marks[sheet.id];
-    if (!site || !mark) continue;
-    const [x, y] = site;
-    globe?.insertAdjacentHTML(
-      'beforeend',
-      `<g class="ka-example" data-since="${i}" transform="translate(${x - 22} ${y - 22}) scale(1.83)"><title>${esc(sheet.what)} · ${esc(sheet.when)}</title><path d="${mark}"/><path d="${mark}"/></g>`,
-    );
-  }
   const layers = paper.querySelectorAll<SVGElement>('[data-since]');
   stage.append(paper);
   if (current)
@@ -250,7 +221,6 @@ window.omniaChart = (model) => {
     const sheet = sheets[era];
     if (!sheet) return;
     const trigger = document.activeElement;
-    const step = trigger instanceof HTMLElement && leaf.contains(trigger) ? trigger.dataset.turn : undefined;
     const focus = era ? undefined : current;
     const label = sheet.what[0]?.toUpperCase() + sheet.what.slice(1);
     const past = era > 0;
@@ -258,17 +228,20 @@ window.omniaChart = (model) => {
     // its return link, or the example the reader was pointing at.
     if (
       trigger &&
-      !step &&
       (leaf.contains(trigger) ||
         caption.contains(trigger) ||
         (focus ? paper.contains(trigger) : trigger.closest('.ka-field')))
     )
-      part('.ka-scroll input').focus({ preventScroll: true });
+      part('.ka-dates').focus({ preventScroll: true });
     section.classList.toggle('ka-detail', !!focus);
     section.classList.toggle('ka-past', past);
     caption.innerHTML = focus
       ? `${link('map', '← All fields')} <b>${esc(focus.name)}</b><span class="ka-total"> · ${model.count(focus.key)} subjects</span>`
-      : 'Fields of knowledge';
+      : 'Scroll or drag to change time';
+    part('.ka-dates span').textContent = past ? label : 'Today';
+    part('.ka-dates').setAttribute('aria-label', `Choose a date, ${past ? label : 'Today'}`);
+    part<HTMLButtonElement>('.ka-earlier').disabled = era === rows;
+    part<HTMLButtonElement>('.ka-later').disabled = era === 0;
     for (const b of section.querySelectorAll<HTMLElement>('[data-era]'))
       b.setAttribute('aria-pressed', String(Number(b.dataset.era) === era));
     for (const b of section.querySelectorAll<HTMLElement>('.ka-index-dates [data-jump]'))
@@ -279,29 +252,25 @@ window.omniaChart = (model) => {
     if (current) part('.ka-field').hidden = !focus;
     for (const layer of layers) {
       const hidden = Number(layer.dataset.since) < era;
-      if (hidden && layer.contains(document.activeElement))
-        part('.ka-scroll input').focus({ preventScroll: true });
+      if (hidden && layer.contains(document.activeElement)) part('.ka-dates').focus({ preventScroll: true });
       layer.toggleAttribute('hidden', hidden);
     }
     if (focus) leaf.innerHTML = closeUp(focus);
     else if (!past) leaf.innerHTML = cover();
     else {
+      const subject = ageLesson[sheet.id] ?? 'physics';
       const q =
         sheet.id === 'earth'
           ? {
               id: 'collision',
               question: 'What happens to motion in an impact? Try a demonstration with two carts.',
             }
-          : question(ageLesson[sheet.id] ?? 'physics');
+          : question(subject);
       leaf.innerHTML = `<div class="ka-eyebrow">${esc(sheet.when)} ago</div><h1>${esc(label)}</h1>
     ${window.omniaEra(sheet.id)}<p>${esc(captions[sheet.id] ?? sheet.say)}</p>
     <div class="ka-resume"><div class="ka-eyebrow">Explore a question</div><h2>${link(q.id)}</h2><p>${esc(q.question)}</p></div>
-    <div class="ka-steer"><button data-turn="1" ${era >= rows ? 'disabled' : ''}>← Earlier</button><button data-turn="-1">Later →</button></div>`;
+    <div class="ka-jumps">${link(`map--${subject}`, `Open ${lookup(subject)?.name} subjects`)} ${sheet.id === 'earth' ? visit('earth', 'Visit Earth at the world date') : ''}</div>`;
     }
-    if (step)
-      (leaf.querySelector<HTMLButtonElement>(`[data-turn="${step}"]:enabled`) ?? play).focus({
-        preventScroll: true,
-      });
     player();
   }
   function player() {
@@ -328,11 +297,13 @@ window.omniaChart = (model) => {
     schedule();
   }
   function preview(target: EventTarget | null) {
-    if (era || current) return;
+    if (current && !era) return;
     const field = target instanceof Element ? target.closest<SVGAElement>('[data-field]')?.dataset.field : '';
     const area = lookup(field ?? '');
 
-    caption.textContent = area ? `${area.name} · ${model.count(area.key)} subjects` : 'Fields of knowledge';
+    caption.textContent = area
+      ? `${area.name} · ${model.count(area.key)} subjects`
+      : 'Scroll or drag to change time';
   }
   stage.addEventListener('pointerover', (e) => {
     if (e.pointerType === 'mouse') preview(e.target);
@@ -347,7 +318,7 @@ window.omniaChart = (model) => {
         era &&
         current &&
         e.target instanceof Element &&
-        e.target.closest('[data-field]')?.getAttribute('data-field') === key &&
+        e.target.closest('a')?.getAttribute('href') === `#map--${key}` &&
         !e.metaKey &&
         !e.ctrlKey
       ) {
@@ -367,9 +338,15 @@ window.omniaChart = (model) => {
     if (control.dataset.era !== undefined) {
       const choice = Number(control.dataset.era);
       if (choice === 0 && current && !era) go('map');
-      else sheetsControl.open(choice);
+      else {
+        sheetsControl.open(choice);
+        if (choice === 0) part('.ka-dates').focus({ preventScroll: true });
+      }
     }
-    if (control.dataset.turn) sheetsControl.open(era + Number(control.dataset.turn));
+    if (control.dataset.turn) {
+      sheetsControl.open(era + Number(control.dataset.turn));
+      if (control.disabled && control.closest('.ka-rail')) part('.ka-dates').focus({ preventScroll: true });
+    }
     if (control === play) {
       if (playing) pause();
       else {

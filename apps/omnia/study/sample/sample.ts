@@ -1,5 +1,9 @@
 // Original, small subject index for running the shared learning components on their own.
 import '../domains.ts';
+import '../ground.ts';
+import '../sky.ts';
+import '../biosphere.ts';
+import '../culture.ts';
 import '../atlas.ts';
 import '../field.ts';
 import '../era.ts';
@@ -36,7 +40,7 @@ const regions: Record<string, [string, string, number]> = {
   physchem: ['chemistry', 'Physical chemistry', 8],
   evolution: ['life', 'Evolution', 5],
   climate: ['earth', 'Climate', 6],
-  perception: ['psychology', 'Perception', 3],
+  perception: ['psychology', 'Perception', 2],
   grammar: ['language', 'Grammar', 2],
   micro: ['economics', 'Microeconomics', 1],
   politics: ['society', 'Politics', 1],
@@ -189,7 +193,7 @@ function render() {
         ? Object.hasOwn(diagram.fields, sub)
         : view === 'kinetic-energy' && sub === 'brakes')
   ) {
-    location.replace('#' + view);
+    location.replace(`#${view}`);
     return;
   }
   reader.unplace();

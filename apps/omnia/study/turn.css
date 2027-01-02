@@ -1,46 +1,6 @@
-/* Time moves along the fan. The document still scrolls outside the diagram. */
 .ka-scroll {
-  max-width: 324px;
-  min-width: 0;
-  flex: 1;
-  gap: clamp(8px, 2.5cqw, 20px);
-  font: 400 clamp(18px, 3.6cqw, 27px) / 1 var(--f-display);
-}
-.ka-scroll input {
-  min-width: 0;
-  margin: 0;
-  flex: 1;
-  max-width: 250px;
-  height: 36px;
-  appearance: none;
-  background:
-    linear-gradient(var(--rule-2) 0 0) center / calc(100% - 16px) 1px no-repeat,
-    linear-gradient(to right, var(--muted) 1px, transparent 1px) left 7.5px center /
-    calc((100% - 15px) / var(--dates)) 8px repeat-x;
-  cursor: ew-resize;
-  touch-action: pan-y pinch-zoom;
-}
-.ka-scroll input::-webkit-slider-thumb {
-  appearance: none;
-  transform: rotate(45deg);
-  width: 15px;
-  height: 15px;
-  border: 2px solid var(--paper);
-  background: var(--patina);
-  border-radius: 3px;
-}
-.ka-scroll input::-moz-range-thumb {
-  transform: rotate(45deg);
-  width: 11px;
-  height: 11px;
-  border: 2px solid var(--paper);
-  background: var(--patina);
-  border-radius: 3px;
-}
-@media (forced-colors: active) {
-  .ka-scroll input {
-    appearance: auto;
-  }
+  font: italic 400 clamp(17px, 3cqw, 24px) / 1 var(--f-display);
+  margin-right: 0.25em;
 }
 .ka-time,
 .ka-stage {

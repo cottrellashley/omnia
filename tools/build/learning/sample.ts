@@ -1,5 +1,4 @@
 // A local learning site made entirely from tracked files. No archive or downloaded packs.
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build } from 'vite';
@@ -25,8 +24,6 @@ if (!standalone && !process.argv.includes('--reader')) {
 }
 if (!standalone && !existsSync(marker)) throw new Error('Run the sample build first without --reader.');
 mkdirSync(tile, { recursive: true });
-if (!existsSync(join(tile, 'places.js')))
-  execFileSync(process.execPath, [join(import.meta.dirname, 'relief.ts'), tile]);
 await build({
   root: join(root, 'apps/omnia/study/sample'),
   configFile: false,

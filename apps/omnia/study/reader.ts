@@ -37,12 +37,13 @@ interface BookNode {
 }
 // The supplied book prepares these indexes before it mounts the reader.
 interface Book {
+  miniature?: Parameters<typeof window.omniaBookMap>[0]['miniature'];
   storageKey?: string;
   main: HTMLElement;
   nodes: Map<string, BookNode>;
   fields: {
     name: string;
-    plates: { id: string; in: string; name: string; needs: Record<string, string> }[];
+    plates: { id: string; at?: unknown; in: string; name: string; needs: Record<string, string> }[];
   }[];
   diagram: {
     things: Record<string, { field: string; on?: number[] }>;
@@ -76,6 +77,7 @@ declare global {
 }
 
 const makeOmniaReader = function createReader({
+  miniature,
   storageKey = 'omnia.learn.path.v1',
   main,
   nodes,
@@ -509,8 +511,26 @@ const makeOmniaReader = function createReader({
   }
   // A place can be opened from the atlas, an outline or a deeply linked lesson.
   // Resolve the book's identifiers, never the wording of a heading.
+  // Colours identify the same fields in both editions. Only the sample
+  // drawing uses these coordinates. Book miniatures report their own spots.
+  const landmarks: Record<string, { x: number; y: number; color: string }> = {
+    mathematics: { x: 118, y: 108, color: '#39497e' },
+    logic: { x: 315, y: 108, color: '#504282' },
+    philosophy: { x: 500, y: 108, color: '#61437e' },
+    language: { x: 690, y: 108, color: '#873945' },
+    arts: { x: 885, y: 108, color: '#9e402d' },
+    computing: { x: 140, y: 232, color: '#305774' },
+    society: { x: 520, y: 232, color: '#8d4924' },
+    economics: { x: 845, y: 232, color: '#84441d' },
+    life: { x: 226, y: 388, color: '#326234' },
+    psychology: { x: 470, y: 388, color: '#79485a' },
+    history: { x: 866, y: 388, color: '#94452b' },
+    chemistry: { x: 130, y: 568, color: '#1c6465' },
+    physics: { x: 400, y: 568, color: '#24527c' },
+    earth: { x: 820, y: 568, color: '#315f4e' },
+  };
   const areas = core.map((item) => ({
-    ...must(window.omniaPlaces[item.key], item.key),
+    ...must(landmarks[item.key], item.key),
     key: item.key,
     name: must(diagram.fields[item.key], item.key).name,
     since: Math.max(
@@ -531,8 +551,41 @@ const makeOmniaReader = function createReader({
     const item = lessons.get(id);
     return item ? ('key' in item ? item.key : item.plate.subject.in) : '';
   };
+  const bookMap = miniature
+    ? window.omniaBookMap({
+        miniature,
+        link,
+        esc,
+        embedded,
+        total: byId.size,
+        fields: areas.map(({ key, name }) => ({
+          key,
+          name,
+          hero: must(diagram.fields[key], key).hero,
+          at: fields.find((f) => f.plates[0]?.in === key)?.plates[0]?.at ?? key,
+        })),
+        intro: () => {
+          const recent = first();
+          const page = recent.back ? recent.id : 'collision';
+          const brakes = page === 'kinetic-energy' && braking;
+          const lesson = must(lessons.get(page), page);
+          return {
+            id: brakes ? 'kinetic-energy--brakes' : page,
+            field: fieldFor(page),
+            title: brakes ? 'Kinetic energy · Bicycle brakes' : lesson.title,
+            back: recent.back,
+            question: brakes ? 'Why do bicycle brakes get hot?' : (lesson.question ?? ''),
+          };
+        },
+        first: (key) => byField.get(key),
+        visited: () => [...visited].map(fieldFor),
+        path: () => path.map(fieldFor),
+      })
+    : undefined;
   function worldPicture(here: string, mini = true) {
+    if (bookMap) return bookMap.picture(here, mini);
     return window.omniaAtlas({
+      sheets: diagram.sheets,
       fields: areas,
       here,
       mini,
@@ -595,6 +648,34 @@ const makeOmniaReader = function createReader({
             : 'Outline',
     }));
     return { ...chart, around };
+  }
+  // The supplied front page keeps #map and its own field selection.
+  // A link in that selection leads to the subject and experiment directory.
+  function regionKey(view: string) {
+    const key = view?.startsWith('region-') ? view.slice(7) : '';
+    return bookMap && byField.has(key) ? key : '';
+  }
+  function regionPage(key: string) {
+    const item = must(byField.get(key), key);
+    const currentId =
+      resume && fieldFor(resume) === key ? (nodes.get(resume)?.plate.subject.id ?? resume) : '';
+    const visit =
+      embedded && (key === 'physics' || key === 'earth')
+        ? key === 'physics'
+          ? '<button data-request="solar">Explore the Solar System →</button>'
+          : '<button data-request="earth">Explore Earth →</button> <button data-request="sunlight">Latitude &amp; sunlight →</button>'
+        : '';
+    main.innerHTML = `<section class="ka-sheet ka-detail"><div class="ka-frame">
+      <div class="ka-caption">${link('map', '← All fields')} ${esc(item.field)}</div>
+      <div class="ka-stage"><div class="ka-field">${district(key, currentId).html}</div></div></div>
+      <aside class="ka-aside"><a class="ka-inset" href="#map" aria-label="All fields">${worldPicture(key)}</a>
+      <h1>${esc(item.field)}</h1><div class="ka-jumps">${visit}</div>
+      <h2>${link(item.id)}</h2><p>${esc(item.question)}</p>
+      <div class="ka-jumps">${starters
+        .filter((x) => x.key === key && x.id !== item.id)
+        .map((x) => link(x.id))
+        .join(' ')}</div>
+      </aside></section>`;
   }
   function atlas(sub?: string | null) {
     const id = sub ?? '';
@@ -791,7 +872,12 @@ const makeOmniaReader = function createReader({
       books: 'Books',
       plates: byId.get(sub ?? '')?.name || 'Subject index',
     };
-    const name = title(view) || maps.find((p) => `plate-${p.id}` === view)?.name || labels[view] || 'Learn';
+    const name =
+      diagram.fields[regionKey(view)]?.name ||
+      title(view) ||
+      maps.find((p) => `plate-${p.id}` === view)?.name ||
+      labels[view] ||
+      'Learn';
     pageTitle = name;
     document.title = `${name} · Omnia`;
     queueMicrotask(reportPage);
@@ -930,6 +1016,7 @@ const makeOmniaReader = function createReader({
   const special = ['ideas', 'my-path', 'in-view-now'];
   return {
     ready,
+    bookMap,
     starters,
     arrive,
     enhance,
@@ -949,10 +1036,11 @@ const makeOmniaReader = function createReader({
       update(path.includes(id) ? path.filter((x) => x !== id) : [...path, id]);
       return true;
     },
-    handles: (id: string) => special.includes(id) || (lessons.has(id) && !nodes.has(id)),
+    handles: (id: string) => !!regionKey(id) || special.includes(id) || (lessons.has(id) && !nodes.has(id)),
     draw(view: string) {
       navOn(special.includes(view) ? view : '');
-      if (view === 'ideas') firstIdeas();
+      if (regionKey(view)) regionPage(regionKey(view));
+      else if (view === 'ideas') firstIdeas();
       else if (view === 'my-path') pathPage();
       else if (view === 'in-view-now') world();
       else
